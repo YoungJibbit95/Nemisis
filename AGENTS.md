@@ -1,11 +1,18 @@
 # AGENTS.md
 
-Nemisis is the game built on NovaCore. The immediate milestone is one complete
-server-authoritative two-player match: one arena, a primary and sidearm, movement,
-damage/death/respawn, score/timer/end, minimal HUD, and basic audio/hit feedback.
-Defer matchmaking, accounts, progression, extra modes/maps/rosters, broad frontend
-work, new renderer technology, and speculative multiplayer optimization.
-Existing features need not be deleted, but must not expand the shipping path.
+## Studio production
+
+On this Windows workstation, run automated graphical tests and recordings on a private desktop so the user can continue working. From this checkout use `py -3 -B tools/run_background_test.py --cwd <runtime> --log <log> --audit <audit.json> -- <absolute executable> <arguments>`. A harness launched there can start its clients on the same desktop. Leave interactive launches for the user on their own desktop.
+
+The [production board](docs/recovery/studio/BOARD.md) sets the current order for bounded animation, environment, movement, combat feedback, rendering, multiplayer and interface work. A ready card identifies an owning specialist, file scope and independent reviewer. Open the assigned skills, establish the current working-tree baseline and label offline, import and playable evidence individually. Use the [native roster and launcher](docs/recovery/studio/ROSTER.md) from this checkout or the shared workspace. The user owns creative direction and publication decisions.
+
+Nemisis is the game built on NovaCore. The integrated CLion client opens the
+main menu, settings and the playable map selection. The multiplayer slice builds
+on the existing Facility duel, with Helion and Nysa as the next authored arenas.
+Preserve authoritative movement, damage, death, respawn, score and round end
+through map selection. The reference performance target is 165 FPS at native
+1080p. Track actual results on the documented multiplayer workload. Matchmaking,
+accounts, progression and additional rosters remain later milestones.
 
 ## Ownership
 
@@ -68,6 +75,20 @@ user changes and isolate work in a separate worktree when needed.
 * Do not combine broad renderer, KCC, networking, assets, and gameplay changes.
 * Give concise progress updates for meaningful findings; keep routine edits quiet.
 
+## Map rendering and performance
+
+Map authors own the cooked geometry, materials, light placements and visual
+profiles. Keep their parameters in the map or render configuration. Put reusable
+visibility, sampler and shader behavior in NovaCore. Put deterministic measurement
+routes and capture formatting under the game's dev modules, so the normal player
+camera and match rules remain independent of test cameras.
+
+When reviewing a dense map, retain the build revision, map, time of day, pixel
+size, route and warmup alongside the timings. Compare identical camera frames
+for vegetation silhouettes, door openings, moving shadows and LOD transitions.
+The [performance budgets](docs/development/PERFORMANCE_BUDGETS.md) define the
+hardware profile and acceptance targets.
+
 ## Validation and Git discipline
 
 Start with the dependency-light build:
@@ -92,11 +113,25 @@ test, record its original contract, current validity, and replacement coverage.
 Never disable failures merely to obtain green CI. Separate passed, failed before
 the change, not run, and environment-blocked checks in reports.
 
-Work on focused recovery branches, never directly on `main`. When authorized,
-commit, push, and open PRs with validation evidence. Never auto-merge, force-push
-protected branches, rewrite history, or delete irreplaceable source assets
-without separate explicit authorization. Do not message others or update project
-boards without authorization.
+## Continuous studio delivery
+
+For YoungJibbit95/Novacore-Engine and YoungJibbit95/Nemisis the owner authorizes studio development, local integration, topic commits, pushes, pull requests and individually gated merges. The integration lead owns publication and final merges. Keep all other projects and user edits outside that authority.
+
+Read the supported Codex account rate limits at start, at package boundaries, before increasing concurrency and before shutdown. Record the reported windows, remaining percentages and reset times. Use the lowest remaining percentage across applicable windows. When a window is unavailable, record that, work in small checkpoints and request a reading if needed. Context capacity is a different measurement. Never buy credits, reset the account or change billing.
+
+| Remaining allowance | Studio action |
+| --- | --- |
+| Above 30% | Coordinate normal production and checkpoint regularly. |
+| Above 15% through 30% | Reduce package size and publish verified increments continuously. |
+| Above 10% through 15% | Finish existing increments, collect reviews and prepare releases. |
+| Above 5% through 10% | Enter shutdown. Start no new agents. Preserve unfinished branches, complete essential validation and publish eligible work. |
+| 5% reserve | Return the final checkpoint before reaching the reserve. Allow for concurrent use and reporting delays. |
+
+Inspect local changes, existing aggregate PRs, the reachable engine pin and the last verified playable baseline before new production. Audit the intended diff, asset rights, large files, credentials, private paths and generated output. Publish validated packages through focused topic PRs. Record both revisions, the department, dependencies, local tests, head-specific CI, reproducible evidence and limitations. Use repository-accessible images, motion evidence or matched performance measurements as applicable.
+
+Only the lead may merge after independent review, relevant local suites, real Vulkan and visual acceptance where applicable, successful current-head CI, clean scope, mergeability, satisfied dependencies and compatibility with the target. Preserve branch protection, reviews and tests. Avoid force-pushes, duplicate aggregate integration and history rewrites. Validate NovaCore independently and its exact candidate in Nemisis. Merge the engine first, pin Nemisis to the reachable integrated commit and repeat consumer validation. Verify main revisions and post-merge CI. At shutdown record pending CI, open PRs, exact identities, unfinished work and the next executable action.
+
+Preserve irreplaceable source assets and existing communication safeguards.
 
 Update the lightweight recovery record with commits/PRs, exact engine revisions,
 validation, baseline failures, blockers, and the next executable step. Keep

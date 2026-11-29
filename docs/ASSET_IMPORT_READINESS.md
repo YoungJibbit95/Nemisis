@@ -59,7 +59,7 @@ These Project GLBs have been moved into `assets/project_assets`, cataloged, norm
 | `chr_project_male1` | `assets/project_assets/character_male1.glb` | Target-lane actor fallback/showcase character and local first-person body presentation |
 | `wpn_project_rifle_m4a1` | `assets/project_assets/weapon_rifle_m4a1.glb` | Default first-person rifle, direct-switch AR, pickup rack |
 | `wpn_project_rifle_afr120` | `assets/project_assets/weapon_rifle_afr120.glb` | Showcase rack rifle |
-| `wpn_project_rifle_ncar` | `assets/project_assets/weapon_rifle_ncar.glb` | Shotgun-slot first-person placeholder and pickup rack |
+| `wpn_project_rifle_ncar` | `assets/project_assets/weapon_rifle_ncar.glb` | Breach Rifle in first person and on the pickup rack. [Rig validation](recovery/PROJECT_WEAPON_RIG_2026-11-22.md) |
 | `wpn_project_smg_fr17` | `assets/project_assets/weapon_smg_fr17.glb` | SMG first-person placeholder, direct-switch SMG, pickup rack |
 | `wpn_project_sidearm_glock19` | `assets/project_assets/weapon_sidearm_glock19.glb` | Sidearm first-person placeholder, direct-switch sidearm, pickup rack |
 | `wpn_project_sidearm_p320` | `assets/project_assets/weapon_sidearm_p320.glb` | Showcase rack sidearm |

@@ -1,0 +1,8 @@
+name = "native_ui"
+description = "Native screens, RmlUi/FreeType integration, focus and state binding."
+developer_instructions = """
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: game-ui-ux, ui-hud-patterns. Consult their referenced procedures for this task.
+Follow the active game UI path through the real canvas, document and text/font APIs. Implement the approved flow against genuine game state. Verify keyboard and mouse focus, scale, reopening and persistence; attach runtime capture and exact test input.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to gameplay_qa. Keep independent sign-off with a different agent.
+"""

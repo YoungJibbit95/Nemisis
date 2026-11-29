@@ -1,0 +1,78 @@
+[info][core] Application startup: nemisis_game
+[info][game] User settings loaded: configs\user\nemisis_user.json
+[info][platform] SDL3 window created
+[info][audio] Playback ready: FxSound Speakers (FxSound Audio Enhancer)
+[info][render] Vulkan runtime detected: 1.4.350 / NVIDIA GeForce RTX 3070 Ti (discrete)
+[info][render] Vulkan physical device selected: NVIDIA GeForce RTX 3070 Ti (discrete)
+[info][render] Vulkan debug labels available
+[info][render] Vulkan swapchain created: 1280x720 images=3
+[info][render] Vulkan sky graphics pipeline created
+[info][render] Vulkan world box graphics pipeline created
+[info][render] Vulkan contact shadow graphics pipeline created
+[info][render] Vulkan world line graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[info][render] Vulkan ui rect graphics pipeline created
+[info][render] Vulkan ui line graphics pipeline created
+[info][render] Vulkan world and mesh backend created
+[info][render] Vulkan backend active: NVIDIA GeForce RTX 3070 Ti
+[info][game] Project FPS preview loaded: body=chr_project_male1_fp_body_preview arms=chr_project_male1_fp_arms_preview vertices=50068; developer Rifle Ready, physical surface frames; visual acceptance pending
+[info][game] Asset catalog loaded: 58 assets
+[info][game] Dev mesh assets ready: 17/17 metadata=17 imported=17 meshes=296 nodes=1336 materials=93 skinned=3 animated=3 skins=3 clips=9 primitives=309 vertices=297528 indices=1118952
+[info][game] Dev sandbox asset preload requests queued: 17
+[info][game] Skeletal asset ready: id=chr_a1_fp_arms_01 joints=9 sockets=5 clips=2 vertices=480 clip=chr_a1_fp_arms_01_idle
+[info][game] Renderer dev mesh resources registered: 20 required_assets=39 cpu_registered=20 dynamic=3 primitives=329 vertices=356954 indices=1355484 shared_cpu_geometry_bytes=17353336 missing=0 rejected=0
+[info][game] Map resources ready: outer_facility new_meshes=17 total_meshes=17 load_ms=23999.464800
+[info][game] Local player entity spawned
+[info][game] Nemisis sandbox camera entity created
+[info][game] Prototype weapon registry initialized
+[info][game] Default input action map and config registry initialized
+[info][game] Launch profile: renderer=vulkan require_vulkan=true start_screen=outer_facility lock_dev_range=false
+[info][render] Vulkan mesh resident: map_facility_grove_01 primitives=2 vertices=648 indices=648
+[info][render] Vulkan mesh resident: map_facility_trim_01 primitives=7 vertices=5252 indices=7878
+[info][render] Vulkan mesh resident: prop_range_foliage_01 primitives=1 vertices=504 indices=504
+[info][render] Vulkan mesh resident: chr_project_male1 primitives=7 vertices=78456 indices=325746
+[info][render] Vulkan mesh resident: chr_dev_soldier_a primitives=22 vertices=5192 indices=7968
+[info][render] Vulkan mesh resident: prop_target_dummy_01 primitives=5 vertices=2560 indices=3984
+[info][render] Vulkan mesh resident: map_target_stand_01 primitives=8 vertices=444 indices=792
+[info][render] Vulkan mesh resident: map_a2_cover_crate_01 primitives=15 vertices=360 indices=540
+[info][render] Vulkan mesh resident: chr_a1_fp_arms_01 primitives=10 vertices=480 indices=840
+[info][render] Vulkan mesh resident: wpn_project_rifle_m4a1 primitives=13 vertices=9358 indices=27660
+[info][render] Vulkan mesh resident: wpn_project_smg_fr17 primitives=56 vertices=71540 indices=292212
+[info][render] Vulkan mesh resident: wpn_project_rifle_ncar primitives=77 vertices=95369 indices=356910
+[info][render] Vulkan mesh resident: wpn_project_sidearm_glock19 primitives=1 vertices=24605 indices=87810
+[info][render] Vulkan mesh resident: wpn_a2_modular_rifle_01 primitives=31 vertices=936 indices=1500
+[info][render] Vulkan mesh resident: wpn_a2_blackout_carbine_01 primitives=32 vertices=960 indices=1536
+[info][render] Vulkan mesh resident: wpn_a2_striker_sidearm_01 primitives=19 vertices=540 indices=852
+[info][render] Vulkan mesh resident: env_project_skybox1 primitives=3 vertices=324 indices=1572
+[info][render] Vulkan mesh resident: player/local/fps_body primitives=5 vertices=40532 indices=161046
+[info][render] Vulkan mesh resident: player/local/fps_arms primitives=2 vertices=9536 indices=47826
+[info][render] Vulkan mesh resident: wpn_project_rifle_m4a1_ready_preview primitives=13 vertices=9358 indices=27660
+[info][render] Vulkan world box graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[warn][render] glTF material 3 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[info][render] Vulkan sky draw submission active
+[info][render] Vulkan world box draw submission active: boxes=37
+[info][render] Vulkan contact shadow submission active: shadows=9
+[info][render] Vulkan world mesh draw submission active: meshes=24
+[info][render] Vulkan UI draw submission active: rects=19 texts=0 lines=16
+[info][dev] Playable dev sandbox controls: WASD/LeftStick move, Mouse/RightStick look, Space/A jump, LeftAlt/B dash, C/B slide, Shift/LeftStick sprint, MouseLeft/RT fire, MouseRight/LT ADS, R/X reload, V/DPadDown drill, P reset; multi-lane targets are downrange
+[info][render] Vulkan world line draw submission active: lines=1
+[info][dev] tick=29 mode=grounded input=mkb move=(0.00, 0.00) pos=(0.00, 0.00, -26.00) vel=(0.00, 0.00, 0.00) weapon=ar_01 tech=none coyote=0.10 jumpBuffer=0.00 doubleJumpBuffer=0.00 mantleTimer=0.00 wallTimer=0.00 ammo=30 shot=0 burst=0 ads=0.00 recoil=(0.00, 0.00) reload=no reloadProgress=0.00 fire=no dry=no moveSpread=0.00 hp=150.00/150.00 playerDown=no score=0 accuracy=0.00 streak=0 drillVariant=PRECISION drillObjective=ACCURACY drillStatus=Active drillScore=0 drillTime=60.00 drillAccuracy=0.00 drillMult=1.00 drillDelta=0 recoilControl=100.00 recoilErr=0.00 latestTtk=-1.00 targetsAlive=3/3 targetsDown=0 pending=0 predStored=1 predAck=28 predSpan=1 snapStored=30 snapNewest=29 predErr=0.00 predYaw=0.00 predFix=no targetHp=150.0 targetHits=0 hit=no eliminated=no pressure=COURTYARD:0.16 threat=0.48 dps=0.00 collisionHits=0 contacts=1 contactRoles=G1/S0/W0/B0/X0/C0 blocked=no grounded=yes ramp=no slideSurface=no wallrunSurface=no swept=yes sweepHit=none sweepFraction=1.00 sweepIterations=0 mantle=none mantleHeight=0.00 stepped=no ground=ground wall= normal=(0.00, 1.00, 0.00) wallNormal=(0.00, 0.00, 0.00) cmdPackets=30 acks=30 ackTick=29
+[info][dev] tick=59 mode=grounded input=mkb move=(0.00, 0.00) pos=(0.00, 0.00, -26.00) vel=(0.00, 0.00, 0.00) weapon=ar_01 tech=none coyote=0.10 jumpBuffer=0.00 doubleJumpBuffer=0.00 mantleTimer=0.00 wallTimer=0.00 ammo=30 shot=0 burst=0 ads=0.00 recoil=(0.00, 0.00) reload=no reloadProgress=0.00 fire=no dry=no moveSpread=0.00 hp=150.00/150.00 playerDown=no score=0 accuracy=0.00 streak=0 drillVariant=PRECISION drillObjective=ACCURACY drillStatus=Active drillScore=0 drillTime=60.00 drillAccuracy=0.00 drillMult=1.00 drillDelta=0 recoilControl=100.00 recoilErr=0.00 latestTtk=-1.00 targetsAlive=3/3 targetsDown=0 pending=0 predStored=1 predAck=58 predSpan=1 snapStored=60 snapNewest=59 predErr=0.00 predYaw=0.00 predFix=no targetHp=150.0 targetHits=0 hit=no eliminated=no pressure=COURTYARD:0.16 threat=0.98 dps=0.00 collisionHits=0 contacts=1 contactRoles=G1/S0/W0/B0/X0/C0 blocked=no grounded=yes ramp=no slideSurface=no wallrunSurface=no swept=yes sweepHit=none sweepFraction=1.00 sweepIterations=0 mantle=none mantleHeight=0.00 stepped=no ground=ground wall= normal=(0.00, 1.00, 0.00) wallNormal=(0.00, 0.00, 0.00) cmdPackets=60 acks=60 ackTick=59
+[info][dev] tick=90 mode=grounded input=mkb move=(0.00, 0.00) pos=(0.00, 0.00, -26.00) vel=(0.00, 0.00, 0.00) weapon=ar_01 tech=none coyote=0.10 jumpBuffer=0.00 doubleJumpBuffer=0.00 mantleTimer=0.00 wallTimer=0.00 ammo=30 shot=0 burst=0 ads=0.00 recoil=(0.00, 0.00) reload=no reloadProgress=0.00 fire=no dry=no moveSpread=0.00 hp=150.00/150.00 playerDown=no score=0 accuracy=0.00 streak=0 drillVariant=PRECISION drillObjective=ACCURACY drillStatus=Active drillScore=0 drillTime=60.00 drillAccuracy=0.00 drillMult=1.00 drillDelta=0 recoilControl=100.00 recoilErr=0.00 latestTtk=-1.00 targetsAlive=3/3 targetsDown=0 pending=0 predStored=1 predAck=89 predSpan=1 snapStored=91 snapNewest=90 predErr=0.00 predYaw=0.00 predFix=no targetHp=150.0 targetHits=0 hit=no eliminated=no pressure=COURTYARD:0.16 threat=1.50 dps=0.00 collisionHits=0 contacts=1 contactRoles=G1/S0/W0/B0/X0/C0 blocked=no grounded=yes ramp=no slideSurface=no wallrunSurface=no swept=yes sweepHit=none sweepFraction=1.00 sweepIterations=0 mantle=none mantleHeight=0.00 stepped=no ground=ground wall= normal=(0.00, 1.00, 0.00) wallNormal=(0.00, 0.00, 0.00) cmdPackets=91 acks=91 ackTick=90
+[info][render] Sky specular IBL worker_ms=1249.493900 render_upload_ms=3.007500 shared_image_bytes=476165632
+[info][render] Vulkan world mesh graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[info][dev] tick=120 mode=grounded input=mkb move=(0.00, 0.00) pos=(0.00, 0.00, -26.00) vel=(0.00, 0.00, 0.00) weapon=ar_01 tech=none coyote=0.10 jumpBuffer=0.00 doubleJumpBuffer=0.00 mantleTimer=0.00 wallTimer=0.00 ammo=30 shot=0 burst=0 ads=0.00 recoil=(0.00, 0.00) reload=no reloadProgress=0.00 fire=no dry=no moveSpread=0.00 hp=150.00/150.00 playerDown=no score=0 accuracy=0.00 streak=0 drillVariant=PRECISION drillObjective=ACCURACY drillStatus=Active drillScore=0 drillTime=60.00 drillAccuracy=0.00 drillMult=1.00 drillDelta=0 recoilControl=100.00 recoilErr=0.00 latestTtk=-1.00 targetsAlive=3/3 targetsDown=0 pending=0 predStored=1 predAck=119 predSpan=1 snapStored=121 snapNewest=120 predErr=0.00 predYaw=0.00 predFix=no targetHp=150.0 targetHits=0 hit=no eliminated=no pressure=COURTYARD:0.16 threat=2.00 dps=0.00 collisionHits=0 contacts=1 contactRoles=G1/S0/W0/B0/X0/C0 blocked=no grounded=yes ramp=no slideSurface=no wallrunSurface=no swept=yes sweepHit=none sweepFraction=1.00 sweepIterations=0 mantle=none mantleHeight=0.00 stepped=no ground=ground wall= normal=(0.00, 1.00, 0.00) wallNormal=(0.00, 0.00, 0.00) cmdPackets=121 acks=121 ackTick=120
+[info][dev] tick=151 mode=grounded input=mkb move=(0.00, 0.00) pos=(0.00, 0.00, -26.00) vel=(0.00, 0.00, 0.00) weapon=ar_01 tech=none coyote=0.10 jumpBuffer=0.00 doubleJumpBuffer=0.00 mantleTimer=0.00 wallTimer=0.00 ammo=30 shot=0 burst=0 ads=0.00 recoil=(0.00, 0.00) reload=no reloadProgress=0.00 fire=no dry=no moveSpread=0.00 hp=150.00/150.00 playerDown=no score=0 accuracy=0.00 streak=0 drillVariant=PRECISION drillObjective=ACCURACY drillStatus=Active drillScore=0 drillTime=60.00 drillAccuracy=0.00 drillMult=1.00 drillDelta=0 recoilControl=100.00 recoilErr=0.00 latestTtk=-1.00 targetsAlive=3/3 targetsDown=0 pending=0 predStored=1 predAck=150 predSpan=1 snapStored=128 snapNewest=151 predErr=0.00 predYaw=0.00 predFix=no targetHp=150.0 targetHits=0 hit=no eliminated=no pressure=COURTYARD:0.16 threat=2.52 dps=0.00 collisionHits=0 contacts=1 contactRoles=G1/S0/W0/B0/X0/C0 blocked=no grounded=yes ramp=no slideSurface=no wallrunSurface=no swept=yes sweepHit=none sweepFraction=1.00 sweepIterations=0 mantle=none mantleHeight=0.00 stepped=no ground=ground wall= normal=(0.00, 1.00, 0.00) wallNormal=(0.00, 0.00, 0.00) cmdPackets=152 acks=152 ackTick=151
+[info][dev] tick=181 mode=grounded input=mkb move=(0.00, 0.00) pos=(0.00, 0.00, -26.00) vel=(0.00, 0.00, 0.00) weapon=ar_01 tech=none coyote=0.10 jumpBuffer=0.00 doubleJumpBuffer=0.00 mantleTimer=0.00 wallTimer=0.00 ammo=30 shot=0 burst=0 ads=0.00 recoil=(0.00, 0.00) reload=no reloadProgress=0.00 fire=no dry=no moveSpread=0.00 hp=150.00/150.00 playerDown=no score=0 accuracy=0.00 streak=0 drillVariant=PRECISION drillObjective=ACCURACY drillStatus=Active drillScore=0 drillTime=60.00 drillAccuracy=0.00 drillMult=1.00 drillDelta=0 recoilControl=100.00 recoilErr=0.00 latestTtk=-1.00 targetsAlive=3/3 targetsDown=0 pending=0 predStored=1 predAck=180 predSpan=1 snapStored=128 snapNewest=181 predErr=0.00 predYaw=0.00 predFix=no targetHp=150.0 targetHits=0 hit=no eliminated=no pressure=COURTYARD:0.16 threat=3.02 dps=0.00 collisionHits=0 contacts=1 contactRoles=G1/S0/W0/B0/X0/C0 blocked=no grounded=yes ramp=no slideSurface=no wallrunSurface=no swept=yes sweepHit=none sweepFraction=1.00 sweepIterations=0 mantle=none mantleHeight=0.00 stepped=no ground=ground wall= normal=(0.00, 1.00, 0.00) wallNormal=(0.00, 0.00, 0.00) cmdPackets=182 acks=182 ackTick=181
+[info][dev] tick=214 mode=grounded input=mkb move=(0.00, 0.00) pos=(0.00, 0.00, -26.00) vel=(0.00, 0.00, 0.00) weapon=ar_01 tech=none coyote=0.10 jumpBuffer=0.00 doubleJumpBuffer=0.00 mantleTimer=0.00 wallTimer=0.00 ammo=30 shot=0 burst=0 ads=0.00 recoil=(0.00, 0.00) reload=no reloadProgress=0.00 fire=no dry=no moveSpread=0.00 hp=150.00/150.00 playerDown=no score=0 accuracy=0.00 streak=0 drillVariant=PRECISION drillObjective=ACCURACY drillStatus=Active drillScore=0 drillTime=60.00 drillAccuracy=0.00 drillMult=1.00 drillDelta=0 recoilControl=100.00 recoilErr=0.00 latestTtk=-1.00 targetsAlive=3/3 targetsDown=0 pending=0 predStored=1 predAck=213 predSpan=1 snapStored=128 snapNewest=214 predErr=0.00 predYaw=0.00 predFix=no targetHp=150.0 targetHits=0 hit=no eliminated=no pressure=COURTYARD:0.16 threat=3.57 dps=0.00 collisionHits=0 contacts=1 contactRoles=G1/S0/W0/B0/X0/C0 blocked=no grounded=yes ramp=no slideSurface=no wallrunSurface=no swept=yes sweepHit=none sweepFraction=1.00 sweepIterations=0 mantle=none mantleHeight=0.00 stepped=no ground=ground wall= normal=(0.00, 1.00, 0.00) wallNormal=(0.00, 0.00, 0.00) cmdPackets=215 acks=215 ackTick=214
+[info][dev] tick=244 mode=grounded input=mkb move=(0.00, 0.00) pos=(0.00, 0.00, -26.00) vel=(0.00, 0.00, 0.00) weapon=ar_01 tech=none coyote=0.10 jumpBuffer=0.00 doubleJumpBuffer=0.00 mantleTimer=0.00 wallTimer=0.00 ammo=30 shot=0 burst=0 ads=0.00 recoil=(0.00, 0.00) reload=no reloadProgress=0.00 fire=no dry=no moveSpread=0.00 hp=150.00/150.00 playerDown=no score=0 accuracy=0.00 streak=0 drillVariant=PRECISION drillObjective=ACCURACY drillStatus=Active drillScore=0 drillTime=60.00 drillAccuracy=0.00 drillMult=1.00 drillDelta=0 recoilControl=100.00 recoilErr=0.00 latestTtk=-1.00 targetsAlive=3/3 targetsDown=0 pending=0 predStored=1 predAck=243 predSpan=1 snapStored=128 snapNewest=244 predErr=0.00 predYaw=0.00 predFix=no targetHp=150.0 targetHits=0 hit=no eliminated=no pressure=COURTYARD:0.16 threat=4.07 dps=0.00 collisionHits=0 contacts=1 contactRoles=G1/S0/W0/B0/X0/C0 blocked=no grounded=yes ramp=no slideSurface=no wallrunSurface=no swept=yes sweepHit=none sweepFraction=1.00 sweepIterations=0 mantle=none mantleHeight=0.00 stepped=no ground=ground wall= normal=(0.00, 1.00, 0.00) wallNormal=(0.00, 0.00, 0.00) cmdPackets=245 acks=245 ackTick=244
+[info][game] Project FPS preview frames: body_samples=182 body_skins=182 body_updates=182 arms_samples=182 arms_skins=182 arms_updates=182 world_updates=0 submitted_body=1 submitted_arms=1 logical_pose_owners=1 rendered_frames=236
+[info][game] Hand IK frames: applied=182 samples=182 skins=182 vertex_updates=182 invalid=0 unreachable=0
+[info][game] Dev Range rigid-body fixture: ticks=264 dynamic_props=6
+[info][game] Material texture preview: ready=1 textured_draws=41 fallback_draws=133 resident_images=32 resident_bytes=476165632 budget_bytes=1073741824 budget_rejects=0
+[info][render] Renderer shutdown
+[info][core] Application shutdown: nemisis_game

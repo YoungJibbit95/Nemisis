@@ -1,4 +1,4 @@
-# Outer Facility
+# Outer Facility — Helion freight yard
 
 `createOuterFacilityWorld()` and `makeOuterFacilityTargets()` provide a second,
 independent playable training map. The player starts at (0, 0, -26), facing +Z.
@@ -20,24 +20,29 @@ as solid fallback trunks. Four existing low foliage clusters add undergrowth.
 Vegetation is kept at the outer edges and at the sides of the spawn, away from
 building entrances and the central sightline.
 
-The textured trim GLB embeds the existing `movement_accent_basecolor.png`,
-providing repeated material coverage for both sides of building walls and five
-walkable route strips. It requires the existing material texture path (for the
-current launcher, `--material-textures`); otherwise the renderer falls back to
-its ordinary untextured material. Both new meshes are generated from versioned
-Python sources and use one meter per unit, Y up. No runtime `.blend` is loaded.
+The broken orbital docking ring and crane bridge mark the northern horizon.
+Warm entry lamps lead to customs. Blue lamps identify the transit shelter.
+Floor paint branches off the freight lane, raised strips outline the stairs,
+and two solid equipment housings provide rooftop cover. Look for the company’s
+manifest control sign on the customs facade and the bonded Kairon crates below.
+The ring and its structural supports sit beyond the north boundary.
+
+The packaged yard uses two 512 × 512 repeating tile sets, each with base color,
+normal and metallic/roughness maps. The 1024 × 512 lightbox atlas uses the
+project's Space Grotesk typeface. All seven images are embedded and mipmapped.
+The full-game launcher enables material textures. Recook from the game repository
+with `python tools/assets/cook_outer_facility_trim.py` and Pillow 11.3.
 
 ## Content budget and validation
 
-- 35 visible world boxes, plus 24 non-rendered matching tree colliders; three
-  target boxes and target meshes are separate. One batched trim mesh has one
-  material primitive and 58 triangles. Four grove instances each submit two
-  material primitives (216 triangles per instance); four undergrowth instances
-  each submit one primitive (168 triangles per instance). Trees and undergrowth
-  do not submit dynamic or contact shadows. No new light or shadow map is added.
-- Existing procedural sky, directional sun and ambient/fill policy are reused.
-  This small fixed map has no authored LOD or occlusion culling. The scene and
-  foliage budget is a design cap, not a measured GPU-time guarantee.
+- 37 world boxes and 24 matching tree colliders. Target meshes are separate.
+  One yard mesh groups 2,626 triangles by seven materials in a 284,636-byte GLB.
+  Four grove instances contain 216 triangles each and four undergrowth instances
+  contain 168 each.
+- The dock uses a map-specific procedural twilight sky, directional key and
+  ambient fill. Cladding receives optional world shadows. Dock lamps and signs
+  use emissive materials. CPU asset tests enforce seven material draws, 3,000
+  triangles and the presence of all surface maps.
 - CPU checks exercise the real KCC adapter through both building doorways,
   the spawn and interior routes, a continuous swept stair-to-roof ascent, the
   marked wallrun contact, all tree trunks, limb and head hit zones, visible cover, target line of

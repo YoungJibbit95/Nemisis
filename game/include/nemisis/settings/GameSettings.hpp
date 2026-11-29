@@ -11,6 +11,7 @@ struct MouseSettings final {
     float sensitivityY = 1.0F;
     float adsMultiplier = 0.85F;
     bool invertY = false;
+    bool operator==(const MouseSettings&) const = default;
 };
 
 struct ControllerSettings final {
@@ -22,6 +23,7 @@ struct ControllerSettings final {
     float aimAssistRotation = 0.08F;
     bool aimAssistEnabled = true;
     std::string responseCurve = "dynamic";
+    bool operator==(const ControllerSettings&) const = default;
 };
 
 struct GameplaySettings final {
@@ -30,12 +32,15 @@ struct GameplaySettings final {
     bool showHitMarkers = true;
     bool showDamageNumbers = true;
     float screenShakeScale = 0.65F;
+    bool operator==(const GameplaySettings&) const = default;
 };
 
 struct VideoSettings final {
     float hudScale = 1.0F;
     float menuSafeArea = 0.96F;
     bool showDebugWorldLines = false;
+    bool bloomEnabled = true;
+    bool operator==(const VideoSettings&) const = default;
 };
 
 struct GameSettings final {
@@ -43,6 +48,7 @@ struct GameSettings final {
     ControllerSettings controller{};
     GameplaySettings gameplay{};
     VideoSettings video{};
+    bool operator==(const GameSettings&) const = default;
 };
 
 [[nodiscard]] GameSettings gameSettingsFromConfig(

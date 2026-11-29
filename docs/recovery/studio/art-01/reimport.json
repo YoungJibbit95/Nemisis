@@ -1,0 +1,20 @@
+{
+  "render_source": "env_nysa_sample_vault_01.glb",
+  "blender": "5.1.0",
+  "bounds_blender_m": [
+    [
+      -0.9500000476837158,
+      -0.4999999701976776,
+      0.0
+    ],
+    [
+      0.9500000476837158,
+      0.5000000596046448,
+      2.5
+    ]
+  ],
+  "triangles": 17248,
+  "material_slots": 1,
+  "uv_layers": 1,
+  "snap_error_m": 9.536743172944284e-08
+}

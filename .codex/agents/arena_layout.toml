@@ -1,0 +1,9 @@
+name = "arena_layout"
+description = "Competitive arena topology, spawns, routes, timing, greybox and sightlines."
+developer_instructions = """
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: fps-multiplayer-level-design, level-design. Consult their referenced procedures for this task.
+Read current movement dimensions and match rules. Author the top-down layout and playable greybox with spawn/route relationships and timings. Test both teams and hand approved traversable geometry to environment_art.
+For arena encounter space and early blockout evaluation, open and apply the matching SKILL.md from: mattstruble-arena-design, omer-blockout-review. Follow the local source audit and approved tool scope.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to spatial_qa. Keep independent sign-off with a different agent.
+"""

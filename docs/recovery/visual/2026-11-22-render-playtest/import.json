@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-22",
+  "scope": "Headless CPU microbenchmark of the NovaCore importer on actual Nemisis assets",
+  "host": {
+    "cpu": "AMD Ryzen 5 5500",
+    "physical_cores": 6,
+    "logical_processors": 12,
+    "physical_memory_bytes": 34129563648,
+    "os": "Windows 11 Pro x64, build 26100",
+    "gpu_used": false
+  },
+  "build": {
+    "compiler": "CLion 2026.1.4 MinGW g++ 13.1.0",
+    "flags": ["-std=c++23", "-O2", "-DNDEBUG", "-static"],
+    "sources": ["GltfDocument.cpp", "ConfigDocument.cpp", "FileSystem.cpp"],
+    "baseline": "Working-tree importer snapshot before the buffer and node lookup changes, with existing AO import",
+    "optimized": "Borrowed GLB bytes, direct encoded-image copy, move of the last mesh instance, indexed child-node lookup"
+  },
+  "method": {
+    "warmup_imports_per_process": 2,
+    "timing": "Wall time around the import call using std::chrono::steady_clock, excluding fingerprinting and output destruction",
+    "memory": "Process-lifetime GetProcessMemoryInfo PeakPagefileUsage and PeakWorkingSetSize, divided by 1024",
+    "trial_fields": ["measured_imports", "median_ms", "min_ms", "max_ms", "peak_commit_kib", "peak_working_set_kib"],
+    "baseline_summary": "Where two baseline processes ran, the summary averages their per-process medians",
+    "scope_limit": "Warm-file CPU import only. Complete game startup and graphics upload were not measured."
+  },
+  "fingerprint": {
+    "algorithm": "64-bit FNV-style xor/multiply with unsigned wraparound",
+    "initial_state_decimal": "1469598103934665603",
+    "multiplier_decimal": "1099511628211",
+    "input": "Native scalar and array bytes, with lengths for strings and arrays. Includes scene counts and sizes, node IDs and TRS, markers, material factors and texture metadata, all primitive vertex and index arrays, encoded images, sampler data, skin joints and inverse bind matrices, clip metadata and keyframes. It excludes source paths and raw node child lists and authored node matrices.",
+    "result_format": "Decimal string to preserve all 64 bits"
+  },
+  "cases": [
+    {
+      "asset": "assets/generated/lore_maps/map_helion_core.glb",
+      "entrypoint": "loadGltfMeshData",
+      "vertices": 60324,
+      "indices": 80910,
+      "images": 25,
+      "fingerprint_baseline": "10311837977121406307",
+      "fingerprint_optimized": "10311837977121406307",
+      "baseline_trials": [[15, 28.4576, 21.7568, 42.7248, 32852, 35212], [15, 30.257, 22.895, 55.6114, 32848, 35208]],
+      "optimized_trials": [[15, 19.4288, 16.0065, 50.0526, 23688, 26112]],
+      "baseline_median_summary_ms": 29.3573
+    },
+    {
+      "asset": "assets/generated/lore_maps/map_nysa_core.glb",
+      "entrypoint": "loadGltfMeshData",
+      "vertices": 295345,
+      "indices": 356493,
+      "images": 25,
+      "fingerprint_baseline": "10922668414360063667",
+      "fingerprint_optimized": "10922668414360063667",
+      "baseline_trials": [[15, 53.887, 44.9974, 75.0553, 62936, 64680], [15, 55.635, 49.729, 61.3534, 62956, 64680]],
+      "optimized_trials": [[15, 35.4782, 32.5706, 55.5093, 41204, 43580]],
+      "baseline_median_summary_ms": 54.761
+    },
+    {
+      "asset": "assets/processed/normalized/project_assets/chr_project_male1.glb",
+      "entrypoint": "loadGltfMeshData",
+      "vertices": 78456,
+      "indices": 325746,
+      "images": 25,
+      "fingerprint_baseline": "4009333292746980807",
+      "fingerprint_optimized": "4009333292746980807",
+      "baseline_trials": [[9, 17335, 14247.6, 18462.9, 248936, 250164]],
+      "optimized_trials": [[15, 1504.72, 1328.69, 2030.63, 175308, 176012]],
+      "baseline_median_summary_ms": 17335
+    },
+    {
+      "asset": "assets/generated/lore_maps/map_nysa_core.glb",
+      "entrypoint": "loadGltfSceneInfo",
+      "fingerprint_baseline": "2582153639344578949",
+      "fingerprint_optimized": "2582153639344578949",
+      "baseline_trials": [[15, 17.9011, 15.0773, 61.1873, 40956, 43128]],
+      "optimized_trials": [[15, 12.7825, 10.8216, 65.6076, 23472, 25760]],
+      "baseline_median_summary_ms": 17.9011
+    }
+  ]
+}

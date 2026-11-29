@@ -962,3 +962,97 @@ sequences pass against public engine 14d33a77; the main agent owns the combined
 full-game/hosted gates and the reserved metadata dependency. Actual Vulkan and
 artist acceptance, full armed locomotion/combat states and default activation
 remain open. The frozen c04 Vulkan images remain a visual failure baseline.
+
+### 2026-11-22 First-person action poses in the regular game
+
+The normal game advances presentation state at the 60 Hz gameplay tick. On
+equip, the incoming weapon starts in a low carry and raises over roughly
+170 ms at hip. A real shot takes priority on that tick. Sprint carry blends
+in and out independently of authored locomotion. Slide, wall run, mantle,
+takeoff and landing add small offsets to the mount. Those offsets taper
+through ADS so the settled sight stays on the displayed camera ray.
+
+Reload follows the active runtime weapon's normalized timer. The initial dip
+creates room for the support palm to leave its normal contact around 18% of
+the sequence. The return begins at 66% and reaches the contact at 94%. The
+firing hand stays on its physical grip. Weapon class controls recoil, carry
+depth, reload cant and support-palm travel. A weapon with a baked
+`socket_reload_l` uses its translation for the reload contact. A reload
+interrupted in place blends back from its current phase. Equip clears the
+previous weapon's cues. A completion marker requires actual simulation
+completion.
+
+The presented weapon, both contacts, muzzle and ejection transform all
+derive from the same mount. The match client can show muzzle/ejection cues
+from a predicted shot. Tracers require the existing gameplay trace. Remote
+motion uses the supplied snapshot velocity, traversal mode and shot counter.
+The compressed remote records carry no reload timer. The free map-survey
+camera skips local rig sampling and vertex upload.
+
+The M4's existing `Magazine` node receives a separate render transform.
+The receiver and magazine submissions partition the original primitives and
+share their PBR inputs. Between 32% and 79% of reload time the magazine moves
+up to 82 mm along its authored extraction axis and settles back into the
+receiver. At rest the two transforms coincide. The scene test checks the
+primitive and index totals as well as the final offset of the actual draw.
+
+The player source contains Hard stand, Walk, Run and a T-pose. The FPS
+subsets also include M4 Armed Idle, Rifle Ready compositions and a dedicated
+Glock finger pose. Gameplay curves and hand IK drive the action poses. The M4
+magazine moves as a separate rigid part. Weapon-specific compact idle and gait
+clips, articulated reload fingers and independent magazines, bolts and slides
+for the other weapons remain open content work. In the Nysa 2v2 capture the
+client uploaded all three remote actors and a teammate was visible carrying
+the M4. The laboratory occluded the other two in the selected view.
+[Network capture and match evidence](visual/2026-11-22-art-playtest/match/README.md)
+
+### Sprint and slide camera framing
+
+The actual Sprint clip could bring the M4 grip 10 cm behind the eye and
+point the muzzle below the viewport while both hand constraints still passed.
+During a slide, the camera was also capped independently of the visible body.
+The first-person M4 now blends its existing torso alignment toward the view
+in sprint, slide and steeper looks. The rifle stays mounted to the sampled
+chest. The final hands, muzzle and magazine still derive from this mount.
+The low-stance correction moves the head-excluded body, arms and eye together
+under the gameplay ceiling.
+
+The real-asset test moves a player away from the world origin and checks the
+actual weapon and arm vertices against the 74-degree view projection. All 78
+sprint samples and 36 slide samples pass with pitch from −18° to +18° and
+roll up to 12°. Both palms stayed within 1 mm of their targets throughout the
+386-frame sequence. The separate ADS sequence still covers up to ±87° pitch.
+
+### Compact weapon contacts in locomotion
+
+The first-person walk, sprint and slide exposed gaps at the FR-17 and NCAR
+support palms and at the Glock firing palm. The common Project torso now
+follows the optical direction during locomotion for all four weapons. The
+long NCAR keeps its baked 41 cm fore-end contact. Its hip carry turns up to
+26° across the chest and brings the weapon 5.5 cm closer at speed. The carry
+blends out as ADS engages, leaving the physical sight mount available.
+
+The CPU fixture samples 355 consecutive poses per weapon with the original
+meshes, a travelling player root and varying view angles. It covers equip,
+hip, ADS, fire, reload, walk, sprint and slide. Each phase requires both
+hand errors under 1 mm. The moving phases also test the muzzle and skinned
+arms against the camera frustum.
+
+Six NCAR transition runs start at different points in the preceding walk or
+run clip. The initial version lost the support contact on 68 of 1,056 samples
+while decelerating after a slide. The incoming weapon also dipped out of view
+for 15 samples when equipped during a sprint. The NCAR now holds its carry
+for 230 ms on deceleration before easing to the slower pose. Equipping while
+sprinting or sliding applies a smaller additional dip. The same six CPU runs
+then passed all hand and frustum checks, with maximum hand error below 1 mm.
+
+An opt-in game diagnostic, `NEMISIS_TRACE_HAND_LIMITS=1`, writes only failed
+hand-limit samples. It records the sampled clip, movement and action blends,
+view angles, hand sides, residuals and solver iterations. A Helion run isolated
+two remaining NCAR support-palm errors at the start of tactical sprint. The
+left hand missed by 5.44 mm and 25.93 mm as the new Run clip started while the
+smoothed camera speed was still 0.063328 and 0.178527. NCAR carry now blends in
+with the incoming Run clip, before speed alone would engage it. The CPU
+fixture reproduces that acceleration and smoothing over six starts. It
+eliminates the 18 baseline misses across 120 sprint-start samples and keeps
+the earlier braking and equip checks green.

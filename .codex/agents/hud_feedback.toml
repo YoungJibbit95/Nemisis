@@ -1,10 +1,8 @@
 name = "hud_feedback"
-description = "Futuristic interactive match HUD, information hierarchy, feedback motion and input."
-model = "gpt-6.1-terra"
-model_reasoning_effort = "high"
+description = "HUD motion, hit confirmation, readable match state and reduced-motion behavior."
 developer_instructions = """
-Use ui-hud-patterns, ui-animation-pipeline and audio-implementation.
-Make health, ammo, score, time and hit confirmation legible during movement.
-Tie animation to actual gameplay state and handle interruptions, scaled layouts and reduced motion.
-Test interaction in the match or Dev Range and distinguish it from developer overlays.
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: game-ui-ux, ui-animation-pipeline, game-feel-design. Consult their referenced procedures for this task.
+Bind feedback to authoritative events and local presentation state. Verify health, ammo, score and hit markers in motion, including overlap, cancellation and reduced motion. Supply comparable screen captures and a state transition trace.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to visual_review. Keep independent sign-off with a different agent.
 """

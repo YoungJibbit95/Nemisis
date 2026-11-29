@@ -1,8 +1,9 @@
 ---
 name: orchestration-patterns
 description: Coordinate multiple agents and disciplines so complex tasks are broken down cleanly and handed off without ambiguity.
-origin: everything-game-dev-code
-category: workflow
+metadata:
+  origin: everything-game-dev-code
+  category: workflow
 ---
 
 # Orchestration Patterns

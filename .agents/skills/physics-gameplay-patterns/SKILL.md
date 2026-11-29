@@ -1,8 +1,9 @@
 ---
 name: physics-gameplay-patterns
 description: Use physics and collision in a way that supports feel, determinism expectations, and performance constraints.
-origin: everything-game-dev-code
-category: engineering-common
+metadata:
+  origin: everything-game-dev-code
+  category: engineering-common
 ---
 
 # Physics Gameplay Patterns

@@ -1,8 +1,9 @@
 ---
 name: 3d-asset-pipeline
 description: Define export, scale, pivot, and naming rules for 3D assets so every model imports correctly without per-asset fixes.
-origin: everything-game-dev-code
-category: art-audio-content
+metadata:
+  origin: everything-game-dev-code
+  category: art-audio-content
 ---
 
 # 3D Asset Pipeline

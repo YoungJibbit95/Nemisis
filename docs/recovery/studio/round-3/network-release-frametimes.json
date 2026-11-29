@@ -1,0 +1,506 @@
+{
+  "client_sha256": "3ae3eb3122f5924918fd31b9452b913907c462426651aa4d457c29064e46b1f2",
+  "server_sha256": "4b4579e54af74e4ff8fc8e8be36013d513e41260ac0c507d741c2047e5ec4b1d",
+  "runtime_root": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan",
+  "size": [
+    1920,
+    1080
+  ],
+  "scope": "Six- and eight-native-window application frame-start intervals at Helion combat host ticks 120 through 479. The two direct six-window runs retain the same immediate presentation mode and per-frame visual telemetry. The SDK run additionally reads back every 23rd submission.",
+  "runs": {
+    "release-six-timing": {
+      "capture_mode": "timing_only_without_sdk",
+      "graphics": 6,
+      "headless_udp_bots": 6,
+      "frame_budget_ms": 6.0606060606060606,
+      "total_submissions": 3553,
+      "over_budget_submissions": 1256,
+      "over_budget_percent": 35.35040810582606,
+      "per_window_range": {
+        "mean": [
+          9.581549677419355,
+          11.049662546125461
+        ],
+        "p50": [
+          3.1375,
+          3.9058
+        ],
+        "p95": [
+          31.1351,
+          33.3692
+        ],
+        "p99": [
+          41.2661,
+          50.6745
+        ],
+        "max": [
+          65.0215,
+          95.2644
+        ],
+        "fraction_over_165_hz_budget": [
+          0.3387096774193548,
+          0.36900369003690037
+        ]
+      },
+      "per_window_by_slot": {
+        "6": {
+          "samples": 591,
+          "mean": 10.167332656514382,
+          "p50": 3.5207,
+          "p95": 32.6464,
+          "p99": 50.6745,
+          "p99_9": 66.6886,
+          "max": 66.6886,
+          "over_165_hz_budget": 212,
+          "fraction_over_165_hz_budget": 0.3587140439932318
+        },
+        "9": {
+          "samples": 611,
+          "mean": 9.788597217675942,
+          "p50": 3.9058,
+          "p95": 31.1351,
+          "p99": 46.5071,
+          "p99_9": 94.6326,
+          "max": 94.6326,
+          "over_165_hz_budget": 219,
+          "fraction_over_165_hz_budget": 0.35842880523731585
+        },
+        "11": {
+          "samples": 590,
+          "mean": 10.092015254237287,
+          "p50": 3.731,
+          "p95": 32.0382,
+          "p99": 47.6218,
+          "p99_9": 95.2644,
+          "max": 95.2644,
+          "over_165_hz_budget": 208,
+          "fraction_over_165_hz_budget": 0.3525423728813559
+        },
+        "10": {
+          "samples": 620,
+          "mean": 9.581549677419355,
+          "p50": 3.1375,
+          "p95": 32.1287,
+          "p99": 44.9161,
+          "p99_9": 82.768,
+          "max": 82.768,
+          "over_165_hz_budget": 210,
+          "fraction_over_165_hz_budget": 0.3387096774193548
+        },
+        "7": {
+          "samples": 599,
+          "mean": 9.909149749582639,
+          "p50": 3.6359,
+          "p95": 31.2296,
+          "p99": 41.2661,
+          "p99_9": 65.0215,
+          "max": 65.0215,
+          "over_165_hz_budget": 207,
+          "fraction_over_165_hz_budget": 0.34557595993322204
+        },
+        "8": {
+          "samples": 542,
+          "mean": 11.049662546125461,
+          "p50": 3.8842,
+          "p95": 33.3692,
+          "p99": 47.9784,
+          "p99_9": 67.9186,
+          "max": 67.9186,
+          "over_165_hz_budget": 200,
+          "fraction_over_165_hz_budget": 0.36900369003690037
+        }
+      },
+      "vram_used_peak_MiB": 6327,
+      "vram_free_min_MiB": 1691,
+      "os_free_ram_min_MiB": 6700,
+      "host_tick": {
+        "ticks": "600",
+        "avg_us": "705",
+        "p50_us": "700",
+        "p95_us": "1700",
+        "p99_us": "2800",
+        "max_us": "8667",
+        "over_budget": "0",
+        "snapshot_bytes": "3539029",
+        "datagrams": "3624",
+        "max_datagram": "982"
+      }
+    },
+    "release-six-clean": {
+      "capture_mode": "visual_only",
+      "graphics": 6,
+      "headless_udp_bots": 6,
+      "frame_budget_ms": 6.0606060606060606,
+      "total_submissions": 1898,
+      "over_budget_submissions": 1379,
+      "over_budget_percent": 72.6554267650158,
+      "per_window_range": {
+        "mean": [
+          18.94787901234568,
+          21.194686842105263
+        ],
+        "p50": [
+          11.9304,
+          14.643
+        ],
+        "p95": [
+          55.1706,
+          65.4948
+        ],
+        "p99": [
+          81.4132,
+          117.219
+        ],
+        "max": [
+          252.55,
+          479.694
+        ],
+        "fraction_over_165_hz_budget": [
+          0.6785714285714286,
+          0.756578947368421
+        ]
+      },
+      "per_window_by_slot": {
+        "8": {
+          "samples": 306,
+          "mean": 20.8009522875817,
+          "p50": 13.9298,
+          "p95": 60.4447,
+          "p99": 81.4132,
+          "p99_9": 297.689,
+          "max": 297.689,
+          "over_165_hz_budget": 228,
+          "fraction_over_165_hz_budget": 0.7450980392156863
+        },
+        "9": {
+          "samples": 309,
+          "mean": 20.945948867313916,
+          "p50": 12.1698,
+          "p95": 65.4948,
+          "p99": 104.618,
+          "p99_9": 479.694,
+          "max": 479.694,
+          "over_165_hz_budget": 231,
+          "fraction_over_165_hz_budget": 0.7475728155339806
+        },
+        "6": {
+          "samples": 304,
+          "mean": 21.194686842105263,
+          "p50": 14.643,
+          "p95": 59.5606,
+          "p99": 102.577,
+          "p99_9": 368.071,
+          "max": 368.071,
+          "over_165_hz_budget": 230,
+          "fraction_over_165_hz_budget": 0.756578947368421
+        },
+        "10": {
+          "samples": 319,
+          "mean": 20.42106300940439,
+          "p50": 12.7991,
+          "p95": 63.511,
+          "p99": 93.2553,
+          "p99_9": 422.958,
+          "max": 422.958,
+          "over_165_hz_budget": 222,
+          "fraction_over_165_hz_budget": 0.6959247648902821
+        },
+        "7": {
+          "samples": 336,
+          "mean": 19.201664583333333,
+          "p50": 11.9304,
+          "p95": 55.1706,
+          "p99": 117.219,
+          "p99_9": 313.515,
+          "max": 313.515,
+          "over_165_hz_budget": 228,
+          "fraction_over_165_hz_budget": 0.6785714285714286
+        },
+        "11": {
+          "samples": 324,
+          "mean": 18.94787901234568,
+          "p50": 12.7034,
+          "p95": 59.7201,
+          "p99": 90.5705,
+          "p99_9": 252.55,
+          "max": 252.55,
+          "over_165_hz_budget": 240,
+          "fraction_over_165_hz_budget": 0.7407407407407407
+        }
+      },
+      "vram_used_peak_MiB": 6341,
+      "vram_free_min_MiB": 1677,
+      "os_free_ram_min_MiB": 6372,
+      "host_tick": {
+        "ticks": "600",
+        "avg_us": "884",
+        "p50_us": "600",
+        "p95_us": "2600",
+        "p99_us": "6100",
+        "max_us": "21172",
+        "over_budget": "1",
+        "snapshot_bytes": "3538446",
+        "datagrams": "3624",
+        "max_datagram": "982"
+      }
+    },
+    "release-six-impaired": {
+      "capture_mode": "visual_only",
+      "graphics": 6,
+      "headless_udp_bots": 6,
+      "frame_budget_ms": 6.0606060606060606,
+      "total_submissions": 2613,
+      "over_budget_submissions": 741,
+      "over_budget_percent": 28.35820895522388,
+      "per_window_range": {
+        "mean": [
+          11.981198387096773,
+          16.047241018766755
+        ],
+        "p50": [
+          1.9967,
+          3.8236
+        ],
+        "p95": [
+          10.6999,
+          32.9259
+        ],
+        "p99": [
+          275.153,
+          311.8
+        ],
+        "max": [
+          317.104,
+          555.486
+        ],
+        "fraction_over_165_hz_budget": [
+          0.0893719806763285,
+          0.34649122807017546
+        ]
+      },
+      "per_window_by_slot": {
+        "8": {
+          "samples": 456,
+          "mean": 13.630596929824561,
+          "p50": 3.8236,
+          "p95": 26.8329,
+          "p99": 287.338,
+          "p99_9": 317.104,
+          "max": 317.104,
+          "over_165_hz_budget": 158,
+          "fraction_over_165_hz_budget": 0.34649122807017546
+        },
+        "7": {
+          "samples": 373,
+          "mean": 16.047241018766755,
+          "p50": 3.079,
+          "p95": 31.3405,
+          "p99": 311.8,
+          "p99_9": 555.486,
+          "max": 555.486,
+          "over_165_hz_budget": 108,
+          "fraction_over_165_hz_budget": 0.289544235924933
+        },
+        "10": {
+          "samples": 416,
+          "mean": 14.580450961538462,
+          "p50": 2.4751,
+          "p95": 29.0829,
+          "p99": 305.02,
+          "p99_9": 347.682,
+          "max": 347.682,
+          "over_165_hz_budget": 115,
+          "fraction_over_165_hz_budget": 0.2764423076923077
+        },
+        "6": {
+          "samples": 458,
+          "mean": 13.071759170305677,
+          "p50": 3.4167,
+          "p95": 32.9259,
+          "p99": 275.153,
+          "p99_9": 400.443,
+          "max": 400.443,
+          "over_165_hz_budget": 155,
+          "fraction_over_165_hz_budget": 0.3384279475982533
+        },
+        "11": {
+          "samples": 496,
+          "mean": 11.981198387096773,
+          "p50": 3.711,
+          "p95": 26.5015,
+          "p99": 284.119,
+          "p99_9": 350.286,
+          "max": 350.286,
+          "over_165_hz_budget": 168,
+          "fraction_over_165_hz_budget": 0.3387096774193548
+        },
+        "9": {
+          "samples": 414,
+          "mean": 14.064892028985508,
+          "p50": 1.9967,
+          "p95": 10.6999,
+          "p99": 280.07,
+          "p99_9": 374.646,
+          "max": 374.646,
+          "over_165_hz_budget": 37,
+          "fraction_over_165_hz_budget": 0.0893719806763285
+        }
+      },
+      "vram_used_peak_MiB": 6286,
+      "vram_free_min_MiB": 1732,
+      "os_free_ram_min_MiB": 6008,
+      "host_tick": {
+        "ticks": "600",
+        "avg_us": "2210",
+        "p50_us": "800",
+        "p95_us": "9100",
+        "p99_us": "35600",
+        "max_us": "93541",
+        "over_budget": "14",
+        "snapshot_bytes": "3539009",
+        "datagrams": "3624",
+        "max_datagram": "983"
+      }
+    },
+    "release-eight-clean": {
+      "capture_mode": "visual_only",
+      "graphics": 8,
+      "headless_udp_bots": 4,
+      "frame_budget_ms": 6.0606060606060606,
+      "total_submissions": 2751,
+      "over_budget_submissions": 1420,
+      "over_budget_percent": 51.61759360232643,
+      "per_window_range": {
+        "mean": [
+          15.62733631713555,
+          28.400423381294964
+        ],
+        "p50": [
+          1.706,
+          10.4447
+        ],
+        "p95": [
+          49.9076,
+          148.007
+        ],
+        "p99": [
+          76.8332,
+          323.788
+        ],
+        "max": [
+          148.882,
+          2719.0
+        ],
+        "fraction_over_165_hz_budget": [
+          0.07161125319693094,
+          0.6192052980132451
+        ]
+      },
+      "per_window_by_slot": {
+        "10": {
+          "samples": 278,
+          "mean": 28.400423381294964,
+          "p50": 10.4447,
+          "p95": 64.5472,
+          "p99": 191.604,
+          "p99_9": 2531.56,
+          "max": 2531.56,
+          "over_165_hz_budget": 170,
+          "fraction_over_165_hz_budget": 0.6115107913669064
+        },
+        "9": {
+          "samples": 354,
+          "mean": 17.285581355932205,
+          "p50": 8.9353,
+          "p95": 57.1915,
+          "p99": 90.1949,
+          "p99_9": 148.882,
+          "max": 148.882,
+          "over_165_hz_budget": 216,
+          "fraction_over_165_hz_budget": 0.6101694915254238
+        },
+        "6": {
+          "samples": 357,
+          "mean": 17.198134453781513,
+          "p50": 7.3987,
+          "p95": 49.9076,
+          "p99": 78.4712,
+          "p99_9": 464.612,
+          "max": 464.612,
+          "over_165_hz_budget": 200,
+          "fraction_over_165_hz_budget": 0.5602240896358543
+        },
+        "8": {
+          "samples": 339,
+          "mean": 23.948926253687315,
+          "p50": 8.4716,
+          "p95": 54.5845,
+          "p99": 88.4393,
+          "p99_9": 2719.0,
+          "max": 2719.0,
+          "over_165_hz_budget": 199,
+          "fraction_over_165_hz_budget": 0.5870206489675516
+        },
+        "5": {
+          "samples": 355,
+          "mean": 17.19636647887324,
+          "p50": 7.2952,
+          "p95": 55.048,
+          "p99": 92.544,
+          "p99_9": 583.557,
+          "max": 583.557,
+          "over_165_hz_budget": 197,
+          "fraction_over_165_hz_budget": 0.5549295774647888
+        },
+        "4": {
+          "samples": 391,
+          "mean": 15.62733631713555,
+          "p50": 1.706,
+          "p95": 148.007,
+          "p99": 323.788,
+          "p99_9": 348.199,
+          "max": 348.199,
+          "over_165_hz_budget": 28,
+          "fraction_over_165_hz_budget": 0.07161125319693094
+        },
+        "11": {
+          "samples": 375,
+          "mean": 16.881510133333336,
+          "p50": 8.8683,
+          "p95": 52.9174,
+          "p99": 76.8332,
+          "p99_9": 400.641,
+          "max": 400.641,
+          "over_165_hz_budget": 223,
+          "fraction_over_165_hz_budget": 0.5946666666666667
+        },
+        "7": {
+          "samples": 302,
+          "mean": 26.745303973509934,
+          "p50": 9.7798,
+          "p95": 55.1553,
+          "p99": 198.739,
+          "p99_9": 2301.15,
+          "max": 2301.15,
+          "over_165_hz_budget": 187,
+          "fraction_over_165_hz_budget": 0.6192052980132451
+        }
+      },
+      "vram_used_peak_MiB": 7854,
+      "vram_free_min_MiB": 164,
+      "os_free_ram_min_MiB": 4129,
+      "host_tick": {
+        "ticks": "600",
+        "avg_us": "1202",
+        "p50_us": "600",
+        "p95_us": "2900",
+        "p99_us": "13800",
+        "max_us": "126632",
+        "over_budget": "5",
+        "snapshot_bytes": "3537673",
+        "datagrams": "3624",
+        "max_datagram": "983"
+      }
+    }
+  }
+}

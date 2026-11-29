@@ -1,0 +1,1771 @@
+{
+  "scenario": {
+    "map": "helion",
+    "mode": "duel",
+    "client_slots": 2,
+    "graphical": 1,
+    "headless": 1,
+    "combat": true,
+    "skinning_requested": "cpu",
+    "reference_budget_client_slots": 12
+  },
+  "size": [
+    1920,
+    1080
+  ],
+  "measurement_host_ticks": [
+    120,
+    479
+  ],
+  "frame_budget_165_hz_ms": 6.0606060606060606,
+  "wall_frame_scope": "render-loop start-to-start intervals of submitted frames",
+  "gpu_frame_scope": "sum of timed passes paired with completed Vulkan submission IDs",
+  "full_gpu_frame_timestamp_coverage": "unknown",
+  "remote_visibility_scope": "animated remote in frustum with static geometry line of sight",
+  "present_mode_requested": "immediate",
+  "runtime_root": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan",
+  "runtime_file_sha256": {
+    "assets/generated/lore_maps/map_helion_atmos.glb": "e932fe0a5fefc2ae8172c09530f74b76238a28818af13a17894b33f5c9bd4c32",
+    "assets/generated/lore_maps/map_helion_atmos.metadata.json": "437e14bc8b769f7bdd7d75115315b8600f6e6e18b21bac11dae8fbd25481c495",
+    "assets/generated/lore_maps/map_helion_core.glb": "d0a9f0d4353929f83b8ad564c2198dc9c8f2fe772cc5c95b5d140dcc2a1724b9",
+    "assets/generated/lore_maps/map_helion_core.metadata.json": "b879665da5cd87192b3aff0ac2c7aae6f342c92a8db93ce9d6e637bf21ee9203",
+    "assets/generated/lore_maps/map_helion_detail.glb": "bfe062ba302a14d685dc0c7caa501cd229947bf68c8e1c6c103045a64ef80d35",
+    "assets/generated/lore_maps/map_helion_detail.metadata.json": "e2852a05e98a9297e9e3c2f8c6bf87bc6051156e1a9370bd7e0542a11c4c02d5",
+    "assets/generated/lore_maps/map_helion_field_far.glb": "34fb9e1450ff6420addeed9a9e745fc7b021f1249467698548fef0d299708a45",
+    "assets/generated/lore_maps/map_helion_field_far.metadata.json": "2cea3946ab1bdd25c3c7698247d06a76719bee88f2e54864afac7438f63dada3",
+    "assets/generated/lore_maps/map_helion_field_near.glb": "2c97beb26fb554c8ea045e8dcfcb6a7ff93eac25b121f140b6a68aede2484f52",
+    "assets/generated/lore_maps/map_helion_field_near.metadata.json": "31f1ffc5c61dadec0a14ccda1dc45dbcc68ee70e28ecf767174304e76de429cb",
+    "assets/generated/lore_maps/map_helion_night_lights.glb": "db3dba172be71b96448d07c2f5cb61e9be15e84fb0b8503f706aaf4fb695ec5c",
+    "assets/generated/lore_maps/map_helion_night_lights.metadata.json": "95ecb63966812113dbcf8058fe03091c8182fb1d8ce08989fb95bf66f1cc8d0e",
+    "assets/generated/lore_maps/map_helion_prop_far.glb": "0a34bb924c505c0895b9dd71b035962fab277b57505915732d9e9cc03c8390d4",
+    "assets/generated/lore_maps/map_helion_prop_far.metadata.json": "6e8d3349ea92d3caf48b21b8a5e24cd65521e5524d4dac64c3042ef663236f94",
+    "assets/generated/lore_maps/map_helion_prop_near.glb": "624266b8bd84225c9a3c43e59147c9f9d64ce493acf3318a070e0e47ff75fb84",
+    "assets/generated/lore_maps/map_helion_prop_near.metadata.json": "7bd4cfeed93b1f23ae2f045250349e0a1c89ade904fbadae7a1315dc4710702f",
+    "assets/generated/lore_maps/map_helion_salvage_far.glb": "145f9df929286d2d3a11d61ed43c872591da61ba88861e5c2c26dbf16eef7e0e",
+    "assets/generated/lore_maps/map_helion_salvage_far.metadata.json": "09d4151b85ccb4c89e4867d161e5a7d26b2c38bfacd150896d6067730665297f",
+    "assets/generated/lore_maps/map_helion_salvage_near.glb": "ff56d843f263c2bfbe2359c9e091039f95685db6afac02fe5b43f680722bd025",
+    "assets/generated/lore_maps/map_helion_salvage_near.metadata.json": "ec1cd89a546206c973e78a6ab39e40854c10371c94340589c4912c5b153710f9",
+    "assets/generated/lore_maps/map_helion_sky.glb": "333b668ddbdb075b2ce1c80ba8c58339c9d7873b5f1ea4c54ddea05aacf4b4cd",
+    "assets/generated/lore_maps/map_helion_sky.metadata.json": "aea18977ca7ee10a3335855da8993d7721ea4d52e81bbac69e0ca8e3f4c4fa17",
+    "assets/generated/lore_maps/map_helion_sky_night.glb": "c80aae1cc4776d80221dfda48bbbc8a5bccbb9d8538205bdcca2d3850cd026ae",
+    "assets/generated/lore_maps/map_helion_sky_night.metadata.json": "9e05ecfb36e2347820e043c4ff7febd7fa975a9e29e412110fe29fde348344cf",
+    "assets/maps/multiplayer/helion.match": "28eb7f0ad75da05205fa8eaf2469495b69be1f2d4b19548a1132fbd3d7801cc3",
+    "assets/maps/prototypes/helion.map": "00f42b81a872a51e05577770c9a0ecd808d8b4aa30b322c079ce1f46d7bef2a9",
+    "configs/assets/nemisis_assets.json": "89f54cab5e516757e5623126be61b7b19fc0f26e92c2cee8db3a9766bd3cd077",
+    "configs/maps/duel/helion.json": "dc31a378edf63b4d8fb7aa536e4d07405c927f62532fb46808ce226a94f38761",
+    "configs/movement/player_movement.json": "edc38c32ff8d85ec2abd4165589a0ddf113de2c5707c9faead62ca4e9ef84b1c",
+    "configs/render/dev_range_render.json": "fee16821a99211d0374601dc701569bcf28ef269b8084180d2bd03a7c2295a74",
+    "configs/weapons/core_trio.json": "346f1c663d5aad7cb9d5fe2f7500ac00fd4bc313dbdcf41e5826d6116b2e6f5f",
+    "project-fps-candidate/arms_ready.glb": "3fd5eb7013851a94afcfb67eb96f59b7745a8af5ab18b73340fec7439e75ce76",
+    "project-fps-candidate/arms_ready.metadata.json": "cc81a297bd9ab90605908bee953bcb5c15203e24566566636571c5267ba2f867",
+    "project-fps-candidate/body_ready.glb": "1a7d557e93b4f9db63471d47f114284f6841b66b6128872f1d78c679d6e141c6",
+    "project-fps-candidate/body_ready.metadata.json": "60dd5812353c5a6a1eca6dd0fa67895855af030571cd5e272259bf02cbf6819b",
+    "project-fps-candidate/observer_ready.glb": "c488f4344f411dde7f01fa78171637d455522f36b308ec9f0bedba356fbe3aca",
+    "project-fps-candidate/observer_ready.metadata.json": "345f4af9444300fae23aef2a9b4994efefcf220231f11bdd9e2a45b9e64ad9e7",
+    "project-fps-candidate/ready_assets.json": "b882344ba781c7eb93499cdfcf555f392e7df97ec499fac282c7274a92939609",
+    "project-fps-candidate/rifle_ready.glb": "79f33d044900b544816dbc1ce71da1330dab4437e97f58f7b3d03f36409e8388",
+    "project-fps-candidate/rifle_ready.metadata.json": "8406ade843a30ee777ae7c6c9c3c9ffa9a324aa4c4ba8d4efc5247e532afa795"
+  },
+  "platform": "Windows-11-10.0.26100-SP0",
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "source_checkouts": {
+    "nemisis": {
+      "path": "F:\\Coding\\Project\\Nemisis",
+      "head": "e1d8801bb249bacb3afd0c8377d1bc08f4be481c",
+      "dirty": true
+    },
+    "novacore": {
+      "path": "F:\\Coding\\Project\\Novacore-Engine",
+      "head": "fbbbfb3a18e945c28c2dc0bc7c5a8d8f8d541f56",
+      "dirty": true
+    }
+  },
+  "binaries": {
+    "server": {
+      "path": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "sha256": "e186b59a89132489788c552fe4f5ea095daf140a9a5e2f0d6b679214baa14882",
+      "compiler": "F:/Program Files/JetBrains/CLion 2026.1.4/bin/mingw/bin/g++.exe",
+      "configuration": "Release"
+    },
+    "client": {
+      "path": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "sha256": "f5a890c535e215a88a815e56ac385f1c56a70a8fe5436c2834429fa2ef1de0d8",
+      "compiler": "F:/Program Files/JetBrains/CLion 2026.1.4/bin/mingw/bin/g++.exe",
+      "configuration": "Release"
+    }
+  },
+  "runs": [
+    {
+      "run": 1,
+      "status": "complete",
+      "present_mode_requested": "immediate",
+      "commands": {
+        "server": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+          "--match-test-server=0",
+          "--bind=127.0.0.1",
+          "--round=helion,duel,1,100,10"
+        ],
+        "bot": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+          "--match-combat-bot=127.0.0.1:56929"
+        ],
+        "client": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+          "--join=127.0.0.1:56929",
+          "--vulkan",
+          "--profile-match",
+          "--profile-match-combat",
+          "--cpu-skinning"
+        ]
+      },
+      "udp_endpoint": "127.0.0.1:56929",
+      "duration_seconds": 18.22493690000556,
+      "client_report": {
+        "map": "helion",
+        "role": "network",
+        "backend": "vulkan-world",
+        "ready_tick": "0",
+        "warmup_ticks": "120",
+        "sample_first_tick": "120",
+        "sample_last_tick": "479",
+        "slot": "1",
+        "team_size": "1",
+        "players": "2",
+        "scripted_combat": "1",
+        "input_ack": "577",
+        "settings": "builtin",
+        "frames": "1136",
+        "gpu_samples": "1136",
+        "visible_moving_pose_frames": "127",
+        "submitted": "1957",
+        "skipped": "0",
+        "recreates": "0",
+        "extent_mismatches": "0",
+        "drawable_width": "1920",
+        "drawable_height": "1080",
+        "present_mode_source": "renderer_log",
+        "complete": "1"
+      },
+      "bot_route": {
+        "slot": "0",
+        "samples": "178",
+        "moving": "164",
+        "visible": "148",
+        "moving_visible": "134",
+        "distance_m": "24.2746",
+        "first_tick": "121",
+        "last_tick": "479"
+      },
+      "server_result": [
+        "600",
+        "0",
+        "0",
+        "122",
+        "27",
+        "3",
+        "597",
+        "-4.67351",
+        "0",
+        "26.9999",
+        "0",
+        "66",
+        "18",
+        "1",
+        "577",
+        "5.84083",
+        "0",
+        "26.9453",
+        "ar_01",
+        "15",
+        "ar_01",
+        "15"
+      ],
+      "input_acks": [
+        597,
+        577
+      ],
+      "bot_routes": [
+        {
+          "slot": "0",
+          "samples": "178",
+          "moving": "164",
+          "visible": "148",
+          "moving_visible": "134",
+          "distance_m": "24.2746",
+          "first_tick": "121",
+          "last_tick": "479"
+        }
+      ],
+      "ready_roster": {
+        "team0": "1",
+        "team1": "1",
+        "ready": "2"
+      },
+      "measured_combat": [
+        {
+          "slot": "0",
+          "shots": "2",
+          "hits": "2"
+        },
+        {
+          "slot": "1",
+          "shots": "8",
+          "hits": "1"
+        }
+      ],
+      "server_stats": {
+        "ticks": "600",
+        "avg_us": "223",
+        "p50_us": "300",
+        "p95_us": "500",
+        "p99_us": "700",
+        "max_us": "1959",
+        "over_budget": "0",
+        "snapshot_bytes": "338610",
+        "datagrams": "606",
+        "max_datagram": "559"
+      },
+      "vulkan_device": "NVIDIA GeForce RTX 3070 Ti",
+      "graphics_log": [
+        "[info][render] Vulkan runtime detected: 1.4.350 / NVIDIA GeForce RTX 3070 Ti (discrete)",
+        "[info][render] Vulkan swapchain created: 1920x1080 images=3 present=immediate requested=immediate",
+        "[info][game] Launch profile: renderer=vulkan require_vulkan=true start_screen=outer_facility time=day lock_dev_range=false",
+        "[info][game] Directional shadow preview: ready=1 resolution=1024 caster_draws=97 skinned_caster_draws=7",
+        "[info][game] Material texture preview: ready=1 textured_draws=51 fallback_draws=10 resident_images=71 resident_bytes=593925120 budget_bytes=1073741824 budget_rejects=0"
+      ],
+      "present_mode_actual": "immediate",
+      "present_mode_renderer_requested": "immediate",
+      "present_mode_fallback": false,
+      "frames": 1136,
+      "gpu_samples": 1136,
+      "visible_moving_pose_frames": 127,
+      "first_observed_host_tick": 121,
+      "last_observed_host_tick": 479,
+      "distinct_host_ticks": 180,
+      "total_client_submitted_frames": 1957,
+      "total_client_skipped_frames": 0,
+      "remote_visible_frames": 943,
+      "remote_moving_visible_frames": 925,
+      "gpu_sample_fraction_of_submissions": 1.0,
+      "gpu_unpaired_submissions": 0,
+      "wall_frame_ms": {
+        "samples": 1136,
+        "mean": 5.281717341549296,
+        "p50": 4.9052,
+        "p95": 10.3704,
+        "p99": 12.7545,
+        "p99_9": 14.2746,
+        "max": 15.3578,
+        "over_165_hz_budget": 377,
+        "fraction_over_165_hz_budget": 0.33186619718309857
+      },
+      "gpu_frame_ms": {
+        "samples": 1136,
+        "mean": 1.3560269559859155,
+        "p50": 1.39165,
+        "p95": 1.65037,
+        "p99": 1.76854,
+        "p99_9": 1.9583,
+        "max": 2.00349,
+        "over_165_hz_budget": 0,
+        "fraction_over_165_hz_budget": 0.0
+      },
+      "gpu_pass_ms": {
+        "shadow_ms": {
+          "samples": 1136,
+          "mean": 0.36522478873239433,
+          "p50": 0.361376,
+          "p95": 0.387712,
+          "p99": 0.420096,
+          "p99_9": 0.487072,
+          "max": 0.487584,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "world_ms": {
+          "samples": 1136,
+          "mean": 0.8648653292253522,
+          "p50": 0.772096,
+          "p95": 1.19603,
+          "p99": 1.31072,
+          "p99_9": 1.51552,
+          "max": 1.55341,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "post_ms": {
+          "samples": 1136,
+          "mean": 0.12358129577464788,
+          "p50": 0.084992,
+          "p95": 0.299008,
+          "p99": 0.342016,
+          "p99_9": 0.519168,
+          "max": 0.521216,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "ui_ms": {
+          "samples": 1136,
+          "mean": 0.002268845070422535,
+          "p50": 0.002048,
+          "p95": 0.002048,
+          "p99": 0.004096,
+          "p99_9": 0.109568,
+          "max": 0.109568,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "skinning_ms": {
+          "samples": 1136,
+          "mean": 8.670422535211268e-05,
+          "p50": 9.6e-05,
+          "p95": 9.6e-05,
+          "p99": 0.000192,
+          "p99_9": 0.00032,
+          "max": 0.00032,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        }
+      },
+      "mean_wall_fps": 189.33235827168824,
+      "cpu_ms": {
+        "present_interval_ms": {
+          "samples": 1136,
+          "mean": 5.282396214788732,
+          "p50": 4.8932,
+          "p95": 10.2925,
+          "p99": 12.6769,
+          "p99_9": 14.4686,
+          "max": 15.2884,
+          "over_165_hz_budget": 392,
+          "fraction_over_165_hz_budget": 0.34507042253521125
+        },
+        "work_ms": {
+          "samples": 1136,
+          "mean": 5.258092253521126,
+          "p50": 4.8752,
+          "p95": 10.2744,
+          "p99": 12.6417,
+          "p99_9": 14.4438,
+          "max": 15.2701,
+          "over_165_hz_budget": 390,
+          "fraction_over_165_hz_budget": 0.34330985915492956
+        },
+        "fixed_ms": {
+          "samples": 1136,
+          "mean": 0.08982702464788732,
+          "p50": 0.0,
+          "p95": 0.4184,
+          "p99": 0.5804,
+          "p99_9": 0.6592,
+          "max": 0.6974,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "client_tick_ms": {
+          "samples": 1136,
+          "mean": 0.08264727112676055,
+          "p50": 0.0,
+          "p95": 0.3918,
+          "p99": 0.5473,
+          "p99_9": 0.6251,
+          "max": 0.6735,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "tick_presentation_ms": {
+          "samples": 1136,
+          "mean": 0.005483450704225352,
+          "p50": 0.0,
+          "p95": 0.0199,
+          "p99": 0.031,
+          "p99_9": 0.1259,
+          "max": 0.1862,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "frame_setup_ms": {
+          "samples": 1136,
+          "mean": 0.06999163732394366,
+          "p50": 0.0318,
+          "p95": 0.0532,
+          "p99": 1.6644,
+          "p99_9": 2.3495,
+          "max": 3.1619,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_pose_ms": {
+          "samples": 1136,
+          "mean": 0.04868204225352112,
+          "p50": 0.0,
+          "p95": 0.1931,
+          "p99": 0.2398,
+          "p99_9": 0.4404,
+          "max": 0.6142,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_skin_ms": {
+          "samples": 1136,
+          "mean": 0.5651047535211268,
+          "p50": 0.0,
+          "p95": 2.0429,
+          "p99": 2.266,
+          "p99_9": 3.1485,
+          "max": 4.1267,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_upload_ms": {
+          "samples": 1136,
+          "mean": 0.05326954225352113,
+          "p50": 0.0,
+          "p95": 0.1933,
+          "p99": 0.2446,
+          "p99_9": 0.3339,
+          "max": 0.3923,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "scene_ms": {
+          "samples": 1136,
+          "mean": 0.029424559859154927,
+          "p50": 0.0278,
+          "p95": 0.0442,
+          "p99": 0.0617,
+          "p99_9": 0.1006,
+          "max": 0.227,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_update_ms": {
+          "samples": 1136,
+          "mean": 0.5666270246478874,
+          "p50": 0.0013,
+          "p95": 4.5511,
+          "p99": 5.512,
+          "p99_9": 7.2592,
+          "max": 7.7948,
+          "over_165_hz_budget": 5,
+          "fraction_over_165_hz_budget": 0.0044014084507042256
+        },
+        "remote_pose_ms": {
+          "samples": 1136,
+          "mean": 0.08839533450704226,
+          "p50": 0.0,
+          "p95": 0.6291,
+          "p99": 0.9707,
+          "p99_9": 3.3765,
+          "max": 3.9625,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_skin_ms": {
+          "samples": 1136,
+          "mean": 0.44484894366197186,
+          "p50": 0.0,
+          "p95": 3.5955,
+          "p99": 4.142,
+          "p99_9": 5.0171,
+          "max": 5.1608,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_upload_ms": {
+          "samples": 1136,
+          "mean": 0.03180783450704225,
+          "p50": 0.0,
+          "p95": 0.2608,
+          "p99": 0.3239,
+          "p99_9": 0.4414,
+          "max": 0.7514,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_scene_ms": {
+          "samples": 1136,
+          "mean": 0.002188556338028169,
+          "p50": 0.0018,
+          "p95": 0.0048,
+          "p99": 0.0063,
+          "p99_9": 0.0082,
+          "max": 0.0233,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "hud_ms": {
+          "samples": 1136,
+          "mean": 0.03747834507042254,
+          "p50": 0.035,
+          "p95": 0.0562,
+          "p99": 0.0704,
+          "p99_9": 0.1204,
+          "max": 0.1807,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "renderer_wall_ms": {
+          "samples": 1136,
+          "mean": 3.791269102112676,
+          "p50": 3.6294,
+          "p95": 6.0904,
+          "p99": 7.2974,
+          "p99_9": 8.9112,
+          "max": 9.2274,
+          "over_165_hz_budget": 58,
+          "fraction_over_165_hz_budget": 0.051056338028169015
+        },
+        "visibility_probe_ms": {
+          "samples": 1136,
+          "mean": 0.00195818661971831,
+          "p50": 0.0015,
+          "p95": 0.0054,
+          "p99": 0.0076,
+          "p99_9": 0.0212,
+          "max": 0.0258,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        }
+      },
+      "backend_cpu_ms": {
+        "fence_wait_ms": {
+          "samples": 1136,
+          "mean": 0.0067161091549295775,
+          "p50": 0.0067,
+          "p95": 0.0103,
+          "p99": 0.0135,
+          "p99_9": 0.04,
+          "max": 0.0635,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "prepare_ms": {
+          "samples": 1136,
+          "mean": 0.510544014084507,
+          "p50": 0.4448,
+          "p95": 1.3898,
+          "p99": 1.7269,
+          "p99_9": 1.9197,
+          "max": 6.4153,
+          "over_165_hz_budget": 1,
+          "fraction_over_165_hz_budget": 0.0008802816901408451
+        },
+        "acquire_ms": {
+          "samples": 1136,
+          "mean": 0.00221012323943662,
+          "p50": 0.0022,
+          "p95": 0.0041,
+          "p99": 0.0053,
+          "p99_9": 0.0071,
+          "max": 0.0072,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "record_ms": {
+          "samples": 1136,
+          "mean": 0.1916268485915493,
+          "p50": 0.1768,
+          "p95": 0.2968,
+          "p99": 0.3678,
+          "p99_9": 0.4943,
+          "max": 0.5201,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "submit_ms": {
+          "samples": 1136,
+          "mean": 0.05828072183098592,
+          "p50": 0.0541,
+          "p95": 0.0956,
+          "p99": 0.1482,
+          "p99_9": 0.252,
+          "max": 0.4127,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "present_ms": {
+          "samples": 1136,
+          "mean": 0.3828195422535211,
+          "p50": 0.3478,
+          "p95": 0.6287,
+          "p99": 0.8695,
+          "p99_9": 1.1891,
+          "max": 1.3575,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "swapchain_recreate_ms": {
+          "samples": 1136,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "p99_9": 0.0,
+          "max": 0.0,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "backend_ms": {
+          "samples": 1136,
+          "mean": 3.7899779049295774,
+          "p50": 3.6281,
+          "p95": 6.0867,
+          "p99": 7.2959,
+          "p99_9": 8.9087,
+          "max": 9.2251,
+          "over_165_hz_budget": 58,
+          "fraction_over_165_hz_budget": 0.051056338028169015
+        }
+      },
+      "backend_attempts": 1136,
+      "backend_unsubmitted_attempts": 0,
+      "backend_unaccepted_attempts": 0,
+      "remote_peak": {
+        "remote_visible": 1,
+        "remote_moving": 1,
+        "remote_pose_updates": 1,
+        "remote_visible_moving_pose": 1
+      },
+      "frames_with_multiple_animated_remotes_in_view": 0,
+      "cpu_skinned_vertices": {
+        "local_vertices": 18024480,
+        "remote_vertices": 11140752
+      },
+      "gpu_palette_accepts": {
+        "local_palette_accepts": 0,
+        "remote_palette_accepts": 0
+      }
+    },
+    {
+      "run": 2,
+      "status": "complete",
+      "present_mode_requested": "immediate",
+      "commands": {
+        "server": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+          "--match-test-server=0",
+          "--bind=127.0.0.1",
+          "--round=helion,duel,1,100,10"
+        ],
+        "bot": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+          "--match-combat-bot=127.0.0.1:50092"
+        ],
+        "client": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+          "--join=127.0.0.1:50092",
+          "--vulkan",
+          "--profile-match",
+          "--profile-match-combat",
+          "--cpu-skinning"
+        ]
+      },
+      "udp_endpoint": "127.0.0.1:50092",
+      "duration_seconds": 18.500073199997132,
+      "client_report": {
+        "map": "helion",
+        "role": "network",
+        "backend": "vulkan-world",
+        "ready_tick": "0",
+        "warmup_ticks": "120",
+        "sample_first_tick": "120",
+        "sample_last_tick": "479",
+        "slot": "1",
+        "team_size": "1",
+        "players": "2",
+        "scripted_combat": "1",
+        "input_ack": "577",
+        "settings": "builtin",
+        "frames": "1190",
+        "gpu_samples": "1190",
+        "visible_moving_pose_frames": "135",
+        "submitted": "1907",
+        "skipped": "0",
+        "recreates": "0",
+        "extent_mismatches": "0",
+        "drawable_width": "1920",
+        "drawable_height": "1080",
+        "present_mode_source": "renderer_log",
+        "complete": "1"
+      },
+      "bot_route": {
+        "slot": "0",
+        "samples": "180",
+        "moving": "164",
+        "visible": "162",
+        "moving_visible": "146",
+        "distance_m": "24.158",
+        "first_tick": "120",
+        "last_tick": "478"
+      },
+      "server_result": [
+        "600",
+        "0",
+        "0",
+        "66",
+        "25",
+        "3",
+        "597",
+        "-4.67197",
+        "0",
+        "27",
+        "0",
+        "66",
+        "22",
+        "3",
+        "577",
+        "5.53348",
+        "0",
+        "26.9924",
+        "ar_01",
+        "15",
+        "ar_01",
+        "15"
+      ],
+      "input_acks": [
+        597,
+        577
+      ],
+      "bot_routes": [
+        {
+          "slot": "0",
+          "samples": "180",
+          "moving": "164",
+          "visible": "162",
+          "moving_visible": "146",
+          "distance_m": "24.158",
+          "first_tick": "120",
+          "last_tick": "478"
+        }
+      ],
+      "ready_roster": {
+        "team0": "1",
+        "team1": "1",
+        "ready": "2"
+      },
+      "measured_combat": [
+        {
+          "slot": "0",
+          "shots": "4",
+          "hits": "2"
+        },
+        {
+          "slot": "1",
+          "shots": "8",
+          "hits": "3"
+        }
+      ],
+      "server_stats": {
+        "ticks": "600",
+        "avg_us": "241",
+        "p50_us": "300",
+        "p95_us": "500",
+        "p99_us": "800",
+        "max_us": "1225",
+        "over_budget": "0",
+        "snapshot_bytes": "337493",
+        "datagrams": "604",
+        "max_datagram": "559"
+      },
+      "vulkan_device": "NVIDIA GeForce RTX 3070 Ti",
+      "graphics_log": [
+        "[info][render] Vulkan runtime detected: 1.4.350 / NVIDIA GeForce RTX 3070 Ti (discrete)",
+        "[info][render] Vulkan swapchain created: 1920x1080 images=3 present=immediate requested=immediate",
+        "[info][game] Launch profile: renderer=vulkan require_vulkan=true start_screen=outer_facility time=day lock_dev_range=false",
+        "[info][game] Directional shadow preview: ready=1 resolution=1024 caster_draws=97 skinned_caster_draws=7",
+        "[info][game] Material texture preview: ready=1 textured_draws=51 fallback_draws=10 resident_images=71 resident_bytes=593925120 budget_bytes=1073741824 budget_rejects=0"
+      ],
+      "present_mode_actual": "immediate",
+      "present_mode_renderer_requested": "immediate",
+      "present_mode_fallback": false,
+      "frames": 1190,
+      "gpu_samples": 1190,
+      "visible_moving_pose_frames": 135,
+      "first_observed_host_tick": 120,
+      "last_observed_host_tick": 478,
+      "distinct_host_ticks": 180,
+      "total_client_submitted_frames": 1907,
+      "total_client_skipped_frames": 0,
+      "remote_visible_frames": 1032,
+      "remote_moving_visible_frames": 1020,
+      "gpu_sample_fraction_of_submissions": 1.0,
+      "gpu_unpaired_submissions": 0,
+      "wall_frame_ms": {
+        "samples": 1190,
+        "mean": 5.039453865546219,
+        "p50": 4.6193,
+        "p95": 9.9505,
+        "p99": 12.1313,
+        "p99_9": 14.6634,
+        "max": 17.375,
+        "over_165_hz_budget": 324,
+        "fraction_over_165_hz_budget": 0.2722689075630252
+      },
+      "gpu_frame_ms": {
+        "samples": 1190,
+        "mean": 1.3227378823529412,
+        "p50": 1.34224,
+        "p95": 1.59741,
+        "p99": 1.72602,
+        "p99_9": 1.81101,
+        "max": 1.86022,
+        "over_165_hz_budget": 0,
+        "fraction_over_165_hz_budget": 0.0
+      },
+      "gpu_pass_ms": {
+        "shadow_ms": {
+          "samples": 1190,
+          "mean": 0.3638432537815126,
+          "p50": 0.360896,
+          "p95": 0.383104,
+          "p99": 0.40928,
+          "p99_9": 0.46544,
+          "max": 0.504448,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "world_ms": {
+          "samples": 1190,
+          "mean": 0.8266210184873949,
+          "p50": 0.754688,
+          "p95": 1.13869,
+          "p99": 1.27181,
+          "p99_9": 1.35475,
+          "max": 1.41005,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "post_ms": {
+          "samples": 1190,
+          "mean": 0.12992064537815126,
+          "p50": 0.084992,
+          "p95": 0.30208,
+          "p99": 0.34304,
+          "p99_9": 0.497664,
+          "max": 0.50176,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "ui_ms": {
+          "samples": 1190,
+          "mean": 0.00226570756302521,
+          "p50": 0.002048,
+          "p95": 0.003072,
+          "p99": 0.003072,
+          "p99_9": 0.108544,
+          "max": 0.110592,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "skinning_ms": {
+          "samples": 1190,
+          "mean": 8.726050420168068e-05,
+          "p50": 9.6e-05,
+          "p95": 9.6e-05,
+          "p99": 0.000192,
+          "p99_9": 0.00032,
+          "max": 0.000352,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        }
+      },
+      "mean_wall_fps": 198.43420074480858,
+      "cpu_ms": {
+        "present_interval_ms": {
+          "samples": 1190,
+          "mean": 5.034296890756302,
+          "p50": 4.5809,
+          "p95": 9.9055,
+          "p99": 12.1766,
+          "p99_9": 14.5657,
+          "max": 17.017,
+          "over_165_hz_budget": 342,
+          "fraction_over_165_hz_budget": 0.28739495798319326
+        },
+        "work_ms": {
+          "samples": 1190,
+          "mean": 5.014752100840337,
+          "p50": 4.5569,
+          "p95": 9.8862,
+          "p99": 12.1511,
+          "p99_9": 14.5401,
+          "max": 16.9903,
+          "over_165_hz_budget": 336,
+          "fraction_over_165_hz_budget": 0.2823529411764706
+        },
+        "fixed_ms": {
+          "samples": 1190,
+          "mean": 0.0816864705882353,
+          "p50": 0.0,
+          "p95": 0.3719,
+          "p99": 0.5169,
+          "p99_9": 0.6691,
+          "max": 0.7219,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "client_tick_ms": {
+          "samples": 1190,
+          "mean": 0.07533025210084034,
+          "p50": 0.0,
+          "p95": 0.3502,
+          "p99": 0.491,
+          "p99_9": 0.6411,
+          "max": 0.7,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "tick_presentation_ms": {
+          "samples": 1190,
+          "mean": 0.004913361344537815,
+          "p50": 0.0,
+          "p95": 0.0197,
+          "p99": 0.026,
+          "p99_9": 0.0338,
+          "max": 0.0844,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "frame_setup_ms": {
+          "samples": 1190,
+          "mean": 0.06352865546218488,
+          "p50": 0.0301,
+          "p95": 0.0499,
+          "p99": 1.5089,
+          "p99_9": 2.1659,
+          "max": 2.4007,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_pose_ms": {
+          "samples": 1190,
+          "mean": 0.04429285714285714,
+          "p50": 0.0,
+          "p95": 0.1765,
+          "p99": 0.2201,
+          "p99_9": 0.6553,
+          "max": 0.7636,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_skin_ms": {
+          "samples": 1190,
+          "mean": 0.5216049579831933,
+          "p50": 0.0,
+          "p95": 1.9592,
+          "p99": 2.1566,
+          "p99_9": 2.353,
+          "max": 2.3693,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_upload_ms": {
+          "samples": 1190,
+          "mean": 0.04958478991596638,
+          "p50": 0.0,
+          "p95": 0.1951,
+          "p99": 0.2327,
+          "p99_9": 0.3461,
+          "max": 0.3596,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "scene_ms": {
+          "samples": 1190,
+          "mean": 0.028528571428571427,
+          "p50": 0.0268,
+          "p95": 0.0422,
+          "p99": 0.0647,
+          "p99_9": 0.1438,
+          "max": 0.1496,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_update_ms": {
+          "samples": 1190,
+          "mean": 0.5419915126050421,
+          "p50": 0.0012,
+          "p95": 4.3227,
+          "p99": 5.4602,
+          "p99_9": 6.7081,
+          "max": 7.9906,
+          "over_165_hz_budget": 4,
+          "fraction_over_165_hz_budget": 0.0033613445378151263
+        },
+        "remote_pose_ms": {
+          "samples": 1190,
+          "mean": 0.08310789915966386,
+          "p50": 0.0,
+          "p95": 0.6163,
+          "p99": 0.9133,
+          "p99_9": 2.2033,
+          "max": 3.1328,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_skin_ms": {
+          "samples": 1190,
+          "mean": 0.4266461344537815,
+          "p50": 0.0,
+          "p95": 3.4026,
+          "p99": 4.3149,
+          "p99_9": 5.0907,
+          "max": 5.6884,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_upload_ms": {
+          "samples": 1190,
+          "mean": 0.030642857142857145,
+          "p50": 0.0,
+          "p95": 0.252,
+          "p99": 0.3123,
+          "p99_9": 0.4222,
+          "max": 0.5537,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_scene_ms": {
+          "samples": 1190,
+          "mean": 0.002113529411764706,
+          "p50": 0.0018,
+          "p95": 0.0046,
+          "p99": 0.0061,
+          "p99_9": 0.0118,
+          "max": 0.0144,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "hud_ms": {
+          "samples": 1190,
+          "mean": 0.03667411764705882,
+          "p50": 0.0341,
+          "p95": 0.0547,
+          "p99": 0.0752,
+          "p99_9": 0.1642,
+          "max": 0.1704,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "renderer_wall_ms": {
+          "samples": 1190,
+          "mean": 3.6408027731092436,
+          "p50": 3.4904,
+          "p95": 5.6984,
+          "p99": 6.9646,
+          "p99_9": 9.636,
+          "max": 10.2095,
+          "over_165_hz_budget": 35,
+          "fraction_over_165_hz_budget": 0.029411764705882353
+        },
+        "visibility_probe_ms": {
+          "samples": 1190,
+          "mean": 0.0019088235294117647,
+          "p50": 0.0014,
+          "p95": 0.005,
+          "p99": 0.0076,
+          "p99_9": 0.0321,
+          "max": 0.0699,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        }
+      },
+      "backend_cpu_ms": {
+        "fence_wait_ms": {
+          "samples": 1190,
+          "mean": 0.006706470588235294,
+          "p50": 0.0066,
+          "p95": 0.01,
+          "p99": 0.0124,
+          "p99_9": 0.0465,
+          "max": 0.0476,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "prepare_ms": {
+          "samples": 1190,
+          "mean": 0.4738563025210084,
+          "p50": 0.4381,
+          "p95": 1.2152,
+          "p99": 1.7054,
+          "p99_9": 2.0491,
+          "max": 6.5092,
+          "over_165_hz_budget": 1,
+          "fraction_over_165_hz_budget": 0.0008403361344537816
+        },
+        "acquire_ms": {
+          "samples": 1190,
+          "mean": 0.0022573949579831934,
+          "p50": 0.0022,
+          "p95": 0.004,
+          "p99": 0.0052,
+          "p99_9": 0.0241,
+          "max": 0.0367,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "record_ms": {
+          "samples": 1190,
+          "mean": 0.18438025210084033,
+          "p50": 0.1723,
+          "p95": 0.2831,
+          "p99": 0.3552,
+          "p99_9": 0.4991,
+          "max": 0.6071,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "submit_ms": {
+          "samples": 1190,
+          "mean": 0.0570663025210084,
+          "p50": 0.0522,
+          "p95": 0.0964,
+          "p99": 0.1572,
+          "p99_9": 0.2491,
+          "max": 0.5419,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "present_ms": {
+          "samples": 1190,
+          "mean": 0.36733672268907563,
+          "p50": 0.3399,
+          "p95": 0.5771,
+          "p99": 0.8244,
+          "p99_9": 1.1649,
+          "max": 1.2858,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "swapchain_recreate_ms": {
+          "samples": 1190,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "p99_9": 0.0,
+          "max": 0.0,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "backend_ms": {
+          "samples": 1190,
+          "mean": 3.6394118487394955,
+          "p50": 3.4888,
+          "p95": 5.6966,
+          "p99": 6.963,
+          "p99_9": 9.6335,
+          "max": 10.2075,
+          "over_165_hz_budget": 35,
+          "fraction_over_165_hz_budget": 0.029411764705882353
+        }
+      },
+      "backend_attempts": 1190,
+      "backend_unsubmitted_attempts": 0,
+      "backend_unaccepted_attempts": 0,
+      "remote_peak": {
+        "remote_visible": 1,
+        "remote_moving": 1,
+        "remote_pose_updates": 1,
+        "remote_visible_moving_pose": 1
+      },
+      "frames_with_multiple_animated_remotes_in_view": 0,
+      "cpu_skinned_vertices": {
+        "local_vertices": 18024480,
+        "remote_vertices": 11454576
+      },
+      "gpu_palette_accepts": {
+        "local_palette_accepts": 0,
+        "remote_palette_accepts": 0
+      }
+    },
+    {
+      "run": 3,
+      "status": "complete",
+      "present_mode_requested": "immediate",
+      "commands": {
+        "server": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+          "--match-test-server=0",
+          "--bind=127.0.0.1",
+          "--round=helion,duel,1,100,10"
+        ],
+        "bot": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+          "--match-combat-bot=127.0.0.1:59894"
+        ],
+        "client": [
+          "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+          "--join=127.0.0.1:59894",
+          "--vulkan",
+          "--profile-match",
+          "--profile-match-combat",
+          "--cpu-skinning"
+        ]
+      },
+      "udp_endpoint": "127.0.0.1:59894",
+      "duration_seconds": 18.258041900000535,
+      "client_report": {
+        "map": "helion",
+        "role": "network",
+        "backend": "vulkan-world",
+        "ready_tick": "0",
+        "warmup_ticks": "120",
+        "sample_first_tick": "120",
+        "sample_last_tick": "479",
+        "slot": "1",
+        "team_size": "1",
+        "players": "2",
+        "scripted_combat": "1",
+        "input_ack": "578",
+        "settings": "builtin",
+        "frames": "1129",
+        "gpu_samples": "1129",
+        "visible_moving_pose_frames": "134",
+        "submitted": "1897",
+        "skipped": "0",
+        "recreates": "0",
+        "extent_mismatches": "0",
+        "drawable_width": "1920",
+        "drawable_height": "1080",
+        "present_mode_source": "renderer_log",
+        "complete": "1"
+      },
+      "bot_route": {
+        "slot": "0",
+        "samples": "179",
+        "moving": "162",
+        "visible": "159",
+        "moving_visible": "142",
+        "distance_m": "24.2697",
+        "first_tick": "120",
+        "last_tick": "478"
+      },
+      "server_result": [
+        "600",
+        "0",
+        "0",
+        "10",
+        "25",
+        "3",
+        "596",
+        "-4.6754",
+        "0",
+        "27",
+        "0",
+        "66",
+        "18",
+        "5",
+        "578",
+        "5.7728",
+        "0",
+        "26.9859",
+        "ar_01",
+        "15",
+        "ar_01",
+        "15"
+      ],
+      "input_acks": [
+        596,
+        578
+      ],
+      "bot_routes": [
+        {
+          "slot": "0",
+          "samples": "179",
+          "moving": "162",
+          "visible": "159",
+          "moving_visible": "142",
+          "distance_m": "24.2697",
+          "first_tick": "120",
+          "last_tick": "478"
+        }
+      ],
+      "ready_roster": {
+        "team0": "1",
+        "team1": "1",
+        "ready": "2"
+      },
+      "measured_combat": [
+        {
+          "slot": "0",
+          "shots": "4",
+          "hits": "2"
+        },
+        {
+          "slot": "1",
+          "shots": "8",
+          "hits": "1"
+        }
+      ],
+      "server_stats": {
+        "ticks": "600",
+        "avg_us": "236",
+        "p50_us": "300",
+        "p95_us": "500",
+        "p99_us": "800",
+        "max_us": "1541",
+        "over_budget": "0",
+        "snapshot_bytes": "337493",
+        "datagrams": "604",
+        "max_datagram": "559"
+      },
+      "vulkan_device": "NVIDIA GeForce RTX 3070 Ti",
+      "graphics_log": [
+        "[info][render] Vulkan runtime detected: 1.4.350 / NVIDIA GeForce RTX 3070 Ti (discrete)",
+        "[info][render] Vulkan swapchain created: 1920x1080 images=3 present=immediate requested=immediate",
+        "[info][game] Launch profile: renderer=vulkan require_vulkan=true start_screen=outer_facility time=day lock_dev_range=false",
+        "[info][game] Directional shadow preview: ready=1 resolution=1024 caster_draws=97 skinned_caster_draws=7",
+        "[info][game] Material texture preview: ready=1 textured_draws=51 fallback_draws=10 resident_images=71 resident_bytes=593925120 budget_bytes=1073741824 budget_rejects=0"
+      ],
+      "present_mode_actual": "immediate",
+      "present_mode_renderer_requested": "immediate",
+      "present_mode_fallback": false,
+      "frames": 1129,
+      "gpu_samples": 1129,
+      "visible_moving_pose_frames": 134,
+      "first_observed_host_tick": 120,
+      "last_observed_host_tick": 478,
+      "distinct_host_ticks": 180,
+      "total_client_submitted_frames": 1897,
+      "total_client_skipped_frames": 0,
+      "remote_visible_frames": 932,
+      "remote_moving_visible_frames": 922,
+      "gpu_sample_fraction_of_submissions": 1.0,
+      "gpu_unpaired_submissions": 0,
+      "wall_frame_ms": {
+        "samples": 1129,
+        "mean": 5.312855801594331,
+        "p50": 4.8561,
+        "p95": 10.3402,
+        "p99": 13.3791,
+        "p99_9": 19.1193,
+        "max": 20.6529,
+        "over_165_hz_budget": 358,
+        "fraction_over_165_hz_budget": 0.3170947741364039
+      },
+      "gpu_frame_ms": {
+        "samples": 1129,
+        "mean": 1.3452117254207263,
+        "p50": 1.38656,
+        "p95": 1.64573,
+        "p99": 1.79123,
+        "p99_9": 1.93408,
+        "max": 1.9577,
+        "over_165_hz_budget": 0,
+        "fraction_over_165_hz_budget": 0.0
+      },
+      "gpu_pass_ms": {
+        "shadow_ms": {
+          "samples": 1129,
+          "mean": 0.3656196421612046,
+          "p50": 0.362112,
+          "p95": 0.38704,
+          "p99": 0.417472,
+          "p99_9": 0.470304,
+          "max": 0.512,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "world_ms": {
+          "samples": 1129,
+          "mean": 0.8604066483613817,
+          "p50": 0.781312,
+          "p95": 1.1991,
+          "p99": 1.34451,
+          "p99_9": 1.48992,
+          "max": 1.51654,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "post_ms": {
+          "samples": 1129,
+          "mean": 0.11674869796279894,
+          "p50": 0.084992,
+          "p95": 0.295936,
+          "p99": 0.361472,
+          "p99_9": 0.51712,
+          "max": 0.523264,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "ui_ms": {
+          "samples": 1129,
+          "mean": 0.002349123117803366,
+          "p50": 0.002048,
+          "p95": 0.002048,
+          "p99": 0.003072,
+          "p99_9": 0.109568,
+          "max": 0.109568,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "skinning_ms": {
+          "samples": 1129,
+          "mean": 8.746855624446413e-05,
+          "p50": 9.6e-05,
+          "p95": 0.000128,
+          "p99": 0.000192,
+          "p99_9": 0.000352,
+          "max": 0.000704,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        }
+      },
+      "mean_wall_fps": 188.22268801270886,
+      "cpu_ms": {
+        "present_interval_ms": {
+          "samples": 1129,
+          "mean": 5.31242612931798,
+          "p50": 4.8898,
+          "p95": 10.4275,
+          "p99": 12.9268,
+          "p99_9": 19.7654,
+          "max": 25.2887,
+          "over_165_hz_budget": 375,
+          "fraction_over_165_hz_budget": 0.33215234720992026
+        },
+        "work_ms": {
+          "samples": 1129,
+          "mean": 5.285264481842339,
+          "p50": 4.8648,
+          "p95": 10.4102,
+          "p99": 12.9033,
+          "p99_9": 19.7385,
+          "max": 20.0355,
+          "over_165_hz_budget": 371,
+          "fraction_over_165_hz_budget": 0.32860938883968116
+        },
+        "fixed_ms": {
+          "samples": 1129,
+          "mean": 0.09406607617360495,
+          "p50": 0.0,
+          "p95": 0.3975,
+          "p99": 0.5441,
+          "p99_9": 1.5387,
+          "max": 5.8775,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "client_tick_ms": {
+          "samples": 1129,
+          "mean": 0.08692099202834366,
+          "p50": 0.0,
+          "p95": 0.3747,
+          "p99": 0.5169,
+          "p99_9": 1.4839,
+          "max": 5.7338,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "tick_presentation_ms": {
+          "samples": 1129,
+          "mean": 0.005494065544729849,
+          "p50": 0.0,
+          "p95": 0.0215,
+          "p99": 0.0298,
+          "p99_9": 0.0816,
+          "max": 0.1767,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "frame_setup_ms": {
+          "samples": 1129,
+          "mean": 0.0722503100088574,
+          "p50": 0.0334,
+          "p95": 0.0529,
+          "p99": 1.6564,
+          "p99_9": 2.0754,
+          "max": 4.6138,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_pose_ms": {
+          "samples": 1129,
+          "mean": 0.04817573073516386,
+          "p50": 0.0,
+          "p95": 0.194,
+          "p99": 0.2287,
+          "p99_9": 0.3165,
+          "max": 0.6931,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_skin_ms": {
+          "samples": 1129,
+          "mean": 0.560466430469442,
+          "p50": 0.0,
+          "p95": 1.9818,
+          "p99": 2.2556,
+          "p99_9": 2.8586,
+          "max": 3.0397,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "local_upload_ms": {
+          "samples": 1129,
+          "mean": 0.05472542072630646,
+          "p50": 0.0,
+          "p95": 0.2034,
+          "p99": 0.2537,
+          "p99_9": 0.3321,
+          "max": 0.3933,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "scene_ms": {
+          "samples": 1129,
+          "mean": 0.031011160318866256,
+          "p50": 0.0285,
+          "p95": 0.046,
+          "p99": 0.0803,
+          "p99_9": 0.2594,
+          "max": 0.393,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_update_ms": {
+          "samples": 1129,
+          "mean": 0.5913440212577502,
+          "p50": 0.0014,
+          "p95": 4.6476,
+          "p99": 5.6156,
+          "p99_9": 6.5247,
+          "max": 7.132,
+          "over_165_hz_budget": 5,
+          "fraction_over_165_hz_budget": 0.0044286979627989375
+        },
+        "remote_pose_ms": {
+          "samples": 1129,
+          "mean": 0.09627803365810451,
+          "p50": 0.0,
+          "p95": 0.7104,
+          "p99": 1.0127,
+          "p99_9": 2.8676,
+          "max": 3.7137,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_skin_ms": {
+          "samples": 1129,
+          "mean": 0.45914038972542076,
+          "p50": 0.0,
+          "p95": 3.686,
+          "p99": 4.3349,
+          "p99_9": 4.7447,
+          "max": 4.7775,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_upload_ms": {
+          "samples": 1129,
+          "mean": 0.033962976085031,
+          "p50": 0.0,
+          "p95": 0.2745,
+          "p99": 0.3449,
+          "p99_9": 0.3905,
+          "max": 0.3994,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "remote_scene_ms": {
+          "samples": 1129,
+          "mean": 0.0022773250664304694,
+          "p50": 0.0018,
+          "p95": 0.0052,
+          "p99": 0.0071,
+          "p99_9": 0.0143,
+          "max": 0.0168,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "hud_ms": {
+          "samples": 1129,
+          "mean": 0.03903569530558016,
+          "p50": 0.0354,
+          "p95": 0.0602,
+          "p99": 0.0768,
+          "p99_9": 0.1891,
+          "max": 0.2662,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "renderer_wall_ms": {
+          "samples": 1129,
+          "mean": 3.787669884853853,
+          "p50": 3.6597,
+          "p95": 5.8991,
+          "p99": 7.2666,
+          "p99_9": 8.4274,
+          "max": 10.6581,
+          "over_165_hz_budget": 45,
+          "fraction_over_165_hz_budget": 0.03985828166519043
+        },
+        "visibility_probe_ms": {
+          "samples": 1129,
+          "mean": 0.0020190434012400354,
+          "p50": 0.0015,
+          "p95": 0.0053,
+          "p99": 0.007,
+          "p99_9": 0.0097,
+          "max": 0.1155,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        }
+      },
+      "backend_cpu_ms": {
+        "fence_wait_ms": {
+          "samples": 1129,
+          "mean": 0.006687953941541187,
+          "p50": 0.0065,
+          "p95": 0.01,
+          "p99": 0.0138,
+          "p99_9": 0.0375,
+          "max": 0.0377,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "prepare_ms": {
+          "samples": 1129,
+          "mean": 0.531450841452613,
+          "p50": 0.4534,
+          "p95": 1.5181,
+          "p99": 2.0201,
+          "p99_9": 4.2962,
+          "max": 5.4907,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "acquire_ms": {
+          "samples": 1129,
+          "mean": 0.0023191319751992914,
+          "p50": 0.0021,
+          "p95": 0.0042,
+          "p99": 0.0057,
+          "p99_9": 0.0327,
+          "max": 0.0332,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "record_ms": {
+          "samples": 1129,
+          "mean": 0.19847555358724536,
+          "p50": 0.1803,
+          "p95": 0.3127,
+          "p99": 0.4071,
+          "p99_9": 0.658,
+          "max": 0.6894,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "submit_ms": {
+          "samples": 1129,
+          "mean": 0.0595207263064659,
+          "p50": 0.0542,
+          "p95": 0.0952,
+          "p99": 0.1689,
+          "p99_9": 0.257,
+          "max": 0.2953,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "present_ms": {
+          "samples": 1129,
+          "mean": 0.3883812223206377,
+          "p50": 0.3559,
+          "p95": 0.6128,
+          "p99": 0.8672,
+          "p99_9": 1.7453,
+          "max": 1.8786,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "swapchain_recreate_ms": {
+          "samples": 1129,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "p99_9": 0.0,
+          "max": 0.0,
+          "over_165_hz_budget": 0,
+          "fraction_over_165_hz_budget": 0.0
+        },
+        "backend_ms": {
+          "samples": 1129,
+          "mean": 3.7862156775907883,
+          "p50": 3.6584,
+          "p95": 5.8973,
+          "p99": 7.2646,
+          "p99_9": 8.4261,
+          "max": 10.6551,
+          "over_165_hz_budget": 45,
+          "fraction_over_165_hz_budget": 0.03985828166519043
+        }
+      },
+      "backend_attempts": 1129,
+      "backend_unsubmitted_attempts": 0,
+      "backend_unaccepted_attempts": 0,
+      "remote_peak": {
+        "remote_visible": 1,
+        "remote_moving": 1,
+        "remote_pose_updates": 1,
+        "remote_visible_moving_pose": 1
+      },
+      "frames_with_multiple_animated_remotes_in_view": 0,
+      "cpu_skinned_vertices": {
+        "local_vertices": 17974412,
+        "remote_vertices": 11297664
+      },
+      "gpu_palette_accepts": {
+        "local_palette_accepts": 0,
+        "remote_palette_accepts": 0
+      }
+    }
+  ],
+  "runtime_file_sha256_after": {
+    "assets/generated/lore_maps/map_helion_atmos.glb": "e932fe0a5fefc2ae8172c09530f74b76238a28818af13a17894b33f5c9bd4c32",
+    "assets/generated/lore_maps/map_helion_atmos.metadata.json": "437e14bc8b769f7bdd7d75115315b8600f6e6e18b21bac11dae8fbd25481c495",
+    "assets/generated/lore_maps/map_helion_core.glb": "d0a9f0d4353929f83b8ad564c2198dc9c8f2fe772cc5c95b5d140dcc2a1724b9",
+    "assets/generated/lore_maps/map_helion_core.metadata.json": "b879665da5cd87192b3aff0ac2c7aae6f342c92a8db93ce9d6e637bf21ee9203",
+    "assets/generated/lore_maps/map_helion_detail.glb": "bfe062ba302a14d685dc0c7caa501cd229947bf68c8e1c6c103045a64ef80d35",
+    "assets/generated/lore_maps/map_helion_detail.metadata.json": "e2852a05e98a9297e9e3c2f8c6bf87bc6051156e1a9370bd7e0542a11c4c02d5",
+    "assets/generated/lore_maps/map_helion_field_far.glb": "34fb9e1450ff6420addeed9a9e745fc7b021f1249467698548fef0d299708a45",
+    "assets/generated/lore_maps/map_helion_field_far.metadata.json": "2cea3946ab1bdd25c3c7698247d06a76719bee88f2e54864afac7438f63dada3",
+    "assets/generated/lore_maps/map_helion_field_near.glb": "2c97beb26fb554c8ea045e8dcfcb6a7ff93eac25b121f140b6a68aede2484f52",
+    "assets/generated/lore_maps/map_helion_field_near.metadata.json": "31f1ffc5c61dadec0a14ccda1dc45dbcc68ee70e28ecf767174304e76de429cb",
+    "assets/generated/lore_maps/map_helion_night_lights.glb": "db3dba172be71b96448d07c2f5cb61e9be15e84fb0b8503f706aaf4fb695ec5c",
+    "assets/generated/lore_maps/map_helion_night_lights.metadata.json": "95ecb63966812113dbcf8058fe03091c8182fb1d8ce08989fb95bf66f1cc8d0e",
+    "assets/generated/lore_maps/map_helion_prop_far.glb": "0a34bb924c505c0895b9dd71b035962fab277b57505915732d9e9cc03c8390d4",
+    "assets/generated/lore_maps/map_helion_prop_far.metadata.json": "6e8d3349ea92d3caf48b21b8a5e24cd65521e5524d4dac64c3042ef663236f94",
+    "assets/generated/lore_maps/map_helion_prop_near.glb": "624266b8bd84225c9a3c43e59147c9f9d64ce493acf3318a070e0e47ff75fb84",
+    "assets/generated/lore_maps/map_helion_prop_near.metadata.json": "7bd4cfeed93b1f23ae2f045250349e0a1c89ade904fbadae7a1315dc4710702f",
+    "assets/generated/lore_maps/map_helion_salvage_far.glb": "145f9df929286d2d3a11d61ed43c872591da61ba88861e5c2c26dbf16eef7e0e",
+    "assets/generated/lore_maps/map_helion_salvage_far.metadata.json": "09d4151b85ccb4c89e4867d161e5a7d26b2c38bfacd150896d6067730665297f",
+    "assets/generated/lore_maps/map_helion_salvage_near.glb": "ff56d843f263c2bfbe2359c9e091039f95685db6afac02fe5b43f680722bd025",
+    "assets/generated/lore_maps/map_helion_salvage_near.metadata.json": "ec1cd89a546206c973e78a6ab39e40854c10371c94340589c4912c5b153710f9",
+    "assets/generated/lore_maps/map_helion_sky.glb": "333b668ddbdb075b2ce1c80ba8c58339c9d7873b5f1ea4c54ddea05aacf4b4cd",
+    "assets/generated/lore_maps/map_helion_sky.metadata.json": "aea18977ca7ee10a3335855da8993d7721ea4d52e81bbac69e0ca8e3f4c4fa17",
+    "assets/generated/lore_maps/map_helion_sky_night.glb": "c80aae1cc4776d80221dfda48bbbc8a5bccbb9d8538205bdcca2d3850cd026ae",
+    "assets/generated/lore_maps/map_helion_sky_night.metadata.json": "9e05ecfb36e2347820e043c4ff7febd7fa975a9e29e412110fe29fde348344cf",
+    "assets/maps/multiplayer/helion.match": "28eb7f0ad75da05205fa8eaf2469495b69be1f2d4b19548a1132fbd3d7801cc3",
+    "assets/maps/prototypes/helion.map": "00f42b81a872a51e05577770c9a0ecd808d8b4aa30b322c079ce1f46d7bef2a9",
+    "configs/assets/nemisis_assets.json": "89f54cab5e516757e5623126be61b7b19fc0f26e92c2cee8db3a9766bd3cd077",
+    "configs/maps/duel/helion.json": "dc31a378edf63b4d8fb7aa536e4d07405c927f62532fb46808ce226a94f38761",
+    "configs/movement/player_movement.json": "edc38c32ff8d85ec2abd4165589a0ddf113de2c5707c9faead62ca4e9ef84b1c",
+    "configs/render/dev_range_render.json": "fee16821a99211d0374601dc701569bcf28ef269b8084180d2bd03a7c2295a74",
+    "configs/weapons/core_trio.json": "346f1c663d5aad7cb9d5fe2f7500ac00fd4bc313dbdcf41e5826d6116b2e6f5f",
+    "project-fps-candidate/arms_ready.glb": "3fd5eb7013851a94afcfb67eb96f59b7745a8af5ab18b73340fec7439e75ce76",
+    "project-fps-candidate/arms_ready.metadata.json": "cc81a297bd9ab90605908bee953bcb5c15203e24566566636571c5267ba2f867",
+    "project-fps-candidate/body_ready.glb": "1a7d557e93b4f9db63471d47f114284f6841b66b6128872f1d78c679d6e141c6",
+    "project-fps-candidate/body_ready.metadata.json": "60dd5812353c5a6a1eca6dd0fa67895855af030571cd5e272259bf02cbf6819b",
+    "project-fps-candidate/observer_ready.glb": "c488f4344f411dde7f01fa78171637d455522f36b308ec9f0bedba356fbe3aca",
+    "project-fps-candidate/observer_ready.metadata.json": "345f4af9444300fae23aef2a9b4994efefcf220231f11bdd9e2a45b9e64ad9e7",
+    "project-fps-candidate/ready_assets.json": "b882344ba781c7eb93499cdfcf555f392e7df97ec499fac282c7274a92939609",
+    "project-fps-candidate/rifle_ready.glb": "79f33d044900b544816dbc1ce71da1330dab4437e97f58f7b3d03f36409e8388",
+    "project-fps-candidate/rifle_ready.metadata.json": "8406ade843a30ee777ae7c6c9c3c9ffa9a324aa4c4ba8d4efc5247e532afa795"
+  },
+  "runtime_files_changed": []
+}

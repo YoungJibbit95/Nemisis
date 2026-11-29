@@ -1,0 +1,40 @@
+# R3-CAPTURE · native 1080p frame capture
+
+The same Nysa A1 handling route produced a 270-frame movie source in 8.03 s on the private desktop, including process startup and shutdown. The output contains 2,239,488,000 bytes of original BGRA8 swapchain pixels. At handling ticks 60–89, the Vulkan SDK screenshot layer took 275.15 ms median per frame. The integrated capture took 2.99 ms. The SDK comparison selected those 30 consecutive frames plus the first and last images, while the integrated capture recorded all 270. The method uses the same viewport, materials, effects and HUD. [Source and content identities](../../../../../recovery/studio-round-3/capture/sha256.json) · [A1 submission and wall times](../../../../../recovery/studio-round-3/capture/reserved.json) · [SDK and control timing](../../../../../recovery/studio-round-3/capture/comparison.json)
+
+| Measurement on one RTX 3070 Ti, 1080p | No capture | LunarG screenshots | Native readback, reserved NVMe file |
+| --- | ---: | ---: | ---: |
+| Timed samples, handling ticks 60–89 | 30 | 30 | 30 |
+| Median / p95 / max, ms | 1.26 / 2.40 / 3.20 | 275.15 / 311.80 / 329.15 | 2.99 / 3.82 / 4.00 |
+| Samples over 16.67 ms, ticks 60–89 | 0 | 21 | 0 |
+| Process wall time, s | 7.52 | 15.74 (32 screenshots) | 8.03 (270 images) |
+
+Across all 269 intervals after first-frame setup, capture p50/p95/p99 was 3.34/17.17/158.14 ms. Seventeen intervals exceeded 16.67 ms. The longest measured interval was 1.225 s at tick 191. The unreserved NVMe trial took 15.41 s and had a 6.884 s interval at tick 154. The unreserved SATA trial took 15.80 s with a 7.553 s interval at tick 150. Reserving clusters up front and requesting Windows short-lived sequential file caching improved the observed result. These are individual runs with system-cache and storage variation. Slow output applies back-pressure; the simulation emits each requested frame in order. The 60 fps video timebase comes from the fixed simulation ticks. [NVMe trial](../../../../../recovery/studio-round-3/capture/fast.log) · [SATA trial](../../../../../recovery/studio-round-3/capture/f-drive/fast.log) · [Reserved-file trial](../../../../../recovery/studio-round-3/capture/reserved.log)
+
+## Image and resource checks
+
+Two readers captured the same four submitted images at ordinals 0, 82, 88 and 269. The packed BGRA stream, decoded as BGRX, matched each reference PPM exactly across all 2,073,600 RGB pixels. The first and final ordinals cover initial and final fence drainage. The validation run requested Khronos validation and the LunarG screenshot layer. The logs contain zero Vulkan validation diagnostics. The two earlier separate-process angle and exposure comparisons showed differences at ticks 72–89 in separate renders as the scene changed with elapsed wall time. The same-submission test isolates readback from scene timing. [Exact RGB hashes](../../../../../recovery/studio-round-3/capture/same-submit.json) · [Native shot](../../../../../recovery/studio-round-3/capture/matched-native.png) · [SDK shot](../../../../../recovery/studio-round-3/capture/matched-sdk.png)
+
+The renderer copies the completed world, post-processing, first-person view and UI before presentation. A transfer barrier restores the swapchain image to presentation layout. The backend allocates four persistently mapped coherent transfer buffers only for an explicit capture, totalling 31.64 MiB of payload at 1080p. Each frame slot transfers its staging buffer to the writer after its existing graphics fence signals. The writer owns the buffer until the file write finishes. A background writer processes the bounded queue in submission order. Shutdown waits for device completion, drains remaining slots by ordinal, joins the writer, closes the file, then unmaps and frees Vulkan memory. The regular path allocates zero readback buffers and creates zero writer threads. No new shader or gameplay setting is required. [Backend integration](../../../../../Novacore-Engine/engine/src/render/VulkanBackend.cpp) · [Private capture owner](../../../../../Novacore-Engine/engine/src/render/VulkanFrameCapture.hpp)
+
+Five private native probes passed. A pre-existing sentinel file retained its bytes. Resizing the swapchain from 640 × 480 to 800 × 600 invalidated the incomplete capture and removed its file. An early shutdown also removed its incomplete file. The headless path created no file. A complete 12-frame run produced exactly 14,745,600 bytes. Every launch used its own non-input Windows desktop, with zero recorded foreground violations. Device loss follows the failed-drain path in source. Hardware device loss and non-Windows GPU capture were not exercised. [Lifecycle results](../../../../../recovery/studio-round-3/capture/lifecycle.log) · [Resize evidence](../../../../../recovery/studio-round-3/capture/life-resize.log) · [Primary capture desktop audit](../../../../../recovery/studio-round-3/capture/reserved-desktop.json)
+
+## Developer capture contract
+
+Set `NOVACORE_CAPTURE_BGRA` to a new file in an existing writable directory and `NOVACORE_CAPTURE_FRAMES` to the desired positive frame count in the environment of a Vulkan run. The swapchain must support BGRA8 and transfer-source usage. Ordinal zero is the first successful graphics submission. The raw file has no header or padding. Rows are top to bottom. Validate the completion marker, viewport and exact size before encoding. The handling tool supplies this contract and feeds FFmpeg packed BGRA at 1920 × 1080 and 60 fps. Normal manual launches inherit the regular rendering path when the variables are unset. [Game capture tool](../../../../tools/check_a1_handling.py) · [Private device comparison](../../../../../recovery/studio-round-3/capture/same_submit.py)
+
+To reproduce from the shared workspace, the private builder reads the optimized game's current link flags and objects and replaces only the Vulkan implementation. The measurement scripts launch the game through the private-desktop helper. These commands require the existing playtest-vulkan Release and its assets.
+
+Real-time match recordings can set `NOVACORE_CAPTURE_HZ` to an integer rate from 1 to 1000 and optionally `NOVACORE_CAPTURE_DELAY_MS` to delay the first sample from the first recorded render command. The recorder selects the next available submission at each deadline. Late frames skip elapsed deadlines. Each selected image logs its raw index, successful swapchain submission index and microseconds since recording began in a `capture_sample` row. These timestamps support playback at the observed speed when the game misses a deadline. The deterministic handling sequence leaves both options unset and records every submission.
+
+In a paced live match, each client can finish at a different submission count. `NOVACORE_CAPTURE_MIN_FRAMES` optionally sets the minimum accepted count at orderly shutdown. The configured maximum bounds file allocation. The renderer requires every submitted readback to finish, then reports the actual count. The verifier checks this count against the byte length, game events and full round result. The default requires the entire requested recording.
+
+A live 6v6 preview produced 123 distinct 1080p game images spanning 2.033 seconds. All 123 mapped to independent submissions and authoritative ticks. The median source interval was 16.671 ms and the longest 20.408 ms. A separate 8 Hz shutdown probe requested between two and 64 images. It recorded six ordinals and exactly 49,766,400 bytes before the native client closed. [Live clip](../../../../../recovery/studio-round-3/network/paced-m4-preview/helion-m4-6v6-1080p60.mp4) · [Timebase and identities](../../../../../recovery/studio-round-3/network/paced-m4-preview/summary.json) · [Bounded shutdown](../../../../../recovery/studio-round-3/capture/range-test.json)
+
+~~~powershell
+python recovery/studio-round-3/capture/build.py
+python recovery/studio-round-3/capture/build.py lifecycle
+python recovery/studio-round-3/capture/measure.py
+python recovery/studio-round-3/capture/same_submit.py
+python recovery/studio-round-3/capture/validate.py
+~~~

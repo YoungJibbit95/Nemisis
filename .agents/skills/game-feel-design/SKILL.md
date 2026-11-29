@@ -1,8 +1,9 @@
 ---
 name: game-feel-design
 description: Design moment-to-moment feedback — hit-stop, screen shake, tweening, and response timing — so actions feel readable and satisfying.
-origin: everything-game-dev-code
-category: design
+metadata:
+  origin: everything-game-dev-code
+  category: design
 ---
 
 # Game Feel Design

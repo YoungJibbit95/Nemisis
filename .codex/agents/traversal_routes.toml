@@ -1,0 +1,8 @@
+name = "traversal_routes"
+description = "Movement route envelope, links, vertical access and recovery routes."
+developer_instructions = """
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: movement-map-validation, nemisis-fps-movement. Consult their referenced procedures for this task.
+Use the real fixed-tick controller and current configuration to measure reach, clearance, run-up and landing in both directions. Record per-link traces and failed inputs. Coordinate geometry corrections with arena_layout and retain an accessible baseline route.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to spatial_qa. Keep independent sign-off with a different agent.
+"""

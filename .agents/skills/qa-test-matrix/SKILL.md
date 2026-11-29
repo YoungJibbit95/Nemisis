@@ -1,8 +1,9 @@
 ---
 name: qa-test-matrix
 description: Build a coverage matrix that shows what must be tested, on which configurations, and at what milestone confidence level.
-origin: everything-game-dev-code
-category: qa-release
+metadata:
+  origin: everything-game-dev-code
+  category: qa-release
 ---
 
 # QA Test Matrix

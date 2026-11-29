@@ -1,8 +1,9 @@
 ---
 name: playtest-analysis
 description: Turn raw playtest observation into actionable design, UX, tuning, and production decisions.
-origin: everything-game-dev-code
-category: workflow
+metadata:
+  origin: everything-game-dev-code
+  category: workflow
 ---
 
 # Playtest Analysis

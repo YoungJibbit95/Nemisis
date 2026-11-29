@@ -1,8 +1,9 @@
 ---
 name: ui-animation-pipeline
 description: Define transition, feedback, and state-driven animation rules for UI elements.
-origin: everything-game-dev-code
-category: art-audio-content
+metadata:
+  origin: everything-game-dev-code
+  category: art-audio-content
 ---
 
 # UI Animation Pipeline

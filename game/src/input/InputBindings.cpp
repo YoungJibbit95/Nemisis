@@ -99,7 +99,10 @@ novacore::platform::InputActionMap createDefaultActionMap() {
     bindButton(actionMap, actions::MenuConfirm, keyboard(key_codes::Enter));
     bindButton(actionMap, actions::MenuBack, keyboard(key_codes::Escape));
     bindButton(actionMap, actions::MenuPointerPrimary, mouse(mouse_codes::Left));
+    bindButton(actionMap, actions::TogglePrototypeTime, keyboard(key_codes::T));
     bindButton(actionMap, actions::ToggleDebug, keyboard(key_codes::F1));
+    bindButton(actionMap, actions::DevConsole, keyboard(key_codes::F2));
+    bindButton(actionMap, actions::DevConsole, keyboard('`'));
     bindButton(actionMap, actions::DebugNextPage, keyboard(key_codes::Tab));
     bindButton(actionMap, actions::SelectDevRange, keyboard(key_codes::Digit1));
     bindButton(actionMap, actions::SelectTdm, keyboard(key_codes::Digit2));
@@ -107,8 +110,8 @@ novacore::platform::InputActionMap createDefaultActionMap() {
     bindButton(actionMap, actions::SelectMainMenu, keyboard(key_codes::Escape));
     bindButton(actionMap, actions::ResetRange, keyboard(key_codes::P));
     bindButton(actionMap, actions::CycleDrillVariant, keyboard(key_codes::V));
-    bindAxis(actionMap, actions::LookRight, mouseAxis(mouse_axes::X), 0.1F, 0.001F);
-    bindAxis(actionMap, actions::LookUp, mouseAxis(mouse_axes::Y), -0.1F, 0.001F);
+    bindAxis(actionMap, actions::MouseLookRight, mouseAxis(mouse_axes::X), 0.1F, 0.001F);
+    bindAxis(actionMap, actions::MouseLookUp, mouseAxis(mouse_axes::Y), -0.1F, 0.001F);
 
     bindAxis(actionMap, actions::MoveRight, gamepadAxis(gamepad_axes::LeftX), 1.0F, 0.08F);
     bindAxis(actionMap, actions::MoveLeft, gamepadAxis(gamepad_axes::LeftX), -1.0F, 0.08F);
@@ -139,8 +142,8 @@ novacore::platform::InputActionMap createDefaultActionMap() {
     bindButton(actionMap, actions::MenuBack, gamepadButton(gamepad_buttons::B));
     bindButton(actionMap, actions::SelectMainMenu, gamepadButton(gamepad_buttons::B));
     bindButton(actionMap, actions::DebugNextPage, gamepadButton(gamepad_buttons::Start));
-    bindAxis(actionMap, actions::LookRight, gamepadAxis(gamepad_axes::RightX), 2.4F, 0.06F);
-    bindAxis(actionMap, actions::LookUp, gamepadAxis(gamepad_axes::RightY), -2.0F, 0.06F);
+    bindAxis(actionMap, actions::StickLookRight, gamepadAxis(gamepad_axes::RightX), 2.4F, 0.06F);
+    bindAxis(actionMap, actions::StickLookUp, gamepadAxis(gamepad_axes::RightY), -2.0F, 0.06F);
 
     return actionMap;
 }

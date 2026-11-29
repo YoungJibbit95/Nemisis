@@ -1,0 +1,1688 @@
+{
+  "budget_ms": 6.0606060606060606,
+  "classification": "app.present_interval_ms",
+  "submissions": 1976,
+  "gpu_covered_submissions": 1976,
+  "cohorts": {
+    "over_budget": {
+      "frames": 2,
+      "ms": {
+        "app.client_tick_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.fixed_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.frame_setup_ms": {
+          "samples": 2,
+          "mean": 0.011349999999999999,
+          "p50": 0.011349999999999999,
+          "p95": 0.0136,
+          "max": 0.0136
+        },
+        "app.hud_ms": {
+          "samples": 2,
+          "mean": 0.01575,
+          "p50": 0.01575,
+          "p95": 0.0166,
+          "max": 0.0166
+        },
+        "app.local_pose_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.local_skin_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.local_upload_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.present_interval_ms": {
+          "samples": 2,
+          "mean": 6.12135,
+          "p50": 6.12135,
+          "p95": 6.155,
+          "max": 6.155
+        },
+        "app.remote_pose_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.remote_scene_ms": {
+          "samples": 2,
+          "mean": 0.0063999999999999994,
+          "p50": 0.0063999999999999994,
+          "p95": 0.0065,
+          "max": 0.0065
+        },
+        "app.remote_skin_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.remote_update_ms": {
+          "samples": 2,
+          "mean": 0.00075,
+          "p50": 0.00075,
+          "p95": 0.0008,
+          "max": 0.0008
+        },
+        "app.remote_upload_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.renderer_wall_ms": {
+          "samples": 2,
+          "mean": 6.0696,
+          "p50": 6.0696,
+          "p95": 6.1077,
+          "max": 6.1077
+        },
+        "app.scene_ms": {
+          "samples": 2,
+          "mean": 0.0108,
+          "p50": 0.0108,
+          "p95": 0.0124,
+          "max": 0.0124
+        },
+        "app.tick_presentation_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.visibility_probe_ms": {
+          "samples": 2,
+          "mean": 0.00165,
+          "p50": 0.00165,
+          "p95": 0.002,
+          "max": 0.002
+        },
+        "app.work_ms": {
+          "samples": 2,
+          "mean": 6.11585,
+          "p50": 6.11585,
+          "p95": 6.1496,
+          "max": 6.1496
+        },
+        "backend.acquire_ms": {
+          "samples": 2,
+          "mean": 5.0354,
+          "p50": 5.0354,
+          "p95": 5.0443,
+          "max": 5.0443
+        },
+        "backend.backend_ms": {
+          "samples": 2,
+          "mean": 6.06845,
+          "p50": 6.06845,
+          "p95": 6.1065,
+          "max": 6.1065
+        },
+        "backend.fence_wait_ms": {
+          "samples": 2,
+          "mean": 0.20305,
+          "p50": 0.20305,
+          "p95": 0.2137,
+          "max": 0.2137
+        },
+        "backend.prepare_ms": {
+          "samples": 2,
+          "mean": 0.0053,
+          "p50": 0.0053,
+          "p95": 0.0057,
+          "max": 0.0057
+        },
+        "backend.present_ms": {
+          "samples": 2,
+          "mean": 0.36845,
+          "p50": 0.36845,
+          "p95": 0.3862,
+          "max": 0.3862
+        },
+        "backend.record_ms": {
+          "samples": 2,
+          "mean": 0.31305,
+          "p50": 0.31305,
+          "p95": 0.3412,
+          "max": 0.3412
+        },
+        "backend.submit_ms": {
+          "samples": 2,
+          "mean": 0.1401,
+          "p50": 0.1401,
+          "p95": 0.152,
+          "max": 0.152
+        },
+        "backend.surface_check_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "backend.swapchain_recreate_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "gpu.post_ms": {
+          "samples": 2,
+          "mean": 0.075776,
+          "p50": 0.075776,
+          "p95": 0.075776,
+          "max": 0.075776
+        },
+        "gpu.shadow_ms": {
+          "samples": 2,
+          "mean": 0.069968,
+          "p50": 0.069968,
+          "p95": 0.07168,
+          "max": 0.07168
+        },
+        "gpu.skinning_ms": {
+          "samples": 2,
+          "mean": 0.010336,
+          "p50": 0.010336,
+          "p95": 0.020576,
+          "max": 0.020576
+        },
+        "gpu.total_ms": {
+          "samples": 2,
+          "mean": 0.677296,
+          "p50": 0.677296,
+          "p95": 0.735328,
+          "max": 0.735328
+        },
+        "gpu.ui_ms": {
+          "samples": 2,
+          "mean": 0.002048,
+          "p50": 0.002048,
+          "p95": 0.002048,
+          "max": 0.002048
+        },
+        "gpu.world_ms": {
+          "samples": 2,
+          "mean": 0.519168,
+          "p50": 0.519168,
+          "p95": 0.565248,
+          "max": 0.565248
+        }
+      }
+    },
+    "over_budget/fixed=0,remote_update=0": {
+      "frames": 2,
+      "ms": {
+        "app.client_tick_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.fixed_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.frame_setup_ms": {
+          "samples": 2,
+          "mean": 0.011349999999999999,
+          "p50": 0.011349999999999999,
+          "p95": 0.0136,
+          "max": 0.0136
+        },
+        "app.hud_ms": {
+          "samples": 2,
+          "mean": 0.01575,
+          "p50": 0.01575,
+          "p95": 0.0166,
+          "max": 0.0166
+        },
+        "app.local_pose_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.local_skin_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.local_upload_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.present_interval_ms": {
+          "samples": 2,
+          "mean": 6.12135,
+          "p50": 6.12135,
+          "p95": 6.155,
+          "max": 6.155
+        },
+        "app.remote_pose_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.remote_scene_ms": {
+          "samples": 2,
+          "mean": 0.0063999999999999994,
+          "p50": 0.0063999999999999994,
+          "p95": 0.0065,
+          "max": 0.0065
+        },
+        "app.remote_skin_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.remote_update_ms": {
+          "samples": 2,
+          "mean": 0.00075,
+          "p50": 0.00075,
+          "p95": 0.0008,
+          "max": 0.0008
+        },
+        "app.remote_upload_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.renderer_wall_ms": {
+          "samples": 2,
+          "mean": 6.0696,
+          "p50": 6.0696,
+          "p95": 6.1077,
+          "max": 6.1077
+        },
+        "app.scene_ms": {
+          "samples": 2,
+          "mean": 0.0108,
+          "p50": 0.0108,
+          "p95": 0.0124,
+          "max": 0.0124
+        },
+        "app.tick_presentation_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.visibility_probe_ms": {
+          "samples": 2,
+          "mean": 0.00165,
+          "p50": 0.00165,
+          "p95": 0.002,
+          "max": 0.002
+        },
+        "app.work_ms": {
+          "samples": 2,
+          "mean": 6.11585,
+          "p50": 6.11585,
+          "p95": 6.1496,
+          "max": 6.1496
+        },
+        "backend.acquire_ms": {
+          "samples": 2,
+          "mean": 5.0354,
+          "p50": 5.0354,
+          "p95": 5.0443,
+          "max": 5.0443
+        },
+        "backend.backend_ms": {
+          "samples": 2,
+          "mean": 6.06845,
+          "p50": 6.06845,
+          "p95": 6.1065,
+          "max": 6.1065
+        },
+        "backend.fence_wait_ms": {
+          "samples": 2,
+          "mean": 0.20305,
+          "p50": 0.20305,
+          "p95": 0.2137,
+          "max": 0.2137
+        },
+        "backend.prepare_ms": {
+          "samples": 2,
+          "mean": 0.0053,
+          "p50": 0.0053,
+          "p95": 0.0057,
+          "max": 0.0057
+        },
+        "backend.present_ms": {
+          "samples": 2,
+          "mean": 0.36845,
+          "p50": 0.36845,
+          "p95": 0.3862,
+          "max": 0.3862
+        },
+        "backend.record_ms": {
+          "samples": 2,
+          "mean": 0.31305,
+          "p50": 0.31305,
+          "p95": 0.3412,
+          "max": 0.3412
+        },
+        "backend.submit_ms": {
+          "samples": 2,
+          "mean": 0.1401,
+          "p50": 0.1401,
+          "p95": 0.152,
+          "max": 0.152
+        },
+        "backend.surface_check_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "backend.swapchain_recreate_ms": {
+          "samples": 2,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "gpu.post_ms": {
+          "samples": 2,
+          "mean": 0.075776,
+          "p50": 0.075776,
+          "p95": 0.075776,
+          "max": 0.075776
+        },
+        "gpu.shadow_ms": {
+          "samples": 2,
+          "mean": 0.069968,
+          "p50": 0.069968,
+          "p95": 0.07168,
+          "max": 0.07168
+        },
+        "gpu.skinning_ms": {
+          "samples": 2,
+          "mean": 0.010336,
+          "p50": 0.010336,
+          "p95": 0.020576,
+          "max": 0.020576
+        },
+        "gpu.total_ms": {
+          "samples": 2,
+          "mean": 0.677296,
+          "p50": 0.677296,
+          "p95": 0.735328,
+          "max": 0.735328
+        },
+        "gpu.ui_ms": {
+          "samples": 2,
+          "mean": 0.002048,
+          "p50": 0.002048,
+          "p95": 0.002048,
+          "max": 0.002048
+        },
+        "gpu.world_ms": {
+          "samples": 2,
+          "mean": 0.519168,
+          "p50": 0.519168,
+          "p95": 0.565248,
+          "max": 0.565248
+        }
+      }
+    },
+    "over_budget/fixed=0,remote_update=1": {
+      "frames": 0,
+      "ms": {}
+    },
+    "over_budget/fixed=1,remote_update=0": {
+      "frames": 0,
+      "ms": {}
+    },
+    "over_budget/fixed=1,remote_update=1": {
+      "frames": 0,
+      "ms": {}
+    },
+    "within_budget": {
+      "frames": 1974,
+      "ms": {
+        "app.client_tick_ms": {
+          "samples": 1974,
+          "mean": 0.03437386018237082,
+          "p50": 0.0,
+          "p95": 0.2722,
+          "max": 0.6063
+        },
+        "app.fixed_ms": {
+          "samples": 1974,
+          "mean": 0.03737249240121581,
+          "p50": 0.0,
+          "p95": 0.2867,
+          "max": 0.6339
+        },
+        "app.frame_setup_ms": {
+          "samples": 1974,
+          "mean": 0.04366585612968592,
+          "p50": 0.0216,
+          "p95": 0.0428,
+          "max": 2.8725
+        },
+        "app.hud_ms": {
+          "samples": 1974,
+          "mean": 0.02792689969604863,
+          "p50": 0.0247,
+          "p95": 0.0497,
+          "max": 0.1541
+        },
+        "app.local_pose_ms": {
+          "samples": 1974,
+          "mean": 0.010560942249240122,
+          "p50": 0.0,
+          "p95": 0.0615,
+          "max": 0.1682
+        },
+        "app.local_skin_ms": {
+          "samples": 1974,
+          "mean": 0.006946656534954407,
+          "p50": 0.0,
+          "p95": 0.0428,
+          "max": 0.0709
+        },
+        "app.local_upload_ms": {
+          "samples": 1974,
+          "mean": 0.0008548632218844985,
+          "p50": 0.0,
+          "p95": 0.0048,
+          "max": 0.0411
+        },
+        "app.present_interval_ms": {
+          "samples": 1974,
+          "mean": 3.02684336372847,
+          "p50": 2.98015,
+          "p95": 5.659,
+          "max": 6.0597
+        },
+        "app.remote_pose_ms": {
+          "samples": 1974,
+          "mean": 0.11277396149949342,
+          "p50": 0.0,
+          "p95": 0.413,
+          "max": 2.0898
+        },
+        "app.remote_scene_ms": {
+          "samples": 1974,
+          "mean": 0.012607953394123607,
+          "p50": 0.0114,
+          "p95": 0.0226,
+          "max": 0.0572
+        },
+        "app.remote_skin_ms": {
+          "samples": 1974,
+          "mean": 0.09082654508611955,
+          "p50": 0.0,
+          "p95": 0.3022,
+          "max": 0.7894
+        },
+        "app.remote_update_ms": {
+          "samples": 1974,
+          "mean": 0.212235663627153,
+          "p50": 0.0022,
+          "p95": 0.7159,
+          "max": 2.832
+        },
+        "app.remote_upload_ms": {
+          "samples": 1974,
+          "mean": 0.006770212765957447,
+          "p50": 0.0,
+          "p95": 0.0203,
+          "max": 0.2662
+        },
+        "app.renderer_wall_ms": {
+          "samples": 1974,
+          "mean": 2.631694680851064,
+          "p50": 1.31565,
+          "p95": 5.5588,
+          "max": 6.0115
+        },
+        "app.scene_ms": {
+          "samples": 1974,
+          "mean": 0.020296251266464033,
+          "p50": 0.0172,
+          "p95": 0.0377,
+          "max": 0.1687
+        },
+        "app.tick_presentation_ms": {
+          "samples": 1974,
+          "mean": 0.0023838905775075987,
+          "p50": 0.0,
+          "p95": 0.0136,
+          "max": 0.0295
+        },
+        "app.visibility_probe_ms": {
+          "samples": 1974,
+          "mean": 0.0020238601823708204,
+          "p50": 0.0014,
+          "p95": 0.0059,
+          "max": 0.0313
+        },
+        "app.work_ms": {
+          "samples": 1974,
+          "mean": 3.0060773556231,
+          "p50": 2.9383999999999997,
+          "p95": 5.6524,
+          "max": 6.0544
+        },
+        "backend.acquire_ms": {
+          "samples": 1974,
+          "mean": 1.9792151975683892,
+          "p50": 0.01715,
+          "p95": 4.7732,
+          "max": 5.0463
+        },
+        "backend.backend_ms": {
+          "samples": 1974,
+          "mean": 2.6307734042553195,
+          "p50": 1.3142,
+          "p95": 5.5582,
+          "max": 6.0106
+        },
+        "backend.fence_wait_ms": {
+          "samples": 1974,
+          "mean": 0.02431418439716312,
+          "p50": 0.0034,
+          "p95": 0.1723,
+          "max": 0.6496
+        },
+        "backend.prepare_ms": {
+          "samples": 1974,
+          "mean": 0.008692857142857143,
+          "p50": 0.007,
+          "p95": 0.0176,
+          "max": 0.2578
+        },
+        "backend.present_ms": {
+          "samples": 1974,
+          "mean": 0.19094498480243163,
+          "p50": 0.15025,
+          "p95": 0.451,
+          "max": 2.1123
+        },
+        "backend.record_ms": {
+          "samples": 1974,
+          "mean": 0.34894772036474164,
+          "p50": 0.29805,
+          "p95": 0.6394,
+          "max": 1.2736
+        },
+        "backend.submit_ms": {
+          "samples": 1974,
+          "mean": 0.06923074974670719,
+          "p50": 0.05885,
+          "p95": 0.14,
+          "max": 0.6137
+        },
+        "backend.surface_check_ms": {
+          "samples": 1974,
+          "mean": 6.747720364741643e-05,
+          "p50": 0.0001,
+          "p95": 0.0002,
+          "max": 0.0008
+        },
+        "backend.swapchain_recreate_ms": {
+          "samples": 1974,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "gpu.post_ms": {
+          "samples": 1974,
+          "mean": 0.07787535562310029,
+          "p50": 0.075776,
+          "p95": 0.077824,
+          "max": 0.397312
+        },
+        "gpu.shadow_ms": {
+          "samples": 1974,
+          "mean": 0.08510249240121581,
+          "p50": 0.081408,
+          "p95": 0.129504,
+          "max": 0.14848
+        },
+        "gpu.skinning_ms": {
+          "samples": 1974,
+          "mean": 0.031190808510638296,
+          "p50": 0.026272,
+          "p95": 0.070688,
+          "max": 0.122432
+        },
+        "gpu.total_ms": {
+          "samples": 1974,
+          "mean": 0.7957048480243161,
+          "p50": 0.7833600000000001,
+          "p95": 0.993824,
+          "max": 1.459678
+        },
+        "gpu.ui_ms": {
+          "samples": 1974,
+          "mean": 0.002808478216818642,
+          "p50": 0.002048,
+          "p95": 0.002048,
+          "max": 0.326656
+        },
+        "gpu.world_ms": {
+          "samples": 1974,
+          "mean": 0.598727713272543,
+          "p50": 0.575488,
+          "p95": 0.776192,
+          "max": 1.20115
+        }
+      }
+    },
+    "within_budget/fixed=0,remote_update=0": {
+      "frames": 959,
+      "ms": {
+        "app.client_tick_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.fixed_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.frame_setup_ms": {
+          "samples": 959,
+          "mean": 0.038692909280500516,
+          "p50": 0.0188,
+          "p95": 0.0399,
+          "max": 2.8725
+        },
+        "app.hud_ms": {
+          "samples": 959,
+          "mean": 0.024437539103232535,
+          "p50": 0.0214,
+          "p95": 0.0418,
+          "max": 0.1541
+        },
+        "app.local_pose_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.local_skin_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.local_upload_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.present_interval_ms": {
+          "samples": 959,
+          "mean": 3.835986861313869,
+          "p50": 4.9431,
+          "p95": 5.7419,
+          "max": 6.0597
+        },
+        "app.remote_pose_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.remote_scene_ms": {
+          "samples": 959,
+          "mean": 0.011070385818561,
+          "p50": 0.0103,
+          "p95": 0.0196,
+          "max": 0.0291
+        },
+        "app.remote_skin_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.remote_update_ms": {
+          "samples": 959,
+          "mean": 0.0012233576642335766,
+          "p50": 0.001,
+          "p95": 0.0025,
+          "max": 0.0078
+        },
+        "app.remote_upload_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.renderer_wall_ms": {
+          "samples": 959,
+          "mean": 3.7238278415015644,
+          "p50": 4.8504,
+          "p95": 5.6669,
+          "max": 6.0115
+        },
+        "app.scene_ms": {
+          "samples": 959,
+          "mean": 0.018967987486965588,
+          "p50": 0.0159,
+          "p95": 0.0341,
+          "max": 0.142
+        },
+        "app.tick_presentation_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.visibility_probe_ms": {
+          "samples": 959,
+          "mean": 0.001486757038581856,
+          "p50": 0.0013,
+          "p95": 0.0028,
+          "max": 0.0046
+        },
+        "app.work_ms": {
+          "samples": 959,
+          "mean": 3.8194087591240877,
+          "p50": 4.9255,
+          "p95": 5.7264,
+          "max": 6.0544
+        },
+        "backend.acquire_ms": {
+          "samples": 959,
+          "mean": 3.025472158498436,
+          "p50": 4.1046,
+          "p95": 4.8332,
+          "max": 5.0463
+        },
+        "backend.backend_ms": {
+          "samples": 959,
+          "mean": 3.7228897810218977,
+          "p50": 4.8496,
+          "p95": 5.6662,
+          "max": 6.0106
+        },
+        "backend.fence_wait_ms": {
+          "samples": 959,
+          "mean": 0.044689468196037536,
+          "p50": 0.0029,
+          "p95": 0.2751,
+          "max": 0.6496
+        },
+        "backend.prepare_ms": {
+          "samples": 959,
+          "mean": 0.007216162669447341,
+          "p50": 0.0061,
+          "p95": 0.0132,
+          "max": 0.0476
+        },
+        "backend.present_ms": {
+          "samples": 959,
+          "mean": 0.22700010427528675,
+          "p50": 0.2227,
+          "p95": 0.4737,
+          "max": 2.1123
+        },
+        "backend.record_ms": {
+          "samples": 959,
+          "mean": 0.3363209593326381,
+          "p50": 0.3018,
+          "p95": 0.6304,
+          "max": 1.2736
+        },
+        "backend.submit_ms": {
+          "samples": 959,
+          "mean": 0.07623336809176225,
+          "p50": 0.0666,
+          "p95": 0.1471,
+          "max": 0.2192
+        },
+        "backend.surface_check_ms": {
+          "samples": 959,
+          "mean": 4.150156412930136e-05,
+          "p50": 0.0,
+          "p95": 0.0001,
+          "max": 0.0005
+        },
+        "backend.swapchain_recreate_ms": {
+          "samples": 959,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "gpu.post_ms": {
+          "samples": 959,
+          "mean": 0.07749298852971846,
+          "p50": 0.075776,
+          "p95": 0.077824,
+          "max": 0.397312
+        },
+        "gpu.shadow_ms": {
+          "samples": 959,
+          "mean": 0.08182817101147027,
+          "p50": 0.077824,
+          "p95": 0.128896,
+          "max": 0.147456
+        },
+        "gpu.skinning_ms": {
+          "samples": 959,
+          "mean": 0.01788072575599583,
+          "p50": 0.021216,
+          "p95": 0.05488,
+          "max": 0.089568
+        },
+        "gpu.total_ms": {
+          "samples": 959,
+          "mean": 0.7588039854014599,
+          "p50": 0.733056,
+          "p95": 0.947808,
+          "max": 1.459678
+        },
+        "gpu.ui_ms": {
+          "samples": 959,
+          "mean": 0.0023309614181439,
+          "p50": 0.002048,
+          "p95": 0.003072,
+          "max": 0.20992
+        },
+        "gpu.world_ms": {
+          "samples": 959,
+          "mean": 0.5792711386861314,
+          "p50": 0.560128,
+          "p95": 0.748544,
+          "max": 1.20115
+        }
+      }
+    },
+    "within_budget/fixed=0,remote_update=1": {
+      "frames": 656,
+      "ms": {
+        "app.client_tick_ms": {
+          "samples": 656,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.fixed_ms": {
+          "samples": 656,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.frame_setup_ms": {
+          "samples": 656,
+          "mean": 0.04391432926829268,
+          "p50": 0.0243,
+          "p95": 0.044,
+          "max": 2.2769
+        },
+        "app.hud_ms": {
+          "samples": 656,
+          "mean": 0.03192743902439025,
+          "p50": 0.02815,
+          "p95": 0.0527,
+          "max": 0.0922
+        },
+        "app.local_pose_ms": {
+          "samples": 656,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.local_skin_ms": {
+          "samples": 656,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.local_upload_ms": {
+          "samples": 656,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.present_interval_ms": {
+          "samples": 656,
+          "mean": 2.4034368902439027,
+          "p50": 1.43625,
+          "p95": 5.3772,
+          "max": 5.7852
+        },
+        "app.remote_pose_ms": {
+          "samples": 656,
+          "mean": 0.2202532012195122,
+          "p50": 0.19215,
+          "p95": 0.453,
+          "max": 1.0057
+        },
+        "app.remote_scene_ms": {
+          "samples": 656,
+          "mean": 0.014539329268292683,
+          "p50": 0.0127,
+          "p95": 0.0239,
+          "max": 0.0572
+        },
+        "app.remote_skin_ms": {
+          "samples": 656,
+          "mean": 0.18027073170731706,
+          "p50": 0.15675,
+          "p95": 0.3074,
+          "max": 0.6567
+        },
+        "app.remote_update_ms": {
+          "samples": 656,
+          "mean": 0.4167422256097561,
+          "p50": 0.3364,
+          "p95": 0.7539,
+          "max": 1.4947
+        },
+        "app.remote_upload_ms": {
+          "samples": 656,
+          "mean": 0.013611890243902438,
+          "p50": 0.0107,
+          "p95": 0.0208,
+          "max": 0.2662
+        },
+        "app.renderer_wall_ms": {
+          "samples": 656,
+          "mean": 1.844701981707317,
+          "p50": 0.7549999999999999,
+          "p95": 5.0546,
+          "max": 5.4792
+        },
+        "app.scene_ms": {
+          "samples": 656,
+          "mean": 0.023934603658536585,
+          "p50": 0.0214,
+          "p95": 0.0418,
+          "max": 0.1687
+        },
+        "app.tick_presentation_ms": {
+          "samples": 656,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.visibility_probe_ms": {
+          "samples": 656,
+          "mean": 0.0014173780487804878,
+          "p50": 0.0012,
+          "p95": 0.0027,
+          "max": 0.0042
+        },
+        "app.work_ms": {
+          "samples": 656,
+          "mean": 2.37727743902439,
+          "p50": 1.38375,
+          "p95": 5.371,
+          "max": 5.773
+        },
+        "backend.acquire_ms": {
+          "samples": 656,
+          "mean": 1.2000185975609756,
+          "p50": 0.0069,
+          "p95": 4.2893,
+          "max": 4.6932
+        },
+        "backend.backend_ms": {
+          "samples": 656,
+          "mean": 1.8437157012195122,
+          "p50": 0.7539499999999999,
+          "p95": 5.0531,
+          "max": 5.4787
+        },
+        "backend.fence_wait_ms": {
+          "samples": 656,
+          "mean": 0.004245731707317073,
+          "p50": 0.0035,
+          "p95": 0.0079,
+          "max": 0.072
+        },
+        "backend.prepare_ms": {
+          "samples": 656,
+          "mean": 0.010241006097560975,
+          "p50": 0.0082,
+          "p95": 0.0188,
+          "max": 0.2578
+        },
+        "backend.present_ms": {
+          "samples": 656,
+          "mean": 0.17228841463414632,
+          "p50": 0.12355,
+          "p95": 0.4413,
+          "max": 0.7624
+        },
+        "backend.record_ms": {
+          "samples": 656,
+          "mean": 0.3801428353658537,
+          "p50": 0.32220000000000004,
+          "p95": 0.6581,
+          "max": 1.1261
+        },
+        "backend.submit_ms": {
+          "samples": 656,
+          "mean": 0.06472835365853657,
+          "p50": 0.0557,
+          "p95": 0.1297,
+          "max": 0.6137
+        },
+        "backend.surface_check_ms": {
+          "samples": 656,
+          "mean": 8.91768292682927e-05,
+          "p50": 0.0001,
+          "p95": 0.0003,
+          "max": 0.0005
+        },
+        "backend.swapchain_recreate_ms": {
+          "samples": 656,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "gpu.post_ms": {
+          "samples": 656,
+          "mean": 0.07906185365853659,
+          "p50": 0.075776,
+          "p95": 0.0768,
+          "max": 0.397312
+        },
+        "gpu.shadow_ms": {
+          "samples": 656,
+          "mean": 0.08980760975609756,
+          "p50": 0.08192,
+          "p95": 0.139264,
+          "max": 0.14848
+        },
+        "gpu.skinning_ms": {
+          "samples": 656,
+          "mean": 0.04255180487804878,
+          "p50": 0.042464,
+          "p95": 0.07216,
+          "max": 0.122432
+        },
+        "gpu.total_ms": {
+          "samples": 656,
+          "mean": 0.8425814573170731,
+          "p50": 0.829216,
+          "p95": 1.038496,
+          "max": 1.443168
+        },
+        "gpu.ui_ms": {
+          "samples": 656,
+          "mean": 0.0035902439024390245,
+          "p50": 0.002048,
+          "p95": 0.003072,
+          "max": 0.326656
+        },
+        "gpu.world_ms": {
+          "samples": 656,
+          "mean": 0.6275699451219512,
+          "p50": 0.61696,
+          "p95": 0.78848,
+          "max": 1.19296
+        }
+      }
+    },
+    "within_budget/fixed=1,remote_update=0": {
+      "frames": 119,
+      "ms": {
+        "app.client_tick_ms": {
+          "samples": 119,
+          "mean": 0.15401512605042017,
+          "p50": 0.0914,
+          "p95": 0.4308,
+          "max": 0.5415
+        },
+        "app.fixed_ms": {
+          "samples": 119,
+          "mean": 0.16983361344537815,
+          "p50": 0.1065,
+          "p95": 0.4509,
+          "max": 0.5632
+        },
+        "app.frame_setup_ms": {
+          "samples": 119,
+          "mean": 0.06191848739495798,
+          "p50": 0.0229,
+          "p95": 0.0746,
+          "max": 1.4837
+        },
+        "app.hud_ms": {
+          "samples": 119,
+          "mean": 0.026414285714285713,
+          "p50": 0.0241,
+          "p95": 0.0474,
+          "max": 0.0524
+        },
+        "app.local_pose_ms": {
+          "samples": 119,
+          "mean": 0.057188235294117644,
+          "p50": 0.0502,
+          "p95": 0.0954,
+          "max": 0.1559
+        },
+        "app.local_skin_ms": {
+          "samples": 119,
+          "mean": 0.03698991596638655,
+          "p50": 0.0345,
+          "p95": 0.062,
+          "max": 0.0678
+        },
+        "app.local_upload_ms": {
+          "samples": 119,
+          "mean": 0.004718487394957983,
+          "p50": 0.004,
+          "p95": 0.0063,
+          "max": 0.0411
+        },
+        "app.present_interval_ms": {
+          "samples": 119,
+          "mean": 2.5132806722689076,
+          "p50": 0.968,
+          "p95": 5.8979,
+          "max": 6.0251
+        },
+        "app.remote_pose_ms": {
+          "samples": 119,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.remote_scene_ms": {
+          "samples": 119,
+          "mean": 0.01119075630252101,
+          "p50": 0.0102,
+          "p95": 0.0207,
+          "max": 0.0245
+        },
+        "app.remote_skin_ms": {
+          "samples": 119,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.remote_update_ms": {
+          "samples": 119,
+          "mean": 0.001308403361344538,
+          "p50": 0.0011,
+          "p95": 0.0026,
+          "max": 0.0032
+        },
+        "app.remote_upload_ms": {
+          "samples": 119,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "app.renderer_wall_ms": {
+          "samples": 119,
+          "mean": 2.104472268907563,
+          "p50": 0.477,
+          "p95": 5.5665,
+          "max": 5.8179
+        },
+        "app.scene_ms": {
+          "samples": 119,
+          "mean": 0.016099159663865544,
+          "p50": 0.0147,
+          "p95": 0.0303,
+          "max": 0.0339
+        },
+        "app.tick_presentation_ms": {
+          "samples": 119,
+          "mean": 0.012714285714285713,
+          "p50": 0.012,
+          "p95": 0.0193,
+          "max": 0.0205
+        },
+        "app.visibility_probe_ms": {
+          "samples": 119,
+          "mean": 0.002936974789915966,
+          "p50": 0.0014,
+          "p95": 0.0157,
+          "max": 0.0198
+        },
+        "app.work_ms": {
+          "samples": 119,
+          "mean": 2.4943689075630253,
+          "p50": 0.9546,
+          "p95": 5.8917,
+          "max": 6.0175
+        },
+        "backend.acquire_ms": {
+          "samples": 119,
+          "mean": 1.5358226890756304,
+          "p50": 0.0046,
+          "p95": 4.8885,
+          "max": 5.007
+        },
+        "backend.backend_ms": {
+          "samples": 119,
+          "mean": 2.103701680672269,
+          "p50": 0.4764,
+          "p95": 5.5658,
+          "max": 5.817
+        },
+        "backend.fence_wait_ms": {
+          "samples": 119,
+          "mean": 0.009885714285714286,
+          "p50": 0.0034,
+          "p95": 0.0519,
+          "max": 0.1784
+        },
+        "backend.prepare_ms": {
+          "samples": 119,
+          "mean": 0.008114285714285715,
+          "p50": 0.0067,
+          "p95": 0.0176,
+          "max": 0.0197
+        },
+        "backend.present_ms": {
+          "samples": 119,
+          "mean": 0.16403529411764706,
+          "p50": 0.0856,
+          "p95": 0.4981,
+          "max": 0.6692
+        },
+        "backend.record_ms": {
+          "samples": 119,
+          "mean": 0.3121932773109244,
+          "p50": 0.2532,
+          "p95": 0.634,
+          "max": 0.8671
+        },
+        "backend.submit_ms": {
+          "samples": 119,
+          "mean": 0.06311260504201681,
+          "p50": 0.0469,
+          "p95": 0.1441,
+          "max": 0.1977
+        },
+        "backend.surface_check_ms": {
+          "samples": 119,
+          "mean": 6.638655462184874e-05,
+          "p50": 0.0001,
+          "p95": 0.0002,
+          "max": 0.0003
+        },
+        "backend.swapchain_recreate_ms": {
+          "samples": 119,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "gpu.post_ms": {
+          "samples": 119,
+          "mean": 0.07623206722689074,
+          "p50": 0.075776,
+          "p95": 0.077824,
+          "max": 0.077824
+        },
+        "gpu.shadow_ms": {
+          "samples": 119,
+          "mean": 0.08216954621848739,
+          "p50": 0.0768,
+          "p95": 0.129024,
+          "max": 0.140288
+        },
+        "gpu.skinning_ms": {
+          "samples": 119,
+          "mean": 0.02879946218487395,
+          "p50": 0.021088,
+          "p95": 0.0544,
+          "max": 0.055072
+        },
+        "gpu.total_ms": {
+          "samples": 119,
+          "mean": 0.7624223193277311,
+          "p50": 0.721888,
+          "p95": 0.9725440000000001,
+          "max": 1.259008
+        },
+        "gpu.ui_ms": {
+          "samples": 119,
+          "mean": 0.0038980840336134454,
+          "p50": 0.002048,
+          "p95": 0.003072,
+          "max": 0.216064
+        },
+        "gpu.world_ms": {
+          "samples": 119,
+          "mean": 0.5713231596638655,
+          "p50": 0.551936,
+          "p95": 0.755712,
+          "max": 0.845824
+        }
+      }
+    },
+    "within_budget/fixed=1,remote_update=1": {
+      "frames": 240,
+      "ms": {
+        "app.client_tick_ms": {
+          "samples": 240,
+          "mean": 0.20635916666666668,
+          "p50": 0.1632,
+          "p95": 0.499,
+          "max": 0.6063
+        },
+        "app.fixed_ms": {
+          "samples": 240,
+          "mean": 0.22317958333333332,
+          "p50": 0.1903,
+          "p95": 0.5207,
+          "max": 0.6339
+        },
+        "app.frame_setup_ms": {
+          "samples": 240,
+          "mean": 0.0538075,
+          "p50": 0.0249,
+          "p95": 0.0445,
+          "max": 2.0974
+        },
+        "app.hud_ms": {
+          "samples": 240,
+          "mean": 0.031685,
+          "p50": 0.028,
+          "p95": 0.0526,
+          "max": 0.092
+        },
+        "app.local_pose_ms": {
+          "samples": 240,
+          "mean": 0.058507916666666666,
+          "p50": 0.05115,
+          "p95": 0.095,
+          "max": 0.1682
+        },
+        "app.local_skin_ms": {
+          "samples": 240,
+          "mean": 0.038795416666666666,
+          "p50": 0.0357,
+          "p95": 0.0626,
+          "max": 0.0709
+        },
+        "app.local_upload_ms": {
+          "samples": 240,
+          "mean": 0.004691666666666666,
+          "p50": 0.0042,
+          "p95": 0.0069,
+          "max": 0.0149
+        },
+        "app.present_interval_ms": {
+          "samples": 240,
+          "mean": 1.75226,
+          "p50": 1.4213,
+          "p95": 3.7194,
+          "max": 5.8666
+        },
+        "app.remote_pose_ms": {
+          "samples": 240,
+          "mean": 0.32554041666666667,
+          "p50": 0.25655,
+          "p95": 0.857,
+          "max": 2.0898
+        },
+        "app.remote_scene_ms": {
+          "samples": 240,
+          "mean": 0.014175416666666666,
+          "p50": 0.0127,
+          "p95": 0.0237,
+          "max": 0.0407
+        },
+        "app.remote_skin_ms": {
+          "samples": 240,
+          "mean": 0.2543083333333333,
+          "p50": 0.2237,
+          "p95": 0.5685,
+          "max": 0.7894
+        },
+        "app.remote_update_ms": {
+          "samples": 240,
+          "mean": 0.6010058333333334,
+          "p50": 0.51,
+          "p95": 1.4484,
+          "max": 2.832
+        },
+        "app.remote_upload_ms": {
+          "samples": 240,
+          "mean": 0.018479166666666665,
+          "p50": 0.018349999999999998,
+          "p95": 0.041,
+          "max": 0.0645
+        },
+        "app.renderer_wall_ms": {
+          "samples": 240,
+          "mean": 0.6802404166666667,
+          "p50": 0.4478,
+          "p95": 1.0674,
+          "max": 5.2081
+        },
+        "app.scene_ms": {
+          "samples": 240,
+          "mean": 0.01774,
+          "p50": 0.015649999999999997,
+          "p95": 0.0303,
+          "max": 0.0565
+        },
+        "app.tick_presentation_ms": {
+          "samples": 240,
+          "mean": 0.013303333333333334,
+          "p50": 0.012,
+          "p95": 0.021,
+          "max": 0.0295
+        },
+        "app.visibility_probe_ms": {
+          "samples": 240,
+          "mean": 0.0053750000000000004,
+          "p50": 0.0027,
+          "p95": 0.0162,
+          "max": 0.0313
+        },
+        "app.work_ms": {
+          "samples": 240,
+          "mean": 1.7285825000000001,
+          "p50": 1.4085999999999999,
+          "p95": 3.6064,
+          "max": 5.8606
+        },
+        "backend.acquire_ms": {
+          "samples": 240,
+          "mean": 0.14819958333333333,
+          "p50": 0.0047,
+          "p95": 0.0121,
+          "max": 4.4928
+        },
+        "backend.backend_ms": {
+          "samples": 240,
+          "mean": 0.6794891666666667,
+          "p50": 0.44725000000000004,
+          "p95": 1.0655,
+          "max": 5.2072
+        },
+        "backend.fence_wait_ms": {
+          "samples": 240,
+          "mean": 0.004905833333333333,
+          "p50": 0.004,
+          "p95": 0.0098,
+          "max": 0.0175
+        },
+        "backend.prepare_ms": {
+          "samples": 240,
+          "mean": 0.01064875,
+          "p50": 0.0092,
+          "p95": 0.0188,
+          "max": 0.0242
+        },
+        "backend.present_ms": {
+          "samples": 240,
+          "mean": 0.11121208333333334,
+          "p50": 0.08765,
+          "p95": 0.2196,
+          "max": 0.5314
+        },
+        "backend.record_ms": {
+          "samples": 240,
+          "mean": 0.3323595833333333,
+          "p50": 0.28345,
+          "p95": 0.6103,
+          "max": 0.8764
+        },
+        "backend.submit_ms": {
+          "samples": 240,
+          "mean": 0.05658958333333333,
+          "p50": 0.0445,
+          "p95": 0.1135,
+          "max": 0.1656
+        },
+        "backend.surface_check_ms": {
+          "samples": 240,
+          "mean": 0.0001125,
+          "p50": 0.0001,
+          "p95": 0.0003,
+          "max": 0.0008
+        },
+        "backend.swapchain_recreate_ms": {
+          "samples": 240,
+          "mean": 0.0,
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "gpu.post_ms": {
+          "samples": 240,
+          "mean": 0.07697493333333333,
+          "p50": 0.075776,
+          "p95": 0.077824,
+          "max": 0.29696
+        },
+        "gpu.shadow_ms": {
+          "samples": 240,
+          "mean": 0.08677973333333333,
+          "p50": 0.08192,
+          "p95": 0.129024,
+          "max": 0.140288
+        },
+        "gpu.skinning_ms": {
+          "samples": 240,
+          "mean": 0.054508,
+          "p50": 0.05376,
+          "p95": 0.08848,
+          "max": 0.107072
+        },
+        "gpu.total_ms": {
+          "samples": 240,
+          "mean": 0.8315277333333333,
+          "p50": 0.820016,
+          "p95": 1.009824,
+          "max": 1.309824
+        },
+        "gpu.ui_ms": {
+          "samples": 240,
+          "mean": 0.0020394666666666665,
+          "p50": 0.002048,
+          "p95": 0.002048,
+          "max": 0.003072
+        },
+        "gpu.world_ms": {
+          "samples": 240,
+          "mean": 0.6112255999999999,
+          "p50": 0.595456,
+          "p95": 0.77824,
+          "max": 0.8704
+        }
+      }
+    }
+  },
+  "observed_window": {
+    "first_host_tick": 121,
+    "last_host_tick": 479,
+    "distinct_host_ticks": 179,
+    "first_submission": 410,
+    "last_submission": 2385,
+    "wall_sum_ms": 5985.8557,
+    "mean_wall_fps": 330.1115327588,
+    "wall_ms": {
+      "samples": 1976,
+      "mean": 3.0292792004048583,
+      "p50": 2.8518499999999998,
+      "p95": 5.7553,
+      "max": 6.4619
+    }
+  }
+}

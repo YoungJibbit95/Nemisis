@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "action": "QA_Stress",
+  "frames": [
+    1,
+    10,
+    20,
+    30,
+    40,
+    50
+  ],
+  "bones_used": {
+    "upper_arm.L": "upper_arm.L",
+    "upper_arm.R": "upper_arm.R",
+    "forearm.L": null,
+    "forearm.R": null,
+    "thigh.L": null,
+    "shin.L": null,
+    "thigh.R": null,
+    "shin.R": null,
+    "spine": null,
+    "head": null
+  },
+  "missing_roles": [
+    "forearm.L",
+    "forearm.R",
+    "thigh.L",
+    "shin.L",
+    "thigh.R",
+    "shin.R",
+    "spine",
+    "head"
+  ],
+  "saved": "build/r2-hand-candidates/stress-review.blend"
+}

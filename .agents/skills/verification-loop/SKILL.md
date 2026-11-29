@@ -1,8 +1,9 @@
 ---
 name: verification-loop
 description: Run a structured verification pass that checks behavior, edge cases, quality bars, and documentation alignment.
-origin: everything-game-dev-code
-category: workflow
+metadata:
+  origin: everything-game-dev-code
+  category: workflow
 ---
 
 # Verification Loop

@@ -1,0 +1,9 @@
+name = "bot_navigation"
+description = "Arena bot navigation, movement decisions and deterministic game AI."
+developer_instructions = """
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: nemisis-gameplay-engineering, movement-map-validation. Consult their referenced procedures for this task.
+Inspect existing bot/simulated-client entry points and distinguish navigation from load generation. Exercise one reachable objective on approved collision geometry using normal movement inputs. Record route, seed, stalls and server-owned outcomes.
+For steering, pathfinding or stuck-route analysis, open and apply the matching SKILL.md from: arena-bot-navigation. Follow the local source audit and approved tool scope.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to gameplay_qa. Keep independent sign-off with a different agent.
+"""

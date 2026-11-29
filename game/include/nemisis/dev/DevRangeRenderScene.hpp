@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -26,6 +27,12 @@ namespace nemisis::dev {
 
 using MeshResourceLookup = std::unordered_map<std::string, novacore::render::MeshResourceHandle>;
 inline constexpr std::string_view kProjectReadyWeaponAssetId = "wpn_project_rifle_m4a1_ready_preview";
+inline constexpr std::string_view kProjectReadyMagazineResourceId = "player/local/m4_magazine";
+inline constexpr std::string_view kProjectObserverAssetId = "chr_project_male1_observer";
+inline constexpr std::string_view kA1ObserverAssetId = "chr_a1_field_observer_01";
+inline constexpr std::string_view kVesperAssetId = "wpn_a1_vesper_field_01";
+inline constexpr std::string_view kVesperReceiverResourceId = "player/local/vesper_receiver";
+inline constexpr std::string_view kVesperCellResourceId = "player/local/vesper_cell";
 
 inline constexpr std::string_view kLocalPlayerBodyAssetId = "chr_project_male1";
 // Local animation must not mutate the shared showcase/target asset resource.
@@ -68,9 +75,12 @@ struct DevRangePlayerRenderState final {
     bool hasWallRunContact = false;
     bool hasAnimationFrame = false;
     std::optional<FirstPersonShotFeedback> shotFeedback;
+    // Explicit local network prediction; it does not imply an impact or trace.
+    std::optional<std::pair<std::string, std::uint32_t>> predictedShot;
     // Sampled anatomical chest mount, read before arm constraints; never a
     // render-time animation evaluation or feedback from the constrained hands.
     std::optional<novacore::animation::Mat4> rifleReadyMount;
+    float projectStanceOffsetY = 0.0F;
 };
 
 struct DevRangeRenderSceneStats final {
@@ -112,12 +122,23 @@ struct FirstPersonPresentation final {
     std::optional<novacore::animation::Mat4> ejectionWorld;
     std::optional<novacore::animation::Mat4> rightGripWorld;
     std::optional<novacore::animation::Mat4> leftGripWorld;
+    std::optional<novacore::animation::Mat4> fieldCellWorld;
+    novacore::math::Vec3 magazineWorldOffset{};
+    float projectSupportRelease = 0.0F;
     std::size_t cookedSocketCount = 0;
     std::size_t alignedMeshCount = 0;
     std::size_t gripBoundCount = 0;
     std::size_t armsBoundCount = 0;
     std::size_t skippedWeaponMeshCount = 0;
 };
+
+struct DetachableEquipmentGeometry final {
+    novacore::assets::GltfMeshData receiver;
+    novacore::assets::GltfMeshData attachment;
+};
+
+[[nodiscard]] std::optional<DetachableEquipmentGeometry> splitEquipmentAttachment(
+    const novacore::assets::GltfMeshData& equipment, std::string_view attachmentNode);
 
 struct DevRangeRenderSceneDesc final {
     const GreyboxWorld* greyboxWorld = nullptr;
@@ -162,9 +183,15 @@ struct DevRangeRenderSceneDesc final {
     bool useHandConstraints = false;
     bool projectFPSPreview = false;
     bool projectRifleReady = false;
+    float atmosphereSeconds = 0;
+    // Applies the confirmed render interpolation to the eye and cached anatomical viewmodel together.
+    novacore::math::Vec3 cameraTravelOffset{};
+    bool a1MatchPrimary = false;
 };
 
 [[nodiscard]] FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderSceneDesc& desc);
+[[nodiscard]] FirstPersonPresentation evaluateA1ObserverEquipment(const DevRangeRenderSceneDesc& desc,
+    const novacore::animation::Mat4& chestMount, bool sidearm);
 [[nodiscard]] player::FirstPersonRigAttachment projectFPSPlayerAttachment(const DevRangePlayerRenderState& state);
 
 class DevRangeRenderSceneBuilder final {

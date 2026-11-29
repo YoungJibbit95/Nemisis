@@ -1,0 +1,28 @@
+{
+  "run": 1,
+  "status": "incomplete",
+  "present_mode_requested": "immediate",
+  "commands": {
+    "server": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-test-server=0",
+      "--bind=127.0.0.1",
+      "--round=helion,duel,1,100,10"
+    ],
+    "bot": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-combat-bot=127.0.0.1:62524"
+    ],
+    "client": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "--join=127.0.0.1:62524",
+      "--vulkan",
+      "--profile-match",
+      "--profile-match-combat",
+      "--cpu-skinning"
+    ]
+  },
+  "udp_endpoint": "127.0.0.1:62524",
+  "duration_seconds": 135.42839149999782,
+  "error": "client exited 1"
+}

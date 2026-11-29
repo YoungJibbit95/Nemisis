@@ -1,8 +1,9 @@
 ---
 name: memory-budgeting
 description: Define residency and memory budgets so content, streaming, and runtime systems fit target platforms.
-origin: everything-game-dev-code
-category: engineering-common
+metadata:
+  origin: everything-game-dev-code
+  category: engineering-common
 ---
 
 # Memory Budgeting

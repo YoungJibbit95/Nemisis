@@ -1,0 +1,12 @@
+# Sichtprüfung im Mehrspieler
+
+Die PNGs stammen direkt aus den Vulkan-Presents des regulären Clients. Beide Runden liefen unter Windows 11 mit RTX 3070 Ti und Ryzen 5 5500 in 1280 × 720. Ein dedizierter Server und die Headless-Clients liefen über Loopback. Für den Client galten isolierte Settings mit eingeschalteten Treffermarkern. Git-Stände, Binär- und Asset-Hashes, Bildnummern, Rundenergebnisse und Renderprotokolle stehen im [Prüfdatensatz](capture-evidence.json). Die Bildfolge dient der Sichtprüfung. Für die Bildrate gilt die [separate Messstrecke](../../../RENDERER_165HZ.md).
+
+| Lauf | Beobachtung | Bild |
+| --- | --- | --- |
+| Nysa 2v2 | Laufende Team-Uhr, 0:0, 150 Gesundheit und 30 Patronen. Neben dem lokalen Spieler sind Jacke, Kopf, Arme und M4 des Teamoperators im Spielbild sichtbar. | [Teamkontakt](nysa-2v2-operator.png) |
+| Nysa 2v2 | Die Uhr läuft aus und das HUD zeigt `DRAW`. Der Host und alle drei Headless-Clients melden dasselbe Ergebnis bei Simulations-Tick 1.560. Der Client protokolliert für alle drei Remote-Slots den erfolgreichen Upload des Projektcharakter-Rigs. | [Rundenende](nysa-2v2-round-end.png) |
+| Outer Facility 1v1 | Anfangszustand mit geladenem M4 und einem sichtbaren Gegner. Der Vergleich mit dem früheren Bild derselben Arena zeigt eigene Felder für Zeit und Punktestand sowie kompaktere, segmentierte Vital- und Munitionsanzeigen. | [Früherer Stand](../../2026-11-22-helion/duel-0.png) · [Aktueller Stand](outer-facility-before-shot.png) |
+| Outer Facility 1v1 | Nach zwei abgegebenen und serverbestätigten Treffern sinkt der Magazinwert auf 28. Beim anschließenden Nachladen zeigt das Spiel den diagonalen Treffermarker und füllt die orangefarbenen Fortschrittssegmente. Nach Abschluss stehen wieder 30 Patronen im Magazin. Im Host-Ergebnis sinkt die gegnerische Gesundheit von 150 auf 74,4. | [Munitionsstand](outer-facility-after-shots.png) · [Treffer und Nachladebeginn](outer-facility-hit-and-reload.png) · [Nachladefortschritt](outer-facility-reload-near-complete.png) · [Volles Magazin](outer-facility-magazine-restored.png) |
+
+Die Nysa-Aufnahmen zeigen jeweils einen Teamoperator. Die anderen beiden Figuren bleiben in den ausgewählten Blickrichtungen hinter der Laborkulisse. Im Nahbild fallen harte Kanten am Haaransatz auf. Das Duell belegt die M4 und beide Feedbackzustände. Der Einsatz der Glock am beobachteten Gegner ist in dieser Bildfolge offen.

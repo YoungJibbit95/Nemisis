@@ -1,0 +1,122 @@
+{
+  "status": "complete",
+  "scenario": "helion-duel-combat",
+  "runtime_root": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan",
+  "layout_sha256": {
+    "assets/maps/prototypes/helion.map": "00f42b81a872a51e05577770c9a0ecd808d8b4aa30b322c079ce1f46d7bef2a9",
+    "assets/maps/multiplayer/helion.match": "28eb7f0ad75da05205fa8eaf2469495b69be1f2d4b19548a1132fbd3d7801cc3"
+  },
+  "binaries": {
+    "server": {
+      "path": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "sha256": "4addbebac5ebe18a7b004e498de0bad379aaa65fad4e9fbfb56832801198deff",
+      "compiler": "F:/Program Files/JetBrains/CLion 2026.1.4/bin/mingw/bin/g++.exe",
+      "configuration": "Release"
+    },
+    "client": {
+      "path": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "sha256": "608e003cbd7be73098c1bdde3aa43b9a8545fa15456b9a82262a2b22b460e6e7",
+      "compiler": "F:/Program Files/JetBrains/CLion 2026.1.4/bin/mingw/bin/g++.exe",
+      "configuration": "Release"
+    }
+  },
+  "commands": {
+    "server": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-test-server=0",
+      "--bind=127.0.0.1",
+      "--round=helion,duel,1,100,10"
+    ],
+    "bot": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-combat-bot=127.0.0.1:59214"
+    ],
+    "client": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "--join=127.0.0.1:59214",
+      "--vulkan",
+      "--match-combat-check"
+    ]
+  },
+  "udp_endpoint": "127.0.0.1:59214",
+  "authoritative_tick": 600,
+  "authority": [
+    {
+      "slot": 0,
+      "shots": 3,
+      "hits": 3,
+      "input_ack": 597
+    },
+    {
+      "slot": 1,
+      "shots": 5,
+      "hits": 5,
+      "input_ack": 561
+    }
+  ],
+  "bot": {
+    "moving_samples": 161,
+    "samples": 177,
+    "distance_m": 24.3781
+  },
+  "client": {
+    "slot": 1,
+    "backend": "vulkan-world",
+    "vulkan_device": "NVIDIA GeForce RTX 3070 Ti",
+    "fp_flash_frames": 11,
+    "fp_weapon_frames": 280,
+    "remote_fire_frames": 19,
+    "remote_body_weapon_frames": 200,
+    "submitted_frames": 280,
+    "confirmed_hits": 5,
+    "input_ack": 561,
+    "fp_flash_submissions": [
+      220,
+      221,
+      222,
+      223,
+      329,
+      330,
+      331,
+      332,
+      333,
+      334,
+      335
+    ],
+    "remote_fire_submissions": [
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      256,
+      257,
+      258,
+      259,
+      308,
+      309,
+      310,
+      311,
+      312,
+      313,
+      314,
+      315
+    ]
+  },
+  "screenshots": [
+    {
+      "filename": "remote-fire.png",
+      "sdk_frame": 202,
+      "host_tick": 246,
+      "png_sha256": "d6706ebea0640597c2c58b88cd8aa0aa3125b7690fc4f7a52441f65e2f394c82"
+    },
+    {
+      "filename": "first-person-fire.png",
+      "sdk_frame": 222,
+      "host_tick": 288,
+      "png_sha256": "b1fc1badf619f4f8dd3941eb0d34a02bcc1b8dfb6eef6e4b2ca1848510d40bac"
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 ---
 name: level-design
 description: Shape level flow, pacing, navigation, encounter staging, and spatial teaching.
-origin: everything-game-dev-code
-category: design
+metadata:
+  origin: everything-game-dev-code
+  category: design
 ---
 
 # Level Design

@@ -1,0 +1,39 @@
+{
+  "executable_sha256": "66b5e93240daaa3587fde610987a1ebfa4097b8d2d2b950fadc738ff73061850",
+  "asset_sha256": "25cc1da1cf1b23536defeefeb56004902ee74e1a8d97ef7206b8c6c55294d7a1",
+  "extent": [
+    640,
+    360
+  ],
+  "frames_verified": 96,
+  "peak_camera_m_per_s": 7.080094067171998,
+  "measured_transitions": [
+    {
+      "frame": 864,
+      "tier": "far",
+      "radial_distance_m": 8.010773995064394,
+      "projected_px": 74.54587660282435,
+      "world_saved_indices": 45540
+    },
+    {
+      "frame": 893,
+      "tier": "medium",
+      "radial_distance_m": 7.394285659210089,
+      "projected_px": 80.76103592040269,
+      "world_saved_indices": 36222
+    },
+    {
+      "frame": 929,
+      "tier": "near",
+      "radial_distance_m": 3.6069489059314344,
+      "projected_px": 165.5610282549803,
+      "world_saved_indices": 0
+    }
+  ],
+  "close_view_differing_pixels_against_world02": {
+    "day-781": 17,
+    "day-846": 15,
+    "night-781": 7,
+    "night-846": 9
+  }
+}

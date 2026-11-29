@@ -1,0 +1,71 @@
+{
+  "baseline_sha256": "46cc065cc23dc479d98d144ddf46dcd499f3aa5ae67d5b8c280ef8868f5b527d",
+  "candidate_sha256": "06af077d782d6f7c2fbc11a1de3507b12d2f9301bc2595c0177da1750d516cce",
+  "socket_parents": {
+    "socket_camera": "head",
+    "socket_head": "head",
+    "socket_hand_r": "hand.R",
+    "socket_weapon_root": "hand.R",
+    "socket_hand_l": "hand.L",
+    "socket_backpack": "spine",
+    "socket_vfx": "spine",
+    "socket_root": "root"
+  },
+  "joint_names": [
+    "root",
+    "pelvis",
+    "spine",
+    "neck",
+    "head",
+    "upper_arm.R",
+    "lower_arm.R",
+    "hand.R",
+    "upper_arm.L",
+    "lower_arm.L",
+    "hand.L",
+    "thigh.R",
+    "calf.R",
+    "foot.R",
+    "thigh.L",
+    "calf.L",
+    "foot.L"
+  ],
+  "max_bind_error": 0.0,
+  "max_rest_error": 0.0,
+  "clips": [
+    {
+      "name": "chr_a1_stylized_operator_01_aim",
+      "channels": 51,
+      "max_time_error": 0.0,
+      "max_sample_error": 0.0
+    },
+    {
+      "name": "chr_a1_stylized_operator_01_idle",
+      "channels": 51,
+      "max_time_error": 0.0,
+      "max_sample_error": 0.0
+    },
+    {
+      "name": "chr_a1_stylized_operator_01_walk",
+      "channels": 51,
+      "max_time_error": 0.0,
+      "max_sample_error": 0.0
+    }
+  ],
+  "visible_before": {
+    "batches": 30,
+    "vertices": 2196,
+    "triangles": 1148
+  },
+  "visible_after": {
+    "batches": 7,
+    "vertices": 31177,
+    "triangles": 26918
+  },
+  "maximum_weight_sum_error": 2.9802322387695312e-08,
+  "maximum_influences": 2,
+  "source_sha256": "2eb179004c063564416287e02860d3e5a2711621da1ae851878051ab0875572c",
+  "glb_bytes": 1851348,
+  "reviewed_trial_sha256": "c8eaad9d44533a1fc4c3ed9e49e75270bb80e519546997303d83751fd924b891",
+  "identical_source_and_recooks": true
+}

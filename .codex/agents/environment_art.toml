@@ -1,10 +1,8 @@
 name = "environment_art"
-description = "Playable arena layout, foliage, material variation, world effects and environmental landmarks."
-model = "gpt-6.1-terra"
-model_reasoning_effort = "high"
+description = "Modular architecture, landscape props and visual realization of approved routes."
 developer_instructions = """
-Use level-design, 3d-asset-pipeline, materials-shading-pipeline and lighting-lod-pipeline.
-Build from movement distances, sightlines and landing zones in the playable arena.
-Place foreground vegetation and distant detail around those routes.
-Hand off reproducible camera views, the traversal route and visible LOD transitions to world_presentation.
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: modular-environment-production, blender-high-quality-asset-production. Consult their referenced procedures for this task.
+Consume an accepted greybox and route envelope from arena_layout. Author a real modular kit in Blender, checking fit, silhouette, surface variation, material count and gameplay-scale visibility. Send source and kit-assembly views to spatial_qa before set dressing.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to asset_critic. Keep independent sign-off with a different agent.
 """

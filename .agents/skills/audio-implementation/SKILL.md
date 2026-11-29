@@ -1,8 +1,9 @@
 ---
 name: audio-implementation
 description: Integrate music, SFX, VO, mixing, and reactive audio behavior so audio supports gameplay and UX.
-origin: everything-game-dev-code
-category: art-audio-content
+metadata:
+  origin: everything-game-dev-code
+  category: art-audio-content
 ---
 
 # Audio Implementation

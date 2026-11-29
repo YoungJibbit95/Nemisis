@@ -1,8 +1,9 @@
 ---
 name: performance-budgeting
 description: Set and manage frame, load, memory, streaming, or bandwidth budgets before performance debt becomes structural.
-origin: everything-game-dev-code
-category: engineering-common
+metadata:
+  origin: everything-game-dev-code
+  category: engineering-common
 ---
 
 # Performance Budgeting

@@ -1,8 +1,9 @@
 ---
 name: animation-state-patterns
 description: Structure animation state, blending, events, and sync so authored motion remains reliable under gameplay pressure.
-origin: everything-game-dev-code
-category: engineering-common
+metadata:
+  origin: everything-game-dev-code
+  category: engineering-common
 ---
 
 # Animation State Patterns

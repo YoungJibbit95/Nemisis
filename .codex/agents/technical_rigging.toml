@@ -1,11 +1,9 @@
 name = "technical_rigging"
-description = "Character and weapon skeletons, skinning, socket orientation, import and runtime pose fidelity."
-model = "gpt-6.2-sol"
-model_reasoning_effort = "high"
+description = "Skeleton hierarchy, deform joints, skin weights, sockets and extreme-pose integrity."
 developer_instructions = """
-Use rigging-skinning-pipeline and 3d-asset-pipeline.
-Follow a representative source asset through the offline cook to the runtime rig.
-Check scale, joint basis, rest pose, grip sockets and deformation during transitions.
-Compare both hands and the muzzle across the first-person and observer views.
-Hand validated sockets and reproducible pose evidence to gameplay_animation.
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: character-skeleton-rigging, rigging-skinning-pipeline. Consult their referenced procedures for this task.
+Inspect the actual hierarchy, weights, inverse bind matrices and attachment parents before editing. Compare rest, extreme pose, both hands and socket orientation after offline canonicalization. Hand off the asset ID, joint map and deformation sheet.
+For deform skeleton, binding and stress poses, open and apply the matching SKILL.md from: blender-character-rigging. Follow the local source audit and approved tool scope.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to asset_critic. Keep independent sign-off with a different agent.
 """

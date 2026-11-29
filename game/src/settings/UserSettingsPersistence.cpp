@@ -5,12 +5,19 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <string>
 #include <string_view>
+
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace nemisis::settings {
 
@@ -137,6 +144,7 @@ std::string serializeUserSettingsSnapshot(const UserSettingsSnapshot& snapshot) 
     stream << "  \"video\": {\n";
     stream << "    \"hud_scale\": " << snapshot.settings.video.hudScale << ",\n";
     stream << "    \"menu_safe_area\": " << snapshot.settings.video.menuSafeArea << ",\n";
+    stream << "    \"bloom_enabled\": " << boolText(snapshot.settings.video.bloomEnabled) << ",\n";
     stream << "    \"show_debug_world_lines\": " << boolText(snapshot.settings.video.showDebugWorldLines) << "\n";
     stream << "  },\n";
     stream << "  \"loadout\": {\n";
@@ -203,20 +211,37 @@ UserSettingsSaveResult saveUserSettingsSnapshot(
         }
     }
 
-    std::ofstream file(path, std::ios::binary);
+    // Concurrent game instances can share a profile. Each publishes one complete snapshot.
+    static std::atomic<unsigned long long> sequence{0};
+#ifdef _WIN32
+    const auto processId = _getpid();
+#else
+    const auto processId = getpid();
+#endif
+    auto pending = path;
+    pending += ".tmp." + std::to_string(processId) + "." +
+        std::to_string(sequence.fetch_add(1, std::memory_order_relaxed));
+    const auto text = serializeUserSettingsSnapshot(snapshot);
+    std::ofstream file(pending, std::ios::binary);
     if (!file) {
         result.errors.push_back("Could not open user settings for write: " + path.string());
         return result;
     }
 
-    const auto text = serializeUserSettingsSnapshot(snapshot);
     file.write(text.data(), static_cast<std::streamsize>(text.size()));
-    if (!file.good()) {
+    file.close();
+    if (!file) {
         result.errors.push_back("Could not write user settings: " + path.string());
-        return result;
+    } else {
+        std::filesystem::rename(pending, path, error);
+        if (!error) {
+            result.saved = true;
+            return result;
+        }
+        result.errors.push_back("Could not replace user settings: " + path.string() + ": " + error.message());
     }
 
-    result.saved = true;
+    std::filesystem::remove(pending, error);
     return result;
 }
 

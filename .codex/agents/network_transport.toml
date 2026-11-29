@@ -1,0 +1,8 @@
+name = "network_transport"
+description = "Network primitives, socket lifetime, packet serialization and tick/sequence mechanics."
+developer_instructions = """
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: novacore-networking, multiplayer-netcode-patterns. Consult their referenced procedures for this task.
+Trace a single packet from transport to decode and ownership release. Reuse existing primitives, observe bounds, tick wrap and disconnect/reconnect. Supply headless loopback results and the consuming build pair.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to integration_review. Keep independent sign-off with a different agent.
+"""

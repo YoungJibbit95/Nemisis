@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerCameraRig.hpp"
+#include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/player/PlayerView.hpp"
 
 #include <algorithm>
@@ -109,7 +110,10 @@ constexpr float kPi = 3.14159265358979323846F;
         target += tuning.dashRollDegrees * direction;
     }
     if (isWallRunning(input.movementMode)) {
-        const float direction = lateralVelocity(input) >= 0.0F ? 1.0F : -1.0F;
+        const auto right = viewVectors(input.authoredView).horizontalRight;
+        const float contactSide = -(input.wallRunNormal.x * right.x + input.wallRunNormal.z * right.z);
+        const float direction = std::abs(contactSide) > 0.05F ? std::copysign(1.0F, contactSide)
+                                                              : std::copysign(1.0F, lateralVelocity(input));
         target += tuning.wallRunRollDegrees * direction;
     }
     const float strafeSway = std::clamp(lateralVelocity(input) * 0.10F, -1.0F, 1.0F);
@@ -166,26 +170,28 @@ constexpr float kPi = 3.14159265358979323846F;
 [[nodiscard]] PlayerViewComponent targetVisualView(
     const CameraRigInput& input,
     const CameraRigTuning& tuning,
-    novacore::math::Vec3 headBob) {
+    novacore::math::Vec3 headBob,
+    float motionScale) {
     PlayerViewComponent view = input.authoredView;
     view.pitchDegrees = std::clamp(
         view.pitchDegrees +
-            (input.weapon.recoilPitchOffsetDegrees * tuning.recoilPitchVisualScale) +
+            (input.weapon.recoilPitchOffsetDegrees * tuning.recoilPitchVisualScale * motionScale) +
             (headBob.y * 14.0F),
         -tuning.maxVisualPitchDegrees,
         tuning.maxVisualPitchDegrees);
     view.yawDegrees = wrapDegrees(
         view.yawDegrees +
-        (input.weapon.recoilYawOffsetDegrees * tuning.recoilYawVisualScale) +
-        std::clamp(lateralVelocity(input) * 0.018F, -0.22F, 0.22F));
+        (input.weapon.recoilYawOffsetDegrees * tuning.recoilYawVisualScale +
+         std::clamp(lateralVelocity(input) * 0.018F, -0.22F, 0.22F)) * motionScale);
     return view;
 }
 
 } // namespace
 
 novacore::math::Vec3 gameplayEyePosition(novacore::math::Vec3 feet,
-    movement::MovementMode mode, bool crouchHeld, const CameraRigTuning& tuning) {
-    feet.y += crouchHeld || isSliding(mode) ? tuning.crouchEyeHeight : tuning.eyeHeight;
+    movement::MovementMode mode, float crouchFraction, const CameraRigTuning& tuning) {
+    const float fraction = isSliding(mode) ? 1.0F : std::clamp(crouchFraction, 0.0F, 1.0F);
+    feet.y += std::lerp(tuning.eyeHeight, tuning.crouchEyeHeight, fraction);
     return feet;
 }
 
@@ -197,11 +203,38 @@ float cameraRigHorizontalSpeed(novacore::math::Vec3 velocity) {
     return std::sqrt((velocity.x * velocity.x) + (velocity.z * velocity.z));
 }
 
+novacore::math::Vec3 confirmedCameraTravel(const dev::GreyboxCollisionResult& collision,
+    novacore::math::Vec3 previousFeet, const movement::PlayerMovementState& movement, float previousCrouchFraction) {
+    if (!collision.swept || !collision.grounded || collision.sweepHit || collision.blocked || collision.stepped ||
+        collision.onRamp || collision.ceilingHit || movement.crouchFraction != previousCrouchFraction ||
+        (movement.mode != movement::MovementMode::Grounded && movement.mode != movement::MovementMode::Sliding)) {
+        return {};
+    }
+    constexpr float contactToleranceSquared = 0.000001F;
+    constexpr float maxTravelSquared = 0.5F * 0.5F;
+    const auto travel = movement.position - previousFeet;
+    // A depenetrated start, ground snap, large warp, or corrected end must use the latest pose.
+    if (!(travel.lengthSquared() <= maxTravelSquared && travel.y == 0.0F &&
+        (previousFeet - collision.sweepStartPosition).lengthSquared() <= contactToleranceSquared &&
+        (travel - collision.requestedDisplacement).lengthSquared() <= contactToleranceSquared)) {
+        return {};
+    }
+    return travel;
+}
+
+novacore::math::Vec3 cameraTravelRenderOffset(novacore::math::Vec3 travel, double tickAlpha) {
+    if (!std::isfinite(tickAlpha)) {
+        return {};
+    }
+    return travel * static_cast<float>(std::clamp(tickAlpha, 0.0, 1.0) - 1.0);
+}
+
 CameraRigFrame updateCameraRig(
     CameraRigState& state,
     const CameraRigInput& input,
     const CameraRigTuning& tuning) {
     const float dt = std::max(0.0F, input.fixedDeltaSeconds);
+    const float motionScale = std::clamp(input.visualMotionScale, 0.0F, 2.0F);
     const float speed01 = movementSpeed01(input);
     const bool landedThisFrame = state.initialized &&
         state.previousMovementMode == movement::MovementMode::Airborne &&
@@ -227,18 +260,18 @@ CameraRigFrame updateCameraRig(
         state.bobPhase = std::fmod(state.bobPhase, 2.0F * kPi);
     }
 
-    const auto targetBob = targetHeadBob(input, tuning, speed01, state.bobPhase);
+    const auto targetBob = targetHeadBob(input, tuning, speed01, state.bobPhase) * motionScale;
     const auto targetSway = targetWeaponSway(
         input,
         tuning,
         speed01,
         state.lookYawVelocity,
         state.lookPitchVelocity,
-        state.landingKick);
-    const auto targetPosition = gameplayEyePosition(input.playerPosition, input.movementMode, input.crouchHeld, tuning) + targetBob;
-    const auto targetView = targetVisualView(input, tuning, targetBob);
+        state.landingKick * motionScale);
+    const auto targetPosition = gameplayEyePosition(input.playerPosition, input.movementMode, input.crouchFraction, tuning) + targetBob;
+    const auto targetView = targetVisualView(input, tuning, targetBob, motionScale);
     const float desiredFov = targetFov(input, tuning, speed01);
-    const float desiredRoll = targetRoll(input, tuning);
+    const float desiredRoll = targetRoll(input, tuning) * motionScale;
 
     if (!state.initialized) {
         state.initialized = true;

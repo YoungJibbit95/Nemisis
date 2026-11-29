@@ -1,0 +1,3 @@
+interface:
+  display_name: "Game Accessibility Validation"
+  short_description: "Verify keyboard focus, legibility, motion and settings persisten"

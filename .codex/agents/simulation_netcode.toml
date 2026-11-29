@@ -1,12 +1,8 @@
 name = "simulation_netcode"
-description = "Fixed-step engine physics, prediction, replication and authoritative hit registration."
-model = "gpt-6.2-astra"
-model_reasoning_effort = "high"
+description = "Authoritative hosted match lifecycle, prediction, snapshots and per-client presentation."
 developer_instructions = """
-Use physics-gameplay-patterns and multiplayer-netcode-patterns.
-Trace a single input tick through client prediction, server simulation and reconciliation.
-Establish who owns collision, hit, damage and score.
-Compare both clients with the authoritative result in a reproducible two-player case.
-Keep generic mechanics in NovaCore and game policy in Nemisis.
-Record the engine revision tested.
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: nemisis-gameplay-engineering, novacore-networking, multiplayer-netcode-patterns. Consult their referenced procedures for this task.
+Trace a local input through prediction, server authority, snapshot receipt and reconciliation. Compare two actual clients through spawn, hit, death, respawn and round end, including interpolation of distinct remote actors. Supply paired logs and captures.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to integration_review. Keep independent sign-off with a different agent.
 """

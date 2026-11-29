@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <limits>
 #include <optional>
 #include <cmath>
 
@@ -15,8 +14,7 @@ namespace {
 }
 
 // Facility mannequins render the normalized, 0.92-scale 1.786 m model at
-// floor level. These floor-relative zones approximate legs, torso and head;
-// all use one damage value and report the nearest surface for cover ordering.
+// floor level. Keep the closest zone and its surface distance for cover ordering.
 [[nodiscard]] std::optional<float> hitZone(
     const weapons::ShotTraceResult& shot, novacore::math::Vec3 center, novacore::math::Vec3 half) {
     float entry = 0.0F;
@@ -37,19 +35,15 @@ namespace {
 
 [[nodiscard]] DebugTargetTraceResult traceHumanoid(
     const DebugTargetState& target, const weapons::ShotTraceResult& shot) {
-    const float floor = target.position.y - 1.65F;
-    struct Zone { novacore::math::Vec3 center; novacore::math::Vec3 half; };
-    const std::array zones{
-        Zone{{target.position.x - .13F, floor + .44F, target.position.z}, {.12F, .39F, .19F}},
-        Zone{{target.position.x + .13F, floor + .44F, target.position.z}, {.12F, .39F, .19F}},
-        Zone{{target.position.x, floor + 1.12F, target.position.z}, {.32F, .34F, .21F}},
-        Zone{{target.position.x, floor + 1.52F, target.position.z}, {.18F, .16F, .18F}},
-    };
-    float nearest = std::numeric_limits<float>::infinity();
-    for (const auto& zone : zones) {
-        if (const auto distance = hitZone(shot, zone.center, zone.half)) nearest = std::min(nearest, *distance);
+    const auto feet = target.position - novacore::math::Vec3{0, 1.65F, 0};
+    DebugTargetTraceResult nearest{};
+    for (const auto& zone : humanoidHitZones) {
+        if (const auto distance = hitZone(shot, feet + zone.center, zone.half);
+            distance && (!nearest.hit || *distance < nearest.distanceMeters)) {
+            nearest = {true, *distance, zone.type};
+        }
     }
-    return std::isfinite(nearest) ? DebugTargetTraceResult{true, nearest} : DebugTargetTraceResult{};
+    return nearest;
 }
 
 } // namespace
@@ -103,14 +97,14 @@ DebugTargetHitResult applyShotToDebugTarget(
         return result;
     }
 
-    target.health = std::max(0.0F, target.health - shot.damage);
+    result.damageApplied = std::clamp(shot.damage, 0.0F, target.health);
+    target.health -= result.damageApplied;
     ++target.hitsTaken;
     target.eliminated = target.health <= 0.0F;
 
     result.hit = true;
     result.eliminated = target.eliminated;
     result.distanceMeters = trace.distanceMeters;
-    result.damageApplied = shot.damage;
     result.healthRemaining = target.health;
     return result;
 }

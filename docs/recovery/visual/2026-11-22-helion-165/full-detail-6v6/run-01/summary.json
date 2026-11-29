@@ -1,0 +1,880 @@
+{
+  "run": 1,
+  "status": "complete",
+  "present_mode_requested": "immediate",
+  "commands": {
+    "server": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-test-server=0",
+      "--bind=127.0.0.1",
+      "--round=helion,tdm,6,100,10"
+    ],
+    "bot": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-01": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-02": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-03": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-04": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-05": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-06": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-07": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-08": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-09": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "bot-10": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:65439"
+    ],
+    "client": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "--join=127.0.0.1:65439",
+      "--vulkan",
+      "--profile-match"
+    ]
+  },
+  "udp_endpoint": "127.0.0.1:65439",
+  "sdl_joystick_directinput": "0",
+  "duration_seconds": 24.14163109999936,
+  "client_report": {
+    "map": "helion",
+    "role": "network",
+    "backend": "vulkan-world",
+    "ready_tick": "0",
+    "warmup_ticks": "120",
+    "sample_first_tick": "120",
+    "sample_last_tick": "479",
+    "before_window_tick": "119",
+    "before_window_submission": "505",
+    "after_window_tick": "481",
+    "after_window_submission": "4347",
+    "slot": "11",
+    "team_size": "6",
+    "players": "12",
+    "scripted_combat": "1",
+    "input_ack": "532",
+    "settings": "builtin",
+    "frames": "3841",
+    "gpu_samples": "3841",
+    "visible_moving_pose_frames": "955",
+    "submitted": "5692",
+    "skipped": "0",
+    "recreates": "0",
+    "extent_mismatches": "0",
+    "drawable_width": "1920",
+    "drawable_height": "1080",
+    "present_mode_source": "renderer_log",
+    "complete": "1"
+  },
+  "bot_route": {
+    "slot": "0",
+    "samples": "179",
+    "moving": "171",
+    "visible": "149",
+    "moving_visible": "149",
+    "distance_m": "52.6642",
+    "first_tick": "121",
+    "last_tick": "479",
+    "window_evidence": "legacy_two_tick_edges"
+  },
+  "server_result": [
+    "600",
+    "0",
+    "0",
+    "150",
+    "30",
+    "4",
+    "597",
+    "-15.3645",
+    "0",
+    "13.404",
+    "1",
+    "38",
+    "24",
+    "6",
+    "596",
+    "5.3039",
+    "0",
+    "24.8051",
+    "1",
+    "10",
+    "23",
+    "7",
+    "597",
+    "-6.68978",
+    "0",
+    "27.0364",
+    "0",
+    "38",
+    "26",
+    "5",
+    "596",
+    "10.2462",
+    "0",
+    "25.8852",
+    "0",
+    "150",
+    "30",
+    "4",
+    "596",
+    "-14.6445",
+    "0",
+    "18.7579",
+    "1",
+    "38",
+    "24",
+    "6",
+    "596",
+    "6.61594",
+    "0",
+    "28.317",
+    "0",
+    "150",
+    "30",
+    "2",
+    "597",
+    "-9.5331",
+    "0",
+    "27.0019",
+    "1",
+    "150",
+    "30",
+    "4",
+    "596",
+    "17.0245",
+    "0",
+    "20.1739",
+    "0",
+    "150",
+    "30",
+    "3",
+    "597",
+    "-14.108",
+    "0",
+    "20.1116",
+    "1",
+    "0",
+    "22",
+    "8",
+    "597",
+    "6.20331",
+    "0",
+    "30.8532",
+    "3",
+    "150",
+    "14",
+    "16",
+    "597",
+    "-3.25864",
+    "0",
+    "31.8261",
+    "0",
+    "0",
+    "14",
+    "0",
+    "532",
+    "8.03144",
+    "0",
+    "30.5653",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15",
+    "ar_01",
+    "15"
+  ],
+  "input_acks": [
+    597,
+    596,
+    597,
+    596,
+    596,
+    596,
+    597,
+    596,
+    597,
+    597,
+    597,
+    532
+  ],
+  "bot_routes": [
+    {
+      "slot": "0",
+      "samples": "179",
+      "moving": "171",
+      "visible": "149",
+      "moving_visible": "149",
+      "distance_m": "52.6642",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "1",
+      "samples": "179",
+      "moving": "176",
+      "visible": "105",
+      "moving_visible": "102",
+      "distance_m": "20.2798",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "2",
+      "samples": "180",
+      "moving": "180",
+      "visible": "97",
+      "moving_visible": "97",
+      "distance_m": "27.1318",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "3",
+      "samples": "180",
+      "moving": "176",
+      "visible": "142",
+      "moving_visible": "139",
+      "distance_m": "43.1507",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "4",
+      "samples": "179",
+      "moving": "171",
+      "visible": "179",
+      "moving_visible": "171",
+      "distance_m": "24.7919",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "5",
+      "samples": "179",
+      "moving": "179",
+      "visible": "137",
+      "moving_visible": "137",
+      "distance_m": "19.7138",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "6",
+      "samples": "180",
+      "moving": "179",
+      "visible": "139",
+      "moving_visible": "139",
+      "distance_m": "58.1866",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "7",
+      "samples": "180",
+      "moving": "180",
+      "visible": "107",
+      "moving_visible": "107",
+      "distance_m": "21.1819",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "8",
+      "samples": "179",
+      "moving": "178",
+      "visible": "165",
+      "moving_visible": "165",
+      "distance_m": "54.6051",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "9",
+      "samples": "180",
+      "moving": "180",
+      "visible": "121",
+      "moving_visible": "121",
+      "distance_m": "22.6321",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    },
+    {
+      "slot": "10",
+      "samples": "180",
+      "moving": "180",
+      "visible": "174",
+      "moving_visible": "174",
+      "distance_m": "24.4111",
+      "first_tick": "121",
+      "last_tick": "479",
+      "window_evidence": "legacy_two_tick_edges"
+    }
+  ],
+  "ready_roster": {
+    "team0": "6",
+    "team1": "6",
+    "ready": "12"
+  },
+  "measured_combat": [
+    {
+      "slot": "0",
+      "shots": "4",
+      "hits": "4"
+    },
+    {
+      "slot": "1",
+      "shots": "6",
+      "hits": "6"
+    },
+    {
+      "slot": "2",
+      "shots": "3",
+      "hits": "3"
+    },
+    {
+      "slot": "3",
+      "shots": "3",
+      "hits": "3"
+    },
+    {
+      "slot": "4",
+      "shots": "4",
+      "hits": "4"
+    },
+    {
+      "slot": "5",
+      "shots": "6",
+      "hits": "6"
+    },
+    {
+      "slot": "6",
+      "shots": "2",
+      "hits": "2"
+    },
+    {
+      "slot": "7",
+      "shots": "4",
+      "hits": "4"
+    },
+    {
+      "slot": "8",
+      "shots": "6",
+      "hits": "3"
+    },
+    {
+      "slot": "9",
+      "shots": "8",
+      "hits": "8"
+    },
+    {
+      "slot": "10",
+      "shots": "12",
+      "hits": "12"
+    },
+    {
+      "slot": "11",
+      "shots": "12",
+      "hits": "0"
+    }
+  ],
+  "server_stats": {
+    "ticks": "600",
+    "avg_us": "561",
+    "p50_us": "600",
+    "p95_us": "1000",
+    "p99_us": "1300",
+    "max_us": "3895",
+    "over_budget": "0",
+    "snapshot_bytes": "3556077",
+    "datagrams": "3636",
+    "max_datagram": "985"
+  },
+  "vulkan_device": "NVIDIA GeForce RTX 3070 Ti",
+  "graphics_log": [
+    "[info][render] Vulkan runtime detected: 1.4.350 / NVIDIA GeForce RTX 3070 Ti (discrete)",
+    "[info][render] Vulkan swapchain created: 1920x1080 images=3 present=immediate requested=immediate",
+    "[info][game] Launch profile: renderer=vulkan require_vulkan=true start_screen=outer_facility time=day lock_dev_range=false",
+    "[info][game] Directional shadow preview: ready=1 resolution=1024 caster_draws=257 skinned_caster_draws=63",
+    "[info][game] Material texture preview: ready=1 textured_draws=216 fallback_draws=27 resident_images=71 resident_bytes=593925120 budget_bytes=1073741824 budget_rejects=0"
+  ],
+  "present_mode_actual": "immediate",
+  "present_mode_renderer_requested": "immediate",
+  "present_mode_fallback": false,
+  "frames": 3841,
+  "gpu_samples": 3841,
+  "visible_moving_pose_frames": 955,
+  "first_observed_host_tick": 121,
+  "last_observed_host_tick": 479,
+  "distinct_host_ticks": 180,
+  "largest_host_tick_gap": 2,
+  "first_tick_offset": 1,
+  "last_tick_offset": 0,
+  "measured_wall_sum_ms": 5998.9994,
+  "window_validation": "adjacent_submissions",
+  "window_brackets": {
+    "before_window_tick": 119,
+    "before_window_submission": 505,
+    "after_window_tick": 481,
+    "after_window_submission": 4347
+  },
+  "total_client_submitted_frames": 5692,
+  "total_client_skipped_frames": 0,
+  "remote_visible_frames": 3182,
+  "remote_moving_visible_frames": 3182,
+  "gpu_sample_fraction_of_submissions": 1.0,
+  "gpu_unpaired_submissions": 0,
+  "wall_frame_ms": {
+    "samples": 3841,
+    "mean": 1.5618326998177556,
+    "p50": 1.452,
+    "p95": 2.5415,
+    "p99": 3.2068,
+    "p99_9": 8.1934,
+    "max": 16.5636,
+    "over_165_hz_budget": 4,
+    "fraction_over_165_hz_budget": 0.001041395469929706
+  },
+  "gpu_frame_ms": {
+    "samples": 3841,
+    "mean": 1.0112881405883885,
+    "p50": 0.965984,
+    "p95": 1.37891,
+    "p99": 1.48221,
+    "p99_9": 2.28947,
+    "max": 2.31219,
+    "over_165_hz_budget": 0,
+    "fraction_over_165_hz_budget": 0.0
+  },
+  "gpu_pass_ms": {
+    "shadow_ms": {
+      "samples": 3841,
+      "mean": 0.20318232803957303,
+      "p50": 0.193536,
+      "p95": 0.235968,
+      "p99": 0.243712,
+      "p99_9": 1.39776,
+      "max": 1.43149,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "world_ms": {
+      "samples": 3841,
+      "mean": 0.683798192658162,
+      "p50": 0.663552,
+      "p95": 1.01786,
+      "p99": 1.0793,
+      "p99_9": 1.21446,
+      "max": 1.24109,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "post_ms": {
+      "samples": 3841,
+      "mean": 0.09817416714397292,
+      "p50": 0.083968,
+      "p95": 0.28672,
+      "p99": 0.32768,
+      "p99_9": 0.41984,
+      "max": 0.51712,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "ui_ms": {
+      "samples": 3841,
+      "mean": 0.006783566779484509,
+      "p50": 0.002048,
+      "p95": 0.003072,
+      "p99": 0.210944,
+      "p99_9": 0.410624,
+      "max": 0.431104,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "skinning_ms": {
+      "samples": 3841,
+      "mean": 0.019349894298359805,
+      "p50": 0.025024,
+      "p95": 0.043296,
+      "p99": 0.070048,
+      "p99_9": 0.106592,
+      "max": 0.123072,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    }
+  },
+  "mean_wall_fps": 640.2734429345,
+  "cpu_ms": {
+    "present_interval_ms": {
+      "samples": 3841,
+      "mean": 1.5613508982035929,
+      "p50": 1.4612,
+      "p95": 2.527,
+      "p99": 3.0259,
+      "p99_9": 7.9034,
+      "max": 16.6974,
+      "over_165_hz_budget": 5,
+      "fraction_over_165_hz_budget": 0.0013017443374121322
+    },
+    "work_ms": {
+      "samples": 3841,
+      "mean": 1.5503312418640978,
+      "p50": 1.4491,
+      "p95": 2.5131,
+      "p99": 3.0173,
+      "p99_9": 7.896,
+      "max": 16.6857,
+      "over_165_hz_budget": 5,
+      "fraction_over_165_hz_budget": 0.0013017443374121322
+    },
+    "fixed_ms": {
+      "samples": 3841,
+      "mean": 0.023095782348346784,
+      "p50": 0.0,
+      "p95": 0.1894,
+      "p99": 0.3955,
+      "p99_9": 0.5305,
+      "max": 0.7071,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "client_tick_ms": {
+      "samples": 3841,
+      "mean": 0.021647669877636035,
+      "p50": 0.0,
+      "p95": 0.1724,
+      "p99": 0.3775,
+      "p99_9": 0.5077,
+      "max": 0.6855,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "tick_presentation_ms": {
+      "samples": 3841,
+      "mean": 0.001171127310596199,
+      "p50": 0.0,
+      "p95": 0.0114,
+      "p99": 0.0169,
+      "p99_9": 0.0265,
+      "max": 0.0496,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "frame_setup_ms": {
+      "samples": 3841,
+      "mean": 0.027106118198385837,
+      "p50": 0.0156,
+      "p95": 0.0327,
+      "p99": 0.0753,
+      "p99_9": 1.7781,
+      "max": 2.1723,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "local_pose_ms": {
+      "samples": 3841,
+      "mean": 0.005448346784691486,
+      "p50": 0.0,
+      "p95": 0.0477,
+      "p99": 0.0763,
+      "p99_9": 0.3268,
+      "max": 0.4909,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "local_skin_ms": {
+      "samples": 3841,
+      "mean": 0.0035426711793803698,
+      "p50": 0.0,
+      "p95": 0.0351,
+      "p99": 0.0504,
+      "p99_9": 0.0728,
+      "max": 0.1087,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "local_upload_ms": {
+      "samples": 3841,
+      "mean": 0.00039333506899244986,
+      "p50": 0.0,
+      "p95": 0.0038,
+      "p99": 0.0052,
+      "p99_9": 0.0071,
+      "max": 0.0321,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "scene_ms": {
+      "samples": 3841,
+      "mean": 0.016027961468367612,
+      "p50": 0.0141,
+      "p95": 0.0283,
+      "p99": 0.0409,
+      "p99_9": 0.152,
+      "max": 0.2092,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "remote_update_ms": {
+      "samples": 3841,
+      "mean": 0.14758804998698258,
+      "p50": 0.0011,
+      "p95": 0.4539,
+      "p99": 1.9046,
+      "p99_9": 4.4358,
+      "max": 15.5418,
+      "over_165_hz_budget": 3,
+      "fraction_over_165_hz_budget": 0.0007810466024472793
+    },
+    "remote_pose_ms": {
+      "samples": 3841,
+      "mean": 0.08149489716219735,
+      "p50": 0.0,
+      "p95": 0.2493,
+      "p99": 1.7559,
+      "p99_9": 3.13,
+      "max": 3.7201,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "remote_skin_ms": {
+      "samples": 3841,
+      "mean": 0.0523733923457433,
+      "p50": 0.0,
+      "p95": 0.1938,
+      "p99": 0.2838,
+      "p99_9": 0.6121,
+      "max": 0.6722,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "remote_upload_ms": {
+      "samples": 3841,
+      "mean": 0.012427596979953137,
+      "p50": 0.0,
+      "p95": 0.0132,
+      "p99": 0.019,
+      "p99_9": 0.1043,
+      "max": 12.3384,
+      "over_165_hz_budget": 3,
+      "fraction_over_165_hz_budget": 0.0007810466024472793
+    },
+    "remote_scene_ms": {
+      "samples": 3841,
+      "mean": 0.010882895079406405,
+      "p50": 0.0099,
+      "p95": 0.0177,
+      "p99": 0.0236,
+      "p99_9": 0.1436,
+      "max": 0.2445,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "hud_ms": {
+      "samples": 3841,
+      "mean": 0.023032543608435305,
+      "p50": 0.0205,
+      "p95": 0.0399,
+      "p99": 0.0541,
+      "p99_9": 0.1376,
+      "max": 0.1768,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "renderer_wall_ms": {
+      "samples": 3841,
+      "mean": 1.2918765686019265,
+      "p50": 1.1721,
+      "p95": 2.2311,
+      "p99": 2.6122,
+      "p99_9": 3.4753,
+      "max": 7.5446,
+      "over_165_hz_budget": 1,
+      "fraction_over_165_hz_budget": 0.0002603488674824265
+    },
+    "visibility_probe_ms": {
+      "samples": 3841,
+      "mean": 0.0013021869304868524,
+      "p50": 0.0009,
+      "p95": 0.0027,
+      "p99": 0.0109,
+      "p99_9": 0.0175,
+      "max": 0.0387,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    }
+  },
+  "backend_cpu_ms": {
+    "fence_wait_ms": {
+      "samples": 3841,
+      "mean": 0.7564718562874252,
+      "p50": 0.6432,
+      "p95": 1.6376,
+      "p99": 1.9688,
+      "p99_9": 2.6095,
+      "max": 3.2294,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "prepare_ms": {
+      "samples": 3841,
+      "mean": 0.01029526165061182,
+      "p50": 0.0076,
+      "p95": 0.0143,
+      "p99": 0.0269,
+      "p99_9": 0.1007,
+      "max": 6.1993,
+      "over_165_hz_budget": 1,
+      "fraction_over_165_hz_budget": 0.0002603488674824265
+    },
+    "acquire_ms": {
+      "samples": 3841,
+      "mean": 0.0014055975006508723,
+      "p50": 0.0011,
+      "p95": 0.0024,
+      "p99": 0.0036,
+      "p99_9": 0.0322,
+      "max": 0.0671,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "record_ms": {
+      "samples": 3841,
+      "mean": 0.26385751106482686,
+      "p50": 0.2411,
+      "p95": 0.4597,
+      "p99": 0.5986,
+      "p99_9": 0.8787,
+      "max": 1.0209,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "submit_ms": {
+      "samples": 3841,
+      "mean": 0.03613171049205936,
+      "p50": 0.031,
+      "p95": 0.0631,
+      "p99": 0.1095,
+      "p99_9": 0.2125,
+      "max": 0.3398,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "present_ms": {
+      "samples": 3841,
+      "mean": 0.22113566779484511,
+      "p50": 0.196,
+      "p95": 0.3786,
+      "p99": 0.5394,
+      "p99_9": 0.9407,
+      "max": 1.3689,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "swapchain_recreate_ms": {
+      "samples": 3841,
+      "mean": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "p99_9": 0.0,
+      "max": 0.0,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    },
+    "backend_ms": {
+      "samples": 3841,
+      "mean": 1.2914029159073157,
+      "p50": 1.1717,
+      "p95": 2.2308,
+      "p99": 2.6106,
+      "p99_9": 3.4746,
+      "max": 7.5428,
+      "over_165_hz_budget": 1,
+      "fraction_over_165_hz_budget": 0.0002603488674824265
+    },
+    "surface_check_ms": {
+      "samples": 3841,
+      "mean": 4.819057537099714e-05,
+      "p50": 0.0,
+      "p95": 0.0001,
+      "p99": 0.0002,
+      "p99_9": 0.0005,
+      "max": 0.0006,
+      "over_165_hz_budget": 0,
+      "fraction_over_165_hz_budget": 0.0
+    }
+  },
+  "backend_attempts": 3841,
+  "backend_unsubmitted_attempts": 0,
+  "backend_unaccepted_attempts": 0,
+  "remote_peak": {
+    "remote_visible": 11,
+    "remote_moving": 11,
+    "remote_pose_updates": 4,
+    "remote_visible_moving_pose": 3
+  },
+  "frames_with_multiple_animated_remotes_in_view": 13,
+  "animated_vertices_submitted": {
+    "local_vertices": 18024480,
+    "remote_vertices": 102777360
+  },
+  "gpu_palette_accepts": {
+    "local_palette_accepts": 720,
+    "remote_palette_accepts": 1310
+  }
+}

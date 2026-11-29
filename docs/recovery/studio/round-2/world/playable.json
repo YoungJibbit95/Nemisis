@@ -1,0 +1,128 @@
+{
+  "control_client": "b0ab843e72760c238c6c480a93fbacfcc68905f0f3d758ca44ea442d81d74e6c",
+  "candidate_client": "f5a3c8bcd81a3c8fef2a86ba471ac706b86f3127ded9f543308c5588141ed493",
+  "control_map": "3c27a40046b6d87bb218b9332abb7005689b015ab3c09d91dc5d990403d86f6e",
+  "candidate_map": "66a1569e2c9f1efb19fee931a76372d0258b4620eb2ed69f2afa35ade2575001",
+  "views": [
+    {
+      "station": "sample_lab_south_entry",
+      "light": "day",
+      "frame": 974,
+      "changed_pixels": 198202,
+      "baseline_rgb": "23359952a156acf62be8a14f45e6428adf51cf861c2aff83f68ff9207f71997d",
+      "candidate_rgb": "018ecdf045ce859e385df36138385baf5319c7b6e84fb5a85531ce6f3db4fc6d",
+      "camera": [
+        "-45.3",
+        "1.68",
+        "25.3",
+        "7.63333",
+        "1.87275"
+      ]
+    },
+    {
+      "station": "sample_lab_south_entry",
+      "light": "day",
+      "frame": 1043,
+      "changed_pixels": 585559,
+      "baseline_rgb": "9b396f0443c274c01a1a3d6df7a8718448260e1c83e5e5ecbbffb39e51c37c69",
+      "candidate_rgb": "1e84a2342a22d645bea072621b3e21be8011a1ecf38c201eb71befaa6f4c3f42",
+      "camera": [
+        "-44.5",
+        "1.68",
+        "30.3",
+        "6.07246",
+        "3.87319"
+      ]
+    },
+    {
+      "station": "sample_lab_north_entry",
+      "light": "day",
+      "frame": 1070,
+      "changed_pixels": 359811,
+      "baseline_rgb": "0ef21d4561fb878f0d244034591b7822736774cc21c913c2266ad89c53f7d640",
+      "candidate_rgb": "32fa5a08b54a8c7ba8006af97be39e53d88e071caa9fd3d3925d6081e51d520d",
+      "camera": [
+        "-42.5",
+        "1.68",
+        "57.2",
+        "-169.634",
+        "2.19836"
+      ]
+    },
+    {
+      "station": "sample_lab_north_entry",
+      "light": "day",
+      "frame": 1139,
+      "changed_pixels": 627664,
+      "baseline_rgb": "e911c83098acfccd2cadc7cf1f18abab2f15ca78e4e1ff445a62691ad57b034a",
+      "candidate_rgb": "632332e4f54ca64fe928cbcc208f43ba547b6b3f6527f9fabeb28a1d672a08f7",
+      "camera": [
+        "-43.4",
+        "1.68",
+        "53.5",
+        "-172.405",
+        "4.03196"
+      ]
+    },
+    {
+      "station": "sample_lab_south_entry",
+      "light": "night",
+      "frame": 974,
+      "changed_pixels": 273491,
+      "baseline_rgb": "d397b34de7582a0e720c4c9a097a71e38ef455b700ca446ad8faef066b4cc731",
+      "candidate_rgb": "21843822ccbd6bebca996e6e74a3433b1a282fd56edee4ef0f1187b5943019f4",
+      "camera": [
+        "-45.3",
+        "1.68",
+        "25.3",
+        "7.63333",
+        "1.87275"
+      ]
+    },
+    {
+      "station": "sample_lab_south_entry",
+      "light": "night",
+      "frame": 1043,
+      "changed_pixels": 676747,
+      "baseline_rgb": "8c39b577b726078c7bf21551f2666b110ea7cd6f60726d0906d88ada98b5aac4",
+      "candidate_rgb": "196b245ed3f780ec980ae926dadd7d76f612d7e0aceb712d10982aae59d264b2",
+      "camera": [
+        "-44.5",
+        "1.68",
+        "30.3",
+        "6.07246",
+        "3.87319"
+      ]
+    },
+    {
+      "station": "sample_lab_north_entry",
+      "light": "night",
+      "frame": 1070,
+      "changed_pixels": 432855,
+      "baseline_rgb": "053f4e17a5960081522b42b9c1765a9f8a0d994891bc58e075d4973cfa1b2b5d",
+      "candidate_rgb": "ade1c47b3c618fe5a8a55367c1e44fec3bfda6f1b3182afbe10868ab71d9fcde",
+      "camera": [
+        "-42.5",
+        "1.68",
+        "57.2",
+        "-169.634",
+        "2.19836"
+      ]
+    },
+    {
+      "station": "sample_lab_north_entry",
+      "light": "night",
+      "frame": 1139,
+      "changed_pixels": 696152,
+      "baseline_rgb": "5f6309986b862dcd01a97d1a7f1d4a1f89784b3c09a4060792e4575043384df8",
+      "candidate_rgb": "e13c399701dd018c83bc94b09e41d1f74b507bb795696fc9ee9ccd97d5dc88af",
+      "camera": [
+        "-43.4",
+        "1.68",
+        "53.5",
+        "-172.405",
+        "4.03196"
+      ]
+    }
+  ]
+}

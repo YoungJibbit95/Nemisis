@@ -1,8 +1,9 @@
 ---
 name: materials-shading-pipeline
 description: Define material libraries, PBR texture conventions, and shader budgets so surfacing stays consistent and batchable.
-origin: everything-game-dev-code
-category: art-audio-content
+metadata:
+  origin: everything-game-dev-code
+  category: art-audio-content
 ---
 
 # Materials and Shading Pipeline

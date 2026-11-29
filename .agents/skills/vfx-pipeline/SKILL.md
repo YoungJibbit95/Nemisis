@@ -1,8 +1,9 @@
 ---
 name: vfx-pipeline
 description: Create VFX authoring and integration rules that preserve readability, style fit, and performance.
-origin: everything-game-dev-code
-category: art-audio-content
+metadata:
+  origin: everything-game-dev-code
+  category: art-audio-content
 ---
 
 # VFX Pipeline

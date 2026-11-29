@@ -1,0 +1,252 @@
+{
+  "size": [
+    1920,
+    1080
+  ],
+  "client": "build/playtest-vulkan/nemisis_game.exe",
+  "client_sha256": "1db91987ee5aab43f76855a333e8d0042a108d35d84dcbb11ecf7b779d8bce0e",
+  "collision_sha256": "13df6b32586dff8f8ce3ca221d67ac5d6a48a507697269b765f364e53b98f79a",
+  "glbs": {
+    "map_nysa_atmos.glb": "0cbc2a3ebca1176a8172809f25ccd052e649afc69f7c7a7817da5b98cd59c199",
+    "map_nysa_core.glb": "7f94963427b5623eb0237d4fb5ea1de39a36361991b4756d9ad065471ecb5f2c",
+    "map_nysa_detail.glb": "ea47a985e9e2e0d72d01be9b41c06f654bc699d96d4505bbab4a7d6c254c70b4",
+    "map_nysa_field_far.glb": "7b192aeb6eca922daf5a9a14a3ef07b35bfbccd4a30a6157246b1c74bfa4ef1f",
+    "map_nysa_field_near.glb": "73d537f5a7eebd015fa76b897b6e7abfbd898c203faa6e045c0c0ae55442a050",
+    "map_nysa_interceptor.glb": "fed76ba191ca979cef0077f8ce68cf1a6e747d8857c42ba8ed3d4b702ad4675f",
+    "map_nysa_night_lights.glb": "976d4c3a020a2ec2a0d0d46978cc938991cdc967c53dfc3d75ce77a45d68cd8b",
+    "map_nysa_prop_far.glb": "3af8948597cf6507946686878cfec5650ffebdbeda75128cd3d249918e9ae3fc",
+    "map_nysa_prop_near.glb": "6ab7348ec2ff11c052e8b4a0f504a0d120b5b4245489bd70bf027f84d50e882b",
+    "map_nysa_salvage_far.glb": "1dbfe1040789a7638b7b9064cd168d4e978c5eac04823fa4196b373b85c8e408",
+    "map_nysa_salvage_near.glb": "de8d276c31b48120b0ee77ea035c41319450a9cc33e0c2e32a9bd8ced0382383",
+    "map_nysa_sky.glb": "f097e7d2a01c2e005cd7326377688d918d8f7d2d9a8bcd777c02868e96b9f56f",
+    "map_nysa_sky_night.glb": "ff07f67b19fa009a830b1046cb6192fb2063ae319c06295b2d360b7e8a15e13f"
+  },
+  "runs": {
+    "day": {
+      "frames": 768,
+      "images": [
+        {
+          "frame": 6,
+          "station": "colony_sky",
+          "file": "nysa-day-survey-6.jpg",
+          "sha256": "cefa6b3cfb8262c41895f9fda5ddb0ae4d3c2463c8fa0e1857d0f47c02efe2fd"
+        },
+        {
+          "frame": 24,
+          "station": "colony_sky",
+          "file": "nysa-day-survey-24.jpg",
+          "sha256": "16c5dc12053764e4d7cd21988352af9a8813fdd0c3cf9d3b7880dbb278319033"
+        },
+        {
+          "frame": 74,
+          "station": "colony_sky",
+          "file": "nysa-day-survey-74.jpg",
+          "sha256": "de91875b5aad5437f4e8279364fa7734b560692cf2dc687ee487f88bb8588470"
+        },
+        {
+          "frame": 102,
+          "station": "main_lab_stairs",
+          "file": "nysa-day-survey-102.jpg",
+          "sha256": "412a2fb673fbcb463abad152087c404e4e3431940ae521d047a6f7e4671d2d63"
+        },
+        {
+          "frame": 170,
+          "station": "main_lab_stairs",
+          "file": "nysa-day-survey-170.jpg",
+          "sha256": "4e0b77d27a8d3e6c6b2f30f8d51a87c8d5c7932cd2ccb687fca6f257abd2252d"
+        },
+        {
+          "frame": 198,
+          "station": "sample_lab_interior",
+          "file": "nysa-day-survey-198.jpg",
+          "sha256": "e99cc7d1a3d8753e0213d8d57ea252cd7ef70b478e548d6daaadfbb30e5d9896"
+        },
+        {
+          "frame": 240,
+          "station": "sample_lab_interior",
+          "file": "nysa-day-survey-240.jpg",
+          "sha256": "1ecc7d06f3a37433db84ce5f80697d2d15152136dff9b7a5d01bea2d0f63862a"
+        },
+        {
+          "frame": 266,
+          "station": "sample_lab_interior",
+          "file": "nysa-day-survey-266.jpg",
+          "sha256": "f24d2b3c99dee10c28fd8c271d3d818576332ae9e437252f06e12f009388b500"
+        },
+        {
+          "frame": 294,
+          "station": "basalt_ridge",
+          "file": "nysa-day-survey-294.jpg",
+          "sha256": "f4be76d21301a10f0c5411cf56ce6238f8562411dc46ac17be801d17af02816d"
+        },
+        {
+          "frame": 362,
+          "station": "basalt_ridge",
+          "file": "nysa-day-survey-362.jpg",
+          "sha256": "68fd43199cf2873c905bc3c8842e466cf9398e94660a0c1c38c172cb82a29ee6"
+        },
+        {
+          "frame": 390,
+          "station": "eastern_wreck",
+          "file": "nysa-day-survey-390.jpg",
+          "sha256": "b1bf4c15845715e33f4ea133075d7416df653dcbccb31d4495c72d57a3f6df23"
+        },
+        {
+          "frame": 458,
+          "station": "eastern_wreck",
+          "file": "nysa-day-survey-458.jpg",
+          "sha256": "85fd96d185bffc0f411b8b0c9c6cab75c8033d09b74bd4c1c694c3a1106f0057"
+        },
+        {
+          "frame": 486,
+          "station": "upper_lab_workbench",
+          "file": "nysa-day-survey-486.jpg",
+          "sha256": "29984373ce574139298133de7864b4d5be833600813538ab919a1763227d76b1"
+        },
+        {
+          "frame": 554,
+          "station": "upper_lab_workbench",
+          "file": "nysa-day-survey-554.jpg",
+          "sha256": "34eaa7d2c69fc870762be1e184f3ab6e54e17c88263654dd5d0490db15d66ef3"
+        },
+        {
+          "frame": 582,
+          "station": "utility_workbench",
+          "file": "nysa-day-survey-582.jpg",
+          "sha256": "51d32e9612219841feecc26a5e3f7f5053c96739d612ea3f1ab792ff3d8a5e76"
+        },
+        {
+          "frame": 650,
+          "station": "utility_workbench",
+          "file": "nysa-day-survey-650.jpg",
+          "sha256": "2a186d9378ff52f356a277f9a35371f45812cee2974c273392a040dc2ae377c7"
+        },
+        {
+          "frame": 678,
+          "station": "wetland_drainage",
+          "file": "nysa-day-survey-678.jpg",
+          "sha256": "018f77be547d98ba8e46841343cd43348c8fb472cf9ea6273d0e6ca692957830"
+        },
+        {
+          "frame": 746,
+          "station": "wetland_drainage",
+          "file": "nysa-day-survey-746.jpg",
+          "sha256": "5c2d4aad52ff6bff29542a22e31a65e5e44cd2fb101380cff9cf29f098f0c749"
+        }
+      ]
+    },
+    "night": {
+      "frames": 768,
+      "images": [
+        {
+          "frame": 6,
+          "station": "colony_sky",
+          "file": "nysa-night-survey-6.jpg",
+          "sha256": "e06786def6b4ffef62f2829da6bf48edee1706720200f25fc0e7a852b8e926b6"
+        },
+        {
+          "frame": 24,
+          "station": "colony_sky",
+          "file": "nysa-night-survey-24.jpg",
+          "sha256": "158091e86c1d1e91a3175c4d4b0d04aed6be07231833838ae763ddea34676386"
+        },
+        {
+          "frame": 74,
+          "station": "colony_sky",
+          "file": "nysa-night-survey-74.jpg",
+          "sha256": "1afc69e003510ae10baab328cc4feced4697edbbba538e3269a87d61799b529c"
+        },
+        {
+          "frame": 102,
+          "station": "main_lab_stairs",
+          "file": "nysa-night-survey-102.jpg",
+          "sha256": "9a92d019cbcad3beec30f4cf25a5f95fe0d3d5d57ca43f161b72db3b9bcd6b32"
+        },
+        {
+          "frame": 170,
+          "station": "main_lab_stairs",
+          "file": "nysa-night-survey-170.jpg",
+          "sha256": "e7ec36af5a0f307607a9bfe7a221a921e34d3b675ce17fec7e306d35ca3dcb8e"
+        },
+        {
+          "frame": 198,
+          "station": "sample_lab_interior",
+          "file": "nysa-night-survey-198.jpg",
+          "sha256": "4ae7953f61010276fb508e4e5716b3e6caaef2807bc23321eb9c496572eb6b5b"
+        },
+        {
+          "frame": 240,
+          "station": "sample_lab_interior",
+          "file": "nysa-night-survey-240.jpg",
+          "sha256": "48376116ea4c9bc2f15b8d6b7684cb023b5209252a05fcc18a28e80cf1934775"
+        },
+        {
+          "frame": 266,
+          "station": "sample_lab_interior",
+          "file": "nysa-night-survey-266.jpg",
+          "sha256": "afdcf1495bb64c9304e3352c59c5c1000f8defcb7af18b609973f0c0ce6e1645"
+        },
+        {
+          "frame": 294,
+          "station": "basalt_ridge",
+          "file": "nysa-night-survey-294.jpg",
+          "sha256": "213f85bbaf48f989f8ee53395af5dd96be69e6f77d43065dc2aab1365f0ebc23"
+        },
+        {
+          "frame": 362,
+          "station": "basalt_ridge",
+          "file": "nysa-night-survey-362.jpg",
+          "sha256": "90a874c4b90d954ab5d25b2a72d3aee2b4a508aca3d5af76a898658a48cd7dd3"
+        },
+        {
+          "frame": 390,
+          "station": "eastern_wreck",
+          "file": "nysa-night-survey-390.jpg",
+          "sha256": "e01a5d406f058e6645c3e315d7d9279fbe77fde0130d3fad6bc09f1cb66938d0"
+        },
+        {
+          "frame": 458,
+          "station": "eastern_wreck",
+          "file": "nysa-night-survey-458.jpg",
+          "sha256": "48d8a0bd87cd7550db59feca1b240f4a30120192d4763032d2dd2972697525ec"
+        },
+        {
+          "frame": 486,
+          "station": "upper_lab_workbench",
+          "file": "nysa-night-survey-486.jpg",
+          "sha256": "4a1dce8c7af2d58766971ec844847ed81105a5cd02c002dee36eba069ae786d7"
+        },
+        {
+          "frame": 554,
+          "station": "upper_lab_workbench",
+          "file": "nysa-night-survey-554.jpg",
+          "sha256": "301dd08dc4d0cbe260cb8aaf8449bf72740767abd3cfb9bbd000593ade35c34e"
+        },
+        {
+          "frame": 582,
+          "station": "utility_workbench",
+          "file": "nysa-night-survey-582.jpg",
+          "sha256": "156a42065aecb418587e35bcff9dea02a0dc76300519f0e8aa9f0d82a3c8d9e1"
+        },
+        {
+          "frame": 650,
+          "station": "utility_workbench",
+          "file": "nysa-night-survey-650.jpg",
+          "sha256": "075d912a1ef74fdfee8e2920362214c58a6bf54700d12e8ded745b89c0356abb"
+        },
+        {
+          "frame": 678,
+          "station": "wetland_drainage",
+          "file": "nysa-night-survey-678.jpg",
+          "sha256": "ded333008b6f9c83d096eeb83ad1c7deb3dfd590e63fac7543823e26130ad92d"
+        },
+        {
+          "frame": 746,
+          "station": "wetland_drainage",
+          "file": "nysa-night-survey-746.jpg",
+          "sha256": "c5d50255718296a45fb0c1d95428410c6bc88dbf197f57dc84ebfdb4291290f1"
+        }
+      ]
+    }
+  }
+}

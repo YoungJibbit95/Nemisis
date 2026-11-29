@@ -49,37 +49,35 @@
       "category": "weapon",
       "source": "assets/source/blender/weapons/wpn_a1_modern_rifle_01.blend",
       "export": "assets/export/gltf/weapons/wpn_a1_modern_rifle_01.glb",
-      "metadata": "assets/export/gltf/weapons/wpn_a1_modern_rifle_01.metadata.json",
       "dimensions_m": [
-        0.185,
-        1.4525,
-        0.645
+        0.18199999630451202,
+        1.4520699977874756,
+        0.6014492511749268
       ],
       "target_dimensions_m": [
         0.19,
         1.45,
-        0.57
+        0.6
       ],
-      "description": "Generic modern assault-rifle-style blockout with long front rail silhouette, rear support, optic mass, magazine, and animation sockets.",
       "sockets": [
-        "socket_muzzle",
-        "socket_grip_r",
-        "socket_grip_l",
         "socket_eject",
+        "socket_grip_l",
+        "socket_grip_r",
+        "socket_muzzle",
         "socket_vfx"
       ],
       "collision": "none",
       "lods": [
-        "wpn_a1_modern_rifle_01_lod0",
-        "wpn_a1_modern_rifle_01_lod1"
+        "wpn_a1_modern_rifle_01_lod0"
       ],
-      "bytes": 32600,
+      "bytes": 2483248,
       "stats": {
-        "mesh_objects": 15,
-        "vertices": 184,
-        "polygons": 122,
-        "triangles_estimate": 308
-      }
+        "editable_parts": 96,
+        "triangles_estimate": 8284,
+        "material_batches": 1
+      },
+      "metadata": "assets/export/gltf/weapons/wpn_a1_modern_rifle_01.metadata.json",
+      "description": "Vesper field-system showcase with ceramic induction loop, removable charge cell and suspended shoulder yoke."
     },
     {
       "id": "wpn_a1_compact_sidearm_01",
@@ -125,7 +123,7 @@
       "export": "assets/export/gltf/characters/chr_a1_stylized_operator_01.glb",
       "metadata": "assets/export/gltf/characters/chr_a1_stylized_operator_01.metadata.json",
       "dimensions_m": [
-        1.1355,
+        1.06,
         0.8,
         1.885
       ],
@@ -134,7 +132,7 @@
         0.56,
         1.84
       ],
-      "description": "Stylized sci-fi operator blockout combining readable military gear, pilot-like helmet/visor language, mobility-pack shapes, rig, hitbox guides, and sockets.",
+      "description": "Nysa field survey operator with joint-weighted clothing, formed ceramic armor, a sealed helmet, field instruments and repair pack.",
       "sockets": [
         "socket_root",
         "socket_camera",
@@ -149,31 +147,35 @@
       "lods": [
         "chr_a1_stylized_operator_01_lod0"
       ],
-      "bytes": 211280,
+      "bytes": 1851348,
       "stats": {
-        "mesh_objects": 34,
-        "vertices": 752,
-        "polygons": 630,
-        "triangles_estimate": 1368
+        "mesh_objects": 11,
+        "vertices": 13925,
+        "polygons": 12895,
+        "triangles_estimate": 27138
       }
     },
     {
       "id": "chr_a1_fp_arms_01",
-      "category": "character",
       "source": "assets/source/blender/characters/chr_a1_fp_arms_01.blend",
       "export": "assets/export/gltf/characters/chr_a1_fp_arms_01.glb",
-      "metadata": "assets/export/gltf/characters/chr_a1_fp_arms_01.metadata.json",
+      "category": "character",
+      "scale_meters": true,
+      "runtime_up_axis": "Y",
+      "gameplay_forward_axis": "+Z",
+      "blender_up_axis": "+Z",
+      "blender_forward_axis": "-Y",
       "dimensions_m": [
-        0.6206,
-        0.8221,
-        0.3355
+        0.6798,
+        0.7356,
+        0.2341
       ],
       "target_dimensions_m": [
         0.58,
         0.89,
         0.44
       ],
-      "description": "Optional first-person arms blockout with simple sleeves, gloves, wrist armor, rig bones, and weapon alignment sockets.",
+      "origin": "Origin at camera/root alignment point.",
       "sockets": [
         "socket_camera",
         "socket_weapon_root",
@@ -186,13 +188,48 @@
         "chr_a1_fp_arms_01_lod0",
         "chr_a1_fp_arms_01_lod1"
       ],
-      "bytes": 51820,
+      "license": "original_project_asset",
+      "external_assets": false,
+      "visual_reference_note": "Original field-glove geometry, sewn sleeve panels, ten articulated digits and locally generated twill normal.",
+      "generated_by": "tools/blender/make_a1_prototype_pack.py",
+      "generated_at_utc": "2026-11-27T11:19:42+00:00",
       "stats": {
         "mesh_objects": 10,
-        "vertices": 160,
-        "polygons": 100,
-        "triangles_estimate": 280
-      }
+        "vertices": 8936,
+        "polygons": 7992,
+        "triangles_estimate": 17400
+      },
+      "skin": "rig_chr_a1_fp_arms_01",
+      "skinned_meshes": [
+        "chr_a1_fp_arms_01_lod0_binding_l",
+        "chr_a1_fp_arms_01_lod0_binding_r",
+        "chr_a1_fp_arms_01_lod0_leather_l",
+        "chr_a1_fp_arms_01_lod0_leather_r",
+        "chr_a1_fp_arms_01_lod0_rubber_l",
+        "chr_a1_fp_arms_01_lod0_rubber_r",
+        "chr_a1_fp_arms_01_lod0_twill_l",
+        "chr_a1_fp_arms_01_lod0_twill_r",
+        "chr_a1_fp_arms_01_lod0_weapon_alignment_bar",
+        "chr_a1_fp_arms_01_lod1_blockout"
+      ],
+      "animation_clips": [
+        "chr_a1_fp_arms_01_aim",
+        "chr_a1_fp_arms_01_idle",
+        "chr_a1_fp_arms_01_land",
+        "chr_a1_fp_arms_01_reload",
+        "chr_a1_fp_arms_01_sprint"
+      ],
+      "animation_clip_roles": {
+        "chr_a1_fp_arms_01_aim": "aim",
+        "chr_a1_fp_arms_01_idle": "idle",
+        "chr_a1_fp_arms_01_land": "land",
+        "chr_a1_fp_arms_01_reload": "reload",
+        "chr_a1_fp_arms_01_sprint": "sprint"
+      },
+      "rig_type": "deforming_armature",
+      "bytes": 785376,
+      "metadata": "assets/export/gltf/characters/chr_a1_fp_arms_01.metadata.json",
+      "description": "A1 field gloves with ten three-joint digits, sewn twill sleeves and the existing paired grip sockets."
     }
   ]
 }

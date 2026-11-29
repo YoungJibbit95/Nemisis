@@ -60,47 +60,33 @@ endif()
 
 add_executable(nemisis_game
     game/src/GameApp.cpp
+    game/src/dev/DevConsole.cpp
+    game/src/audio/GameAudio.cpp
     game/src/assets/DevAssetBindings.cpp
     game/src/assets/GameAssetCatalog.cpp
-    game/src/dev/DebugTarget.cpp
     game/src/dev/DevRangeRenderScene.cpp
     game/src/dev/DevRangeRigidBodies.cpp
     game/src/dev/DevRangeSession.cpp
     game/src/dev/DevSandbox.cpp
-    game/src/dev/DevTargetRange.cpp
-    game/src/dev/GreyboxCollision.cpp
-    game/src/dev/GreyboxWorld.cpp
-    game/src/dev/OuterFacility.cpp
     game/src/input/InputBindings.cpp
     game/src/input/InputCommandBuilder.cpp
     game/src/input/GameplayInputBuffer.cpp
     game/src/main.cpp
     game/src/movement/MovementConfig.cpp
-    game/src/movement/MovementSystem.cpp
-    game/src/net/CommandMessages.cpp
     game/src/net/LoopbackCommandBridge.cpp
-    game/src/net/PredictionHistory.cpp
     game/src/net/SnapshotInterpolation.cpp
-    game/src/net/SnapshotMessages.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerCommandQueue.cpp
-    game/src/player/PlayerCameraRig.cpp
     game/src/player/PlayerFirstPersonRig.cpp
-    game/src/player/PlayerHealth.cpp
     game/src/player/PlayerProfile.cpp
     game/src/player/PlayerSkeletalAnimator.cpp
     game/src/player/PlayerSpawn.cpp
-    game/src/player/PlayerView.cpp
     game/src/render/RenderTuning.cpp
     game/src/settings/GameSettings.cpp
     game/src/settings/UserSettingsPersistence.cpp
     game/src/ui/GameMenu.cpp
     game/src/ui/UiCanvas.cpp
     game/src/weapons/WeaponAttachments.cpp
-    game/src/weapons/WeaponMetrics.cpp
-    game/src/weapons/WeaponShot.cpp
-    game/src/weapons/WeaponSimulation.cpp
-    game/src/weapons/WeaponSystem.cpp
 )
 
 target_include_directories(nemisis_game
@@ -122,11 +108,14 @@ set_target_properties(nemisis_game PROPERTIES
 )
 
 if(NEMISIS_COPY_RUNTIME_DATA)
-    add_custom_command(TARGET nemisis_game POST_BUILD
+    # Artists can update a model or its catalog without changing any C++ source.
+    # file(COPY) in the staging script skips files with matching timestamps.
+    add_custom_target(nemisis_stage_runtime_data
         COMMAND ${CMAKE_COMMAND} "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}"
             "-DDEST=$<TARGET_FILE_DIR:nemisis_game>" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageRuntimeData.cmake"
         VERBATIM
     )
+    add_dependencies(nemisis_game nemisis_stage_runtime_data)
 endif()
 
 if(MSVC)
@@ -165,29 +154,32 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
                 "${project_fps_candidate_dir}/body.map" "${project_fps_candidate_dir}/preview_assets.json"
                 "${project_fps_candidate_dir}/arms_runtime.glb" "${project_fps_candidate_dir}/body_runtime.glb"
                 "${project_fps_candidate_dir}/arms_runtime.metadata.json" "${project_fps_candidate_dir}/body_runtime.metadata.json")
-    add_dependencies(nemisis_game nemisis_project_fps_candidate)
     add_custom_command(
         OUTPUT "${project_fps_candidate_dir}/ready_assets.json"
                "${project_fps_candidate_dir}/arms_ready.glb" "${project_fps_candidate_dir}/body_ready.glb"
-               "${project_fps_candidate_dir}/rifle_ready.glb"
+               "${project_fps_candidate_dir}/rifle_ready.glb" "${project_fps_candidate_dir}/observer_ready.glb"
                "${project_fps_candidate_dir}/arms_ready.metadata.json" "${project_fps_candidate_dir}/body_ready.metadata.json"
-               "${project_fps_candidate_dir}/rifle_ready.metadata.json"
+               "${project_fps_candidate_dir}/rifle_ready.metadata.json" "${project_fps_candidate_dir}/observer_ready.metadata.json"
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/cook_project_rifle_ready.py"
                 --candidate-dir "${project_fps_candidate_dir}"
         DEPENDS nemisis_project_fps_candidate "${project_fps_candidate_dir}/arms_runtime.glb"
                 "${project_fps_candidate_dir}/body_runtime.glb" "${project_fps_candidate_dir}/preview_assets.json"
-                assets/metadata/project_rifle_ready_pose.json tools/assets/cook_project_rifle_ready.py
-                assets/metadata/project_m4_armed_idle_pose.json
+                assets/metadata/project_rifle_ready_pose.json tools/assets/cook_project_rifle_ready.py tools/assets/cook_project_fps_candidate.py
+                tools/assets/cook_operator_lods.py assets/metadata/project_observer_index_lods.json
+                assets/metadata/project_observer_index_lods.bin.zlib
+                assets/generated/helion_rifle/rifle_graphite.jpg assets/generated/helion_rifle/rifle_normal.png
+                assets/metadata/project_m4_armed_idle_pose.json assets/metadata/project_glock_grip_pose.json
                 assets/processed/normalized/project_assets/wpn_project_rifle_m4a1.glb
         VERBATIM)
     add_custom_target(nemisis_project_rifle_ready DEPENDS "${project_fps_candidate_dir}/ready_assets.json")
-    add_dependencies(nemisis_game nemisis_project_rifle_ready)
     target_compile_definitions(nemisis_game PRIVATE NEMISIS_PROJECT_FPS_PREVIEW=1
         NEMISIS_PROJECT_FPS_BUILD_ROOT="${CMAKE_BINARY_DIR}")
-    add_custom_command(TARGET nemisis_game POST_BUILD
+    add_custom_target(nemisis_stage_project_fps_preview
         COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${project_fps_candidate_dir}"
                 "-DDEST=$<TARGET_FILE_DIR:nemisis_game>/project-fps-candidate"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageProjectFpsPreview.cmake" VERBATIM)
+    add_dependencies(nemisis_stage_project_fps_preview nemisis_project_rifle_ready)
+    add_dependencies(nemisis_game nemisis_stage_project_fps_preview)
     add_executable(nemisis_project_fps_candidate_tests tests/project_fps_candidate_tests.cpp)
     target_link_libraries(nemisis_project_fps_candidate_tests PRIVATE Novacore::Engine)
     target_compile_definitions(nemisis_project_fps_candidate_tests PRIVATE
@@ -313,6 +305,7 @@ target_include_directories(nemisis_game_menu_tests
 
 target_link_libraries(nemisis_game_menu_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_game_menu_tests COMMAND nemisis_game_menu_tests)
+set_tests_properties(nemisis_game_menu_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 add_executable(nemisis_ui_canvas_tests
     game/src/ui/UiCanvas.cpp
@@ -386,6 +379,7 @@ target_link_libraries(nemisis_player_animation_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_player_animation_tests COMMAND nemisis_player_animation_tests)
 
 add_executable(nemisis_player_skeletal_animator_tests
+    game/src/player/PlayerAnimation.cpp
     tests/player_skeletal_animator_tests.cpp
     game/src/player/PlayerSkeletalAnimator.cpp
 )
@@ -599,6 +593,7 @@ target_include_directories(nemisis_greybox_world_tests
 
 target_link_libraries(nemisis_greybox_world_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_greybox_world_tests COMMAND nemisis_greybox_world_tests)
+set_tests_properties(nemisis_greybox_world_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 add_executable(nemisis_greybox_collision_tests
     game/src/movement/MovementSystem.cpp
@@ -614,6 +609,7 @@ target_include_directories(nemisis_greybox_collision_tests
 
 target_link_libraries(nemisis_greybox_collision_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_greybox_collision_tests COMMAND nemisis_greybox_collision_tests)
+set_tests_properties(nemisis_greybox_collision_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 add_executable(nemisis_dev_range_rigid_bodies_tests
     game/src/dev/DevRangeRigidBodies.cpp
@@ -790,6 +786,12 @@ target_include_directories(nemisis_debug_target_tests
 target_link_libraries(nemisis_debug_target_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_debug_target_tests COMMAND nemisis_debug_target_tests)
 
+add_executable(nemisis_game_audio_tests tests/game_audio_tests.cpp game/src/audio/GameAudio.cpp)
+target_include_directories(nemisis_game_audio_tests PRIVATE game/include)
+target_link_libraries(nemisis_game_audio_tests PRIVATE Novacore::Engine)
+add_test(NAME nemisis_game_audio_tests COMMAND nemisis_game_audio_tests)
+nemisis_copy_mingw_runtime(nemisis_game_audio_tests)
+
 foreach(nemisis_runtime_target IN ITEMS
     nemisis_game
     nemisis_movement_replay_tests
@@ -903,3 +905,4 @@ if(NEMISIS_ENABLE_HAND_IK)
 endif()
 
 include(cmake/RmlUi.cmake)
+include(cmake/FacilityMatch.cmake)

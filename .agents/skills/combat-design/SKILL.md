@@ -1,8 +1,9 @@
 ---
 name: combat-design
 description: Design combat verbs, enemy pressure, resource economy, readability, and tuning hooks.
-origin: everything-game-dev-code
-category: design
+metadata:
+  origin: everything-game-dev-code
+  category: design
 ---
 
 # Combat Design

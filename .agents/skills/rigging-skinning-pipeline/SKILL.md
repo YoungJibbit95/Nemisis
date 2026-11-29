@@ -1,8 +1,9 @@
 ---
 name: rigging-skinning-pipeline
 description: Define skeleton, skinning, and attachment conventions so rigs deform well, share animations, and stay within budgets.
-origin: everything-game-dev-code
-category: art-audio-content
+metadata:
+  origin: everything-game-dev-code
+  category: art-audio-content
 ---
 
 # Rigging and Skinning Pipeline

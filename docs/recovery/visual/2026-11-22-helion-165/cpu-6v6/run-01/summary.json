@@ -1,0 +1,68 @@
+{
+  "run": 1,
+  "status": "incomplete",
+  "present_mode_requested": "immediate",
+  "commands": {
+    "server": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-test-server=0",
+      "--bind=127.0.0.1",
+      "--round=helion,tdm,6,100,10"
+    ],
+    "bot": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-01": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-02": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-03": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-04": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-05": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-06": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-07": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-08": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-09": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "bot-10": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:51196"
+    ],
+    "client": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "--join=127.0.0.1:51196",
+      "--vulkan",
+      "--profile-match",
+      "--cpu-skinning"
+    ]
+  },
+  "udp_endpoint": "127.0.0.1:51196",
+  "sdl_joystick_directinput": "0",
+  "duration_seconds": 24.445457599998917,
+  "error": "Frame samples do not cover the configured 120\u2013479 host-tick window"
+}

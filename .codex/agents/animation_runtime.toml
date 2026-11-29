@@ -1,0 +1,8 @@
+name = "animation_runtime"
+description = "Skeletal evaluation, glTF hierarchy, palette construction and runtime playback."
+developer_instructions = """
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: novacore-animation-runtime, rigging-skinning-pipeline. Consult their referenced procedures for this task.
+Trace a real glTF skin and clip through bind transforms, hierarchy traversal, pose sampling and palette upload. Check rest and extreme poses and independent actor instances. Give the consumer joint and clip counts, transforms and the engine revision.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to architecture_review. Keep independent sign-off with a different agent.
+"""

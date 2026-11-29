@@ -1,0 +1,188 @@
+{
+  "size": [
+    1280,
+    720
+  ],
+  "frames": [
+    {
+      "map": "helion",
+      "lighting": "day",
+      "frame": 88,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "day",
+      "frame": 184,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "day",
+      "frame": 280,
+      "identical_rgb": false,
+      "changed_pixels": 27076,
+      "pixels_with_channel_delta_over_8": 9,
+      "mean_abs_channel_delta_8bit": 0.0215845630787037
+    },
+    {
+      "map": "helion",
+      "lighting": "day",
+      "frame": 376,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "day",
+      "frame": 425,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "day",
+      "frame": 426,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "day",
+      "frame": 472,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "frame": 88,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "frame": 184,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "frame": 280,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "frame": 376,
+      "identical_rgb": false,
+      "changed_pixels": 72549,
+      "pixels_with_channel_delta_over_8": 8644,
+      "mean_abs_channel_delta_8bit": 0.2336736834490741
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "frame": 425,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "frame": 426,
+      "identical_rgb": false
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "frame": 472,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "frame": 88,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "frame": 184,
+      "identical_rgb": false,
+      "changed_pixels": 284308,
+      "pixels_with_channel_delta_over_8": 96894,
+      "mean_abs_channel_delta_8bit": 7.578706958912037
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "frame": 280,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "frame": 376,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "frame": 426,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "frame": 427,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "frame": 472,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "frame": 88,
+      "identical_rgb": false,
+      "changed_pixels": 130877,
+      "pixels_with_channel_delta_over_8": 19186,
+      "mean_abs_channel_delta_8bit": 0.3860004340277778
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "frame": 184,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "frame": 280,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "frame": 376,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "frame": 426,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "frame": 427,
+      "identical_rgb": false
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "frame": 472,
+      "identical_rgb": false
+    }
+  ]
+}

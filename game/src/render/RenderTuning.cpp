@@ -54,6 +54,25 @@ bool boolOr(const novacore::core::ConfigDocument& document, const char* key, boo
     return fallback;
 }
 
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+[[nodiscard]] novacore::render::RenderHeightFog heightFogOr(
+    const novacore::core::ConfigDocument& document,
+    std::string_view prefix,
+    novacore::render::RenderHeightFog fog) {
+    const std::string base(prefix);
+    fog.radiance = vectorOr(document, (base + ".radiance").c_str(), fog.radiance);
+    fog.radiance.x = std::clamp(fog.radiance.x, 0.0F, 4.0F);
+    fog.radiance.y = std::clamp(fog.radiance.y, 0.0F, 4.0F);
+    fog.radiance.z = std::clamp(fog.radiance.z, 0.0F, 4.0F);
+    fog.density = std::clamp(numberOr(document, (base + ".density_per_m").c_str(), fog.density), 0.0F, 0.25F);
+    fog.referenceHeight = std::clamp(numberOr(document, (base + ".reference_height_m").c_str(), fog.referenceHeight), -1024.0F, 1024.0F);
+    fog.heightFalloff = std::clamp(numberOr(document, (base + ".height_falloff_per_m").c_str(), fog.heightFalloff), 0.0F, 1.0F);
+    fog.startDistance = std::clamp(numberOr(document, (base + ".start_distance_m").c_str(), fog.startDistance), 0.0F, 240.0F);
+    fog.anisotropy = std::clamp(numberOr(document, (base + ".anisotropy").c_str(), fog.anisotropy), -0.8F, 0.8F);
+    return fog;
+}
+#endif
+
 } // namespace
 
 DevRenderTuning devRenderTuningFromConfig(
@@ -166,6 +185,14 @@ DevRenderTuning devRenderTuningFromConfig(
         "debug.world_lines",
         fallback.showWorldDebugLines);
     fallback.materialTexturesEnabled = boolOr(document, "material_textures.enabled", fallback.materialTexturesEnabled);
+    fallback.bloomStrength = std::clamp(numberOr(document, "post.bloom_strength", fallback.bloomStrength), 0.0F, 1.0F);
+    fallback.bloomThreshold = std::clamp(numberOr(document, "post.bloom_threshold", fallback.bloomThreshold), 0.0F, 0.99F);
+    fallback.facilitySkyReflections = boolOr(document, "facility.sky_reflections", fallback.facilitySkyReflections);
+    fallback.facilityDirectionalShadows = boolOr(document, "facility.directional_shadows", fallback.facilityDirectionalShadows);
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    fallback.lighting.heightFog = heightFogOr(document, "lighting.height_fog", fallback.lighting.heightFog);
+    fallback.facilityHeightFog = heightFogOr(document, "facility.height_fog", fallback.facilityHeightFog);
+#endif
     return fallback;
 }
 

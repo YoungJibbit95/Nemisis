@@ -1,4 +1,5 @@
 #include "nemisis/assets/DevAssetBindings.hpp"
+#include "nemisis/dev/GreyboxWorld.hpp"
 
 #include <array>
 #include <algorithm>
@@ -551,11 +552,24 @@ void testWorldPresentationAssets() {
         expect(node != arena->meshData->nodes.end() && !node->name.starts_with("col_"), "collision helper is not rendered");
     }
     const auto* trim = bindings.meshCatalog().findByAssetId(ids[2]);
-    expect(trim && trim->meshData && trim->meshData->primitiveCount() == 1 &&
-           trim->meshData->indexCount() == 174 && trim->meshData->materials.size() == 1 &&
-           trim->meshData->materials[0].baseColorTextureIndex == 0 && trim->meshData->images.size() == 1 &&
-           trim->meshData->images[0].encodedBytes && !trim->meshData->images[0].encodedBytes->empty(),
-           "packaged facility trim retains one primitive, UV texture, and embedded image");
+    expect(trim && trim->meshData, "Helion cargo yard is staged and imported");
+    if (trim && trim->meshData) {
+        const auto& yard = *trim->meshData;
+        expect(yard.primitiveCount() <= 7 && yard.indexCount() <= 9000,
+               "yard skyline, buildings and floor fit seven material draws and 3000 triangles");
+        for (const auto name : {"station_enamel", "cargo_deck"}) {
+            const auto it = std::ranges::find(yard.materials, name, &novacore::assets::GltfMaterialData::name);
+            expect(it != yard.materials.end() && it->baseColorTextureIndex >= 0 &&
+                   it->normalTextureIndex >= 0 && it->metallicRoughnessTextureIndex >= 0,
+                   "housing and deck each bind color, normal and surface response");
+        }
+        const auto signs = std::ranges::find(yard.materials, "station_lightboxes", &novacore::assets::GltfMaterialData::name);
+        expect(signs != yard.materials.end() && signs->emissiveTextureIndex >= 0,
+               "freight, customs and transit signs bind the lightbox artwork");
+        expect(yard.images.size() == 7 && std::ranges::all_of(yard.images, [](const auto& image) {
+            return image.encodedBytes && !image.encodedBytes->empty();
+        }), "Helion images have no external runtime file dependencies");
+    }
     const auto* grove = bindings.meshCatalog().findByAssetId(ids[3]);
     expect(grove && grove->meshData && grove->meshData->primitiveCount() == 2 &&
            grove->meshData->indexCount() == 648 && grove->meshData->materials.size() == 2,
@@ -653,30 +667,81 @@ void testFirstPersonArmsExcludeAuthoringHelpers() {
     }
     novacore::assets::GltfMeshData original;
     expect(novacore::assets::loadGltfMeshData(bound->meshData->path, original).ok(), "unchanged source GLB remains readable");
-    const auto weightedVertices = [](const auto& mesh) {
-        std::size_t count = 0;
-        for (const auto& primitive : mesh.primitives) {
-            if (primitive.skinIndex >= 0) {
-                count += primitive.positions.size();
-            }
-        }
-        return count;
-    };
-    expect(weightedVertices(original) > 0 && weightedVertices(original) == weightedVertices(*bound->meshData),
-        "all weighted arm/hand geometry survives selection");
-    for (const auto& primitive : bound->meshData->primitives) {
-        const auto node = std::ranges::find_if(bound->meshData->nodes, [&](const auto& value) {
+    std::array<unsigned, 2> glovePrimitives{};
+    const auto& visible = bound->meshData->primitives;
+    for (const auto& primitive : original.primitives) {
+        const auto node = std::ranges::find_if(original.nodes, [&](const auto& value) {
             return primitive.nodeIndex >= 0 && value.nodeIndex == static_cast<std::size_t>(primitive.nodeIndex);
         });
-        expect(node != bound->meshData->nodes.end() && node->name != "lod0_weapon_alignment_bar" && node->name != "lod1_blockout",
-            "runtime arm primitives exclude the authoring guide and simultaneous blockout LOD");
+        if (node == original.nodes.end()) {
+            expect(false, "A1 primitive references a known source node");
+            continue;
+        }
+        if (node->name.ends_with("glove_l")) ++glovePrimitives[0];
+        if (node->name.ends_with("glove_r")) ++glovePrimitives[1];
+        const auto selected = std::ranges::find_if(visible, [&](const auto& p) {
+            return p.nodeIndex == primitive.nodeIndex && p.meshIndex == primitive.meshIndex &&
+                p.primitiveIndex == primitive.primitiveIndex;
+        });
+        expect(selected != visible.end() && selected->positions.size() == primitive.positions.size() &&
+            selected->indices == primitive.indices && selected->joints == primitive.joints &&
+            selected->weights == primitive.weights && selected->materialIndex == primitive.materialIndex &&
+            selected->skinIndex == primitive.skinIndex, "A1 anatomical material section retains its geometry and skin");
     }
+    expect(visible.size() == 14 && glovePrimitives == std::array<unsigned, 2>{4, 4},
+        "both welded gloves carry all four material sections alongside the six sleeve and trim sections");
     expect(bound->meshData->nodeMarkers.size() == original.nodeMarkers.size(), "selection preserves authored hierarchy and socket markers");
+    if (original.primitives.empty()) return;
+    const auto sourceNodeCount = original.nodes.size();
+    for (auto name : {"chr_a1_fp_arms_01_lod0_weapon_alignment_bar", "chr_a1_fp_arms_01_lod1_blockout"}) {
+        novacore::assets::GltfNodeData guide{};
+        guide.name = name;
+        guide.nodeIndex = original.nodes.size();
+        auto guidePrimitive = original.primitives.front();
+        guidePrimitive.nodeIndex = static_cast<int>(guide.nodeIndex);
+        original.nodes.push_back(guide);
+        original.primitives.push_back(std::move(guidePrimitive));
+    }
+    nemisis::assets::selectFirstPersonArmPrimitives(original);
+    expect(original.nodes.size() == sourceNodeCount + 2 && original.primitives.size() == visible.size() &&
+        std::ranges::none_of(original.primitives, [&](const auto& p) {
+            return p.nodeIndex >= static_cast<int>(sourceNodeCount);
+        }), "legacy guide meshes stay invisible, with their source hierarchy preserved");
+}
+
+void testPrototypeMapAssets() {
+    const std::filesystem::path root{NEMISIS_SOURCE_ROOT};
+    nemisis::assets::GameAssetCatalog catalog;
+    expect(catalog.loadFromJson(root / "configs/assets/nemisis_assets.json").ok(),
+        "the playable asset manifest opens");
+    for (const auto& map : nemisis::dev::kPrototypeMaps) {
+        nemisis::assets::DevAssetBindings bindings;
+        std::vector<std::string_view> ids{map.core, map.detail, map.propNear, map.propFar, map.sky, map.nightSky,
+                                          map.nightFixtures, map.atmosphere, map.salvageNear, map.salvageFar};
+        if (map.slug != "orison" && map.slug != "umbra") {
+            ids.push_back(map.fieldNear);
+            ids.push_back(map.fieldFar);
+        }
+        const auto loaded = bindings.bindAssets(catalog, ids, root, true);
+        for (const auto& error : loaded.errors) std::cerr << error << '\n';
+        expect(loaded.ready() && loaded.metadataAssetCount == ids.size(),
+            std::string(map.title) + " imports its complete authored map kit and metadata");
+        const auto checkLod = [&](std::string_view nearId, std::string_view farId) {
+            const auto near = bindings.meshCatalog().sharedMeshData(nearId);
+            const auto far = bindings.meshCatalog().sharedMeshData(farId);
+            expect(near && far && far->indexCount() > 0 && far->indexCount() < near->indexCount(),
+                std::string(farId) + " has fewer indices than its near counterpart");
+        };
+        checkLod(map.propNear, map.propFar);
+        checkLod(map.salvageNear, map.salvageFar);
+        if (std::ranges::find(ids, map.fieldNear) != ids.end()) checkLod(map.fieldNear, map.fieldFar);
+    }
 }
 
 } // namespace
 
 int main() {
+    testPrototypeMapAssets();
     testRequiredDevAssetsBindToMeshCatalog();
     testMissingMetadataIsReported();
     testRepresentativeCookedWeaponContract();

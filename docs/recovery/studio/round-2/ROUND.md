@@ -1,0 +1,39 @@
+# Nemisis and NovaCore · local production round 2
+
+The paired Release includes four original Blender assets, an interpolated graphical match client, confirmed elimination feedback, restored collision landing events, and Vulkan directional-shadow range culling. To play the regular client, run `nemisis_game.exe` in the [Release directory](../../../../build/playtest-vulkan). The new laboratory signs are on both entrances of the northwest sample lab on Nysa. The A1 operator and Vesper occupy the existing Dev Range gallery. `--a1-showcase-survey` visits the four gallery views and `--a1-landing-check` exercises the optional equipped A1 arms. Helion uses its own multiplayer operator and loadout.
+
+## Art, world and movement
+
+![Nysa and the three A1 assets, with native and offline views identified](release-views.jpg)
+
+| Delivery | Accepted result |
+| --- | --- |
+| A1 gloves and equipment contact | 30 articulated digit joints, cuff and sleeve meshes. The offline comparison and native ready, land, recovery and interrupted ADS views were independently accepted. The gameplay lens naturally hides some support fingers behind the rail. [Hands](hands/HANDOFF.md) |
+| Field operator | A fitted field suit, shell plates, visor, pouches and footwear replace the blockout. Seven visible material batches, 26,918 triangles, unchanged 17 bind joints, eight socket transforms and 153 authored channels. Blender walk and pose views plus two native gallery distances. [Operator](operator/HANDOFF.md) |
+| Vesper equipment | Original enclosed induction frame, ceramic panels and removable cell. One native material, three index tiers of 8,284 / 4,142 / 2,816 triangles and all 21 original anchors. [Equipment](prop/HANDOFF.md) |
+| Nysa laboratory | One editable 112-part module supplies both outward-facing portals. The floor-to-header opening is 4 × 3 m at both sites. The first in-game trial exposed an existing low canopy covering the sign. A shorter, raised rain cap and repositioned physical lamp restored visibility at all eight matched views. [Architecture](world/ART.md) · [Native comparisons](world/entrances.jpg) · [Camera identities](world/playable.json) |
+| Native course | Six center, edge and angled traversals cleared both doors. Two near misses hit the intended jamb. The 1,172 samples matched at 30 and 144 Hz. On the separately reproduced collision-landing fault, a 3 m fall now produces one impact pulse and 106 ms of the configured recovery on the original contact tick. A 0.75 m fall preserves full acceleration. [Topology](world/LEVEL.md) · [Movement](world/MOVEMENT.md) |
+
+The original vault, the new portal and Vesper share a source-bound index LOD pipeline. It checks the original GLB data, actual appended indices, material bindings and scaled eight-yaw silhouettes. The open Vesper frame needed gentler reduction than the rectangular lab bay. The independent fixture rejected a chain that reused near indices. On the native Nysa approach, the two portal instances saved between 34,932 and 69,864 world indices per frame against the near-only control. All three tiers appeared across 384 matched frames at two resolutions. [Reusable production procedure](../../../../.agents/skills/modular-environment-production/SKILL.md) · [Fixture results](renderer/HANDOFF.md) · [Native portal submissions](world/device-tiers.json)
+
+## Rendering and multiplayer
+
+On an RTX 3070 Ti at native 1080p, the shadow pass submitted 19.60% fewer indices on the daytime Nysa route and 19.36% fewer at night. Its median GPU time fell from 0.07674 to 0.06405 ms by day and from 0.07763 to 0.06630 ms by night. The ten RGB captures matched both the isolated control and the preserved first Release. The average draw count rose by 16.68. Whole-application p95 varied between runs. [Results, controls and hashes](renderer/HANDOFF.md)
+
+The graphical client displays remote positions and yaw between snapshots and reports the displayed tick through the existing server rewind protocol. Direct and seeded impaired duels completed with all 22 terminal fields in agreement. On the final 1080p impaired run the server registered six hits for slot 0 and three for slot 1. Both clients captured local fire, remote fire, elimination and respawn. The winner queued one elimination cue. With screenshot readback disabled, intermediate moving roots appeared in roughly 90% of visible body submissions on direct UDP and 80% under impairment. Both headless duel clients also hit three times in three attempts on the release host. [Playback and combat](combat/HANDOFF.md) · [Final 1080p impaired duel](../../../../../recovery/studio-round-2/combat/release-impaired-1080/summary.json) · [Input diagnosis and release-host replay](combat/INPUT-REVIEW.md)
+
+Four native 1080p clients and eight UDP bots passed a full 6v6 workload on the original and integrated builds. Two six-native-client trials achieved tick 600 but missed the combat or visibility criteria. The six-view trials left about 1 GiB free on the 8 GiB graphics card. The same-host readback runs measure capture contention as well as rendering. [Scale results and rejected trials](network/HANDOFF.md) · [Four-client replay on the release build](../../../../../recovery/studio-round-2/network/roster04-release/summary.json)
+
+## Build identity and acceptance
+
+The local dirty bases are Nemisis `e1d8801bb249bacb3afd0c8377d1bc08f4be481c` and NovaCore `fbbbfb3a18e945c28c2dc0bc7c5a8d8f8d541f56`. The release manifests cover 668 game inputs, 192 engine inputs and 374 staged runtime files. The scanner classified all four edited art IDs as `game_ready` with zero issues. The full catalog has 26 game-ready items, 94 ready with notes and four with previously recorded manual work. Shared discovery returned 39 native roles and 82 skills in each of the three launch roots. Round 1's seven signed runtime identities were rechecked against its separate retained copy.
+
+[Integrated identities](release-identity.json) · [Game build inputs](../../../../../recovery/studio-round-2/Nemisis-release-inputs.json) · [Engine build inputs](../../../../../recovery/studio-round-2/Novacore-Engine-release-inputs.json) · [Staged runtime hashes](../../../../../recovery/studio-round-2/staged-runtime.json) · [Readiness scan](../../../../../recovery/studio-round-2/readiness.json) · [Independent visual decisions](REVIEW.md)
+
+The full MinGW game Release passed 61/61 CTests, including all seven GPU tests. The standalone MSVC engine suite passed 11/11. Four integrated showcase views reproduced the approved candidate pixels exactly. The final A1 input replay produced two identical 200-tick traces. The foreground comparison was pixel-identical in all seven states. Between 26 and 48 background pixels changed in each frame with the newly installed gallery exhibits. [Game tests](../../../../../recovery/studio-round-2/game-ctest-release.log) · [Engine tests](../../../../../recovery/studio-round-2/engine-ctest.log) · [Integrated image comparisons](integrated-art.json) · [Final A1 trace](../../../../../recovery/studio-round-2/hands-release/summary.json) · [Final gallery](../../../../../recovery/studio-round-2/showcase/release/sheet.jpg)
+
+## Next executable work
+
+- Repeat the six-graphical-player 6v6 gate on distributed rendering hardware. Retain a hit from both teams, moving visible remotes from every perspective, identical end state and separate host and client costs. Advance toward twelve graphical clients after that gate passes.
+- Retarget the approved original A1 operator onto a complete equipped multiplayer presentation. Compare two independent animated observers through movement, equipment changes and respawn. The present gallery and Blender pose proofs scope the new artwork.
+- Author the next Nysa vegetation or interior module against an approved site and wind/LOD budget. Run the same native importer, day/night camera and controller course before adding repeated placements.

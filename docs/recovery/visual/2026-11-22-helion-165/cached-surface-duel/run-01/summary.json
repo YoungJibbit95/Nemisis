@@ -1,0 +1,28 @@
+{
+  "run": 1,
+  "status": "incomplete",
+  "present_mode_requested": "immediate",
+  "commands": {
+    "server": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-test-server=0",
+      "--bind=127.0.0.1",
+      "--round=helion,duel,1,100,10"
+    ],
+    "bot": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-combat-bot=127.0.0.1:49156"
+    ],
+    "client": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "--join=127.0.0.1:49156",
+      "--vulkan",
+      "--profile-match",
+      "--profile-match-combat"
+    ]
+  },
+  "udp_endpoint": "127.0.0.1:49156",
+  "sdl_joystick_directinput": "0",
+  "duration_seconds": 23.652894399994693,
+  "error": "Bot 0 did not finish with movement and sight of its opponent: {'slot': '0', 'samples': '167', 'moving': '156', 'visible': '148', 'moving_visible': '137', 'distance_m': '24.7876', 'first_tick': '123', 'last_tick': '479'}"
+}

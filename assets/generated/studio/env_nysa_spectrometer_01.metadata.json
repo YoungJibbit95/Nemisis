@@ -1,0 +1,38 @@
+{
+  "id": "env_nysa_spectrometer_01",
+  "category": "environment",
+  "source": "assets/source/blender/environments/env_nysa_spectrometer_01.blend",
+  "export": "assets/generated/studio/env_nysa_spectrometer_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Floor centre of the existing Nysa northwest stock collider.",
+  "dimensions_m": [
+    2.5,
+    2.2395,
+    0.82
+  ],
+  "target_dimensions_m": [
+    2.5,
+    2.24,
+    0.82
+  ],
+  "snap_width_m": 2.5,
+  "collision": "Existing nw_sample_lab_stock 2.50 x 2.24 x 0.82 m cover.",
+  "license": "original_project_asset",
+  "external_assets": false,
+  "sockets": [],
+  "lods": [
+    "env_nysa_spectrometer_01_lod0"
+  ],
+  "generated_by": "tools/blender/make_nysa_spectrometer.py",
+  "sha256": "2c54cb54424b72eadbb8ba3046b95884e88a0ac041e6a171d8c853520dfa2e59",
+  "index_lods": {
+    "near_triangles": 22168,
+    "medium_triangles": 6650,
+    "far_triangles": 2660,
+    "selection": "NovaCore projected height at 2.24 m"
+  }
+}

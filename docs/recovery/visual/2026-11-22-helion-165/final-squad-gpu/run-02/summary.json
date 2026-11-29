@@ -1,0 +1,71 @@
+{
+  "run": 2,
+  "status": "incomplete",
+  "binary_sha256": {
+    "server": "4addbebac5ebe18a7b004e498de0bad379aaa65fad4e9fbfb56832801198deff",
+    "client": "608e003cbd7be73098c1bdde3aa43b9a8545fa15456b9a82262a2b22b460e6e7"
+  },
+  "present_mode_requested": "immediate",
+  "commands": {
+    "server": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-test-server=0",
+      "--bind=127.0.0.1",
+      "--round=helion,tdm,6,100,10"
+    ],
+    "bot": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-01": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-02": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-03": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-04": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-05": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-06": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-07": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-08": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-09": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "bot-10": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-profile-bot=127.0.0.1:52017"
+    ],
+    "client": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "--join=127.0.0.1:52017",
+      "--vulkan",
+      "--profile-match"
+    ]
+  },
+  "udp_endpoint": "127.0.0.1:52017",
+  "sdl_joystick_directinput": "0",
+  "duration_seconds": 22.976605200004997,
+  "error": "Missing authoritative combat during the measured interval: [{'slot': '0', 'shots': '4', 'hits': '4'}, {'slot': '1', 'shots': '6', 'hits': '6'}, {'slot': '2', 'shots': '6', 'hits': '6'}, {'slot': '3', 'shots': '6', 'hits': '5'}, {'slot': '4', 'shots': '4', 'hits': '4'}, {'slot': '5', 'shots': '6', 'hits': '6'}, {'slot': '6', 'shots': '1', 'hits': '1'}, {'slot': '7', 'shots': '4', 'hits': '4'}, {'slot': '8', 'shots': '5', 'hits': '2'}, {'slot': '9', 'shots': '8', 'hits': '8'}, {'slot': '10', 'shots': '0', 'hits': '0'}, {'slot': '11', 'shots': '0', 'hits': '0'}]"
+}

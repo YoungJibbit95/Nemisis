@@ -1,0 +1,454 @@
+{
+  "baseline_sha256": "d4033b2acd2b447acc97473f645d9fde905e04adfab618f67da3ddadda814724",
+  "candidate_sha256": "d0bdc838e5a9ff2440b4fdde3389a68845101d474960bf6d6b4fa155d7d22110",
+  "bytes": 745692,
+  "joints": 37,
+  "maximum_influences": 2,
+  "max_weight_sum_error": 2.9802322387695312e-08,
+  "unchanged_legacy_bones_and_other_socket_matrix_error": 0.0,
+  "hand_socket_orientation_change": "Original Y-up half-turn to individually fitted hip forearm axes. Origins and parents preserved.",
+  "legacy_inverse_bind_matrix_error": 0.0,
+  "clips": {
+    "chr_a1_fp_arms_01_aim": {
+      "original_channels": 21,
+      "new_channels": 14,
+      "legacy_value_error": 0,
+      "legacy_time_error": 0
+    },
+    "chr_a1_fp_arms_01_idle": {
+      "original_channels": 21,
+      "new_channels": 14,
+      "legacy_value_error": 0,
+      "legacy_time_error": 0
+    },
+    "chr_a1_fp_arms_01_land": {
+      "original_channels": 21,
+      "new_channels": 14,
+      "legacy_value_error": 0,
+      "legacy_time_error": 0
+    }
+  },
+  "draws": [
+    {
+      "node": "chr_a1_fp_arms_01_lod0_binding_l",
+      "vertices": 566,
+      "triangles": 628
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod0_binding_r",
+      "vertices": 566,
+      "triangles": 628
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod0_leather_l",
+      "vertices": 2541,
+      "triangles": 3896
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod0_leather_r",
+      "vertices": 2541,
+      "triangles": 3896
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod0_rubber_l",
+      "vertices": 1802,
+      "triangles": 2368
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod0_rubber_r",
+      "vertices": 1802,
+      "triangles": 2368
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod0_twill_l",
+      "vertices": 1001,
+      "triangles": 1796
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod0_twill_r",
+      "vertices": 1001,
+      "triangles": 1796
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod0_weapon_alignment_bar",
+      "vertices": 24,
+      "triangles": 12
+    },
+    {
+      "node": "chr_a1_fp_arms_01_lod1_blockout",
+      "vertices": 24,
+      "triangles": 12
+    }
+  ],
+  "joint_map": [
+    {
+      "index": 0,
+      "joint": "root",
+      "parent": "rig_chr_a1_fp_arms_01",
+      "positively_weighted_vertices": 48
+    },
+    {
+      "index": 1,
+      "joint": "upper_arm.R",
+      "parent": "root",
+      "positively_weighted_vertices": 224
+    },
+    {
+      "index": 2,
+      "joint": "lower_arm.R",
+      "parent": "upper_arm.R",
+      "positively_weighted_vertices": 1112
+    },
+    {
+      "index": 3,
+      "joint": "hand.R",
+      "parent": "lower_arm.R",
+      "positively_weighted_vertices": 1792
+    },
+    {
+      "index": 4,
+      "joint": "index.01.R",
+      "parent": "hand.R",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 5,
+      "joint": "index.02.R",
+      "parent": "index.01.R",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 6,
+      "joint": "index.03.R",
+      "parent": "index.02.R",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 7,
+      "joint": "middle.01.R",
+      "parent": "hand.R",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 8,
+      "joint": "middle.02.R",
+      "parent": "middle.01.R",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 9,
+      "joint": "middle.03.R",
+      "parent": "middle.02.R",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 10,
+      "joint": "ring.01.R",
+      "parent": "hand.R",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 11,
+      "joint": "ring.02.R",
+      "parent": "ring.01.R",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 12,
+      "joint": "ring.03.R",
+      "parent": "ring.02.R",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 13,
+      "joint": "little.01.R",
+      "parent": "hand.R",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 14,
+      "joint": "little.02.R",
+      "parent": "little.01.R",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 15,
+      "joint": "little.03.R",
+      "parent": "little.02.R",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 16,
+      "joint": "thumb.01.R",
+      "parent": "hand.R",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 17,
+      "joint": "thumb.02.R",
+      "parent": "thumb.01.R",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 18,
+      "joint": "thumb.03.R",
+      "parent": "thumb.02.R",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 19,
+      "joint": "upper_arm.L",
+      "parent": "root",
+      "positively_weighted_vertices": 224
+    },
+    {
+      "index": 20,
+      "joint": "lower_arm.L",
+      "parent": "upper_arm.L",
+      "positively_weighted_vertices": 1112
+    },
+    {
+      "index": 21,
+      "joint": "hand.L",
+      "parent": "lower_arm.L",
+      "positively_weighted_vertices": 1792
+    },
+    {
+      "index": 22,
+      "joint": "index.01.L",
+      "parent": "hand.L",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 23,
+      "joint": "index.02.L",
+      "parent": "index.01.L",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 24,
+      "joint": "index.03.L",
+      "parent": "index.02.L",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 25,
+      "joint": "middle.01.L",
+      "parent": "hand.L",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 26,
+      "joint": "middle.02.L",
+      "parent": "middle.01.L",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 27,
+      "joint": "middle.03.L",
+      "parent": "middle.02.L",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 28,
+      "joint": "ring.01.L",
+      "parent": "hand.L",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 29,
+      "joint": "ring.02.L",
+      "parent": "ring.01.L",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 30,
+      "joint": "ring.03.L",
+      "parent": "ring.02.L",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 31,
+      "joint": "little.01.L",
+      "parent": "hand.L",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 32,
+      "joint": "little.02.L",
+      "parent": "little.01.L",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 33,
+      "joint": "little.03.L",
+      "parent": "little.02.L",
+      "positively_weighted_vertices": 291
+    },
+    {
+      "index": 34,
+      "joint": "thumb.01.L",
+      "parent": "hand.L",
+      "positively_weighted_vertices": 325
+    },
+    {
+      "index": 35,
+      "joint": "thumb.02.L",
+      "parent": "thumb.01.L",
+      "positively_weighted_vertices": 400
+    },
+    {
+      "index": 36,
+      "joint": "thumb.03.L",
+      "parent": "thumb.02.L",
+      "positively_weighted_vertices": 291
+    }
+  ],
+  "sockets": {
+    "socket_hand_r": {
+      "parent": "hand.R",
+      "world_matrix_y_up": [
+        [
+          -0.5276494,
+          0.1369507,
+          -0.8383497,
+          -0.1219999
+        ],
+        [
+          -0.8481836,
+          -0.0308108,
+          0.5288054,
+          -0.4199998
+        ],
+        [
+          0.0465899,
+          0.9900985,
+          0.1324167,
+          0.81
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "socket_vfx": {
+      "parent": "hand.R",
+      "world_matrix_y_up": [
+        [
+          -0.9999999,
+          0.0,
+          -1e-07,
+          1e-07
+        ],
+        [
+          -0.0,
+          0.9999999,
+          -1e-07,
+          -0.3899999
+        ],
+        [
+          1e-07,
+          1e-07,
+          -0.9999998,
+          0.8199999
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "socket_weapon_root": {
+      "parent": "hand.R",
+      "world_matrix_y_up": [
+        [
+          -0.9999999,
+          0.0,
+          -1e-07,
+          1e-07
+        ],
+        [
+          -0.0,
+          0.9999999,
+          -1e-07,
+          -0.3899999
+        ],
+        [
+          1e-07,
+          1e-07,
+          -0.9999998,
+          0.6449999
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "socket_hand_l": {
+      "parent": "hand.L",
+      "world_matrix_y_up": [
+        [
+          0.499978,
+          -0.5305356,
+          0.6845098,
+          0.1220001
+        ],
+        [
+          0.8600665,
+          0.3968325,
+          -0.3206391,
+          -0.4239998
+        ],
+        [
+          -0.1015252,
+          0.7490364,
+          0.6547036,
+          0.69
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "socket_camera": {
+      "parent": "root",
+      "world_matrix_y_up": [
+        [
+          -1.0,
+          -0.0,
+          -1e-07,
+          0.0
+        ],
+        [
+          -0.0,
+          1.0,
+          -4e-07,
+          0.0
+        ],
+        [
+          1e-07,
+          -4e-07,
+          -1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  }
+}

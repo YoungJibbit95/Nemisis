@@ -1,0 +1,42 @@
+{
+  "near_sha256": "a2d10608adb40861019aae900d2399583d7c1438a333ebbe6b713fa83f5fee10",
+  "candidate_sha256": "e5d4d86b07fb50ad35a336c9789f35ac827b85f45270842b6527af90f72c49ce",
+  "preserved_bin_prefix_bytes": 3622876,
+  "triangles": [
+    17248,
+    5174,
+    2068
+  ],
+  "tiers": [
+    {
+      "projected_height_px": 165,
+      "yaw_step_degrees": 45,
+      "silhouette_iou": [
+        0.999545,
+        0.999464,
+        0.999697,
+        0.999557,
+        0.999539,
+        0.999461,
+        0.999715,
+        0.999554
+      ],
+      "minimum_iou": 0.999461
+    },
+    {
+      "projected_height_px": 80,
+      "yaw_step_degrees": 45,
+      "silhouette_iou": [
+        0.9992,
+        0.996796,
+        0.996996,
+        0.993967,
+        0.9992,
+        0.996796,
+        0.996996,
+        0.993967
+      ],
+      "minimum_iou": 0.993967
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+Teststand vom 22. November 2026. Aufgezeichnete Einzelprüfungen in Ausführungsreihenfolge.
+
+NovaCore MSVC Debug
+1/11 Test  #1: novacore_rigid_body_tests ..............   Passed    0.54 sec
+2/11 Test  #2: novacore_render_normal_tests ...........   Passed    0.24 sec
+3/11 Test  #3: novacore_render_projection_tests .......   Passed    0.26 sec
+4/11 Test  #4: novacore_directional_shadow_tests ......   Passed    0.35 sec
+5/11 Test  #5: novacore_gltf_material_texture_tests ...   Passed    0.37 sec
+6/11 Test  #6: novacore_sky_environment_tests .........   Passed    7.79 sec
+7/11 Test  #7: novacore_smoke_tests ...................   Passed    2.91 sec
+8/11 Test  #8: novacore_animation_runtime_tests .......   Passed    0.42 sec
+9/11 Test  #9: novacore_gltf_animation_import_tests ...   Passed    1.69 sec
+10/11 Test #10: novacore_netcode_tests .................   Passed    2.18 sec
+11/11 Test #11: novacore_physics_kcc_tests .............   Passed    0.78 sec
+
+Nemisis MSVC Debug
+1/42 Test  #1: nemisis_game_deployment_smoke .............   Passed   79.13 sec
+2/42 Test  #6: nemisis_movement_replay_tests .............   Passed    1.04 sec
+3/42 Test  #7: nemisis_input_command_tests ...............   Passed    1.99 sec
+4/42 Test  #8: nemisis_game_menu_tests ...................   Passed    0.94 sec
+5/42 Test  #9: nemisis_ui_canvas_tests ...................   Passed    0.99 sec
+6/42 Test #10: nemisis_outer_facility_tests ..............   Passed    0.90 sec
+7/42 Test #11: nemisis_dev_range_render_scene_tests ......   Passed    2.20 sec
+8/42 Test #12: nemisis_player_animation_tests ............   Passed    1.26 sec
+9/42 Test  #2: nemisis_game_smoke ........................   Passed  103.74 sec
+10/42 Test #14: nemisis_player_first_person_rig_tests .....   Passed    1.74 sec
+11/42 Test #15: nemisis_render_tuning_tests ...............   Passed    1.03 sec
+12/42 Test #16: nemisis_weapon_simulation_tests ...........   Passed    0.82 sec
+13/42 Test #17: nemisis_player_command_queue_tests ........   Passed    0.71 sec
+14/42 Test #18: nemisis_player_health_tests ...............   Passed    0.41 sec
+15/42 Test #19: nemisis_asset_catalog_tests ...............   Passed    1.03 sec
+16/42 Test #13: nemisis_player_skeletal_animator_tests ....   Passed  131.43 sec
+17/42 Test #21: nemisis_command_messages_tests ............   Passed    0.94 sec
+18/42 Test #22: nemisis_loopback_command_bridge_tests .....   Passed    1.21 sec
+19/42 Test #23: nemisis_prediction_history_tests ..........   Passed    1.11 sec
+20/42 Test #24: nemisis_snapshot_messages_tests ...........   Passed    0.41 sec
+21/42 Test #25: nemisis_player_spawn_tests ................   Passed    0.99 sec
+22/42 Test #26: nemisis_dev_sandbox_tests .................   Passed    1.98 sec
+23/42 Test #27: nemisis_greybox_world_tests ...............   Passed    0.89 sec
+24/42 Test #28: nemisis_greybox_collision_tests ...........   Passed    2.76 sec
+25/42 Test #29: nemisis_dev_range_rigid_bodies_tests ......   Passed    1.32 sec
+26/42 Test #30: nemisis_weapon_shot_tests .................   Passed    0.53 sec
+27/42 Test #31: nemisis_weapon_metrics_tests ..............   Passed    0.95 sec
+28/42 Test #32: nemisis_weapon_attachments_tests ..........   Passed    1.06 sec
+29/42 Test #33: nemisis_game_settings_tests ...............   Passed    1.72 sec
+30/42 Test #34: nemisis_user_settings_persistence_tests ...   Passed    2.40 sec
+31/42 Test #35: nemisis_dev_range_session_tests ...........   Passed    2.27 sec
+32/42 Test #36: nemisis_dev_target_range_tests ............   Passed    1.84 sec
+33/42 Test #37: nemisis_player_profile_tests ..............   Passed    4.25 sec
+34/42 Test #38: nemisis_player_view_tests .................   Passed    3.16 sec
+35/42 Test #39: nemisis_player_camera_rig_tests ...........   Passed    2.22 sec
+36/42 Test #40: nemisis_debug_target_tests ................   Passed    5.27 sec
+37/42 Test #20: nemisis_dev_asset_bindings_tests ..........   Passed  153.65 sec
+38/42 Test #41: nemisis_game_audio_tests ..................   Passed    7.87 sec
+39/42 Test #42: nemisis_match_rules_tests .................   Passed    2.89 sec
+40/42 Test #43: nemisis_match_codec_tests .................   Passed    1.48 sec
+41/42 Test #44: nemisis_local_facility_duel ...............   Passed   11.51 sec
+42/42 Test #45: nemisis_hosted_match ......................   Passed   36.45 sec
+
+Nemisis Release ohne GPU-Label
+1/53 Test  #2: nemisis_project_fps_candidate_tests .......   Passed   48.44 sec
+2/53 Test #47: nemisis_project_rifle_ready_tests .........***Failed   59.35 sec
+3/53 Test #15: nemisis_project_fps_preview_smoke .........   Passed   42.20 sec
+4/53 Test #48: nemisis_project_rifle_ready_smoke .........   Passed   38.11 sec
+5/53 Test  #5: nemisis_game_smoke ........................   Passed   26.32 sec
+6/53 Test #17: nemisis_player_skeletal_animator_tests ....   Passed   26.99 sec
+7/53 Test #51: nemisis_project_hand_constraints_tests ....   Passed    8.67 sec
+8/53 Test  #3: nemisis_project_fps_cook_tests ............   Passed   10.36 sec
+9/53 Test #52: nemisis_hand_ik_headless_smoke ............   Passed   30.11 sec
+10/53 Test  #1: nemisis_project_palm_proposal_tests .......   Passed   17.26 sec
+11/53 Test #49: nemisis_project_rifle_ready_cook_tests ....   Passed    4.20 sec
+12/53 Test #14: nemisis_dev_range_render_scene_tests ......   Passed   32.55 sec
+13/53 Test #18: nemisis_player_first_person_rig_tests .....   Passed    1.29 sec
+14/53 Test #21: nemisis_player_command_queue_tests ........   Passed    0.91 sec
+15/53 Test #19: nemisis_render_tuning_tests ...............   Passed    0.74 sec
+16/53 Test #20: nemisis_weapon_simulation_tests ...........   Passed    0.59 sec
+17/53 Test #23: nemisis_asset_catalog_tests ...............   Passed    0.91 sec
+18/53 Test #22: nemisis_player_health_tests ...............   Passed    0.71 sec
+19/53 Test #46: nemisis_game_audio_tests ..................   Passed    1.12 sec
+20/53 Test #10: nemisis_input_command_tests ...............   Passed    1.59 sec
+21/53 Test #43: nemisis_player_view_tests .................   Passed    0.93 sec
+22/53 Test #50: nemisis_player_hand_constraints_tests .....   Passed    1.32 sec
+23/53 Test  #9: nemisis_movement_replay_tests .............   Passed    0.82 sec
+24/53 Test #33: nemisis_dev_range_rigid_bodies_tests ......   Passed    1.40 sec
+25/53 Test #45: nemisis_debug_target_tests ................   Passed    0.98 sec
+26/53 Test #53: nemisis_ui_showcase_tests .................   Passed    1.13 sec
+27/53 Test #13: nemisis_outer_facility_tests ..............   Passed    0.77 sec
+28/53 Test #11: nemisis_game_menu_tests ...................   Passed    0.86 sec
+29/53 Test #36: nemisis_weapon_metrics_tests ..............   Passed    0.76 sec
+30/53 Test #39: nemisis_user_settings_persistence_tests ...   Passed    0.55 sec
+31/53 Test #41: nemisis_dev_target_range_tests ............   Passed    0.64 sec
+32/53 Test #24: nemisis_dev_asset_bindings_tests ..........   Passed   34.07 sec
+33/53 Test #38: nemisis_game_settings_tests ...............   Passed    0.78 sec
+34/53 Test #42: nemisis_player_profile_tests ..............   Passed    0.59 sec
+35/53 Test #26: nemisis_loopback_command_bridge_tests .....   Passed    0.53 sec
+36/53 Test #37: nemisis_weapon_attachments_tests ..........   Passed    0.55 sec
+37/53 Test #25: nemisis_command_messages_tests ............   Passed    0.67 sec
+38/53 Test #35: nemisis_weapon_shot_tests .................   Passed    0.61 sec
+39/53 Test #30: nemisis_dev_sandbox_tests .................   Passed    0.91 sec
+40/53 Test #32: nemisis_greybox_collision_tests ...........   Passed    1.33 sec
+41/53 Test #28: nemisis_snapshot_messages_tests ...........   Passed    1.38 sec
+42/53 Test #12: nemisis_ui_canvas_tests ...................   Passed    0.89 sec
+43/53 Test #16: nemisis_player_animation_tests ............   Passed    0.66 sec
+44/53 Test #31: nemisis_greybox_world_tests ...............   Passed    0.51 sec
+45/53 Test #40: nemisis_dev_range_session_tests ...........   Passed    0.58 sec
+46/53 Test #44: nemisis_player_camera_rig_tests ...........   Passed    0.84 sec
+47/53 Test #29: nemisis_player_spawn_tests ................   Passed    1.36 sec
+48/53 Test #27: nemisis_prediction_history_tests ..........   Passed    1.61 sec
+49/53 Test #57: nemisis_match_rules_tests .................   Passed    0.52 sec
+50/53 Test #58: nemisis_match_codec_tests .................   Passed    0.47 sec
+51/53 Test #59: nemisis_local_facility_duel ...............   Passed   10.10 sec
+52/53 Test #60: nemisis_hosted_match ......................   Passed   31.68 sec
+53/53 Test  #4: nemisis_game_deployment_smoke .............   Passed   57.82 sec
+
+Nemisis Release nach Griffkorrektur
+1/11 Test #60: nemisis_hosted_match .....................   Passed   20.85 sec
+2/11 Test #47: nemisis_project_rifle_ready_tests ........   Passed   47.38 sec
+3/11 Test #48: nemisis_project_rifle_ready_smoke ........   Passed   33.04 sec
+4/11 Test #59: nemisis_local_facility_duel ..............   Passed    4.39 sec
+5/11 Test #51: nemisis_project_hand_constraints_tests ...   Passed    4.42 sec
+6/11 Test #14: nemisis_dev_range_render_scene_tests .....   Passed   16.04 sec
+7/11 Test #49: nemisis_project_rifle_ready_cook_tests ...   Passed    1.04 sec
+8/11 Test #50: nemisis_player_hand_constraints_tests ....   Passed    0.65 sec
+9/11 Test #57: nemisis_match_rules_tests ................   Passed    0.22 sec
+10/11 Test #58: nemisis_match_codec_tests ................   Passed    0.15 sec
+11/11 Test #11: nemisis_game_menu_tests ..................***Failed    1.16 sec
+
+Nemisis Release Menü mit aktualisiertem Kartenparser
+1/1 Test #11: nemisis_game_menu_tests ..........   Passed    0.47 sec
+
+Nemisis Release GPU
+1/7 Test  #6: nemisis_game_vulkan_smoke .............   Passed   21.44 sec
+2/7 Test  #7: nemisis_game_vulkan_dev_range_smoke ...   Passed   19.22 sec
+3/7 Test  #8: nemisis_game_menu_flow_smoke ..........   Passed   29.21 sec
+4/7 Test #34: nemisis_physics_props_smoke ...........   Passed   17.21 sec
+5/7 Test #54: nemisis_ui_vulkan_1280x720 ............   Passed   18.79 sec
+6/7 Test #55: nemisis_ui_vulkan_1920x1080 ...........   Passed   17.75 sec
+7/7 Test #56: nemisis_ui_vulkan_2560x1440 ...........   Passed   19.37 sec
+
+Nemisis Vulkan-Release: 60 unterschiedliche Tests, nach Korrekturen und Wiederholungen alle bestanden.

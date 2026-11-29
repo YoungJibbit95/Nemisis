@@ -1,0 +1,94 @@
+{
+  "client_sha256": "90c97f43c7ecf31687716301e1cc691a07d850afde2a5918fe7bf7c4bc30ca01",
+  "viewport": [
+    1280,
+    720
+  ],
+  "hz": 60,
+  "frames": 200,
+  "backend": "vulkan-world",
+  "sockets": "evaluated A1 hand origins to cooked weapon grip origins",
+  "maximum_gap_m": {
+    "right": 9.77589e-07,
+    "left": 2.45756e-07
+  },
+  "screenshots": {
+    "ready": {
+      "frame": 22,
+      "tick": 22,
+      "weapon": "wpn_project_rifle_m4a1",
+      "clip": "chr_a1_fp_arms_01_idle",
+      "fov": 74.0,
+      "land": 0.0,
+      "ads": 0.0,
+      "right_gap_m": 2.98023e-07,
+      "left_gap_m": 5.96046e-08
+    },
+    "landing": {
+      "frame": 59,
+      "tick": 59,
+      "weapon": "wpn_project_rifle_m4a1",
+      "clip": "chr_a1_fp_arms_01_land",
+      "fov": 75.055,
+      "land": 0.266667,
+      "ads": 0.0,
+      "right_gap_m": 4.47035e-08,
+      "left_gap_m": 1.20137e-07
+    },
+    "compression": {
+      "frame": 66,
+      "tick": 66,
+      "weapon": "wpn_project_rifle_m4a1",
+      "clip": "chr_a1_fp_arms_01_land",
+      "fov": 74.3285,
+      "land": 1.0,
+      "ads": 0.0,
+      "right_gap_m": 5.96046e-08,
+      "left_gap_m": 5.96046e-08
+    },
+    "recovered": {
+      "frame": 82,
+      "tick": 82,
+      "weapon": "wpn_project_rifle_m4a1",
+      "clip": "chr_a1_fp_arms_01_idle",
+      "fov": 74.0228,
+      "land": 0.0,
+      "ads": 0.0,
+      "right_gap_m": 7.45058e-08,
+      "left_gap_m": 1.19209e-07
+    },
+    "second-landing": {
+      "frame": 146,
+      "tick": 146,
+      "weapon": "wpn_project_rifle_m4a1",
+      "clip": "chr_a1_fp_arms_01_land",
+      "fov": 74.4585,
+      "land": 1.0,
+      "ads": 0.0,
+      "right_gap_m": 2.98023e-08,
+      "left_gap_m": 8.9407e-08
+    },
+    "ads-interrupt": {
+      "frame": 147,
+      "tick": 147,
+      "weapon": "wpn_project_rifle_m4a1",
+      "clip": "chr_a1_fp_arms_01_aim",
+      "fov": 74.1262,
+      "land": 1.0,
+      "ads": 0.0196649,
+      "right_gap_m": 1.11759e-07,
+      "left_gap_m": 7.45058e-08
+    },
+    "ads-settled": {
+      "frame": 179,
+      "tick": 179,
+      "weapon": "wpn_project_rifle_m4a1",
+      "clip": "chr_a1_fp_arms_01_aim",
+      "fov": 60.785,
+      "land": 0.0,
+      "ads": 0.992261,
+      "right_gap_m": 2.1336e-07,
+      "left_gap_m": 1.19403e-07
+    }
+  }
+}

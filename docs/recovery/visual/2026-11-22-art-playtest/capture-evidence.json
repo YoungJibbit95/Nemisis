@@ -1,0 +1,198 @@
+{
+  "resolution": [
+    1280,
+    720
+  ],
+  "graphics": "Vulkan, NVIDIA RTX 3070 Ti",
+  "map": "helion",
+  "time": "day",
+  "local_changes": true,
+  "weapons": {
+    "ar_01": {
+      "client_sha256": "59db2a657309daf2cc6e1197263abb2fe0828a2f9d493db2a9d5a5a0d5f10012",
+      "weapon_glb_sha256": "79f33d044900b544816dbc1ce71da1330dab4437e97f58f7b3d03f36409e8388",
+      "equipped_after_switch": "sidearm_01",
+      "constraint_frames": 363,
+      "pose_samples": 363,
+      "invalid": 0,
+      "unreachable": 0,
+      "images": [
+        {
+          "state": "hip",
+          "file": "ar_01-hip.jpg",
+          "sha256": "5850180f3fb6c001e4c9cbf80fbabb5c63fd27c02c74ad83a104faa60cba8a21"
+        },
+        {
+          "state": "ads",
+          "file": "ar_01-ads.jpg",
+          "sha256": "e00174f266d8829348ee3cb9de558da78c69116cda67c43cb02b21cc52f7ef0b"
+        },
+        {
+          "state": "reload",
+          "file": "ar_01-reload.jpg",
+          "sha256": "90e2415f00b97e906311c084bf5d4d5b7b1e366f9aa8b1bff96af3f233afd021"
+        },
+        {
+          "state": "sprint",
+          "file": "ar_01-sprint.jpg",
+          "sha256": "1beff5f936384e61da1e4b56d8701d3e40d49d22e45f19d644457c4c29b2bd4b"
+        },
+        {
+          "state": "slide",
+          "file": "ar_01-slide.jpg",
+          "sha256": "f46fb8720eb1a539873580807c563fcfe20e3b84957c95502d27c3e49afc389b"
+        },
+        {
+          "state": "equipped",
+          "file": "ar_01-equipped.jpg",
+          "sha256": "a75581d7cbb5a922faa589976e52e1e3db44bcb21f1b646956e8908427319d3a"
+        }
+      ]
+    },
+    "smg_01": {
+      "client_sha256": "2168c55936e25f17f2acaae31dbff5f192b0f934d14ce16562147dfb5c1e6d3e",
+      "weapon_glb_sha256": "7fa7818b8da7f737b3b52885b2883f200695886a071cb459ba8ec2af63473093",
+      "equipped_after_switch": "sidearm_01",
+      "constraint_frames": 363,
+      "pose_samples": 363,
+      "invalid": 0,
+      "unreachable": 0,
+      "images": [
+        {
+          "state": "hip",
+          "file": "smg_01-hip.jpg",
+          "sha256": "7d33ae6875acb7bd2bf170049fdfd451967110a822d41cebeaa61d962a4e0060"
+        },
+        {
+          "state": "ads",
+          "file": "smg_01-ads.jpg",
+          "sha256": "aac84b2fc6a142a1a8177f7046213a9eb802cd5efec92afa5611e694b1d3d51b"
+        },
+        {
+          "state": "reload",
+          "file": "smg_01-reload.jpg",
+          "sha256": "1cf1e311886853eb29ccee432c434cdf192a5a062b80059f7e913f49fcadd102"
+        },
+        {
+          "state": "sprint",
+          "file": "smg_01-sprint.jpg",
+          "sha256": "c959c6976f6578608a6794b3a6b4fd0071a2be07e925e562db70099c0a669f07"
+        },
+        {
+          "state": "slide",
+          "file": "smg_01-slide.jpg",
+          "sha256": "aabe9a47debd8fa0ceae51533139b97d96f9f4be0860a9f318f26b02f3512773"
+        },
+        {
+          "state": "equipped",
+          "file": "smg_01-equipped.jpg",
+          "sha256": "ddb60711f740f23b5cafced552e6831f8998bc40426b4fb01ec576a26b498c83"
+        }
+      ]
+    },
+    "sidearm_01": {
+      "client_sha256": "2168c55936e25f17f2acaae31dbff5f192b0f934d14ce16562147dfb5c1e6d3e",
+      "weapon_glb_sha256": "3514eb6212c11a05876ec54203e5be24d0ac5c9fe9ade21813874c4673dcca89",
+      "equipped_after_switch": "ar_01",
+      "constraint_frames": 363,
+      "pose_samples": 363,
+      "invalid": 0,
+      "unreachable": 0,
+      "images": [
+        {
+          "state": "hip",
+          "file": "sidearm_01-hip.jpg",
+          "sha256": "7597e016c9cc62b91a3dd72d3c4f53d98d4cf978b06c388c122ecb308be9d37f"
+        },
+        {
+          "state": "ads",
+          "file": "sidearm_01-ads.jpg",
+          "sha256": "790868ff5b273f84f9ad42bf1b4163b00a1a5a9a759038f4deb76a8dd442020a"
+        },
+        {
+          "state": "reload",
+          "file": "sidearm_01-reload.jpg",
+          "sha256": "05075b0a8d9ac34aa869d095cb5e233436fa54559c60fad0d2d2b9823bd8c83b"
+        },
+        {
+          "state": "sprint",
+          "file": "sidearm_01-sprint.jpg",
+          "sha256": "0846914740e1653c31161851f21fa8dcb6c51273e1ea32058e779d1a2b13e416"
+        },
+        {
+          "state": "slide",
+          "file": "sidearm_01-slide.jpg",
+          "sha256": "de138402c992e3c3410dfa590d0edcd799bfcc2993352654f1c4d92dc8bb8c6b"
+        },
+        {
+          "state": "equipped",
+          "file": "sidearm_01-equipped.jpg",
+          "sha256": "fc7916d3bfaad3862f73e4b2efef329edbb28eaf17ca2b25a627fa2effb950fa"
+        }
+      ]
+    },
+    "shotgun_01": {
+      "client_sha256": "582a5405d49a0cc610984ce11eb49d73c2519d5ebf2df7d1198d2859161983a7",
+      "weapon_glb_sha256": "bc4b087831b3218bc92c53142c50dab3c3c5679c7010c86d7cbde3455e3a0403",
+      "equipped_after_switch": "sidearm_01",
+      "constraint_frames": 366,
+      "pose_samples": 366,
+      "invalid": 0,
+      "unreachable": 0,
+      "images": [
+        {
+          "state": "hip",
+          "file": "shotgun_01-hip.jpg",
+          "sha256": "e50c8f6742678b7679a099c1ea1723392e7d4c575eeec4208d8d9351c381359e"
+        },
+        {
+          "state": "ads",
+          "file": "shotgun_01-ads.jpg",
+          "sha256": "1196430ad576d2588108164fdf5d025320e6723a1860e746d9aebb98785482e6"
+        },
+        {
+          "state": "reload",
+          "file": "shotgun_01-reload.jpg",
+          "sha256": "d1a6a61d2c6a73c63ae35dfd3654392016f72677fa35555675b871ce69fc314e"
+        },
+        {
+          "state": "sprint",
+          "file": "shotgun_01-sprint.jpg",
+          "sha256": "87380b1f7293d93de2936ce2fc7ec5371784c9f6ec8a49bbc08aa8241518481a"
+        },
+        {
+          "state": "slide",
+          "file": "shotgun_01-slide.jpg",
+          "sha256": "1671416da7930b13fc0ad8006d5be9b0d23579691647399cfe66ac480e91a24e"
+        },
+        {
+          "state": "equipped",
+          "file": "shotgun_01-equipped.jpg",
+          "sha256": "7344272c2cf523a8d6586fa97123807b95fa5fdf118d25c69c39336430916f3a"
+        }
+      ]
+    }
+  },
+  "map_surveys": {
+    "helion-day-survey": {
+      "frames": 480,
+      "local_arm_skinning_passes": 0,
+      "local_body_skinning_passes": 0
+    },
+    "helion-night-survey": {
+      "frames": 480,
+      "local_arm_skinning_passes": 0,
+      "local_body_skinning_passes": 0
+    },
+    "nysa-day-survey": {
+      "frames": 480,
+      "local_arm_skinning_passes": 0,
+      "local_body_skinning_passes": 0
+    },
+    "nysa-night-survey": {
+      "frames": 480,
+      "local_arm_skinning_passes": 0,
+      "local_body_skinning_passes": 0
+    }
+  }
+}

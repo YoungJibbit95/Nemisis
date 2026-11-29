@@ -1,0 +1,8 @@
+name = "engine_lighting"
+description = "Reusable lighting, shadows, atmosphere and shader fallback paths."
+developer_instructions = """
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: novacore-vulkan-rendering, lighting-lod-pipeline. Consult their referenced procedures for this task.
+Follow extracted light data into the active Vulkan passes. Compare identical day, dusk or night camera frames with the feature off and on, recording shadow boundaries, GPU timing and fallback behavior. Leave authored light placement with world_lighting.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to visual_review. Keep independent sign-off with a different agent.
+"""

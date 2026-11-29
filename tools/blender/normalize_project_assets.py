@@ -366,6 +366,33 @@ def recenter_root_to_socket(root: bpy.types.Object, socket: bpy.types.Object) ->
     bpy.context.view_layer.update()
 
 
+def open_optic_aperture(recipe: dict[str, Any]) -> None:
+    """Clear the bore through an optic housing in centered Blender coordinates."""
+    objects = [bpy.context.scene.objects.get(name) for name in recipe["housing"]]
+    if any(obj is None or obj.type != "MESH" for obj in objects):
+        raise ValueError("Optic aperture requires every declared housing mesh")
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=48,
+        radius=recipe["radius_m"],
+        depth=recipe["depth_m"],
+        location=recipe["center"],
+        rotation=(math.pi * 0.5, 0, 0),
+    )
+    cutter = bpy.context.object
+    try:
+        for obj in objects:
+            bpy.context.view_layer.objects.active = obj
+            modifier = obj.modifiers.new("open sight aperture", "BOOLEAN")
+            modifier.operation = "DIFFERENCE"
+            modifier.solver = "EXACT"
+            modifier.use_hole_tolerant = True
+            modifier.object = cutter
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+    finally:
+        bpy.data.objects.remove(cutter, do_unlink=True)
+    bpy.context.view_layer.update()
+
+
 def ensure_lod0_node(asset_id: str, meshes: list[bpy.types.Object]) -> str | None:
     if not meshes:
         return None
@@ -605,6 +632,8 @@ def inspect_entry(
         list(origin.get("center_axes", [])),
         origin.get("floor_axis"),
     )
+    if "optic_aperture" in normalization:
+        open_optic_aperture(normalization["optic_aperture"])
     after = bounds_for_meshes(meshes)
     result["lod0_node"] = ensure_lod0_node(entry["id"], meshes)
 

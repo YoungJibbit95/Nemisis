@@ -1,0 +1,185 @@
+{
+  "exe_sha256": "cd4a38734eb9c341999124c7db55a18d8ff7420aee6f00a572f76d248bed44bd",
+  "runs": [
+    {
+      "run": 1,
+      "route": "south_gate_v1",
+      "tick_hz": 60,
+      "requested_ticks": 540,
+      "simulated_ticks": 540,
+      "warmup_frames": 129,
+      "measured_frames": 1565,
+      "submitted_frames": 1694,
+      "skipped_frames": 0,
+      "requested_width": 1920,
+      "requested_height": 1080,
+      "swapchain_width": 1920,
+      "swapchain_height": 1080,
+      "end_position": [
+        0,
+        0,
+        -0.62422
+      ],
+      "shots": 13,
+      "hits": 4,
+      "resident_material_bytes": 476165632,
+      "material_budget_rejects": 0,
+      "shadows_ready": true,
+      "sky_reflections_requested": true,
+      "sky_reflections_ready": true,
+      "audio_ready": true,
+      "complete": true,
+      "mean_fps": 174.15447833845454,
+      "over_144hz_frame_budget": 468,
+      "over_60hz_frame_budget": 0,
+      "frame_ms": {
+        "mean": 5.742028626198083,
+        "p50": 5.541,
+        "p95": 9.9059,
+        "p99": 11.4288,
+        "max": 12.8415
+      },
+      "pre_frame_ms": {
+        "mean": 0.12822115015974442,
+        "p50": 0.0223,
+        "p95": 0.4343,
+        "p99": 0.5847,
+        "max": 1.1974
+      },
+      "scene_ms": {
+        "mean": 1.1478281150159744,
+        "p50": 0.2875,
+        "p95": 3.2992,
+        "p99": 4.2546,
+        "max": 6.5007
+      },
+      "renderer_wall_ms": {
+        "mean": 4.465979361022364,
+        "p50": 4.3378,
+        "p95": 6.9679,
+        "p99": 7.9615,
+        "max": 11.1905
+      }
+    },
+    {
+      "run": 2,
+      "route": "south_gate_v1",
+      "tick_hz": 60,
+      "requested_ticks": 540,
+      "simulated_ticks": 540,
+      "warmup_frames": 139,
+      "measured_frames": 1859,
+      "submitted_frames": 1998,
+      "skipped_frames": 0,
+      "requested_width": 1920,
+      "requested_height": 1080,
+      "swapchain_width": 1920,
+      "swapchain_height": 1080,
+      "end_position": [
+        0,
+        0,
+        -0.62422
+      ],
+      "shots": 13,
+      "hits": 4,
+      "resident_material_bytes": 476165632,
+      "material_budget_rejects": 0,
+      "shadows_ready": true,
+      "sky_reflections_requested": true,
+      "sky_reflections_ready": true,
+      "audio_ready": true,
+      "complete": true,
+      "mean_fps": 206.91925292822188,
+      "over_144hz_frame_budget": 272,
+      "over_60hz_frame_budget": 4,
+      "frame_ms": {
+        "mean": 4.832803066164605,
+        "p50": 4.4292,
+        "p95": 8.707,
+        "p99": 11.0257,
+        "max": 19.0218
+      },
+      "pre_frame_ms": {
+        "mean": 0.10503012372243141,
+        "p50": 0.0153,
+        "p95": 0.3942,
+        "p99": 0.6534,
+        "max": 8.2037
+      },
+      "scene_ms": {
+        "mean": 0.8464834319526627,
+        "p50": 0.2204,
+        "p95": 2.6777,
+        "p99": 3.1961,
+        "max": 11.8815
+      },
+      "renderer_wall_ms": {
+        "mean": 3.8812895104895104,
+        "p50": 3.6611,
+        "p95": 6.07,
+        "p99": 7.7818,
+        "max": 12.3862
+      }
+    },
+    {
+      "run": 3,
+      "route": "south_gate_v1",
+      "tick_hz": 60,
+      "requested_ticks": 540,
+      "simulated_ticks": 540,
+      "warmup_frames": 176,
+      "measured_frames": 1047,
+      "submitted_frames": 1223,
+      "skipped_frames": 0,
+      "requested_width": 1920,
+      "requested_height": 1080,
+      "swapchain_width": 1920,
+      "swapchain_height": 1080,
+      "end_position": [
+        0,
+        0,
+        -0.62422
+      ],
+      "shots": 13,
+      "hits": 4,
+      "resident_material_bytes": 476165632,
+      "material_budget_rejects": 0,
+      "shadows_ready": true,
+      "sky_reflections_requested": true,
+      "sky_reflections_ready": true,
+      "audio_ready": true,
+      "complete": true,
+      "mean_fps": 118.92196995708461,
+      "over_144hz_frame_budget": 691,
+      "over_60hz_frame_budget": 19,
+      "frame_ms": {
+        "mean": 8.408875167144222,
+        "p50": 7.9896,
+        "p95": 14.1072,
+        "p99": 19.5614,
+        "max": 42.3555
+      },
+      "pre_frame_ms": {
+        "mean": 0.4371162368672397,
+        "p50": 0.2966,
+        "p95": 1.2562,
+        "p99": 4.677,
+        "max": 15.6351
+      },
+      "scene_ms": {
+        "mean": 1.7411457497612226,
+        "p50": 2.0544,
+        "p95": 4.0359,
+        "p99": 5.5861,
+        "max": 11.2405
+      },
+      "renderer_wall_ms": {
+        "mean": 6.23061318051576,
+        "p50": 5.8819,
+        "p95": 9.7466,
+        "p99": 12.283,
+        "max": 23.0238
+      }
+    }
+  ]
+}

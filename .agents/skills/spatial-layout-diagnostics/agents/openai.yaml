@@ -1,0 +1,3 @@
+interface:
+  display_name: "Spatial Layout Diagnostics"
+  short_description: "Measure arena route travel, clearance and cover against the actu"

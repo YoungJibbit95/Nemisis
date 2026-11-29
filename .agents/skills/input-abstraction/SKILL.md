@@ -1,8 +1,9 @@
 ---
 name: input-abstraction
 description: Design input around player intent and supported device families instead of hardcoding device-specific behavior everywhere.
-origin: everything-game-dev-code
-category: engineering-common
+metadata:
+  origin: everything-game-dev-code
+  category: engineering-common
 ---
 
 # Input Abstraction

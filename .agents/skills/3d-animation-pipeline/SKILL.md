@@ -1,8 +1,9 @@
 ---
 name: 3d-animation-pipeline
 description: Define authoring, export, root motion, and retargeting rules for skeletal 3D animation clips.
-origin: everything-game-dev-code
-category: art-audio-content
+metadata:
+  origin: everything-game-dev-code
+  category: art-audio-content
 ---
 
 # 3D Animation Pipeline

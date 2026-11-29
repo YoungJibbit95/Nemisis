@@ -13,8 +13,10 @@ inline constexpr std::string_view MoveForward = "move_forward";
 inline constexpr std::string_view MoveBackward = "move_backward";
 inline constexpr std::string_view MoveLeft = "move_left";
 inline constexpr std::string_view MoveRight = "move_right";
-inline constexpr std::string_view LookRight = "look_right";
-inline constexpr std::string_view LookUp = "look_up";
+inline constexpr std::string_view MouseLookRight = "mouse_look_right";
+inline constexpr std::string_view MouseLookUp = "mouse_look_up";
+inline constexpr std::string_view StickLookRight = "stick_look_right";
+inline constexpr std::string_view StickLookUp = "stick_look_up";
 inline constexpr std::string_view Jump = "jump";
 inline constexpr std::string_view DoubleJump = "double_jump";
 inline constexpr std::string_view Dash = "dash";
@@ -38,7 +40,9 @@ inline constexpr std::string_view MenuNextTab = "menu_next_tab";
 inline constexpr std::string_view MenuConfirm = "menu_confirm";
 inline constexpr std::string_view MenuBack = "menu_back";
 inline constexpr std::string_view MenuPointerPrimary = "menu_pointer_primary";
+inline constexpr std::string_view TogglePrototypeTime = "toggle_prototype_time";
 inline constexpr std::string_view ToggleDebug = "toggle_debug";
+inline constexpr std::string_view DevConsole = "dev_console";
 inline constexpr std::string_view DebugNextPage = "debug_next_page";
 inline constexpr std::string_view SelectDevRange = "select_dev_range";
 inline constexpr std::string_view SelectTdm = "select_tdm";
@@ -59,6 +63,7 @@ inline constexpr std::uint16_t Q = 81;
 inline constexpr std::uint16_t P = 80;
 inline constexpr std::uint16_t S = 83;
 inline constexpr std::uint16_t V = 86;
+inline constexpr std::uint16_t T = 84;
 inline constexpr std::uint16_t D = 68;
 inline constexpr std::uint16_t R = 82;
 inline constexpr std::uint16_t C = 67;
@@ -75,6 +80,7 @@ inline constexpr std::uint16_t Digit4 = 52;
 inline constexpr std::uint16_t Digit5 = 53;
 inline constexpr std::uint16_t Digit6 = 54;
 inline constexpr std::uint16_t F1 = 112;
+inline constexpr std::uint16_t F2 = 113;
 inline constexpr std::uint16_t Up = 1000;
 inline constexpr std::uint16_t Down = 1001;
 inline constexpr std::uint16_t Left = 1002;
@@ -85,7 +91,8 @@ inline constexpr std::uint16_t Right = 1003;
 namespace mouse_codes {
 
 inline constexpr std::uint16_t Left = 1;
-inline constexpr std::uint16_t Right = 2;
+// Window forwards SDL_MouseButtonEvent::button as the input control code.
+inline constexpr std::uint16_t Right = 3;
 
 } // namespace mouse_codes
 

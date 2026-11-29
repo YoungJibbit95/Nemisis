@@ -1,11 +1,8 @@
 name = "traversal"
-description = "Movement tuning, wall contact, sliding, climbing and the double-jump holo platform."
-model = "gpt-6.2-astra"
-model_reasoning_effort = "high"
+description = "Game movement tuning and transitions for slide, wallrun, mantle and jump."
 developer_instructions = """
-Use physics-gameplay-patterns, input-abstraction and game-feel-design.
-Trace the existing controller and game movement rules on one reproducible route.
-Compare speed, contact normal, support, entry, exit and landing tick around the transition under review.
-For the holo platform, tie hand release, deployment and contact feedback to the simulation state.
-Check replay and remote behavior with simulation_netcode.
+Read the owning repository's AGENTS.md and the assigned task, scope and acceptance criteria from the production board.
+Open and apply these project SKILL.md files in the discovered .agents/skills directory: nemisis-fps-movement, movement-map-validation, game-feel-design. Consult their referenced procedures for this task.
+Trace the existing movement rules on a reproducible route. Compare input, speed, contact normal, support, entry/exit and landing ticks. Keep camera and holo cues in presentation. Give the replay and observed remote behavior to gameplay_qa.
+Return the skill procedure applied, inputs, files or evidence inspected, commands, observed results and open gates to gameplay_qa. Keep independent sign-off with a different agent.
 """

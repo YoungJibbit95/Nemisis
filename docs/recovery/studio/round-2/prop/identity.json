@@ -1,0 +1,21 @@
+{
+  "asset": "wpn_a1_modern_rifle_01",
+  "unchanged_semantic_nodes": 21,
+  "legacy_sockets": [
+    "socket_eject",
+    "socket_grip_l",
+    "socket_grip_r",
+    "socket_muzzle",
+    "socket_vfx"
+  ],
+  "source_readiness": "game_ready",
+  "issues": [],
+  "identities": {
+    "assets/source/blender/weapons/wpn_a1_modern_rifle_01.blend": "f04ec8f4f0aa1b015c4c5571e466693fa379d0ce9e3c7c945c048ee18d7223ac",
+    "assets/source/blender/weapons/wpn_a1_modern_rifle_01.indices.zlib": "96322331615446cf077b559f6df95e22262e494bf54927efd625f659ca1674e7",
+    "assets/export/gltf/weapons/wpn_a1_modern_rifle_01.glb": "b6d42d03e9f36c724897dc1364eff6c5b77cf66c427322bd9dee9e269ea601a7",
+    "configs/weapons/core_trio.json": "346f1c663d5aad7cb9d5fe2f7500ac00fd4bc313dbdcf41e5826d6116b2e6f5f",
+    "build/r2-prop/weapon-replay-1.csv": "80a2c6776975aa6b76463d03634cbc4e931ea15f901e6626d4236af96fd984b2",
+    "build/r2-prop/before/wpn_a1_modern_rifle_01.glb": "98dd31a82fe865b098ae50fa7eaba92cb170aad26cb937fdaa955a763352abbd"
+  }
+}

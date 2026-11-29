@@ -1,0 +1,10 @@
+{
+  "grip_errors_m": {
+    "R": 8.940696716308594e-08,
+    "L": 5.3726900748371916e-08
+  },
+  "source_glb": "chr_a1_fp_arms_01.glb",
+  "equipment": "wpn_project_rifle_m4a1.glb",
+  "review_pose": "A1 hip mounts and native elbow-pole directions; offline grip solve",
+  "stress": "18 degree x bend of every digit joint"
+}

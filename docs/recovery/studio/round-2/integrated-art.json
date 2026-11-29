@@ -1,0 +1,129 @@
+{
+  "showcase": {
+    "matching_rgb": [
+      "a1_operator_front",
+      "a1_operator_three_quarter",
+      "a1_equipment_side",
+      "a1_equipment_reverse"
+    ],
+    "client": "84ff051c444b19491d2df49b38fb484bbc168eaa99e8b8bbba9cbd7efa3324c9",
+    "final_assets": {
+      "characters/chr_a1_stylized_operator_01.glb": "06af077d782d6f7c2fbc11a1de3507b12d2f9301bc2595c0177da1750d516cce",
+      "weapons/wpn_a1_modern_rifle_01.glb": "b6d42d03e9f36c724897dc1364eff6c5b77cf66c427322bd9dee9e269ea601a7"
+    }
+  },
+  "hands": {
+    "ads-interrupt": {
+      "changed_pixels": 26,
+      "bbox_xyxy": [
+        472,
+        373,
+        480,
+        378
+      ],
+      "foreground_comparison_rect_xyxy": [
+        450,
+        475,
+        1029,
+        719
+      ],
+      "foreground_changed_pixels": 0
+    },
+    "ads-settled": {
+      "changed_pixels": 48,
+      "bbox_xyxy": [
+        423,
+        375,
+        434,
+        381
+      ],
+      "foreground_comparison_rect_xyxy": [
+        450,
+        475,
+        1029,
+        719
+      ],
+      "foreground_changed_pixels": 0
+    },
+    "compression": {
+      "changed_pixels": 27,
+      "bbox_xyxy": [
+        472,
+        373,
+        481,
+        377
+      ],
+      "foreground_comparison_rect_xyxy": [
+        450,
+        475,
+        1029,
+        719
+      ],
+      "foreground_changed_pixels": 0
+    },
+    "landing": {
+      "changed_pixels": 34,
+      "bbox_xyxy": [
+        475,
+        365,
+        816,
+        386
+      ],
+      "foreground_comparison_rect_xyxy": [
+        450,
+        475,
+        1029,
+        719
+      ],
+      "foreground_changed_pixels": 0
+    },
+    "ready": {
+      "changed_pixels": 33,
+      "bbox_xyxy": [
+        471,
+        371,
+        480,
+        376
+      ],
+      "foreground_comparison_rect_xyxy": [
+        450,
+        475,
+        1029,
+        719
+      ],
+      "foreground_changed_pixels": 0
+    },
+    "recovered": {
+      "changed_pixels": 33,
+      "bbox_xyxy": [
+        471,
+        371,
+        480,
+        376
+      ],
+      "foreground_comparison_rect_xyxy": [
+        450,
+        475,
+        1029,
+        719
+      ],
+      "foreground_changed_pixels": 0
+    },
+    "second-landing": {
+      "changed_pixels": 27,
+      "bbox_xyxy": [
+        473,
+        374,
+        481,
+        378
+      ],
+      "foreground_comparison_rect_xyxy": [
+        450,
+        475,
+        1029,
+        719
+      ],
+      "foreground_changed_pixels": 0
+    }
+  }
+}

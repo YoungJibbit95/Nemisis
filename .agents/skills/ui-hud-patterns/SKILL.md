@@ -1,8 +1,9 @@
 ---
 name: ui-hud-patterns
 description: Structure HUD and menu implementation so UI remains understandable, maintainable, and aligned with UX goals.
-origin: everything-game-dev-code
-category: engineering-common
+metadata:
+  origin: everything-game-dev-code
+  category: engineering-common
 ---
 
 # UI Hud Patterns

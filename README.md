@@ -20,6 +20,9 @@ Nemisis is a ground-up game project targeting a commercial-ready competitive FPS
 - Custom networking architecture
 - Cross-platform support (Windows/Linux first)
 
+For server startup, map rotations, team sizes and the client join command, see
+the [match hosting guide](docs/HOSTING.md).
+
 ## Project Structure
 
 - `game/include/nemisis/` - Game-layer headers
@@ -55,16 +58,28 @@ cmake --build --preset windows-msvc-debug
 
 Use the NovaCore revision in `cmake/novacore-revision.txt` in the sibling
 `Novacore-Engine` checkout. The Ninja playtest preset builds an optimized game
-with the Project rifle, hand IK, native UI and Jolt. On Windows run the game
-with the **Nemisis - Latest Dev (Vulkan)** run configuration. Enable the `playtest-vulkan` Release profile in **Settings → Build, Execution, Deployment → CMake** and apply the change. The configuration builds the preset-specific `nemisis_latest_dev` target and runs `nemisis_game`. It opens the main menu. Choose **Play → Outer Facility** to enter the relay yard and clear its three targets. **Firing Range** opens the training drills. Escape returns to the menu, where Settings and Loadout are available between runs.
+with the Project rifle, hand IK, native UI and Jolt. Open this repository's
+`CMakeLists.txt` in CLion. On Windows select **Nemisis - Latest Dev (Vulkan)**.
+If CLion shows no eligible target, enable the `playtest-vulkan` Release profile
+under **Settings → Build, Execution, Deployment → CMake** and apply the change.
+Run builds `nemisis_latest_dev` and opens the main menu with the project root
+as its working directory. Settings and loadout changes use `configs/user/nemisis_user.json`.
+
+In **Play**, the first row starts at **Outer Facility**. With that row selected,
+use Left/Right or click either half of the map plan to browse **Helion Station**,
+**Kairon-9**, **Orison Prime**, **Nysa-3**, **Khepra**, **Boreas-17** and **Umbra Null**.
+Press Enter or click the first row to deploy on the selected map. **Firing Range**
+opens the training drills. **Settings** and **Loadout** are available from the
+top tabs. Esc or controller B returns from those tabs to the selected map.
+All seven maps can be explored solo. **Modes → Join local duel** uses the server's
+map. The default is Outer Facility. Helion Station and Nysa-3 also support hosted duels.
 
 The same launch from a terminal is
 
 ```powershell
 cmake --preset playtest-vulkan
 cmake --build --preset playtest-vulkan
-cd build/playtest-vulkan
-./nemisis_game.exe --game
+./build/playtest-vulkan/nemisis_game.exe --game
 ```
 
 Use `--game --outer-facility --profile-range=600` to profile the relay yard, or `--vulkan --dev-range --project-rifle-ready --material-textures --physics-props --profile-range=600` for the original firing range. Both record after 12 warm-up frames and exit. The facility profile runs a repeatable sprint, slide, jump and aimed burst sequence from the south gate. It reports distance traveled, shots and hits at shutdown.

@@ -14,6 +14,24 @@ constexpr float kDegreesToRadians = kPi / 180.0F;
 constexpr float kFireKickDurationSeconds = 0.105F;
 constexpr float kLandDurationSeconds = 0.24F;
 
+struct ProjectWeaponProfile {
+    float kickDepth;
+    float kickPitch;
+    float carryScale;
+    float reloadRoll;
+    novacore::math::Vec3 supportTravel;
+};
+
+[[nodiscard]] constexpr ProjectWeaponProfile projectWeaponProfile(weapons::WeaponClass weaponClass) {
+    switch (weaponClass) {
+    case weapons::WeaponClass::Smg: return {.018F, 2.4F, 0.82F, -9.0F, {0.035F, -0.065F, -0.10F}};
+    case weapons::WeaponClass::Shotgun: return {.047F, 5.8F, 1.12F, -4.0F, {0.028F, -0.047F, -0.08F}};
+    case weapons::WeaponClass::Sidearm: return {.014F, 4.2F, 0.66F, -11.0F, {0.035F, -0.060F, -0.028F}};
+    case weapons::WeaponClass::AssaultRifle: return {.024F, 3.0F, 1.0F, -7.0F, {0.038F, -0.065F, -0.12F}};
+    }
+    return {};
+}
+
 [[nodiscard]] constexpr std::size_t boneIndex(CharacterBone bone) {
     return static_cast<std::size_t>(bone);
 }
@@ -55,6 +73,10 @@ constexpr float kLandDurationSeconds = 0.24F;
 [[nodiscard]] float smoothstep01(float value) {
     value = clamp01(value);
     return value * value * (3.0F - (2.0F * value));
+}
+
+[[nodiscard]] float ease(float value, float start, float end) {
+    return smoothstep01((value - start) / (end - start));
 }
 
 [[nodiscard]] float horizontalSpeed(novacore::math::Vec3 velocity) {
@@ -449,6 +471,70 @@ void appendAdditiveLayer(
 
 } // namespace
 
+ProjectWeaponMotion evaluateProjectWeaponMotion(
+    const CharacterAnimationFrame& frame,
+    const weapons::WeaponRuntimeState& weapon,
+    weapons::WeaponClass weaponClass,
+    float ads,
+    float shotCue) {
+    const auto profile = projectWeaponProfile(weaponClass);
+    const float shot = weapon.weaponId.empty() ? 0.0F : clamp01(std::max(shotCue, frame.fireAlpha));
+    const float recoil = shot * shot * (1.0F - 0.30F * clamp01(ads));
+    const float free = 1.0F - clamp01(ads);
+    const bool breachRifle = weaponClass == weapons::WeaponClass::Shotgun;
+    const float carryOverlap = breachRifle ? smoothstep01(std::max(frame.sprintCarryAlpha, frame.slideAlpha)) : 0.0F;
+    const float equip = smoothstep01(frame.equipLowerAlpha) * free * (1.0F - shot) * (1.0F - .68F * carryOverlap);
+    const float sprint = smoothstep01(frame.sprintCarryAlpha) * free * (1.0F - shot);
+    const float gait = frame.stride01 * free * (1.0F - frame.airborneAlpha);
+    const float slide = frame.slideAlpha * free;
+    const float jump = (frame.jumpAlpha - 0.6F * frame.fallAlpha) * free;
+    const float land = frame.landAlpha * free;
+    const float mantle = frame.mantleReachAlpha * free;
+    const float wall = frame.wallRunLean * free;
+    // The NCAR's authored support contact is 41 cm ahead of the firing grip.
+    // Bring its long fore-end across the chest when moving at hip so the
+    // support arm can stay on that contact through the stride.
+    const float breachCarry = breachRifle ? frame.breachCarryAlpha * free : 0.0F;
+    const float progress = clamp01(weapon.reloading ? weapon.reloadProgress : frame.reloadActionTime);
+    const float reloadWeight = weapon.reloading ? 1.0F :
+        (weapon.weaponId.empty() ? 0.0F : frame.reloadAlpha * (1.0F - shot));
+    const float reload = ease(progress, 0.0F, 0.19F) * (1.0F - ease(progress, 0.69F, 1.0F)) * reloadWeight;
+    const float release = ease(progress, 0.18F, 0.38F) * (1.0F - ease(progress, 0.66F, 0.94F)) * reloadWeight;
+    const float seat = (ease(progress, 0.50F, 0.62F) - ease(progress, 0.62F, 0.76F)) * reloadWeight;
+    const float side = std::sin(frame.gaitPhase) * gait;
+    const float footfall = std::cos(2.0F * frame.gaitPhase) * gait;
+    ProjectWeaponMotion result{};
+    result.position = {
+        .004F * side - .012F * equip - .012F * wall + .017F * breachCarry,
+        .003F * footfall - (.041F * equip + .045F * sprint) * profile.carryScale -
+            .045F * reload - .008F * seat - .009F * jump - .012F * land - .023F * slide - .022F * mantle,
+        -profile.kickDepth * recoil - .022F * reload -
+            (.036F * equip + .024F * sprint) * profile.carryScale - .018F * slide - .018F * mantle -
+            .055F * breachCarry,
+    };
+    result.pitchDegrees = -profile.kickPitch * recoil + 7.0F * reload - 2.0F * seat +
+        (9.0F * equip + 12.0F * sprint) * profile.carryScale +
+        1.8F * jump + 2.0F * land + 4.0F * slide + 4.0F * mantle;
+    result.yawDegrees = .7F * side + 2.5F * equip - 2.0F * sprint + 26.0F * breachCarry;
+    result.rollDegrees = .9F * side + 8.0F * equip + 8.0F * sprint +
+        profile.reloadRoll * reload - 5.0F * slide - 4.0F * wall;
+    result.supportTravel = profile.supportTravel * release + makeVec(0.0F, .018F * seat, .01F * seat);
+    result.supportReloadAlpha = release;
+    result.magazineExtractionAlpha = ease(progress, 0.32F, 0.51F) *
+        (1.0F - ease(progress, 0.60F, 0.79F)) * reloadWeight;
+    return result;
+}
+
+float projectWeaponChestFollowWeight(
+    const CharacterAnimationFrame& frame, float ads, float viewPitchDegrees, bool cameraMountedWeapon) {
+    // Guide the actual shoulder frame when locomotion pulls the weapon off screen.
+    const float carry = smoothstep01(std::max(frame.sprintCarryAlpha, frame.slideAlpha));
+    const float look = ease(std::abs(viewPitchDegrees), 8.0F, 60.0F);
+    const float gait = cameraMountedWeapon
+        ? std::max(ease(frame.stride01, 0.10F, 0.46F), frame.breachCarryAlpha) : 0.0F;
+    return std::max({projectRifleAimWeight(ads), 0.95F * carry, 0.75F * look, 0.82F * gait});
+}
+
 void resetCharacterAnimation(CharacterAnimationState& state) {
     state = {};
 }
@@ -510,12 +596,20 @@ CharacterAnimationFrame updateCharacterAnimation(
         pushEvent(state, CharacterAnimationEvent::MantleComplete, 1.0F);
     }
 
-    if (input.weapon.shotIndex != state.observedShotIndex) {
-        state.observedShotIndex = input.weapon.shotIndex;
-        if (input.weapon.shotIndex > 0U) {
-            state.fireKickSeconds = kFireKickDurationSeconds;
-            pushEvent(state, CharacterAnimationEvent::Fire, 0.0F);
-        }
+    const bool changedWeapon = input.weapon.weaponId != state.previousWeaponId;
+    if (changedWeapon) {
+        state.equipLower = !state.previousWeaponId.empty() && !input.weapon.weaponId.empty() ? 1.0F : 0.0F;
+        state.previousWeaponId = input.weapon.weaponId;
+        state.fireKickSeconds = 0.0F;
+        state.previousReloading = false;
+        state.previousReloadProgress01 = 0.0F;
+        state.reloadBlend = 0.0F;
+        state.reloadActionTime = 0.0F;
+    }
+    if (input.weaponFired) {
+        state.fireKickSeconds = kFireKickDurationSeconds;
+        state.equipLower = 0.0F;
+        pushEvent(state, CharacterAnimationEvent::Fire, 0.0F);
     }
     if (!state.previousReloading && input.weapon.reloading) {
         pushEvent(state, CharacterAnimationEvent::ReloadStart, 0.0F);
@@ -524,7 +618,7 @@ CharacterAnimationFrame updateCharacterAnimation(
         input.weapon.reloadProgress >= 0.50F) {
         pushEvent(state, CharacterAnimationEvent::ReloadInsert, 0.50F);
     }
-    if (state.previousReloading && !input.weapon.reloading) {
+    if (state.previousReloading && !input.weapon.reloading && input.weapon.reloadProgress >= 1.0F) {
         pushEvent(state, CharacterAnimationEvent::ReloadComplete, 1.0F);
     }
     const bool adsActive = input.adsHeld || input.weapon.adsAlpha > 0.50F;
@@ -578,7 +672,37 @@ CharacterAnimationFrame updateCharacterAnimation(
     const float landTarget = state.landSeconds > 0.0F ? 1.0F : 0.0F;
     const float turnTarget = std::clamp(finiteOr(input.turnDeltaDegrees) / 35.0F, -1.0F, 1.0F);
 
-    state.reloadBlend = approach(state.reloadBlend, reloadTarget, 7.0F, dt);
+    state.reloadBlend = approach(state.reloadBlend, reloadTarget, input.weapon.reloading ? 7.0F : 12.0F, dt);
+    if (input.weapon.reloading || input.weapon.reloadProgress >= 1.0F) {
+        state.reloadActionTime = clamp01(input.weapon.reloadProgress);
+    }
+    if (!changedWeapon) {
+        state.equipLower = approach(state.equipLower, 0.0F, adsActive ? 10.0F : 5.8F, dt);
+    }
+    const bool sprinting = desiredLocomotion == CharacterAnimationClip::Sprint && !adsActive &&
+        !input.weapon.reloading && state.fireKickSeconds == 0.0F;
+    state.sprintCarry = approach(state.sprintCarry, sprinting ? 1.0F : 0.0F, sprinting ? 7.0F : 12.0F, dt);
+    if (input.weapon.weaponId == "shotgun_01") {
+        // Allow the long held rifle to settle after the gait cross-fade, with
+        // a consistent shoulder and contact frame through deceleration.
+        const float gaitCarry = ease(input.speed01, .10F, .48F);
+        // At tactical takeoff the Run clip leads smoothed camera speed.
+        // Let the weapon and shoulder follow the same incoming clip weight.
+        const float startingSprint = sprinting && state.previousLocomotionClip == CharacterAnimationClip::Idle
+            ? smoothstep01(state.locomotionTransitionAlpha) : 0.0F;
+        const float carry = std::max(gaitCarry, startingSprint);
+        if (carry >= state.breachCarryAlpha) {
+            state.breachCarryAlpha = carry;
+            state.breachCarryHoldSeconds = .23F;
+        } else if (state.breachCarryHoldSeconds > 0.0F) {
+            state.breachCarryHoldSeconds = consumeTimer(state.breachCarryHoldSeconds, dt);
+        } else {
+            state.breachCarryAlpha = approach(state.breachCarryAlpha, carry, 5.5F, dt);
+        }
+    } else {
+        state.breachCarryAlpha = 0.0F;
+        state.breachCarryHoldSeconds = 0.0F;
+    }
     state.adsBlend = approach(state.adsBlend, adsTarget, 9.5F, dt);
     state.wallRunBlend = approach(state.wallRunBlend, wallRunTarget, 8.0F, dt);
     state.mantleBlend = approach(state.mantleBlend, mantleTarget, 10.0F, dt);
@@ -615,6 +739,10 @@ CharacterAnimationFrame evaluateCharacterAnimation(
     frame.idleBreath01 = (std::sin(state.idleBreathPhase) * 0.5F) + 0.5F;
     frame.adsAlpha = std::max(state.adsBlend, clamp01(input.weapon.adsAlpha));
     frame.reloadAlpha = state.reloadBlend;
+    frame.reloadActionTime = state.reloadActionTime;
+    frame.equipLowerAlpha = state.equipLower;
+    frame.sprintCarryAlpha = state.sprintCarry;
+    frame.breachCarryAlpha = state.breachCarryAlpha;
     frame.fireAlpha = fireAlpha;
     frame.slideAlpha = state.slideBlend;
     frame.airborneAlpha = state.airborneBlend;

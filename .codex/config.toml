@@ -1,0 +1,4 @@
+# Studio concurrency includes the lead; reserve one heavy GPU/build job at a time.
+[agents]
+max_threads = 4
+max_depth = 1

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spielansichten · Nemisis</title>
+<style>
+@font-face{font-family:Space;src:url("../../assets/ui/fonts/SpaceGrotesk-Regular.otf")}
+@font-face{font-family:Space;src:url("../../assets/ui/fonts/SpaceGrotesk-Bold.otf");font-weight:700}
+*{box-sizing:border-box}body{margin:0;background:#111817;color:#e9eeeb;font:16px/1.5 Space,system-ui,sans-serif}
+main,nav{max-width:1440px;margin:auto;padding:20px clamp(18px,4vw,64px)}
+nav{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #394842}a{color:#9cddd1}
+h1,h2,h3,p{margin:0 0 .55em}h1{font-size:clamp(2.2rem,5.7vw,5rem);letter-spacing:-.055em;line-height:1.04}
+h2{margin-top:1.6em;font-size:clamp(1.6rem,3vw,2.8rem);letter-spacing:-.04em}
+h3{font-size:1.2rem}p{max-width:76ch;color:#c1cbc6}section{margin-bottom:48px}
+.controls{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0}button{background:#192321;color:#e5efea;border:1px solid #61746b;border-radius:3px;padding:8px 15px;font:inherit;cursor:pointer}
+button[aria-pressed="true"]{background:#c0e3d4;color:#15201b}button:focus-visible,a:focus-visible{outline:3px solid #f7c36a;outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,450px),1fr));gap:22px 20px}figure{margin:0}
+img,video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#23302b;border:1px solid #3c4841}
+figcaption{margin-top:6px;color:#cad7cc}footer{border-top:1px solid #394842;padding:20px 0}
+</style>
+<nav><a href="index.html">Zum Kartenatlas</a><a href="MEHRSPIELER.md">Mehrspielerpläne</a></nav>
+<main>
+<h1>Spielansichten</h1>
+<p>Aufnahmen aus dem Vulkan-Client von Nemisis. Jedes Bild lässt sich in Originalgröße öffnen.</p>
+<section>
+<h2>Waffen der Projektfigur</h2>
+<div class="controls" role="group" aria-label="Haltung für alle Waffen auswählen">
+  <button type="button" data-state="hip" aria-pressed="true">Hüfte</button>
+  <button type="button" data-state="ads" aria-pressed="false">Visier</button>
+  <button type="button" data-state="reload" aria-pressed="false">Nachladen</button>
+  <button type="button" data-state="sprint" aria-pressed="false">Sprint</button>
+  <button type="button" data-state="slide" aria-pressed="false">Slide</button>
+  <button type="button" data-state="equipped" aria-pressed="false">Nach Waffenwechsel</button>
+</div>
+<div class="grid" id="weapons"></div>
+<noscript><p>Die vier Waffenansichten stehen im <a href="../recovery/visual/2026-11-22-art-playtest/">Bildordner</a>.</p></noscript>
+</section>
+<section>
+<h2>Nachladen aus der Ich-Perspektive</h2>
+<video controls playsinline preload="none" poster="../recovery/visual/2026-11-22-art-playtest/ar_01-reload.jpg" src="../recovery/visual/2026-11-22-art-playtest/ar_01-reload.mp4" aria-label="M4-Nachladen auf Helion"></video>
+<p>17 Vulkan-Einzelbilder im Abstand von sieben Renderframes, zur Sichtprüfung mit acht Bildern pro Sekunde abgespielt.</p>
+</section>
+<section>
+<h2>Helion und Nysa</h2>
+<div class="grid">
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/helion-day-survey-6.jpg"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/helion-day-survey-6.jpg" alt="Gepäckwagen vor dem Zollgebäude"></a><figcaption>Helion · Vorfeld des Frachtzolls</figcaption></figure>
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/nysa-day-survey-6.jpg"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/nysa-day-survey-6.jpg" alt="Laboreingang und Gerät am Vorfeld"></a><figcaption>Nysa · Zugang zum Feldlabor</figcaption></figure>
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/nysa-day-survey-184.jpg"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/nysa-day-survey-184.jpg" alt="Brettwurzeln und neue Blattgruppen im Tageslicht"></a><figcaption>Nysa · Blattgruppen und Bewuchs am Rand des Koloniegeländes</figcaption></figure>
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/helion-night-survey-376.jpg"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/helion-night-survey-376.jpg" alt="Beleuchteter Zugang auf Helion bei Nacht"></a><figcaption>Helion · Türlicht am Zoll bei Nacht</figcaption></figure>
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/nysa-night-survey-6.jpg"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/nysa-night-survey-6.jpg" alt="Filterstation am warm beleuchteten Laboreingang unter dem Nachthimmel"></a><figcaption>Nysa · derselbe Laborzugang bei Nacht</figcaption></figure>
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/nysa-night-survey-376.jpg"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/nysa-night-survey-376.jpg" alt="Ansicht einer Filterstation mit Behältern und Untergestell"></a><figcaption>Nysa · Filtergehäuse am Wassersteg</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Im Mehrspielermatch</h2>
+<div class="grid">
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/match/nysa-2v2-operator.png"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/match/nysa-2v2-operator.png" alt="Teamoperator mit M4 vor dem Feldlabor, darüber die Matchuhr"></a><figcaption>Nysa · Teamkontakt im laufenden 2v2</figcaption></figure>
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/match/outer-facility-hit-and-reload.png"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/match/outer-facility-hit-and-reload.png" alt="Treffermarker und beginnendes Nachladen im Duell"></a><figcaption>Outer Facility · Treffer und Nachladen im 1v1</figcaption></figure>
+  <figure><a href="../recovery/visual/2026-11-22-render-playtest/integrated-combat/first-person-fire.png"><img loading="lazy" src="../recovery/visual/2026-11-22-render-playtest/integrated-combat/first-person-fire.png" alt="Mehrere Finger stehen im früheren Schussbild seitlich ab"></a><figcaption>Helion · frühere Stützhand im Schuss aus der Bewegung</figcaption></figure>
+  <figure><a href="../recovery/visual/2026-11-22-art-playtest/match/m4-griff/first-person-fire.png"><img loading="lazy" src="../recovery/visual/2026-11-22-art-playtest/match/m4-griff/first-person-fire.png" alt="Stützhand bleibt im aktuellen Schussbild am M4-Gehäuse"></a><figcaption>Helion · korrigierter Griff im CLion-Release</figcaption></figure>
+</div>
+</section>
+<footer><a href="../recovery/ART_PLAYTEST_2026-11-22.md">Art-Abnahme</a> · <a href="PRODUKTION.md">Produktion und Modellübergabe</a> · <a href="ABNAHME.md">Geometrie- und Materialprüfung</a></footer>
+</main>
+<script>
+const folder = "../recovery/visual/2026-11-22-art-playtest/";
+const weapons = [
+  ["ar_01", "M4A1", "M4 Service Rifle"],
+  ["smg_01", "FR-17", "SMG"],
+  ["sidearm_01", "Glock 19", "Sidearm"],
+  ["shotgun_01", "NCAR", "Breach Rifle"]
+];
+const views = weapons.map(([id, model, role]) => {
+  const figure = document.createElement("figure");
+  const link = document.createElement("a");
+  const img = document.createElement("img");
+  const caption = document.createElement("figcaption");
+  caption.textContent = model + " · " + role;
+  link.append(img);
+  figure.append(link, caption);
+  document.getElementById("weapons").append(figure);
+  return {id, model, role, caption, link, img};
+});
+function setState(button) {
+  document.querySelectorAll("[data-state]").forEach(other => other.setAttribute("aria-pressed", String(other === button)));
+  for (const view of views) {
+    const file = folder + view.id + "-" + button.dataset.state + ".jpg";
+    const equipped = button.dataset.state === "equipped";
+    view.caption.textContent = equipped
+      ? view.model + " → " + (view.id === "sidearm_01" ? "M4A1" : "Glock 19")
+      : view.model + " · " + view.role;
+    view.link.href = file;
+    view.img.src = file;
+    view.img.alt = view.caption.textContent + " · " + button.textContent;
+  }
+}
+document.querySelectorAll("[data-state]").forEach(button => button.addEventListener("click", () => setState(button)));
+setState(document.querySelector("[data-state]"));
+</script>
+</html>

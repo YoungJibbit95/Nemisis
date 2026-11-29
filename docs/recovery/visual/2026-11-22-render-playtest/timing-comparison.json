@@ -1,0 +1,151 @@
+{
+  "size": "1920x1080",
+  "before_exe_sha256": "53855c4b4f8700950975bc5af2c49753497f847a9b63b548a677f56868da61d4",
+  "after_exe_sha256": "33fa09674454d823b8b4674ee77053d19f15b3eb0601425b75b6184fbcee7e3c",
+  "simulation_ticks_per_frame": 1,
+  "simulation_tick_hz": 60,
+  "culling": "on",
+  "frame_budget_ms": 6.0606060606060606,
+  "pairs": [
+    {
+      "map": "helion",
+      "lighting": "day",
+      "pair": 1,
+      "before": {
+        "measured_wall_frames": 468,
+        "paired_submissions": 466,
+        "effective_fps": 176.7123082841371,
+        "over_165hz_budget_frames": 115,
+        "fraction_over_165hz": 0.24572649572649571,
+        "p95_ms": {
+          "frame_ms": 7.8511,
+          "scene_wall_ms": 2.382,
+          "renderer_wall_ms": 5.4336,
+          "gpu_total_ms": 0.729632
+        },
+        "frame_p99_ms": 9.4685,
+        "frame_max_ms": 87.3138
+      },
+      "after": {
+        "measured_wall_frames": 468,
+        "paired_submissions": 466,
+        "effective_fps": 298.7924380230743,
+        "over_165hz_budget_frames": 20,
+        "fraction_over_165hz": 0.042735042735042736,
+        "p95_ms": {
+          "frame_ms": 5.5911,
+          "scene_wall_ms": 0.1607,
+          "renderer_wall_ms": 5.1377,
+          "gpu_total_ms": 0.912
+        },
+        "frame_p99_ms": 7.1244,
+        "frame_max_ms": 8.8092
+      }
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "pair": 1,
+      "before": {
+        "measured_wall_frames": 468,
+        "paired_submissions": 466,
+        "effective_fps": 158.54957762290888,
+        "over_165hz_budget_frames": 204,
+        "fraction_over_165hz": 0.4358974358974359,
+        "p95_ms": {
+          "frame_ms": 9.3681,
+          "scene_wall_ms": 2.9744,
+          "renderer_wall_ms": 6.3047,
+          "gpu_total_ms": 0.741088
+        },
+        "frame_p99_ms": 13.4364,
+        "frame_max_ms": 31.0802
+      },
+      "after": {
+        "measured_wall_frames": 468,
+        "paired_submissions": 466,
+        "effective_fps": 323.98682121299555,
+        "over_165hz_budget_frames": 11,
+        "fraction_over_165hz": 0.023504273504273504,
+        "p95_ms": {
+          "frame_ms": 5.201,
+          "scene_wall_ms": 0.1102,
+          "renderer_wall_ms": 4.9452,
+          "gpu_total_ms": 0.830176
+        },
+        "frame_p99_ms": 6.89,
+        "frame_max_ms": 16.5683
+      }
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "pair": 1,
+      "before": {
+        "measured_wall_frames": 468,
+        "paired_submissions": 466,
+        "effective_fps": 185.6523426628131,
+        "over_165hz_budget_frames": 100,
+        "fraction_over_165hz": 0.21367521367521367,
+        "p95_ms": {
+          "frame_ms": 7.0873,
+          "scene_wall_ms": 2.2616,
+          "renderer_wall_ms": 5.0345,
+          "gpu_total_ms": 0.8528
+        },
+        "frame_p99_ms": 8.3066,
+        "frame_max_ms": 15.3602
+      },
+      "after": {
+        "measured_wall_frames": 468,
+        "paired_submissions": 466,
+        "effective_fps": 253.11400536039216,
+        "over_165hz_budget_frames": 16,
+        "fraction_over_165hz": 0.03418803418803419,
+        "p95_ms": {
+          "frame_ms": 5.9275,
+          "scene_wall_ms": 0.1527,
+          "renderer_wall_ms": 5.6352,
+          "gpu_total_ms": 0.875264
+        },
+        "frame_p99_ms": 6.9518,
+        "frame_max_ms": 15.8653
+      }
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "pair": 1,
+      "before": {
+        "measured_wall_frames": 468,
+        "paired_submissions": 466,
+        "effective_fps": 185.0290906848132,
+        "over_165hz_budget_frames": 99,
+        "fraction_over_165hz": 0.21153846153846154,
+        "p95_ms": {
+          "frame_ms": 7.2875,
+          "scene_wall_ms": 2.2477,
+          "renderer_wall_ms": 5.0795,
+          "gpu_total_ms": 0.8575360000000001
+        },
+        "frame_p99_ms": 8.5162,
+        "frame_max_ms": 15.2628
+      },
+      "after": {
+        "measured_wall_frames": 468,
+        "paired_submissions": 466,
+        "effective_fps": 272.2850792198311,
+        "over_165hz_budget_frames": 25,
+        "fraction_over_165hz": 0.053418803418803416,
+        "p95_ms": {
+          "frame_ms": 6.1772,
+          "scene_wall_ms": 0.1377,
+          "renderer_wall_ms": 5.9096,
+          "gpu_total_ms": 0.8721920000000001
+        },
+        "frame_p99_ms": 9.5331,
+        "frame_max_ms": 24.2581
+      }
+    }
+  ]
+}

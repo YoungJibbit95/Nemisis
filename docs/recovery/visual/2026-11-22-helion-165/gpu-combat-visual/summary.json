@@ -1,0 +1,119 @@
+{
+  "status": "incomplete",
+  "scenario": "helion-duel-combat",
+  "runtime_root": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan",
+  "layout_sha256": {
+    "assets/maps/prototypes/helion.map": "00f42b81a872a51e05577770c9a0ecd808d8b4aa30b322c079ce1f46d7bef2a9",
+    "assets/maps/multiplayer/helion.match": "28eb7f0ad75da05205fa8eaf2469495b69be1f2d4b19548a1132fbd3d7801cc3"
+  },
+  "binaries": {
+    "server": {
+      "path": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "sha256": "e186b59a89132489788c552fe4f5ea095daf140a9a5e2f0d6b679214baa14882",
+      "compiler": "F:/Program Files/JetBrains/CLion 2026.1.4/bin/mingw/bin/g++.exe",
+      "configuration": "Release"
+    },
+    "client": {
+      "path": "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "sha256": "f5a890c535e215a88a815e56ac385f1c56a70a8fe5436c2834429fa2ef1de0d8",
+      "compiler": "F:/Program Files/JetBrains/CLion 2026.1.4/bin/mingw/bin/g++.exe",
+      "configuration": "Release"
+    }
+  },
+  "commands": {
+    "server": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-test-server=0",
+      "--bind=127.0.0.1",
+      "--round=helion,duel,1,100,10"
+    ],
+    "bot": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_match_server.exe",
+      "--match-combat-bot=127.0.0.1:52583"
+    ],
+    "client": [
+      "F:\\Coding\\Project\\Nemisis\\build\\playtest-vulkan\\nemisis_game.exe",
+      "--join=127.0.0.1:52583",
+      "--vulkan",
+      "--match-combat-check"
+    ]
+  },
+  "udp_endpoint": "127.0.0.1:52583",
+  "authoritative_tick": 600,
+  "authority": [
+    {
+      "slot": 0,
+      "shots": 3,
+      "hits": 3,
+      "input_ack": 595
+    },
+    {
+      "slot": 1,
+      "shots": 7,
+      "hits": 3,
+      "input_ack": 565
+    }
+  ],
+  "bot": {
+    "moving_samples": 161,
+    "samples": 176,
+    "distance_m": 24.6788
+  },
+  "client": {
+    "slot": 1,
+    "backend": "vulkan-world",
+    "vulkan_device": "NVIDIA GeForce RTX 3070 Ti",
+    "fp_flash_frames": 21,
+    "fp_weapon_frames": 565,
+    "remote_fire_frames": 19,
+    "remote_body_weapon_frames": 351,
+    "submitted_frames": 565,
+    "confirmed_hits": 3,
+    "input_ack": 565,
+    "fp_flash_submissions": [
+      362,
+      363,
+      364,
+      365,
+      366,
+      367,
+      368,
+      369,
+      370,
+      454,
+      455,
+      459,
+      460,
+      461,
+      462,
+      467,
+      468,
+      469,
+      470,
+      471,
+      472
+    ],
+    "remote_fire_submissions": [
+      323,
+      324,
+      325,
+      326,
+      327,
+      328,
+      329,
+      330,
+      331,
+      430,
+      431,
+      432,
+      433,
+      434,
+      534,
+      535,
+      536,
+      537,
+      538
+    ]
+  },
+  "error": "Missing matched FP and remote shot images. Check the Vulkan SDK screenshot layer and client.log"
+}

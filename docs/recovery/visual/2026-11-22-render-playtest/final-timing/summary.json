@@ -1,0 +1,1802 @@
+{
+  "exe_sha256": "f3e2cf30aa61446082a6d2790895b1dbf6af40b35875f7ae1d5c97672e503e00",
+  "size": "1920x1080",
+  "pairs": [
+    {
+      "map": "helion",
+      "lighting": "day",
+      "pair": 1,
+      "on": {
+        "log": "helion-day-1-on.log",
+        "paired_submissions": 466,
+        "first_submission": 13,
+        "last_submission": 478,
+        "first_wall_record": 13,
+        "measured_wall_frames": 468,
+        "last_wall_submission": 480,
+        "unretired_gpu_tail_frames": 2,
+        "initial_environment_wait_frames": 0,
+        "shadow_ready_frames": 468,
+        "active_lights_range": [
+          8,
+          8
+        ],
+        "fog_density_range": [
+          0.001,
+          0.001
+        ],
+        "effective_fps": 322.8900926280604,
+        "over_165hz_budget_frames": 2,
+        "fraction_over_165hz": 0.004273504273504274,
+        "culled_primitive_percent": 55.44018171380076,
+        "frame_ms": {
+          "mean": 3.09702905982906,
+          "p50": 2.9067999999999996,
+          "p95": 4.7601,
+          "p99": 5.8972,
+          "p99_9": 6.9918,
+          "max": 6.9918
+        },
+        "pre_frame_wall_ms": {
+          "mean": 0.0981767094017094,
+          "p50": 0.08845,
+          "p95": 0.1654,
+          "p99": 0.2783,
+          "p99_9": 0.3478,
+          "max": 0.3478
+        },
+        "scene_wall_ms": {
+          "mean": 0.05205277777777778,
+          "p50": 0.0441,
+          "p95": 0.1015,
+          "p99": 0.173,
+          "p99_9": 0.2816,
+          "max": 0.2816
+        },
+        "renderer_wall_ms": {
+          "mean": 2.9467995726495726,
+          "p50": 2.7609500000000002,
+          "p95": 4.5083,
+          "p99": 5.4753,
+          "p99_9": 6.713,
+          "max": 6.713
+        },
+        "gpu_total_ms": {
+          "mean": 0.45376721030042916,
+          "p50": 0.436736,
+          "p95": 0.612864,
+          "p99": 0.629344,
+          "p99_9": 0.6322880000000001,
+          "max": 0.6322880000000001
+        },
+        "shadow_ms": {
+          "mean": 0.02147220600858369,
+          "p50": 0.021408,
+          "p95": 0.024064,
+          "p99": 0.025056,
+          "p99_9": 0.026112,
+          "max": 0.026112
+        },
+        "world_ms": {
+          "mean": 0.3573276566523605,
+          "p50": 0.339456,
+          "p95": 0.512,
+          "p99": 0.529408,
+          "p99_9": 0.531456,
+          "max": 0.531456
+        },
+        "post_ms": {
+          "mean": 0.07494537339055794,
+          "p50": 0.074752,
+          "p95": 0.078848,
+          "p99": 0.079872,
+          "p99_9": 0.082944,
+          "max": 0.082944
+        },
+        "ui_ms": {
+          "mean": 2.1974248927038626e-05,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.001024,
+          "p99_9": 0.001024,
+          "max": 0.001024
+        },
+        "instances": {
+          "mean": 14,
+          "p50": 14.0,
+          "p95": 14,
+          "p99": 14,
+          "p99_9": 14,
+          "max": 14
+        },
+        "culled_instances": {
+          "mean": 7.8076923076923075,
+          "p50": 8.0,
+          "p95": 10,
+          "p99": 10,
+          "p99_9": 10,
+          "max": 10
+        },
+        "candidate_primitives": {
+          "mean": 85.60470085470085,
+          "p50": 86.0,
+          "p95": 87,
+          "p99": 87,
+          "p99_9": 87,
+          "max": 87
+        },
+        "culled_primitives": {
+          "mean": 47.45940170940171,
+          "p50": 47.0,
+          "p95": 59,
+          "p99": 59,
+          "p99_9": 59,
+          "max": 59
+        },
+        "world_draws": {
+          "mean": 40.24786324786325,
+          "p50": 39.0,
+          "p95": 56,
+          "p99": 57,
+          "p99_9": 57,
+          "max": 57
+        },
+        "world_indices": {
+          "mean": 92471.32051282052,
+          "p50": 101946.0,
+          "p95": 107958,
+          "p99": 108078,
+          "p99_9": 108078,
+          "max": 108078
+        },
+        "shadow_draws": {
+          "mean": 75.32692307692308,
+          "p50": 74.0,
+          "p95": 80,
+          "p99": 80,
+          "p99_9": 80,
+          "max": 80
+        },
+        "dynamic_shadow_draws": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_pipeline_binds": {
+          "mean": 1,
+          "p50": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "p99_9": 1,
+          "max": 1
+        },
+        "world_descriptor_binds": {
+          "mean": 41.14529914529915,
+          "p50": 42.0,
+          "p95": 56,
+          "p99": 57,
+          "p99_9": 57,
+          "max": 57
+        },
+        "culled_range_indices": {
+          "mean": 18902.53846153846,
+          "p50": 13743.0,
+          "p95": 49206,
+          "p99": 49206,
+          "p99_9": 49206,
+          "max": 49206
+        },
+        "stations": {
+          "customs_lane": {
+            "wall_frames": 84,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 4.1509,
+            "scene_wall_p95_ms": 0.0734,
+            "renderer_wall_p95_ms": 3.9684
+          },
+          "wreck_tear": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.5269,
+            "scene_wall_p95_ms": 0.0768,
+            "renderer_wall_p95_ms": 3.4263
+          },
+          "cargo_crane": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 4.4971,
+            "scene_wall_p95_ms": 0.1179,
+            "renderer_wall_p95_ms": 4.3007
+          },
+          "customs_door_light": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 4.972,
+            "scene_wall_p95_ms": 0.1126,
+            "renderer_wall_p95_ms": 4.7554
+          },
+          "wreck_lod": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 2,
+            "frame_p95_ms": 5.4202,
+            "scene_wall_p95_ms": 0.1258,
+            "renderer_wall_p95_ms": 5.1349
+          }
+        },
+        "comparison_trim_frames": 0
+      },
+      "off": {
+        "log": "helion-day-1-off.log",
+        "paired_submissions": 466,
+        "first_submission": 13,
+        "last_submission": 478,
+        "first_wall_record": 13,
+        "measured_wall_frames": 468,
+        "last_wall_submission": 480,
+        "unretired_gpu_tail_frames": 2,
+        "initial_environment_wait_frames": 0,
+        "shadow_ready_frames": 468,
+        "active_lights_range": [
+          8,
+          8
+        ],
+        "fog_density_range": [
+          0.001,
+          0.001
+        ],
+        "effective_fps": 329.92039613006193,
+        "over_165hz_budget_frames": 7,
+        "fraction_over_165hz": 0.014957264957264958,
+        "culled_primitive_percent": 0.0,
+        "frame_ms": {
+          "mean": 3.0310341880341882,
+          "p50": 2.77015,
+          "p95": 4.439,
+          "p99": 6.5696,
+          "p99_9": 13.2897,
+          "max": 13.2897
+        },
+        "pre_frame_wall_ms": {
+          "mean": 0.08416367521367521,
+          "p50": 0.0776,
+          "p95": 0.1291,
+          "p99": 0.1964,
+          "p99_9": 0.5671,
+          "max": 0.5671
+        },
+        "scene_wall_ms": {
+          "mean": 0.06500705128205128,
+          "p50": 0.03825,
+          "p95": 0.0973,
+          "p99": 0.3329,
+          "p99_9": 7.2415,
+          "max": 7.2415
+        },
+        "renderer_wall_ms": {
+          "mean": 2.8818634615384617,
+          "p50": 2.6399999999999997,
+          "p95": 4.2332,
+          "p99": 6.219,
+          "p99_9": 13.1409,
+          "max": 13.1409
+        },
+        "gpu_total_ms": {
+          "mean": 0.4609227124463519,
+          "p50": 0.44528,
+          "p95": 0.615744,
+          "p99": 0.785632,
+          "p99_9": 0.80048,
+          "max": 0.80048
+        },
+        "shadow_ms": {
+          "mean": 0.02184206008583691,
+          "p50": 0.021392,
+          "p95": 0.024544,
+          "p99": 0.038912,
+          "p99_9": 0.039968,
+          "max": 0.039968
+        },
+        "world_ms": {
+          "mean": 0.3628256137339056,
+          "p50": 0.347648,
+          "p95": 0.515072,
+          "p99": 0.60928,
+          "p99_9": 0.623616,
+          "max": 0.623616
+        },
+        "post_ms": {
+          "mean": 0.07624185407725322,
+          "p50": 0.074752,
+          "p95": 0.078848,
+          "p99": 0.137216,
+          "p99_9": 0.137216,
+          "max": 0.137216
+        },
+        "ui_ms": {
+          "mean": 1.3184549356223175e-05,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.001024,
+          "p99_9": 0.001024,
+          "max": 0.001024
+        },
+        "instances": {
+          "mean": 14,
+          "p50": 14.0,
+          "p95": 14,
+          "p99": 14,
+          "p99_9": 14,
+          "max": 14
+        },
+        "culled_instances": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "candidate_primitives": {
+          "mean": 85.60470085470085,
+          "p50": 86.0,
+          "p95": 87,
+          "p99": 87,
+          "p99_9": 87,
+          "max": 87
+        },
+        "culled_primitives": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_draws": {
+          "mean": 85.60470085470085,
+          "p50": 86.0,
+          "p95": 87,
+          "p99": 87,
+          "p99_9": 87,
+          "max": 87
+        },
+        "world_indices": {
+          "mean": 127418.15384615384,
+          "p50": 128778.0,
+          "p95": 132918,
+          "p99": 133104,
+          "p99_9": 133104,
+          "max": 133104
+        },
+        "shadow_draws": {
+          "mean": 75.32692307692308,
+          "p50": 74.0,
+          "p95": 80,
+          "p99": 80,
+          "p99_9": 80,
+          "max": 80
+        },
+        "dynamic_shadow_draws": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_pipeline_binds": {
+          "mean": 1,
+          "p50": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "p99_9": 1,
+          "max": 1
+        },
+        "world_descriptor_binds": {
+          "mean": 88.60470085470085,
+          "p50": 89.0,
+          "p95": 90,
+          "p99": 90,
+          "p99_9": 90,
+          "max": 90
+        },
+        "culled_range_indices": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "stations": {
+          "customs_lane": {
+            "wall_frames": 84,
+            "over_165hz_budget_frames": 7,
+            "frame_p95_ms": 6.5696,
+            "scene_wall_p95_ms": 0.3329,
+            "renderer_wall_p95_ms": 6.219
+          },
+          "wreck_tear": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 4.0649,
+            "scene_wall_p95_ms": 0.0777,
+            "renderer_wall_p95_ms": 3.9748
+          },
+          "cargo_crane": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.2121,
+            "scene_wall_p95_ms": 0.0597,
+            "renderer_wall_p95_ms": 3.0831
+          },
+          "customs_door_light": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.8657,
+            "scene_wall_p95_ms": 0.0699,
+            "renderer_wall_p95_ms": 3.7239
+          },
+          "wreck_lod": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.9408,
+            "scene_wall_p95_ms": 0.0729,
+            "renderer_wall_p95_ms": 3.8293
+          }
+        },
+        "comparison_trim_frames": 0
+      }
+    },
+    {
+      "map": "helion",
+      "lighting": "night",
+      "pair": 1,
+      "on": {
+        "log": "helion-night-1-on.log",
+        "paired_submissions": 466,
+        "first_submission": 13,
+        "last_submission": 478,
+        "first_wall_record": 13,
+        "measured_wall_frames": 468,
+        "last_wall_submission": 480,
+        "unretired_gpu_tail_frames": 2,
+        "initial_environment_wait_frames": 0,
+        "shadow_ready_frames": 468,
+        "active_lights_range": [
+          8,
+          8
+        ],
+        "fog_density_range": [
+          0.00082,
+          0.00082
+        ],
+        "effective_fps": 296.26778556289617,
+        "over_165hz_budget_frames": 4,
+        "fraction_over_165hz": 0.008547008547008548,
+        "culled_primitive_percent": 54.64279616576014,
+        "frame_ms": {
+          "mean": 3.375324786324786,
+          "p50": 3.0263,
+          "p95": 5.1583,
+          "p99": 6.0409,
+          "p99_9": 44.6098,
+          "max": 44.6098
+        },
+        "pre_frame_wall_ms": {
+          "mean": 0.10893867521367522,
+          "p50": 0.0969,
+          "p95": 0.1833,
+          "p99": 0.2849,
+          "p99_9": 0.4741,
+          "max": 0.4741
+        },
+        "scene_wall_ms": {
+          "mean": 0.05867628205128205,
+          "p50": 0.04695,
+          "p95": 0.118,
+          "p99": 0.2321,
+          "p99_9": 0.3541,
+          "max": 0.3541
+        },
+        "renderer_wall_ms": {
+          "mean": 3.207709829059829,
+          "p50": 2.87845,
+          "p95": 4.9115,
+          "p99": 5.7435,
+          "p99_9": 44.4059,
+          "max": 44.4059
+        },
+        "gpu_total_ms": {
+          "mean": 0.45909170815450645,
+          "p50": 0.43902399999999997,
+          "p95": 0.6251840000000001,
+          "p99": 0.798688,
+          "p99_9": 0.8110080000000001,
+          "max": 0.8110080000000001
+        },
+        "shadow_ms": {
+          "mean": 0.020239587982832617,
+          "p50": 0.019808,
+          "p95": 0.022464,
+          "p99": 0.033504,
+          "p99_9": 0.03504,
+          "max": 0.03504
+        },
+        "world_ms": {
+          "mean": 0.3631903862660944,
+          "p50": 0.345088,
+          "p95": 0.526336,
+          "p99": 0.623616,
+          "p99_9": 0.635904,
+          "max": 0.635904
+        },
+        "post_ms": {
+          "mean": 0.07564415450643777,
+          "p50": 0.074752,
+          "p95": 0.078848,
+          "p99": 0.140288,
+          "p99_9": 0.142336,
+          "max": 0.142336
+        },
+        "ui_ms": {
+          "mean": 1.75793991416309e-05,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.001024,
+          "p99_9": 0.001024,
+          "max": 0.001024
+        },
+        "instances": {
+          "mean": 15,
+          "p50": 15.0,
+          "p95": 15,
+          "p99": 15,
+          "p99_9": 15,
+          "max": 15
+        },
+        "culled_instances": {
+          "mean": 7.8076923076923075,
+          "p50": 8.0,
+          "p95": 10,
+          "p99": 10,
+          "p99_9": 10,
+          "max": 10
+        },
+        "candidate_primitives": {
+          "mean": 87.60470085470085,
+          "p50": 88.0,
+          "p95": 89,
+          "p99": 89,
+          "p99_9": 89,
+          "max": 89
+        },
+        "culled_primitives": {
+          "mean": 47.86965811965812,
+          "p50": 47.0,
+          "p95": 60,
+          "p99": 60,
+          "p99_9": 60,
+          "max": 60
+        },
+        "world_draws": {
+          "mean": 41.837606837606835,
+          "p50": 41.0,
+          "p95": 58,
+          "p99": 59,
+          "p99_9": 59,
+          "max": 59
+        },
+        "world_indices": {
+          "mean": 92757.47435897436,
+          "p50": 102306.0,
+          "p95": 108318,
+          "p99": 108438,
+          "p99_9": 108438,
+          "max": 108438
+        },
+        "shadow_draws": {
+          "mean": 77.43589743589743,
+          "p50": 81.0,
+          "p95": 82,
+          "p99": 82,
+          "p99_9": 82,
+          "max": 82
+        },
+        "dynamic_shadow_draws": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_pipeline_binds": {
+          "mean": 1,
+          "p50": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "p99_9": 1,
+          "max": 1
+        },
+        "world_descriptor_binds": {
+          "mean": 42.73504273504273,
+          "p50": 44.0,
+          "p95": 58,
+          "p99": 59,
+          "p99_9": 59,
+          "max": 59
+        },
+        "culled_range_indices": {
+          "mean": 18902.53846153846,
+          "p50": 13743.0,
+          "p95": 49206,
+          "p99": 49206,
+          "p99_9": 49206,
+          "max": 49206
+        },
+        "stations": {
+          "customs_lane": {
+            "wall_frames": 84,
+            "over_165hz_budget_frames": 2,
+            "frame_p95_ms": 5.2547,
+            "scene_wall_p95_ms": 0.0978,
+            "renderer_wall_p95_ms": 5.0646
+          },
+          "wreck_tear": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 1,
+            "frame_p95_ms": 3.6879,
+            "scene_wall_p95_ms": 0.0754,
+            "renderer_wall_p95_ms": 3.5206
+          },
+          "cargo_crane": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.5914,
+            "scene_wall_p95_ms": 0.064,
+            "renderer_wall_p95_ms": 3.4993
+          },
+          "customs_door_light": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 4.8864,
+            "scene_wall_p95_ms": 0.1177,
+            "renderer_wall_p95_ms": 4.6401
+          },
+          "wreck_lod": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 1,
+            "frame_p95_ms": 5.8898,
+            "scene_wall_p95_ms": 0.1861,
+            "renderer_wall_p95_ms": 5.5362
+          }
+        },
+        "comparison_trim_frames": 0
+      },
+      "off": {
+        "log": "helion-night-1-off.log",
+        "paired_submissions": 466,
+        "first_submission": 13,
+        "last_submission": 478,
+        "first_wall_record": 13,
+        "measured_wall_frames": 468,
+        "last_wall_submission": 480,
+        "unretired_gpu_tail_frames": 2,
+        "initial_environment_wait_frames": 0,
+        "shadow_ready_frames": 468,
+        "active_lights_range": [
+          8,
+          8
+        ],
+        "fog_density_range": [
+          0.00082,
+          0.00082
+        ],
+        "effective_fps": 341.2486492240968,
+        "over_165hz_budget_frames": 8,
+        "fraction_over_165hz": 0.017094017094017096,
+        "culled_primitive_percent": 0.0,
+        "frame_ms": {
+          "mean": 2.93041452991453,
+          "p50": 2.6967499999999998,
+          "p95": 4.2477,
+          "p99": 9.302,
+          "p99_9": 20.1213,
+          "max": 20.1213
+        },
+        "pre_frame_wall_ms": {
+          "mean": 0.07688504273504274,
+          "p50": 0.0741,
+          "p95": 0.1083,
+          "p99": 0.146,
+          "p99_9": 0.2363,
+          "max": 0.2363
+        },
+        "scene_wall_ms": {
+          "mean": 0.05030384615384615,
+          "p50": 0.0375,
+          "p95": 0.0839,
+          "p99": 0.4542,
+          "p99_9": 1.0569,
+          "max": 1.0569
+        },
+        "renderer_wall_ms": {
+          "mean": 2.803225641025641,
+          "p50": 2.5916,
+          "p95": 4.0734,
+          "p99": 9.1604,
+          "p99_9": 19.9801,
+          "max": 19.9801
+        },
+        "gpu_total_ms": {
+          "mean": 0.4836714034334764,
+          "p50": 0.443248,
+          "p95": 0.6088319999999999,
+          "p99": 2.56941,
+          "p99_9": 2.81616,
+          "max": 2.81616
+        },
+        "shadow_ms": {
+          "mean": 0.021302454935622318,
+          "p50": 0.019648,
+          "p95": 0.022496,
+          "p99": 0.110016,
+          "p99_9": 0.147616,
+          "max": 0.147616
+        },
+        "world_ms": {
+          "mean": 0.38594690557939915,
+          "p50": 0.350208,
+          "p95": 0.514048,
+          "p99": 2.21696,
+          "p99_9": 2.45248,
+          "max": 2.45248
+        },
+        "post_ms": {
+          "mean": 0.07641545064377682,
+          "p50": 0.074752,
+          "p95": 0.0768,
+          "p99": 0.216064,
+          "p99_9": 0.228352,
+          "max": 0.228352
+        },
+        "ui_ms": {
+          "mean": 6.5922746781115875e-06,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "p99_9": 0.001024,
+          "max": 0.001024
+        },
+        "instances": {
+          "mean": 15,
+          "p50": 15.0,
+          "p95": 15,
+          "p99": 15,
+          "p99_9": 15,
+          "max": 15
+        },
+        "culled_instances": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "candidate_primitives": {
+          "mean": 87.60470085470085,
+          "p50": 88.0,
+          "p95": 89,
+          "p99": 89,
+          "p99_9": 89,
+          "max": 89
+        },
+        "culled_primitives": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_draws": {
+          "mean": 87.60470085470085,
+          "p50": 88.0,
+          "p95": 89,
+          "p99": 89,
+          "p99_9": 89,
+          "max": 89
+        },
+        "world_indices": {
+          "mean": 127778.15384615384,
+          "p50": 129138.0,
+          "p95": 133278,
+          "p99": 133464,
+          "p99_9": 133464,
+          "max": 133464
+        },
+        "shadow_draws": {
+          "mean": 77.43589743589743,
+          "p50": 81.0,
+          "p95": 82,
+          "p99": 82,
+          "p99_9": 82,
+          "max": 82
+        },
+        "dynamic_shadow_draws": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_pipeline_binds": {
+          "mean": 1,
+          "p50": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "p99_9": 1,
+          "max": 1
+        },
+        "world_descriptor_binds": {
+          "mean": 90.60470085470085,
+          "p50": 91.0,
+          "p95": 92,
+          "p99": 92,
+          "p99_9": 92,
+          "max": 92
+        },
+        "culled_range_indices": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "stations": {
+          "customs_lane": {
+            "wall_frames": 84,
+            "over_165hz_budget_frames": 8,
+            "frame_p95_ms": 9.302,
+            "scene_wall_p95_ms": 0.4542,
+            "renderer_wall_p95_ms": 9.1604
+          },
+          "wreck_tear": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.9018,
+            "scene_wall_p95_ms": 0.0651,
+            "renderer_wall_p95_ms": 3.8011
+          },
+          "cargo_crane": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.7611,
+            "scene_wall_p95_ms": 0.0589,
+            "renderer_wall_p95_ms": 3.6804
+          },
+          "customs_door_light": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 4.1179,
+            "scene_wall_p95_ms": 0.1193,
+            "renderer_wall_p95_ms": 3.9745
+          },
+          "wreck_lod": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.7898,
+            "scene_wall_p95_ms": 0.0535,
+            "renderer_wall_p95_ms": 3.6913
+          }
+        },
+        "comparison_trim_frames": 0
+      }
+    },
+    {
+      "map": "nysa",
+      "lighting": "day",
+      "pair": 1,
+      "on": {
+        "log": "nysa-day-1-on.log",
+        "paired_submissions": 466,
+        "first_submission": 13,
+        "last_submission": 478,
+        "first_wall_record": 13,
+        "measured_wall_frames": 468,
+        "last_wall_submission": 480,
+        "unretired_gpu_tail_frames": 2,
+        "initial_environment_wait_frames": 0,
+        "shadow_ready_frames": 468,
+        "active_lights_range": [
+          8,
+          8
+        ],
+        "fog_density_range": [
+          0.014,
+          0.014
+        ],
+        "effective_fps": 370.7995365005794,
+        "over_165hz_budget_frames": 3,
+        "fraction_over_165hz": 0.00641025641025641,
+        "culled_primitive_percent": 67.4020397208803,
+        "frame_ms": {
+          "mean": 2.696875,
+          "p50": 2.442,
+          "p95": 4.3944,
+          "p99": 5.1314,
+          "p99_9": 7.8325,
+          "max": 7.8325
+        },
+        "pre_frame_wall_ms": {
+          "mean": 0.07485384615384616,
+          "p50": 0.0714,
+          "p95": 0.1127,
+          "p99": 0.139,
+          "p99_9": 0.2357,
+          "max": 0.2357
+        },
+        "scene_wall_ms": {
+          "mean": 0.040320299145299145,
+          "p50": 0.0363,
+          "p95": 0.0696,
+          "p99": 0.122,
+          "p99_9": 0.1762,
+          "max": 0.1762
+        },
+        "renderer_wall_ms": {
+          "mean": 2.5817008547008546,
+          "p50": 2.3299000000000003,
+          "p95": 4.1434,
+          "p99": 4.9863,
+          "p99_9": 7.7369,
+          "max": 7.7369
+        },
+        "gpu_total_ms": {
+          "mean": 0.4602692532188841,
+          "p50": 0.42896,
+          "p95": 0.734752,
+          "p99": 0.751296,
+          "p99_9": 0.756992,
+          "max": 0.756992
+        },
+        "shadow_ms": {
+          "mean": 0.038502111587982835,
+          "p50": 0.038048,
+          "p95": 0.0424,
+          "p99": 0.044704,
+          "p99_9": 0.049536,
+          "max": 0.049536
+        },
+        "world_ms": {
+          "mean": 0.34670090987124463,
+          "p50": 0.31744,
+          "p95": 0.615424,
+          "p99": 0.62976,
+          "p99_9": 0.635904,
+          "max": 0.635904
+        },
+        "post_ms": {
+          "mean": 0.07505084978540773,
+          "p50": 0.074752,
+          "p95": 0.078848,
+          "p99": 0.078848,
+          "p99_9": 0.080896,
+          "max": 0.080896
+        },
+        "ui_ms": {
+          "mean": 1.5381974248927037e-05,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.001024,
+          "p99_9": 0.001024,
+          "max": 0.001024
+        },
+        "instances": {
+          "mean": 15,
+          "p50": 15.0,
+          "p95": 15,
+          "p99": 15,
+          "p99_9": 15,
+          "max": 15
+        },
+        "culled_instances": {
+          "mean": 9.777777777777779,
+          "p50": 11.0,
+          "p95": 12,
+          "p99": 12,
+          "p99_9": 12,
+          "max": 12
+        },
+        "candidate_primitives": {
+          "mean": 79.61538461538461,
+          "p50": 81.0,
+          "p95": 85,
+          "p99": 85,
+          "p99_9": 85,
+          "max": 85
+        },
+        "culled_primitives": {
+          "mean": 53.662393162393165,
+          "p50": 63.0,
+          "p95": 66,
+          "p99": 66,
+          "p99_9": 66,
+          "max": 66
+        },
+        "world_draws": {
+          "mean": 32.73290598290598,
+          "p50": 26.0,
+          "p95": 62,
+          "p99": 62,
+          "p99_9": 62,
+          "max": 62
+        },
+        "world_indices": {
+          "mean": 232703.05128205128,
+          "p50": 231870.0,
+          "p95": 372615,
+          "p99": 372615,
+          "p99_9": 372615,
+          "max": 372615
+        },
+        "shadow_draws": {
+          "mean": 59.8974358974359,
+          "p50": 60.0,
+          "p95": 72,
+          "p99": 72,
+          "p99_9": 72,
+          "max": 72
+        },
+        "dynamic_shadow_draws": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_pipeline_binds": {
+          "mean": 1,
+          "p50": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "p99_9": 1,
+          "max": 1
+        },
+        "world_descriptor_binds": {
+          "mean": 28.95299145299145,
+          "p50": 21.0,
+          "p95": 58,
+          "p99": 58,
+          "p99_9": 58,
+          "max": 58
+        },
+        "culled_range_indices": {
+          "mean": 143242.91025641025,
+          "p50": 154266.0,
+          "p95": 204936,
+          "p99": 204936,
+          "p99_9": 204936,
+          "max": 204936
+        },
+        "stations": {
+          "lab_gate": {
+            "wall_frames": 84,
+            "over_165hz_budget_frames": 1,
+            "frame_p95_ms": 4.6791,
+            "scene_wall_p95_ms": 0.106,
+            "renderer_wall_p95_ms": 4.5579
+          },
+          "field_leaves": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 1,
+            "frame_p95_ms": 4.6757,
+            "scene_wall_p95_ms": 0.0764,
+            "renderer_wall_p95_ms": 4.5139
+          },
+          "field_roots": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 1,
+            "frame_p95_ms": 4.4711,
+            "scene_wall_p95_ms": 0.0721,
+            "renderer_wall_p95_ms": 4.3379
+          },
+          "salvage": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.8905,
+            "scene_wall_p95_ms": 0.066,
+            "renderer_wall_p95_ms": 3.755
+          },
+          "field_lod": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.7469,
+            "scene_wall_p95_ms": 0.0522,
+            "renderer_wall_p95_ms": 3.6179
+          }
+        },
+        "comparison_trim_frames": 0
+      },
+      "off": {
+        "log": "nysa-day-1-off.log",
+        "paired_submissions": 466,
+        "first_submission": 13,
+        "last_submission": 478,
+        "first_wall_record": 13,
+        "measured_wall_frames": 468,
+        "last_wall_submission": 480,
+        "unretired_gpu_tail_frames": 2,
+        "initial_environment_wait_frames": 0,
+        "shadow_ready_frames": 468,
+        "active_lights_range": [
+          8,
+          8
+        ],
+        "fog_density_range": [
+          0.014,
+          0.014
+        ],
+        "effective_fps": 374.9232128419853,
+        "over_165hz_budget_frames": 5,
+        "fraction_over_165hz": 0.010683760683760684,
+        "culled_primitive_percent": 0.0,
+        "frame_ms": {
+          "mean": 2.6672128205128205,
+          "p50": 2.4021999999999997,
+          "p95": 4.2138,
+          "p99": 6.249,
+          "p99_9": 11.0611,
+          "max": 11.0611
+        },
+        "pre_frame_wall_ms": {
+          "mean": 0.0689491452991453,
+          "p50": 0.0645,
+          "p95": 0.1014,
+          "p99": 0.1288,
+          "p99_9": 0.232,
+          "max": 0.232
+        },
+        "scene_wall_ms": {
+          "mean": 0.03712094017094017,
+          "p50": 0.0322,
+          "p95": 0.0674,
+          "p99": 0.158,
+          "p99_9": 0.1762,
+          "max": 0.1762
+        },
+        "renderer_wall_ms": {
+          "mean": 2.561142735042735,
+          "p50": 2.3019499999999997,
+          "p95": 4.0744,
+          "p99": 6.0994,
+          "p99_9": 10.9234,
+          "max": 10.9234
+        },
+        "gpu_total_ms": {
+          "mean": 0.48419337339055796,
+          "p50": 0.436928,
+          "p95": 0.755648,
+          "p99": 0.9226880000000001,
+          "p99_9": 1.09376,
+          "max": 1.09376
+        },
+        "shadow_ms": {
+          "mean": 0.03995316738197425,
+          "p50": 0.038016,
+          "p95": 0.044128,
+          "p99": 0.082144,
+          "p99_9": 0.091808,
+          "max": 0.091808
+        },
+        "world_ms": {
+          "mean": 0.3656800686695279,
+          "p50": 0.325632,
+          "p95": 0.632832,
+          "p99": 0.694272,
+          "p99_9": 0.710656,
+          "max": 0.710656
+        },
+        "post_ms": {
+          "mean": 0.07786355364806867,
+          "p50": 0.074752,
+          "p95": 0.078848,
+          "p99": 0.145408,
+          "p99_9": 0.147456,
+          "max": 0.147456
+        },
+        "ui_ms": {
+          "mean": 0.0006965836909871245,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.001024,
+          "p99_9": 0.207872,
+          "max": 0.207872
+        },
+        "instances": {
+          "mean": 15,
+          "p50": 15.0,
+          "p95": 15,
+          "p99": 15,
+          "p99_9": 15,
+          "max": 15
+        },
+        "culled_instances": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "candidate_primitives": {
+          "mean": 79.61538461538461,
+          "p50": 81.0,
+          "p95": 85,
+          "p99": 85,
+          "p99_9": 85,
+          "max": 85
+        },
+        "culled_primitives": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_draws": {
+          "mean": 79.61538461538461,
+          "p50": 81.0,
+          "p95": 85,
+          "p99": 85,
+          "p99_9": 85,
+          "max": 85
+        },
+        "world_indices": {
+          "mean": 427500.4743589744,
+          "p50": 427209.0,
+          "p95": 433959,
+          "p99": 434439,
+          "p99_9": 434439,
+          "max": 434439
+        },
+        "shadow_draws": {
+          "mean": 59.8974358974359,
+          "p50": 60.0,
+          "p95": 72,
+          "p99": 72,
+          "p99_9": 72,
+          "max": 72
+        },
+        "dynamic_shadow_draws": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_pipeline_binds": {
+          "mean": 1,
+          "p50": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "p99_9": 1,
+          "max": 1
+        },
+        "world_descriptor_binds": {
+          "mean": 82.61538461538461,
+          "p50": 84.0,
+          "p95": 88,
+          "p99": 88,
+          "p99_9": 88,
+          "max": 88
+        },
+        "culled_range_indices": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "stations": {
+          "lab_gate": {
+            "wall_frames": 84,
+            "over_165hz_budget_frames": 4,
+            "frame_p95_ms": 5.872,
+            "scene_wall_p95_ms": 0.1012,
+            "renderer_wall_p95_ms": 5.5998
+          },
+          "field_leaves": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 1,
+            "frame_p95_ms": 3.3848,
+            "scene_wall_p95_ms": 0.0676,
+            "renderer_wall_p95_ms": 3.2924
+          },
+          "field_roots": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.6678,
+            "scene_wall_p95_ms": 0.066,
+            "renderer_wall_p95_ms": 3.5161
+          },
+          "salvage": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.6058,
+            "scene_wall_p95_ms": 0.0703,
+            "renderer_wall_p95_ms": 3.4809
+          },
+          "field_lod": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.8262,
+            "scene_wall_p95_ms": 0.0496,
+            "renderer_wall_p95_ms": 3.7362
+          }
+        },
+        "comparison_trim_frames": 0
+      }
+    },
+    {
+      "map": "nysa",
+      "lighting": "night",
+      "pair": 1,
+      "on": {
+        "log": "nysa-night-1-on.log",
+        "paired_submissions": 466,
+        "first_submission": 13,
+        "last_submission": 478,
+        "first_wall_record": 13,
+        "measured_wall_frames": 468,
+        "last_wall_submission": 480,
+        "unretired_gpu_tail_frames": 2,
+        "initial_environment_wait_frames": 0,
+        "shadow_ready_frames": 468,
+        "active_lights_range": [
+          8,
+          8
+        ],
+        "fog_density_range": [
+          0.01148,
+          0.01148
+        ],
+        "effective_fps": 368.43370252017314,
+        "over_165hz_budget_frames": 3,
+        "fraction_over_165hz": 0.00641025641025641,
+        "culled_primitive_percent": 67.33689391559325,
+        "frame_ms": {
+          "mean": 2.7141925213675213,
+          "p50": 2.43515,
+          "p95": 4.3272,
+          "p99": 5.7344,
+          "p99_9": 14.5609,
+          "max": 14.5609
+        },
+        "pre_frame_wall_ms": {
+          "mean": 0.07560363247863248,
+          "p50": 0.06815,
+          "p95": 0.1293,
+          "p99": 0.2222,
+          "p99_9": 0.3046,
+          "max": 0.3046
+        },
+        "scene_wall_ms": {
+          "mean": 0.040758760683760685,
+          "p50": 0.0348,
+          "p95": 0.0834,
+          "p99": 0.1347,
+          "p99_9": 0.1705,
+          "max": 0.1705
+        },
+        "renderer_wall_ms": {
+          "mean": 2.5978301282051284,
+          "p50": 2.3179499999999997,
+          "p95": 4.1481,
+          "p99": 5.5159,
+          "p99_9": 14.4263,
+          "max": 14.4263
+        },
+        "gpu_total_ms": {
+          "mean": 0.47353490128755366,
+          "p50": 0.43008,
+          "p95": 0.752,
+          "p99": 0.859136,
+          "p99_9": 0.873472,
+          "max": 0.873472
+        },
+        "shadow_ms": {
+          "mean": 0.03956765665236051,
+          "p50": 0.03792,
+          "p95": 0.044128,
+          "p99": 0.074112,
+          "p99_9": 0.0784,
+          "max": 0.0784
+        },
+        "world_ms": {
+          "mean": 0.35632563090128755,
+          "p50": 0.31744,
+          "p95": 0.62976,
+          "p99": 0.646144,
+          "p99_9": 0.661504,
+          "max": 0.661504
+        },
+        "post_ms": {
+          "mean": 0.07716916738197425,
+          "p50": 0.074752,
+          "p95": 0.078848,
+          "p99": 0.139264,
+          "p99_9": 0.140288,
+          "max": 0.140288
+        },
+        "ui_ms": {
+          "mean": 0.00047244635193133044,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.001024,
+          "p99_9": 0.10752,
+          "max": 0.10752
+        },
+        "instances": {
+          "mean": 16,
+          "p50": 16.0,
+          "p95": 16,
+          "p99": 16,
+          "p99_9": 16,
+          "max": 16
+        },
+        "culled_instances": {
+          "mean": 10.252136752136753,
+          "p50": 11.0,
+          "p95": 13,
+          "p99": 13,
+          "p99_9": 13,
+          "max": 13
+        },
+        "candidate_primitives": {
+          "mean": 81.61538461538461,
+          "p50": 83.0,
+          "p95": 87,
+          "p99": 87,
+          "p99_9": 87,
+          "max": 87
+        },
+        "culled_primitives": {
+          "mean": 54.957264957264954,
+          "p50": 64.0,
+          "p95": 68,
+          "p99": 68,
+          "p99_9": 68,
+          "max": 68
+        },
+        "world_draws": {
+          "mean": 33.43803418803419,
+          "p50": 27.0,
+          "p95": 64,
+          "p99": 64,
+          "p99_9": 64,
+          "max": 64
+        },
+        "world_indices": {
+          "mean": 232854.89743589744,
+          "p50": 232122.0,
+          "p95": 372975,
+          "p99": 372975,
+          "p99_9": 372975,
+          "max": 372975
+        },
+        "shadow_draws": {
+          "mean": 62.06623931623932,
+          "p50": 67.0,
+          "p95": 74,
+          "p99": 74,
+          "p99_9": 74,
+          "max": 74
+        },
+        "dynamic_shadow_draws": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_pipeline_binds": {
+          "mean": 1,
+          "p50": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "p99_9": 1,
+          "max": 1
+        },
+        "world_descriptor_binds": {
+          "mean": 29.65811965811966,
+          "p50": 22.0,
+          "p95": 60,
+          "p99": 60,
+          "p99_9": 60,
+          "max": 60
+        },
+        "culled_range_indices": {
+          "mean": 143242.91025641025,
+          "p50": 154266.0,
+          "p95": 204936,
+          "p99": 204936,
+          "p99_9": 204936,
+          "max": 204936
+        },
+        "stations": {
+          "lab_gate": {
+            "wall_frames": 84,
+            "over_165hz_budget_frames": 2,
+            "frame_p95_ms": 5.4785,
+            "scene_wall_p95_ms": 0.1091,
+            "renderer_wall_p95_ms": 5.3284
+          },
+          "field_leaves": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 1,
+            "frame_p95_ms": 4.3624,
+            "scene_wall_p95_ms": 0.0886,
+            "renderer_wall_p95_ms": 4.1629
+          },
+          "field_roots": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 4.0359,
+            "scene_wall_p95_ms": 0.097,
+            "renderer_wall_p95_ms": 3.8858
+          },
+          "salvage": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.7052,
+            "scene_wall_p95_ms": 0.071,
+            "renderer_wall_p95_ms": 3.5354
+          },
+          "field_lod": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 0,
+            "frame_p95_ms": 3.8722,
+            "scene_wall_p95_ms": 0.0614,
+            "renderer_wall_p95_ms": 3.682
+          }
+        },
+        "comparison_trim_frames": 0
+      },
+      "off": {
+        "log": "nysa-night-1-off.log",
+        "paired_submissions": 466,
+        "first_submission": 13,
+        "last_submission": 478,
+        "first_wall_record": 13,
+        "measured_wall_frames": 468,
+        "last_wall_submission": 480,
+        "unretired_gpu_tail_frames": 2,
+        "initial_environment_wait_frames": 0,
+        "shadow_ready_frames": 468,
+        "active_lights_range": [
+          8,
+          8
+        ],
+        "fog_density_range": [
+          0.01148,
+          0.01148
+        ],
+        "effective_fps": 211.05462643917383,
+        "over_165hz_budget_frames": 36,
+        "fraction_over_165hz": 0.07692307692307693,
+        "culled_primitive_percent": 0.0,
+        "frame_ms": {
+          "mean": 4.738109829059829,
+          "p50": 4.70955,
+          "p95": 6.3825,
+          "p99": 8.2157,
+          "p99_9": 15.8708,
+          "max": 15.8708
+        },
+        "pre_frame_wall_ms": {
+          "mean": 0.15778760683760684,
+          "p50": 0.14485,
+          "p95": 0.2768,
+          "p99": 0.3651,
+          "p99_9": 0.5331,
+          "max": 0.5331
+        },
+        "scene_wall_ms": {
+          "mean": 0.11386474358974359,
+          "p50": 0.07694999999999999,
+          "p95": 0.261,
+          "p99": 0.4852,
+          "p99_9": 2.1871,
+          "max": 2.1871
+        },
+        "renderer_wall_ms": {
+          "mean": 4.466457478632479,
+          "p50": 4.446,
+          "p95": 5.9997,
+          "p99": 7.7693,
+          "p99_9": 15.6643,
+          "max": 15.6643
+        },
+        "gpu_total_ms": {
+          "mean": 0.4936709356223176,
+          "p50": 0.450528,
+          "p95": 0.7636160000000001,
+          "p99": 0.8768,
+          "p99_9": 0.8873599999999999,
+          "max": 0.8873599999999999
+        },
+        "shadow_ms": {
+          "mean": 0.040353167381974246,
+          "p50": 0.038528,
+          "p95": 0.04464,
+          "p99": 0.073856,
+          "p99_9": 0.078272,
+          "max": 0.078272
+        },
+        "world_ms": {
+          "mean": 0.3732458025751073,
+          "p50": 0.335872,
+          "p95": 0.632832,
+          "p99": 0.668672,
+          "p99_9": 0.678912,
+          "max": 0.678912
+        },
+        "post_ms": {
+          "mean": 0.08005438626609442,
+          "p50": 0.0768,
+          "p95": 0.08192,
+          "p99": 0.136192,
+          "p99_9": 0.136192,
+          "max": 0.136192
+        },
+        "ui_ms": {
+          "mean": 1.75793991416309e-05,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.001024,
+          "p99_9": 0.001024,
+          "max": 0.001024
+        },
+        "instances": {
+          "mean": 16,
+          "p50": 16.0,
+          "p95": 16,
+          "p99": 16,
+          "p99_9": 16,
+          "max": 16
+        },
+        "culled_instances": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "candidate_primitives": {
+          "mean": 81.61538461538461,
+          "p50": 83.0,
+          "p95": 87,
+          "p99": 87,
+          "p99_9": 87,
+          "max": 87
+        },
+        "culled_primitives": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_draws": {
+          "mean": 81.61538461538461,
+          "p50": 83.0,
+          "p95": 87,
+          "p99": 87,
+          "p99_9": 87,
+          "max": 87
+        },
+        "world_indices": {
+          "mean": 427860.4743589744,
+          "p50": 427569.0,
+          "p95": 434319,
+          "p99": 434799,
+          "p99_9": 434799,
+          "max": 434799
+        },
+        "shadow_draws": {
+          "mean": 62.06623931623932,
+          "p50": 67.0,
+          "p95": 74,
+          "p99": 74,
+          "p99_9": 74,
+          "max": 74
+        },
+        "dynamic_shadow_draws": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "world_pipeline_binds": {
+          "mean": 1,
+          "p50": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "p99_9": 1,
+          "max": 1
+        },
+        "world_descriptor_binds": {
+          "mean": 84.61538461538461,
+          "p50": 86.0,
+          "p95": 90,
+          "p99": 90,
+          "p99_9": 90,
+          "max": 90
+        },
+        "culled_range_indices": {
+          "mean": 0,
+          "p50": 0.0,
+          "p95": 0,
+          "p99": 0,
+          "p99_9": 0,
+          "max": 0
+        },
+        "stations": {
+          "lab_gate": {
+            "wall_frames": 84,
+            "over_165hz_budget_frames": 15,
+            "frame_p95_ms": 7.54,
+            "scene_wall_p95_ms": 0.3495,
+            "renderer_wall_p95_ms": 7.2219
+          },
+          "field_leaves": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 12,
+            "frame_p95_ms": 6.9443,
+            "scene_wall_p95_ms": 0.2345,
+            "renderer_wall_p95_ms": 6.726
+          },
+          "field_roots": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 4,
+            "frame_p95_ms": 6.0538,
+            "scene_wall_p95_ms": 0.2685,
+            "renderer_wall_p95_ms": 5.7222
+          },
+          "salvage": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 1,
+            "frame_p95_ms": 5.7533,
+            "scene_wall_p95_ms": 0.2614,
+            "renderer_wall_p95_ms": 5.4656
+          },
+          "field_lod": {
+            "wall_frames": 96,
+            "over_165hz_budget_frames": 4,
+            "frame_p95_ms": 6.0095,
+            "scene_wall_p95_ms": 0.2601,
+            "renderer_wall_p95_ms": 5.7842
+          }
+        },
+        "comparison_trim_frames": 0
+      }
+    }
+  ]
+}

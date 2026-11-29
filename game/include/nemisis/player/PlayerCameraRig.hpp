@@ -6,6 +6,8 @@
 
 #include "novacore/math/Types.hpp"
 
+namespace nemisis::dev { struct GreyboxCollisionResult; }
+
 namespace nemisis::player {
 
 struct CameraRigTuning final {
@@ -51,8 +53,10 @@ struct CameraRigInput final {
     bool adsHeld = false;
     bool sprintHeld = false;
     bool tacticalSprintHeld = false;
-    bool crouchHeld = false;
+    float crouchFraction = 0.0F;
     float fixedDeltaSeconds = 1.0F / 60.0F;
+    float visualMotionScale = 1.0F;
+    novacore::math::Vec3 wallRunNormal{};
 };
 
 struct CameraRigFrame final {
@@ -87,9 +91,14 @@ struct CameraRigState final {
 void resetCameraRig(CameraRigState& state);
 
 [[nodiscard]] novacore::math::Vec3 gameplayEyePosition(novacore::math::Vec3 feet,
-    movement::MovementMode mode, bool crouchHeld, const CameraRigTuning& tuning = {});
+    movement::MovementMode mode, float crouchFraction, const CameraRigTuning& tuning = {});
 
 [[nodiscard]] float cameraRigHorizontalSpeed(novacore::math::Vec3 velocity);
+
+// Only a straight, unchanged-stance segment that the character motor swept can be replayed for rendering.
+[[nodiscard]] novacore::math::Vec3 confirmedCameraTravel(const dev::GreyboxCollisionResult& collision,
+    novacore::math::Vec3 previousFeet, const movement::PlayerMovementState& movement, float previousCrouchFraction);
+[[nodiscard]] novacore::math::Vec3 cameraTravelRenderOffset(novacore::math::Vec3 travel, double tickAlpha);
 
 [[nodiscard]] CameraRigFrame updateCameraRig(
     CameraRigState& state,

@@ -1,0 +1,144 @@
+[info][core] Application startup: nemisis_game
+[info][platform] SDL3 window created
+[info][audio] Playback ready: FxSound Speakers (FxSound Audio Enhancer)
+[info][render] Vulkan runtime detected: 1.4.350 / NVIDIA GeForce RTX 3070 Ti (discrete)
+[info][render] Vulkan physical device selected: NVIDIA GeForce RTX 3070 Ti (discrete)
+[info][render] Vulkan debug labels available
+[info][render] Vulkan swapchain created: 1280x720 images=3
+[info][render] Vulkan sky graphics pipeline created
+[info][render] Vulkan world box graphics pipeline created
+[info][render] Vulkan contact shadow graphics pipeline created
+[info][render] Vulkan world line graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[info][render] Vulkan ui rect graphics pipeline created
+[info][render] Vulkan ui line graphics pipeline created
+[info][render] Vulkan world and mesh backend created
+[info][render] Vulkan backend active: NVIDIA GeForce RTX 3070 Ti
+[info][game] Local player entity spawned
+[info][game] Nemisis sandbox camera entity created
+[info][game] Prototype weapon registry initialized
+[info][game] Default input action map and config registry initialized
+[info][game] Launch profile: renderer=vulkan require_vulkan=true start_screen=menu lock_dev_range=false
+[info][render] Vulkan UI draw submission active: rects=32 texts=0 lines=6
+[info][game] Project FPS preview loaded: body=chr_project_male1_fp_body_preview arms=chr_project_male1_fp_arms_preview vertices=50068; developer Rifle Ready, physical surface frames; visual acceptance pending
+[info][game] Asset catalog loaded: 58 assets
+[info][game] Renderer dev mesh resources registered: 1 required_assets=39 cpu_registered=1 dynamic=0 primitives=2 vertices=648 indices=648 shared_cpu_geometry_bytes=18144 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_facility_grove_01 primitives=2 vertices=648 indices=648
+[info][game] Renderer dev mesh resources registered: 2 required_assets=39 cpu_registered=2 dynamic=0 primitives=9 vertices=5900 indices=8526 shared_cpu_geometry_bytes=217720 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_facility_trim_01 primitives=7 vertices=5252 indices=7878
+[info][game] Renderer dev mesh resources registered: 3 required_assets=39 cpu_registered=3 dynamic=0 primitives=10 vertices=6404 indices=9030 shared_cpu_geometry_bytes=231832 missing=0 rejected=0
+[info][render] Vulkan mesh resident: prop_range_foliage_01 primitives=1 vertices=504 indices=504
+[info][game] Renderer dev mesh resources registered: 4 required_assets=39 cpu_registered=4 dynamic=0 primitives=15 vertices=8964 indices=13014 shared_cpu_geometry_bytes=329688 missing=0 rejected=0
+[info][render] Vulkan mesh resident: prop_target_dummy_01 primitives=5 vertices=2560 indices=3984
+[info][game] Renderer dev mesh resources registered: 5 required_assets=39 cpu_registered=5 dynamic=0 primitives=22 vertices=87420 indices=338760 shared_cpu_geometry_bytes=6653856 missing=0 rejected=0
+[info][render] Vulkan mesh resident: chr_project_male1 primitives=7 vertices=78456 indices=325746
+[info][game] Renderer dev mesh resources registered: 6 required_assets=39 cpu_registered=6 dynamic=0 primitives=44 vertices=92612 indices=346728 shared_cpu_geometry_bytes=6924832 missing=0 rejected=0
+[info][render] Vulkan mesh resident: chr_dev_soldier_a primitives=22 vertices=5192 indices=7968
+[info][game] Renderer dev mesh resources registered: 7 required_assets=39 cpu_registered=7 dynamic=0 primitives=52 vertices=93056 indices=347520 shared_cpu_geometry_bytes=6942208 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_target_stand_01 primitives=8 vertices=444 indices=792
+[info][game] Renderer dev mesh resources registered: 8 required_assets=39 cpu_registered=8 dynamic=0 primitives=67 vertices=93416 indices=348060 shared_cpu_geometry_bytes=6955888 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_a2_cover_crate_01 primitives=15 vertices=360 indices=540
+[info][game] Skeletal asset ready: id=chr_a1_fp_arms_01 joints=9 sockets=5 clips=2 vertices=480 clip=chr_a1_fp_arms_01_idle
+[info][game] Renderer dev mesh resources registered: 9 required_assets=39 cpu_registered=9 dynamic=1 primitives=77 vertices=93896 indices=348900 shared_cpu_geometry_bytes=6955888 missing=0 rejected=0
+[info][render] Vulkan mesh resident: chr_a1_fp_arms_01 primitives=10 vertices=480 indices=840
+[info][game] Renderer dev mesh resources registered: 10 required_assets=39 cpu_registered=10 dynamic=1 primitives=90 vertices=103254 indices=376560 shared_cpu_geometry_bytes=7365984 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_project_rifle_m4a1 primitives=13 vertices=9358 indices=27660
+[info][game] Renderer dev mesh resources registered: 11 required_assets=39 cpu_registered=11 dynamic=1 primitives=146 vertices=174794 indices=668772 shared_cpu_geometry_bytes=10877520 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_project_smg_fr17 primitives=56 vertices=71540 indices=292212
+[info][game] Renderer dev mesh resources registered: 12 required_assets=39 cpu_registered=12 dynamic=1 primitives=223 vertices=270163 indices=1025682 shared_cpu_geometry_bytes=15694288 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_project_rifle_ncar primitives=77 vertices=95369 indices=356910
+[info][game] Renderer dev mesh resources registered: 13 required_assets=39 cpu_registered=13 dynamic=1 primitives=224 vertices=294768 indices=1113492 shared_cpu_geometry_bytes=16832888 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_project_sidearm_glock19 primitives=1 vertices=24605 indices=87810
+[info][game] Renderer dev mesh resources registered: 14 required_assets=39 cpu_registered=14 dynamic=1 primitives=255 vertices=295704 indices=1114992 shared_cpu_geometry_bytes=16868840 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_a2_modular_rifle_01 primitives=31 vertices=936 indices=1500
+[info][game] Renderer dev mesh resources registered: 15 required_assets=39 cpu_registered=15 dynamic=1 primitives=287 vertices=296664 indices=1116528 shared_cpu_geometry_bytes=16905704 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_a2_blackout_carbine_01 primitives=32 vertices=960 indices=1536
+[info][game] Renderer dev mesh resources registered: 16 required_assets=39 cpu_registered=16 dynamic=1 primitives=306 vertices=297204 indices=1117380 shared_cpu_geometry_bytes=16926392 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_a2_striker_sidearm_01 primitives=19 vertices=540 indices=852
+[info][game] Renderer dev mesh resources registered: 17 required_assets=39 cpu_registered=17 dynamic=1 primitives=309 vertices=297528 indices=1118952 shared_cpu_geometry_bytes=16943240 missing=0 rejected=0
+[info][render] Vulkan mesh resident: env_project_skybox1 primitives=3 vertices=324 indices=1572
+[info][game] Renderer dev mesh resources registered: 20 required_assets=39 cpu_registered=20 dynamic=3 primitives=329 vertices=356954 indices=1355484 shared_cpu_geometry_bytes=17353336 missing=0 rejected=0
+[info][render] Vulkan mesh resident: player/local/fps_body primitives=5 vertices=40532 indices=161046
+[info][render] Vulkan mesh resident: player/local/fps_arms primitives=2 vertices=9536 indices=47826
+[info][render] Vulkan mesh resident: wpn_project_rifle_m4a1_ready_preview primitives=13 vertices=9358 indices=27660
+[info][game] Map resources ready: outer_facility total_meshes=21
+[info][game] Entered playable map: outer_facility_01
+[info][render] Vulkan world box graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[info][render] Vulkan world mesh graphics pipeline created
+[warn][render] glTF material 3 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[info][render] Vulkan sky draw submission active
+[info][render] Vulkan world box draw submission active: boxes=37
+[info][render] Vulkan contact shadow submission active: shadows=9
+[info][render] Vulkan world mesh draw submission active: meshes=24
+[info][dev] Playable dev sandbox controls: WASD/LeftStick move, Mouse/RightStick look, Space/A jump, LeftAlt/B dash, C/B slide, Shift/LeftStick sprint, MouseLeft/RT fire, MouseRight/LT ADS, R/X reload, V/DPadDown drill, P reset; multi-lane targets are downrange
+[info][render] Vulkan world line draw submission active: lines=1
+[info][game] Renderer dev mesh resources registered: 21 required_assets=39 cpu_registered=21 dynamic=3 primitives=337 vertices=357266 indices=1356012 shared_cpu_geometry_bytes=17365432 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_ar_01 primitives=8 vertices=312 indices=528
+[info][game] Renderer dev mesh resources registered: 22 required_assets=39 cpu_registered=22 dynamic=3 primitives=345 vertices=357554 indices=1356492 shared_cpu_geometry_bytes=17376568 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_smg_01 primitives=8 vertices=288 indices=480
+[info][game] Renderer dev mesh resources registered: 23 required_assets=39 cpu_registered=23 dynamic=3 primitives=353 vertices=357842 indices=1356972 shared_cpu_geometry_bytes=17387704 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_sidearm_01 primitives=8 vertices=288 indices=480
+[info][game] Renderer dev mesh resources registered: 24 required_assets=39 cpu_registered=24 dynamic=3 primitives=426 vertices=359594 indices=1359600 shared_cpu_geometry_bytes=17454280 missing=0 rejected=0
+[info][render] Vulkan mesh resident: env_test_arena_kit_01 primitives=73 vertices=1752 indices=2628
+[info][game] Renderer dev mesh resources registered: 25 required_assets=39 cpu_registered=25 dynamic=3 primitives=435 vertices=365906 indices=1368888 shared_cpu_geometry_bytes=17693416 missing=0 rejected=0
+[info][render] Vulkan mesh resident: chr_player_capsule_proxy_01 primitives=9 vertices=6312 indices=9288
+[info][game] Renderer dev mesh resources registered: 26 required_assets=39 cpu_registered=26 dynamic=3 primitives=446 vertices=370378 indices=1375548 shared_cpu_geometry_bytes=17970488 missing=0 rejected=0
+[info][render] Vulkan mesh resident: chr_dev_arms_a primitives=11 vertices=4472 indices=6660
+[info][game] Renderer dev mesh resources registered: 27 required_assets=39 cpu_registered=27 dynamic=3 primitives=462 vertices=370882 indices=1376364 shared_cpu_geometry_bytes=17989880 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_proto_smg_01 primitives=16 vertices=504 indices=816
+[info][game] Renderer dev mesh resources registered: 28 required_assets=39 cpu_registered=28 dynamic=3 primitives=481 vertices=372250 indices=1378500 shared_cpu_geometry_bytes=18042200 missing=0 rejected=0
+[info][render] Vulkan mesh resident: chr_proto_humanoid_01 primitives=19 vertices=1368 indices=2136
+[info][game] Renderer dev mesh resources registered: 29 required_assets=39 cpu_registered=29 dynamic=3 primitives=490 vertices=372466 indices=1378824 shared_cpu_geometry_bytes=18050408 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_wall_panel_01 primitives=9 vertices=216 indices=324
+[info][game] Renderer dev mesh resources registered: 30 required_assets=39 cpu_registered=30 dynamic=3 primitives=498 vertices=372658 indices=1379112 shared_cpu_geometry_bytes=18057704 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_floor_tile_01 primitives=8 vertices=192 indices=288
+[info][game] Renderer dev mesh resources registered: 31 required_assets=39 cpu_registered=31 dynamic=3 primitives=508 vertices=372898 indices=1379472 shared_cpu_geometry_bytes=18066824 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_cover_crate_01 primitives=10 vertices=240 indices=360
+[info][game] Renderer dev mesh resources registered: 32 required_assets=39 cpu_registered=32 dynamic=3 primitives=514 vertices=373036 indices=1379676 shared_cpu_geometry_bytes=18071912 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_ramp_01 primitives=6 vertices=138 indices=204
+[info][game] Renderer dev mesh resources registered: 33 required_assets=39 cpu_registered=33 dynamic=3 primitives=529 vertices=373564 indices=1380552 shared_cpu_geometry_bytes=18092312 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_a1_compact_rifle_01 primitives=15 vertices=528 indices=876
+[info][game] Renderer dev mesh resources registered: 34 required_assets=39 cpu_registered=34 dynamic=3 primitives=544 vertices=374116 indices=1381476 shared_cpu_geometry_bytes=18113672 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_a1_modern_rifle_01 primitives=15 vertices=552 indices=924
+[info][game] Renderer dev mesh resources registered: 35 required_assets=39 cpu_registered=35 dynamic=3 primitives=555 vertices=374464 indices=1382040 shared_cpu_geometry_bytes=18127064 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_a1_compact_sidearm_01 primitives=11 vertices=348 indices=564
+[info][game] Renderer dev mesh resources registered: 36 required_assets=39 cpu_registered=36 dynamic=3 primitives=589 vertices=377092 indices=1386144 shared_cpu_geometry_bytes=18280280 missing=0 rejected=0
+[info][render] Vulkan mesh resident: chr_a1_stylized_operator_01 primitives=34 vertices=2628 indices=4104
+[info][game] Renderer dev mesh resources registered: 37 required_assets=39 cpu_registered=37 dynamic=3 primitives=631 vertices=380032 indices=1390776 shared_cpu_geometry_bytes=18392888 missing=0 rejected=0
+[info][render] Vulkan mesh resident: chr_a2_pilot_operator_01 primitives=42 vertices=2940 indices=4632
+[info][game] Renderer dev mesh resources registered: 38 required_assets=39 cpu_registered=38 dynamic=3 primitives=644 vertices=380344 indices=1391244 shared_cpu_geometry_bytes=18404744 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_a2_wallrun_panel_01 primitives=13 vertices=312 indices=468
+[info][game] Renderer dev mesh resources registered: 39 required_assets=39 cpu_registered=39 dynamic=3 primitives=655 vertices=380602 indices=1391628 shared_cpu_geometry_bytes=18414392 missing=0 rejected=0
+[info][render] Vulkan mesh resident: map_a2_slide_ramp_01 primitives=11 vertices=258 indices=384
+[info][game] Renderer dev mesh resources registered: 40 required_assets=39 cpu_registered=40 dynamic=3 primitives=668 vertices=381514 indices=1393296 shared_cpu_geometry_bytes=18450248 missing=0 rejected=0
+[info][render] Vulkan mesh resident: prop_a2_range_hero_01 primitives=13 vertices=912 indices=1668
+[info][game] Renderer dev mesh resources registered: 41 required_assets=39 cpu_registered=41 dynamic=3 primitives=669 vertices=424622 indices=1568469 shared_cpu_geometry_bytes=20530396 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_project_rifle_afr120 primitives=1 vertices=43108 indices=175173
+[info][game] Renderer dev mesh resources registered: 42 required_assets=39 cpu_registered=42 dynamic=3 primitives=670 vertices=428403 indices=1580043 shared_cpu_geometry_bytes=20697684 missing=0 rejected=0
+[info][render] Vulkan mesh resident: wpn_project_sidearm_p320 primitives=1 vertices=3781 indices=11574
+[info][game] Map resources ready: firing_range total_meshes=39
+[info][game] Entered playable map: dev_range_greybox_01
+[warn][render] glTF material 0 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 1 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 7 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 8 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 2 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 0 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 11 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 16 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 18 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 19 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 7 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[warn][render] glTF material 9 uses unsupported alpha/UV/texture-transform/normal/non-finite data; explicit opaque factor fallback
+[info][dev] Playable dev sandbox controls: WASD/LeftStick move, Mouse/RightStick look, Space/A jump, LeftAlt/B dash, C/B slide, Shift/LeftStick sprint, MouseLeft/RT fire, MouseRight/LT ADS, R/X reload, V/DPadDown drill, P reset; multi-lane targets are downrange
+[info][game] Entered playable map: outer_facility_01
+[info][dev] Playable dev sandbox controls: WASD/LeftStick move, Mouse/RightStick look, Space/A jump, LeftAlt/B dash, C/B slide, Shift/LeftStick sprint, MouseLeft/RT fire, MouseRight/LT ADS, R/X reload, V/DPadDown drill, P reset; multi-lane targets are downrange
+[info][game] Deployment smoke complete: loading_frames=4655 worker_frames=4557 cancelled=1 range_only_deferred=1 switched=1 returned=1 map=outer_facility_01
+[info][game] Project FPS preview frames: body_samples=9 body_skins=9 body_updates=9 arms_samples=9 arms_skins=9 arms_updates=9 world_updates=0 submitted_body=1 submitted_arms=1 logical_pose_owners=1 rendered_frames=12
+[info][game] Hand IK frames: applied=9 samples=9 skins=9 vertex_updates=9 invalid=0 unreachable=0
+[info][game] Dev Range rigid-body fixture: ticks=3 dynamic_props=6
+[info][game] Material texture preview: ready=1 textured_draws=41 fallback_draws=133 resident_images=62 resident_bytes=1044502016 budget_bytes=1073741824 budget_rejects=0
+[info][render] Renderer shutdown
+[info][core] Application shutdown: nemisis_game

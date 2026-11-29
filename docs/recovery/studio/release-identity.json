@@ -1,0 +1,23 @@
+{
+ "Nemisis": {
+  "base": "e1d8801bb249bacb3afd0c8377d1bc08f4be481c",
+  "input_file_count": 649,
+  "input_manifest": "Nemisis-release-inputs.json",
+  "input_manifest_sha256": "25ca82930f6f36388f247f9f952824cfcfd12b1ccd2949142b9ff6b30e345f8d"
+ },
+ "Novacore-Engine": {
+  "base": "fbbbfb3a18e945c28c2dc0bc7c5a8d8f8d541f56",
+  "input_file_count": 192,
+  "input_manifest": "Novacore-Engine-release-inputs.json",
+  "input_manifest_sha256": "310cc7440f450dd4f7c31ef8fb16d31bb1ace9e79d4470b8c3fbb87af0befa50"
+ },
+ "staged_sha256": {
+  "assets/export/gltf/characters/chr_a1_fp_arms_01.glb": "d4033b2acd2b447acc97473f645d9fde905e04adfab618f67da3ddadda814724",
+  "assets/generated/lore_maps/map_nysa_core.glb": "9d09103ebe1be36ab0d82353c46409aa03dd403aaad30b2209d80b2c724a6bab",
+  "assets/generated/studio/env_nysa_sample_vault_01.glb": "25cc1da1cf1b23536defeefeb56004902ee74e1a8d97ef7206b8c6c55294d7a1",
+  "assets/maps/prototypes/nysa.map": "3c27a40046b6d87bb218b9332abb7005689b015ab3c09d91dc5d990403d86f6e",
+  "configs/assets/nemisis_assets.json": "ea001beb2dbf22a5feb0dbdb2564a723a5480f2d56544084ab392a940faa4683",
+  "nemisis_game.exe": "66b5e93240daaa3587fde610987a1ebfa4097b8d2d2b950fadc738ff73061850",
+  "nemisis_match_server.exe": "646741a2ee1a7756280cee989fee15876868c3b8edee76c52ee891b54a3319cf"
+ }
+}

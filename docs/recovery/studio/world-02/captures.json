@@ -1,0 +1,88 @@
+{
+  "exe_sha256": "882339db248ebde33b75f7f4896344472683ff616446b055d9f188c26e952421",
+  "device": "RTX 3070 Ti",
+  "runtime_asset_sha256": "a2d10608adb40861019aae900d2399583d7c1438a333ebbe6b713fa83f5fee10",
+  "station": "sample_storage",
+  "frames": [
+    {
+      "label": "before",
+      "light": "day",
+      "present_index": 781,
+      "dimensions": [
+        1280,
+        720
+      ],
+      "rgb_sha256": "343487fb45ecd5fc9a61fc2683c13abaccfd7ba25e1878948a0015716dcd31d2"
+    },
+    {
+      "label": "before",
+      "light": "day",
+      "present_index": 846,
+      "dimensions": [
+        1280,
+        720
+      ],
+      "rgb_sha256": "4f2bf0423e18814f4b92b4cb09afd2f1d49fe5eee592d6f2f1938fbf5a1090e4"
+    },
+    {
+      "label": "before",
+      "light": "night",
+      "present_index": 781,
+      "dimensions": [
+        1280,
+        720
+      ],
+      "rgb_sha256": "d90d72d6fcc9911718ea10e1473fff18f71d5f856ff75c3914aae3b66f7242d5"
+    },
+    {
+      "label": "before",
+      "light": "night",
+      "present_index": 846,
+      "dimensions": [
+        1280,
+        720
+      ],
+      "rgb_sha256": "20e91ea0645dc6a35b08ce6028812664277ebe20935bf5bbd48beb201b92648c"
+    },
+    {
+      "label": "after",
+      "light": "day",
+      "present_index": 781,
+      "dimensions": [
+        1280,
+        720
+      ],
+      "rgb_sha256": "dad3e717822929624d56b12a7c8191d2bfb9ad50a5386dbfafe938fab2fa257c"
+    },
+    {
+      "label": "after",
+      "light": "day",
+      "present_index": 846,
+      "dimensions": [
+        1280,
+        720
+      ],
+      "rgb_sha256": "cee4331fbde35376b8724aef728a292f62016ed371aa348a4aaf87810c384842"
+    },
+    {
+      "label": "after",
+      "light": "night",
+      "present_index": 781,
+      "dimensions": [
+        1280,
+        720
+      ],
+      "rgb_sha256": "0db8db6aa9e4cfaf27581dda5314a2239e10790399d5d25c618d7a7b1497e124"
+    },
+    {
+      "label": "after",
+      "light": "night",
+      "present_index": 846,
+      "dimensions": [
+        1280,
+        720
+      ],
+      "rgb_sha256": "2d4a208719900526f46315b5baa045156e85ccfd3991f1d020e5e10f4b927061"
+    }
+  ]
+}

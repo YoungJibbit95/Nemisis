@@ -1,0 +1,80 @@
+{
+  "nysa-2v2": {
+    "execution": {
+      "map": "nysa",
+      "game_head": "e1d8801bb249bacb3afd0c8377d1bc08f4be481c",
+      "engine_head": "fbbbfb3a18e945c28c2dc0bc7c5a8d8f8d541f56",
+      "working_tree_integration": true,
+      "platform": "Windows-11-10.0.26100-SP0",
+      "renderer": "Vulkan (required)",
+      "sha256": {
+        "cmake-build-dev-vulkan/nemisis_game.exe": "3340d1d4176ad4b1cf800113aed3ae7e4008635885db8b9beba018fab1c2daee",
+        "cmake-build-dev-vulkan/nemisis_match_server.exe": "ffa34699428f3ff962c6d61ce08aed6e3f4f62cfbf72e4a97f4603c2b45ba18e",
+        "cmake-build-dev-vulkan/project-fps-candidate/observer_ready.glb": "e4dd6133e2a6f238067f72c139f2ff607124f6757a094508d1cf56b9f9b074d4",
+        "assets/maps/prototypes/nysa.map": "82cb17dc50b7ec71180fd61af29d1d5bac11e9242ffde8e56781d3cd33f9374a",
+        "assets/maps/multiplayer/nysa.match": "023c5c290e886dec2246e14d82ee165eb42a15f2e930904bedf130838f0c4830",
+        "assets/generated/lore_maps/map_nysa_core.glb": "e932dfec9b748dce37b3df9bce5d2b9832e6f8b95c615855255f02c471f63b74"
+      },
+      "resolution": [
+        1280,
+        720
+      ]
+    },
+    "images_vulkan_present": {
+      "nysa-2v2-operator.png": 163,
+      "nysa-2v2-round-end.png": 211
+    },
+    "match_result": {
+      "host": "MATCH_RESULT 1560 0 0 150 30 0 1284 -24 0 -3.5 0 150 16 0 1554 21.8188 0 -3.44604 0 150 18 0 1553 -21.4672 0 -3.49792 0 150 16 0 1554 21.8275 0 -1.44511 ar_01 15 ar_01 15 ar_01 15 ar_01 15",
+      "headless_count": 3,
+      "headless_agree": true
+    },
+    "renderer_evidence": [
+      "[info][render] Vulkan swapchain created: 1280x720 images=3 present=mailbox requested=auto",
+      "[info][render] Vulkan backend active: NVIDIA GeForce RTX 3070 Ti",
+      "[info][match] Remote skeletal upload: slot=1 clip=Developer Rifle Ready Walk Composition joints=711 vertices=78456",
+      "[info][match] Remote skeletal upload: slot=2 clip=Developer Rifle Ready Walk Composition joints=711 vertices=78456",
+      "[info][match] Remote skeletal upload: slot=3 clip=Developer Rifle Ready Walk Composition joints=711 vertices=78456",
+      "[info][game] Project FPS preview frames: body_samples=414 body_skins=414 body_updates=414 arms_samples=414 arms_skins=414 arms_updates=414 world_updates=0 submitted_body=1 submitted_arms=1 logical_pose_owners=1 rendered_frames=485",
+      "[info][game] Material texture preview: ready=1 textured_draws=118 fallback_draws=22 resident_images=73 resident_bytes=602317824 budget_bytes=1073741824 budget_rejects=0"
+    ]
+  },
+  "outer-facility-1v1": {
+    "execution": {
+      "map": "outer-facility",
+      "game_head": "e1d8801bb249bacb3afd0c8377d1bc08f4be481c",
+      "engine_head": "fbbbfb3a18e945c28c2dc0bc7c5a8d8f8d541f56",
+      "working_tree_integration": true,
+      "platform": "Windows-11-10.0.26100-SP0",
+      "renderer": "Vulkan (required)",
+      "sha256": {
+        "cmake-build-dev-vulkan/nemisis_game.exe": "3340d1d4176ad4b1cf800113aed3ae7e4008635885db8b9beba018fab1c2daee",
+        "cmake-build-dev-vulkan/nemisis_match_server.exe": "ffa34699428f3ff962c6d61ce08aed6e3f4f62cfbf72e4a97f4603c2b45ba18e",
+        "cmake-build-dev-vulkan/project-fps-candidate/observer_ready.glb": "e4dd6133e2a6f238067f72c139f2ff607124f6757a094508d1cf56b9f9b074d4"
+      },
+      "resolution": [
+        1280,
+        720
+      ]
+    },
+    "images_vulkan_present": {
+      "outer-facility-before-shot.png": 58,
+      "outer-facility-after-shots.png": 64,
+      "outer-facility-hit-and-reload.png": 70,
+      "outer-facility-reload-near-complete.png": 94,
+      "outer-facility-magazine-restored.png": 115
+    },
+    "match_result": {
+      "host": "MATCH_RESULT 1320 0 0 150 30 2 1193 0 0 -26 0 74.4 30 0 1313 2.73803e-09 0 -16.0313 ar_01 15 ar_01 15",
+      "headless_count": 1,
+      "headless_agree": true
+    },
+    "renderer_evidence": [
+      "[info][render] Vulkan swapchain created: 1280x720 images=3 present=mailbox requested=auto",
+      "[info][render] Vulkan backend active: NVIDIA GeForce RTX 3070 Ti",
+      "[info][match] Remote skeletal upload: slot=1 clip=Project M4 Armed Idle joints=711 vertices=78456",
+      "[info][game] Project FPS preview frames: body_samples=301 body_skins=301 body_updates=301 arms_samples=301 arms_skins=301 arms_updates=301 world_updates=0 submitted_body=1 submitted_arms=1 logical_pose_owners=1 rendered_frames=354",
+      "[info][game] Material texture preview: ready=1 textured_draws=38 fallback_draws=13 resident_images=32 resident_bytes=476165632 budget_bytes=1073741824 budget_rejects=0"
+    ]
+  }
+}

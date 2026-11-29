@@ -1,0 +1,21 @@
+{
+  "id": "chr_a1_fp_arms_01",
+  "status": "game_ready",
+  "issues": [],
+  "catalog_summary": {
+    "catalog_entries": 124,
+    "runtime_mesh_or_scene_entries": 122,
+    "glb_files_under_assets": 129,
+    "orphan_glbs": 7,
+    "uncataloged_blends": 7,
+    "by_status": {
+      "game_ready": 26,
+      "ready_with_notes": 94,
+      "needs_collision_or_metadata_work": 4
+    },
+    "by_issue_severity": {
+      "warning": 190,
+      "manual": 4
+    }
+  }
+}

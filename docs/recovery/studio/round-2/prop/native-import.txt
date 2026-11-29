@@ -1,0 +1,9 @@
+nodes 22
+primitives 1
+vertices 20792
+indices 24852
+materials 1
+textures 3
+images 3
+primitive 0 medium_indices 12426 far_indices 8448
+material "Vesper | field ceramic, overmould and printed trim" base 1 normal 0 rough_metal 2 occlusion -1

@@ -1,0 +1,891 @@
+{
+  "playback-view-clean": {
+    "client_sha256": "501bcc381e8500e2fda849c5307dc8ac22026d23ee019069fbb93cce662a2146",
+    "host_life": [
+      {
+        "actor": "1",
+        "tick": "423",
+        "dead": "1"
+      },
+      {
+        "actor": "1",
+        "tick": "513",
+        "dead": "0"
+      }
+    ],
+    "terminal_result": [
+      "600",
+      "0",
+      "1",
+      "66",
+      "19",
+      "6",
+      "579",
+      "-5.37423",
+      "0",
+      "27",
+      "0",
+      "150",
+      "30",
+      "3",
+      "579",
+      "16.8166",
+      "0",
+      "16.7005",
+      "ar_01",
+      "15",
+      "ar_01",
+      "15"
+    ],
+    "size": [
+      1280,
+      720
+    ],
+    "views": [
+      {
+        "role": "client-a",
+        "slot": 0,
+        "confirmed_cues": [
+          {
+            "tick": 379,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 385,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 417,
+            "hits": 5,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 427,
+            "hits": 6,
+            "score": 1,
+            "eliminated_target": 1,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 264,
+        "visible_body_and_weapon": 272,
+        "submitted": 624
+      },
+      {
+        "role": "client-b",
+        "slot": 1,
+        "confirmed_cues": [
+          {
+            "tick": 313,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 421,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 333,
+        "visible_body_and_weapon": 333,
+        "submitted": 621
+      }
+    ]
+  },
+  "playback-view-impaired": {
+    "client_sha256": "501bcc381e8500e2fda849c5307dc8ac22026d23ee019069fbb93cce662a2146",
+    "host_life": [
+      {
+        "actor": "1",
+        "tick": "442",
+        "dead": "1"
+      },
+      {
+        "actor": "1",
+        "tick": "532",
+        "dead": "0"
+      }
+    ],
+    "terminal_result": [
+      "600",
+      "0",
+      "1",
+      "56.2",
+      "15",
+      "6",
+      "565",
+      "-5.75725",
+      "0",
+      "26.9198",
+      "0",
+      "150",
+      "30",
+      "3",
+      "565",
+      "17.709",
+      "0",
+      "15.3489",
+      "ar_01",
+      "15",
+      "ar_01",
+      "15"
+    ],
+    "size": [
+      1280,
+      720
+    ],
+    "views": [
+      {
+        "role": "client-a",
+        "slot": 0,
+        "confirmed_cues": [
+          {
+            "tick": 388,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 390,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 420,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 428,
+            "hits": 4,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 436,
+            "hits": 5,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 442,
+            "hits": 6,
+            "score": 1,
+            "eliminated_target": 1,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 216,
+        "visible_body_and_weapon": 224,
+        "submitted": 584
+      },
+      {
+        "role": "client-b",
+        "slot": 1,
+        "confirmed_cues": [
+          {
+            "tick": 304,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 314,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 176,
+        "visible_body_and_weapon": 200,
+        "submitted": 600
+      }
+    ]
+  },
+  "final-1080": {
+    "client_sha256": "03fe34defe4a7eb320a04147c4b9d3ad834a7696b9501e954995a06ded8a32aa",
+    "host_life": [
+      {
+        "actor": "1",
+        "tick": "426",
+        "dead": "1"
+      },
+      {
+        "actor": "1",
+        "tick": "516",
+        "dead": "0"
+      }
+    ],
+    "terminal_result": [
+      "600",
+      "0",
+      "1",
+      "66",
+      "21",
+      "6",
+      "592",
+      "-5.41586",
+      "0",
+      "27",
+      "0",
+      "150",
+      "30",
+      "3",
+      "571",
+      "16.5865",
+      "0",
+      "16.8269",
+      "ar_01",
+      "15",
+      "ar_01",
+      "15"
+    ],
+    "size": [
+      1920,
+      1080
+    ],
+    "views": [
+      {
+        "role": "client-a",
+        "slot": 0,
+        "confirmed_cues": [
+          {
+            "tick": 382,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 426,
+            "hits": 6,
+            "score": 1,
+            "eliminated_target": 1,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 3,
+        "visible_body_and_weapon": 160,
+        "submitted": 320
+      },
+      {
+        "role": "client-b",
+        "slot": 1,
+        "confirmed_cues": [
+          {
+            "tick": 308,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 310,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 23,
+        "visible_body_and_weapon": 192,
+        "submitted": 304
+      }
+    ]
+  },
+  "input-diagnosis/fixed-clean": {
+    "client_sha256": "d43494d7754132cb97b1a842cf52bda7d9ed7f1ff7003433faa71d8f7042f72c",
+    "host_life": [
+      {
+        "actor": "1",
+        "tick": "419",
+        "dead": "1"
+      },
+      {
+        "actor": "1",
+        "tick": "509",
+        "dead": "0"
+      }
+    ],
+    "terminal_result": [
+      "600",
+      "0",
+      "1",
+      "66",
+      "21",
+      "6",
+      "581",
+      "-5.40833",
+      "0",
+      "27",
+      "0",
+      "150",
+      "30",
+      "3",
+      "564",
+      "16.9779",
+      "0",
+      "24.2369",
+      "ar_01",
+      "15",
+      "ar_01",
+      "15"
+    ],
+    "size": [
+      1920,
+      1080
+    ],
+    "views": [
+      {
+        "role": "client-a",
+        "slot": 1,
+        "confirmed_cues": [
+          {
+            "tick": 301,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 64,
+        "visible_body_and_weapon": 207,
+        "submitted": 304
+      },
+      {
+        "role": "client-b",
+        "slot": 0,
+        "confirmed_cues": [
+          {
+            "tick": 259,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 379,
+            "hits": 4,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 425,
+            "hits": 6,
+            "score": 1,
+            "eliminated_target": 1,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 21,
+        "visible_body_and_weapon": 136,
+        "submitted": 312
+      }
+    ]
+  },
+  "input-diagnosis/fixed-impair-b": {
+    "client_sha256": "d43494d7754132cb97b1a842cf52bda7d9ed7f1ff7003433faa71d8f7042f72c",
+    "host_life": [
+      {
+        "actor": "1",
+        "tick": "432",
+        "dead": "1"
+      },
+      {
+        "actor": "1",
+        "tick": "522",
+        "dead": "0"
+      }
+    ],
+    "terminal_result": [
+      "600",
+      "0",
+      "1",
+      "38",
+      "22",
+      "6",
+      "576",
+      "-5.67357",
+      "0",
+      "27",
+      "0",
+      "150",
+      "30",
+      "4",
+      "573",
+      "17.7173",
+      "0",
+      "21.9372",
+      "ar_01",
+      "15",
+      "ar_01",
+      "15"
+    ],
+    "size": [
+      1280,
+      720
+    ],
+    "views": [
+      {
+        "role": "client-a",
+        "slot": 1,
+        "confirmed_cues": [
+          {
+            "tick": 301,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 307,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 309,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 315,
+            "hits": 4,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 424,
+        "visible_body_and_weapon": 424,
+        "submitted": 672
+      },
+      {
+        "role": "client-b",
+        "slot": 0,
+        "confirmed_cues": [
+          {
+            "tick": 261,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 269,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 275,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 425,
+            "hits": 4,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 433,
+            "hits": 6,
+            "score": 1,
+            "eliminated_target": 1,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 232,
+        "visible_body_and_weapon": 264,
+        "submitted": 680
+      }
+    ]
+  },
+  "release-impaired-1080": {
+    "client_sha256": "84ff051c444b19491d2df49b38fb484bbc168eaa99e8b8bbba9cbd7efa3324c9",
+    "host_life": [
+      {
+        "actor": "1",
+        "tick": "428",
+        "dead": "1"
+      },
+      {
+        "actor": "1",
+        "tick": "518",
+        "dead": "0"
+      }
+    ],
+    "terminal_result": [
+      "600",
+      "0",
+      "1",
+      "66",
+      "22",
+      "6",
+      "572",
+      "-5.57614",
+      "0",
+      "27",
+      "0",
+      "150",
+      "30",
+      "3",
+      "571",
+      "17.5538",
+      "0",
+      "22.6355",
+      "ar_01",
+      "15",
+      "ar_01",
+      "15"
+    ],
+    "size": [
+      1920,
+      1080
+    ],
+    "views": [
+      {
+        "role": "client-a",
+        "slot": 1,
+        "confirmed_cues": [
+          {
+            "tick": 312,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 328,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 4,
+        "visible_body_and_weapon": 192,
+        "submitted": 304
+      },
+      {
+        "role": "client-b",
+        "slot": 0,
+        "confirmed_cues": [
+          {
+            "tick": 262,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 416,
+            "hits": 4,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 432,
+            "hits": 6,
+            "score": 1,
+            "eliminated_target": 1,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 3,
+        "visible_body_and_weapon": 124,
+        "submitted": 312
+      }
+    ]
+  },
+  "release-direct-cadence": {
+    "client_sha256": "84ff051c444b19491d2df49b38fb484bbc168eaa99e8b8bbba9cbd7efa3324c9",
+    "host_life": [
+      {
+        "actor": "1",
+        "tick": "428",
+        "dead": "1"
+      },
+      {
+        "actor": "1",
+        "tick": "518",
+        "dead": "0"
+      }
+    ],
+    "terminal_result": [
+      "600",
+      "0",
+      "1",
+      "66",
+      "22",
+      "6",
+      "578",
+      "-5.53414",
+      "0",
+      "27",
+      "0",
+      "150",
+      "30",
+      "3",
+      "579",
+      "17.5537",
+      "0",
+      "22.636",
+      "ar_01",
+      "15",
+      "ar_01",
+      "15"
+    ],
+    "size": [
+      1920,
+      1080
+    ],
+    "views": [
+      {
+        "role": "client-a",
+        "slot": 1,
+        "confirmed_cues": [
+          {
+            "tick": 296,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 302,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 308,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 2220,
+        "visible_body_and_weapon": 2459,
+        "submitted": 3652
+      },
+      {
+        "role": "client-b",
+        "slot": 0,
+        "confirmed_cues": [
+          {
+            "tick": 256,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 262,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 268,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 416,
+            "hits": 4,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 422,
+            "hits": 5,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 428,
+            "hits": 6,
+            "score": 1,
+            "eliminated_target": 1,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 1992,
+        "visible_body_and_weapon": 2220,
+        "submitted": 5654
+      }
+    ]
+  },
+  "release-impaired-cadence": {
+    "client_sha256": "84ff051c444b19491d2df49b38fb484bbc168eaa99e8b8bbba9cbd7efa3324c9",
+    "host_life": [
+      {
+        "actor": "1",
+        "tick": "427",
+        "dead": "1"
+      },
+      {
+        "actor": "1",
+        "tick": "517",
+        "dead": "0"
+      }
+    ],
+    "terminal_result": [
+      "600",
+      "0",
+      "1",
+      "38",
+      "21",
+      "6",
+      "573",
+      "-5.73474",
+      "0",
+      "27",
+      "0",
+      "150",
+      "30",
+      "4",
+      "574",
+      "17.6908",
+      "0",
+      "22.1144",
+      "ar_01",
+      "15",
+      "ar_01",
+      "15"
+    ],
+    "size": [
+      1920,
+      1080
+    ],
+    "views": [
+      {
+        "role": "client-a",
+        "slot": 1,
+        "confirmed_cues": [
+          {
+            "tick": 300,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 306,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 312,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 318,
+            "hits": 4,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 2808,
+        "visible_body_and_weapon": 3515,
+        "submitted": 5480
+      },
+      {
+        "role": "client-b",
+        "slot": 0,
+        "confirmed_cues": [
+          {
+            "tick": 260,
+            "hits": 1,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 266,
+            "hits": 2,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 274,
+            "hits": 3,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 278,
+            "hits": 4,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 422,
+            "hits": 5,
+            "score": 0,
+            "eliminated_target": 0,
+            "audio_queued": 1
+          },
+          {
+            "tick": 430,
+            "hits": 6,
+            "score": 1,
+            "eliminated_target": 1,
+            "audio_queued": 1
+          }
+        ],
+        "rendered_blended_root": 1211,
+        "visible_body_and_weapon": 1502,
+        "submitted": 3676
+      }
+    ]
+  }
+}

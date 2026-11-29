@@ -1,8 +1,9 @@
 ---
 name: multiplayer-netcode-patterns
 description: Define ownership, authority, replication, prediction, rollback or reconciliation strategy for multiplayer systems.
-origin: everything-game-dev-code
-category: engineering-common
+metadata:
+  origin: everything-game-dev-code
+  category: engineering-common
 ---
 
 # Multiplayer Netcode Patterns

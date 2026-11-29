@@ -1,0 +1,17 @@
+nodes 54
+primitives 10
+vertices 11868
+indices 52200
+materials 6
+textures 2
+images 1
+material "A1 field kit | binding" base -1 normal 0 rough_metal -1 occlusion -1
+material "A1 field kit | leather" base -1 normal -1 rough_metal -1 occlusion -1
+material "A1 field kit | rubber" base -1 normal -1 rough_metal -1 occlusion -1
+material "A1 field kit | twill" base -1 normal 1 rough_metal -1 occlusion -1
+material "mat_a1_fp_arms_alignment_mark" base -1 normal -1 rough_metal -1 occlusion -1
+material "mat_a1_fp_arms_guide" base -1 normal -1 rough_metal -1 occlusion -1
+skin 0 joints 37
+clip "chr_a1_fp_arms_01_aim" seconds 0.666667 channels 14
+clip "chr_a1_fp_arms_01_idle" seconds 1.66667 channels 14
+clip "chr_a1_fp_arms_01_land" seconds 0.25 channels 14

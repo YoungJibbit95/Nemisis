@@ -1,0 +1,96 @@
+NYSA-3 | Wege, Bodenhaftung und Match-Konsens
+Prüfung am 2026-11-22T22:34:55+01:00
+Quellen und Arbeitsverzeichnis: produktiver Nemisis-Hauptcheckout.
+
+Datei / SHA-256
+assets/maps/prototypes/nysa.map  13df6b32586dff8f8ce3ca221d67ac5d6a48a507697269b765f364e53b98f79a
+assets/maps/multiplayer/nysa.match  023c5c290e886dec2246e14d82ee165eb42a15f2e930904bedf130838f0c4830
+build/playtest-vulkan/nemisis_match_server.exe  4addbebac5ebe18a7b004e498de0bad379aaa65fad4e9fbfb56832801198deff
+
+1 | Begehbarkeit und Sichtachsen
+0,25-m-Raster, Kapselradius 0,42 m, Standhöhe 1,80 m, maximale Stufe 0,42 m.
+nysa | spawn (-43.0, 0.0, 20.0) | 294150 reachable positions
+  8 surface tracks, 5028 supported standing samples
+  laboratory: (0.0, 0.0, -10.0) -> (0.0, 0.0, 10.0) | PASS
+  observation: (29.0, 0.0, -20.5) -> (29.0, 0.0, -5.5) | PASS
+  nw_sample_lab: (-44.0, 0.0, 34.0) -> (-44.0, 0.0, 50.0) | PASS
+  se_utility_lab: (46.0, 0.0, -48.0) -> (46.0, 0.0, -32.0) | PASS
+  upper_lab: (-4.0, 5.35, -7.5) -> (-4.0, 5.35, 6.5) | PASS
+  gallery: (0.0, 3.0, -23.0) | PASS
+  dry_walk: (0.0, 0.16, 23.0) | PASS
+  north_levee_crest: (3.0, 4.5, 40.0) | PASS
+  basalt_saddle_crest: (-27.0, 6.0, -41.68662) | PASS
+  east_spur_crest: (62.96112, 3.0, 0.0) | PASS
+  upper_lab_landing: (-10.5, 5.35, 10.0) | PASS
+  upper_lab_stair: 22 treads, 0.243 m maximum rise
+  gallery_stair-1: 12 treads, 0.250 m maximum rise
+  gallery_stair1: 12 treads, 0.250 m maximum rise
+  5 instrument instances checked
+  23 fixtures, placed models: {'salvage': 2, 'field': 6}
+  GLB core: 96 accessors
+  GLB detail: 52 accessors
+  GLB prop_near: 32 accessors
+  GLB prop_far: 16 accessors
+  GLB salvage_near: 32 accessors
+  GLB salvage_far: 32 accessors
+  GLB atmos: 24 accessors
+  GLB night_lights: 8 accessors
+  GLB sky: 4 accessors
+  GLB sky_night: 4 accessors
+  GLB field_near: 12 accessors
+  GLB field_far: 12 accessors
+  GLB interceptor: 20 accessors
+nysa: 156 x 124 m
+  team 0 via west-galerie -> fassadengalerie: 46.26 / 48.26 m
+  team 0 via west-vorhof -> laborvorhof: 36.67 / 34.67 m
+  team 1 via ost-galerie -> fassadengalerie: 46.86 / 48.86 m
+  team 1 via ost-vorhof -> laborvorhof: 36.89 / 34.89 m
+  fassadengalerie | maximum side difference 0.60 m
+  laborvorhof | maximum side difference 0.22 m
+  sightline Über den Aussichtssattel des südwestlichen Basaltrückens: 8.00 m
+  sightline Quer über die Krone des nördlichen Drainagedeichs: 6.00 m
+  sightline Diagonale auf Deckhöhe entlang der Fassadengalerie: 10.11 m
+  sightline Diagonale quer über den Vorhof am Wassersteg: 10.15 m
+  4 opposing pairs shielded | 2 light cues
+
+2 | Nativer C++-Bewegungscontroller, 60 feste Simulationsschritte/s
+stepFacilityMotor mit der gemeinsamen Kollisionswelt aus loadPrototypeWorld(Nysa).
+Befehl in jedem Tick: Gehen in Weltrichtung +X bzw. +Z, ohne Sprung oder Sprint.
+Start am Norddeich (−30,0,40), Basaltsattel (−67,0,−42), Ostsporn (63,0,−28).
+Tick 0 entspricht dem ersten Simulationsschritt. Positionen und Geschwindigkeiten in m bzw. m/s.
+Die drei Support-Wechsel zeigen Einfahrt, Gipfelabschnitt und Rückkehr zum ebenen Boden.
+Ein Landungsereignis ist bei durchgehender Bodenhaftung nicht zu erwarten.
+Prüfprogramm SHA-256 dc6decf76fcf13edef1e65f508036c6ad32561e071a7189090bd510a058c2951
+north_levee tick=0 xyz=-29.9872,0,40 speed=0.766667 support=ground normal=0,1,0
+north_levee tick=21 xyz=-28.345,0.125,40 speed=5.2 support=north_levee_0 normal=0,1,0
+north_levee tick=378 xyz=2.59494,4.5,40 speed=5.2 support=north_levee_crest normal=0,1,0
+north_levee tick=746 xyz=34.4882,0,40 speed=5.2 support=ground normal=0,1,0
+summary north_levee maxY=4.5 airborneTicks=0 entries=1 exits=1 last=36.0482,40
+basalt_saddle tick=0 xyz=-66.9872,0,-42 speed=0.766667 support=ground normal=0,1,0
+basalt_saddle tick=21 xyz=-65.3449,0.125,-42 speed=5.2 support=basalt_saddle_0 normal=0,1,0
+basalt_saddle tick=457 xyz=-27.5585,6,-42 speed=5.2 support=basalt_saddle_crest normal=0,1,0
+basalt_saddle tick=884 xyz=9.44816,0,-42 speed=5.2 support=ground normal=0,1,0
+summary basalt_saddle maxY=6 airborneTicks=0 entries=1 exits=1 last=11.0082,-42
+east_spur tick=0 xyz=63,0,-27.9872 speed=0.766667 support=ground normal=0,1,0
+east_spur tick=21 xyz=63,0.125,-26.345 speed=5.2 support=east_spur_0 normal=0,1,0
+east_spur tick=319 xyz=63,3,-0.51838 speed=5.2 support=east_spur_crest normal=0,1,0
+east_spur tick=607 xyz=63,0,24.4416 speed=5.2 support=ground normal=0,1,0
+summary east_spur maxY=3 airborneTicks=0 entries=1 exits=1 last=63,26.0016
+Zwei unabhängige Wiederholungen: identische Positionen, Stützkontakte und Ticknummern.
+
+3 | Dedizierter UDP-Server und getrennte Headless-Clients
+Je Runde 2 Sekunden bei 60 Hz, Scorelimit 10000. Server und Clients laden dieselben Produktionsdateien.
+Alle Clients müssen bytegleich dasselbe MATCH_RESULT melden wie der Server.
+MATCH_ROUND nysa duel 1
+Konsens: Server + 2 Clients, Endtick 120, verbleibende Ticks 0.
+MATCH_RESULT 120 0 0 150 10 0 116 -23.9687 0 -3.5 0 150 30 0 115 23.9687 0 -3.5 ar_01 15 ar_01 15
+MATCH_STATS ticks=120 avg_us=226 p50_us=300 p95_us=500 p99_us=600 max_us=620 over_budget=0 snapshot_bytes=69192 datagrams=124 max_datagram=558
+MATCH_ROUND nysa tdm 2
+Konsens: Server + 4 Clients, Endtick 120, verbleibende Ticks 0.
+MATCH_RESULT 120 0 0 150 11 0 115 -23.9423 0 -1.81688 0 150 11 0 115 23.7374 0 -3.87028 0 150 11 0 116 -23.9773 0 -3.23171 0 150 11 0 115 23.7716 0 -1.17653 ar_01 15 ar_01 15 ar_01 15 ar_01 15
+MATCH_STATS ticks=120 avg_us=396 p50_us=400 p95_us=700 p99_us=800 max_us=956 over_budget=0 snapshot_bytes=161280 datagrams=252 max_datagram=640
+
+4 | Aus denselben Produktionsdateien erzeugte Pläne / SHA-256
+docs/map_concepts/nysa/gelaendeplan.png  e7a5926a1c28b6c8620a5796fbca6ede956e4fbabc02a393cffe77459e07f118
+docs/map_concepts/nysa/duellplan.png  12d851367ca5a3e5a32d06e4bd51c80df1421cb160d1b62b8cda0319b54391bb
+Quellprüfsummen vor und nach der Messreihe und Planerstellung identisch.

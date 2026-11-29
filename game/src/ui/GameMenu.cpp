@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <span>
 #include <string>
@@ -215,24 +216,9 @@ void addCrosshair(
 }
 
 void addHeader(novacore::render::RenderFrameInfo& frame, std::string_view title, std::string_view subtitle) {
-    UiCanvas canvas;
-    canvas.beginFrame();
-    canvas.panel(
-        {42.0F, 30.0F, 430.0F, 108.0F},
-        UiPanelStyle{
-            {0.014F, 0.026F, 0.032F, 0.90F},
-            {0.08F, 0.22F, 0.25F, 0.76F},
-            palette::Accent,
-            12.0F,
-            2.0F,
-            true,
-            true,
-        });
-    canvas.divider(58.0F, 82.0F, 442.0F, 82.0F, {0.10F, 0.32F, 0.36F, 0.76F});
-    canvas.appendToRenderFrame(frame);
-    addText(frame, 54.0F, 42.0F, 5.0F, palette::TextPrimary, "NEMISIS");
-    addText(frame, 58.0F, 90.0F, 2.0F, {0.62F, 0.78F, 0.86F, 1.0F}, std::string(title));
-    addText(frame, 58.0F, 116.0F, 2.0F, {0.46F, 0.56F, 0.62F, 1.0F}, std::string(subtitle));
+    addRect(frame, 54.0F, 49.0F, 5.0F, 48.0F, palette::Accent);
+    addText(frame, 74.0F, 47.0F, 5.8F, palette::TextPrimary, std::string(title));
+    addText(frame, 76.0F, 109.0F, 1.65F, palette::TextSecondary, std::string(subtitle));
 }
 
 void addMetric(
@@ -579,16 +565,26 @@ void addStatBar(
     addProgress(frame, {x + 118.0F, y - 2.0F, 180.0F, 10.0F}, value, {0.06F, 0.08F, 0.09F, 1.0F}, color);
 }
 
-void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range) {
+void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range,
+                          UiRect panel = {66.0F, 216.0F, 310.0F, 186.0F}, const dev::GreyboxWorld* prototype = nullptr) {
     static const auto facilityWorld = dev::createOuterFacilityWorld();
     static const auto rangeWorld = dev::createDevRangeGreyboxWorld();
-    const auto& world = range ? rangeWorld : facilityWorld;
-    constexpr UiRect panel{66.0F, 216.0F, 310.0F, 186.0F};
+    const auto& world = range ? rangeWorld : prototype ? *prototype : facilityWorld;
     addPanel(frame, panel.x, panel.y, panel.width, panel.height, 8.0F, palette::Accent, true);
-    const float scale = std::min(230.0F / (2.0F * world.boundsHalfExtents.x),
-                                 144.0F / (2.0F * world.boundsHalfExtents.z));
+    const float scale = std::min((panel.width - 48.0F) / (2.0F * world.boundsHalfExtents.x),
+                                 (panel.height - 48.0F) / (2.0F * world.boundsHalfExtents.z));
     const auto x = [&](float coord) { return panel.x + panel.width * 0.5F + coord * scale; };
     const auto y = [&](float coord) { return panel.y + panel.height * 0.5F - coord * scale; };
+    if (!range && !prototype) {
+        static const auto targets = dev::makeOuterFacilityTargets();
+        for (const auto& lane : targets.lanes) {
+            const float tx = x(lane.target.position.x), ty = y(lane.target.position.z);
+            addLine(frame, tx - 3, ty, tx, ty - 3, palette::Warning);
+            addLine(frame, tx, ty - 3, tx + 3, ty, palette::Warning);
+            addLine(frame, tx + 3, ty, tx, ty + 3, palette::Warning);
+            addLine(frame, tx, ty + 3, tx - 3, ty, palette::Warning);
+        }
+    }
     for (const auto& shape : world.primitives) {
         if (!shape.blocksMovement || shape.kind == dev::GreyboxPrimitiveKind::Floor) { continue; }
         const auto color = shape.kind == dev::GreyboxPrimitiveKind::WallRunPanel ? palette::Accent : palette::TextSecondary;
@@ -600,35 +596,55 @@ void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range) 
     const float sy = y(world.playerSpawn.z);
     addLine(frame, sx - 4.0F, sy + 4.0F, sx, sy - 3.0F, palette::Warning);
     addLine(frame, sx, sy - 3.0F, sx + 4.0F, sy + 4.0F, palette::Warning);
-    addText(frame, panel.x + 12.0F, panel.y + 10.0F, 1.0F, palette::Accent, range ? "RANGE" : "RELAY YARD");
+    addText(frame, panel.x + 12.0F, panel.y + 10.0F, 1.2F, palette::Accent, range ? "RANGE" : prototype ? std::string(prototype->prototype->title) : "FREIGHT DOCK");
     addText(frame, panel.x + 12.0F, panel.y + panel.height - 17.0F, 1.0F, palette::Warning, "INSERTION");
+}
+
+int deploymentMapIndex(const dev::PrototypeMap* map) {
+    if (!map) return 0;
+    const auto& maps = dev::kPrototypeMaps;
+    const auto it = std::find_if(maps.begin(), maps.end(),
+        [map](const auto& candidate) { return candidate.slug == map->slug; });
+    return it == maps.end() ? 0 : static_cast<int>(it - maps.begin()) + 1;
 }
 
 void renderPlayTab(
     novacore::render::RenderFrameInfo& frame,
     std::size_t selectedIndex,
-    const weapons::AttachmentBuildSummary& buildSummary) {
-    renderDeploymentPlan(frame, selectedIndex == 1U);
-    addSelectableRow(frame, 416.0F, 216.0F, 700.0F, "Outer Facility", "Deploy to the relay yard", selectedIndex == 0U);
+    const weapons::AttachmentBuildSummary& buildSummary, const dev::GreyboxWorld* prototype) {
+    renderDeploymentPlan(frame, selectedIndex == 1U, {66,216,310,186}, prototype);
+    addText(frame, 68, 414, 1.25F, palette::Accent, "Left/Right or click plan   Change map");
+    std::string mapDescription = prototype ? "Solo exploration" : "Freight dock / Target practice";
+    if (const int index = deploymentMapIndex(prototype ? prototype->prototype : nullptr); index > 0) {
+        mapDescription += "   " + std::to_string(index) + " / " + std::to_string(dev::kPrototypeMaps.size());
+    }
+    addSelectableRow(frame, 416.0F, 216.0F, 700.0F,
+        prototype ? std::string(prototype->prototype->title) : "Outer Facility",
+        mapDescription, selectedIndex == 0U);
     addSelectableRow(frame, 416.0F, 272.0F, 700.0F, "Firing Range", "Training drills", selectedIndex == 1U);
     addSelectableRow(frame, 416.0F, 328.0F, 700.0F, "Loadout", "Weapons and attachments", selectedIndex == 2U);
-    addSelectableRow(frame, 416.0F, 384.0F, 700.0F, "Exit to desktop", "", selectedIndex == 3U);
+    const bool helion = prototype && prototype->prototype->slug == "helion";
+    addSelectableRow(frame, 416, 384, 700, "Private Match with Bots",
+        helion ? "Helion Station / 2 vs 2" : "Nysa-3 / 2 vs 2", selectedIndex == 3U);
+    addSelectableRow(frame, 416, 440, 700, "Exit to desktop", "", selectedIndex == 4U);
 
-    addPanel(frame, 66.0F, 430.0F, 870.0F, 126.0F, 10.0F, palette::Accent, true);
-    addText(frame, 88.0F, 452.0F, 2.0F, palette::Accent, "EQUIPPED LOADOUT");
-    addMetric(frame, 88.0F, 486.0F, "EFFECTIVE MAG", std::to_string(buildSummary.effectiveMagazineSize));
-    addMetric(frame, 402.0F, 486.0F, "ADS", fixedTwo(buildSummary.effectiveWeapon.adsTimeSeconds) + "s");
-    addMetric(frame, 650.0F, 486.0F, "RELOAD", fixedTwo(buildSummary.effectiveWeapon.reloadTimeSeconds) + "s");
+    addLine(frame, 66, 502, 1116, 502, palette::Blueprint);
+    addText(frame, 68, 526, 1.5F, palette::Accent, "EQUIPPED");
+    addText(frame, 68, 553, 3.0F, palette::TextPrimary, buildSummary.effectiveWeapon.displayName);
+    addMetric(frame, 418, 552, "MAGAZINE", std::to_string(buildSummary.effectiveMagazineSize));
+    addMetric(frame, 718, 552, "RELOAD", fixedTwo(buildSummary.effectiveWeapon.reloadTimeSeconds) + " s");
 }
 
 void renderGamemodesTab(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex) {
-    addSelectableRow(frame, 66.0F, 222.0F, 500.0F, "Team Deathmatch", "6v6 sandbox shell", selectedIndex == 0U, {0.95F, 0.45F, 0.25F, 1.0F});
-    addSelectableRow(frame, 66.0F, 282.0F, 500.0F, "Control", "3-zone objective shell", selectedIndex == 1U, {0.35F, 0.72F, 1.0F, 1.0F});
-
-    addPanel(frame, 610.0F, 222.0F, 430.0F, 210.0F, 10.0F, selectedIndex == 0U ? std::array<float, 4>{0.95F, 0.45F, 0.25F, 1.0F} : palette::Accent, true);
-    addText(frame, 632.0F, 246.0F, 3.0F, palette::TextPrimary, selectedIndex == 0U ? "TEAM DEATHMATCH" : "CONTROL");
-    addText(frame, 634.0F, 300.0F, 2.0F, palette::TextSecondary, "Match lifecycle, score events and spawn rules are next.");
-    addText(frame, 634.0F, 334.0F, 2.0F, palette::TextSecondary, "This tab already routes through the same loading flow as the range.");
+    addSelectableRow(frame, 66, 222, 500, "Join local duel", "Server map", selectedIndex == 0U, palette::Accent);
+    addSelectableRow(frame, 66, 282, 500, "Team Deathmatch", "Preview", selectedIndex == 1U, palette::Warning);
+    addSelectableRow(frame, 66, 342, 500, "Control", "Preview", selectedIndex == 2U, palette::Warning);
+    if (selectedIndex != 0U) return;
+    addPanel(frame, 610, 222, 510, 190, 10, palette::Accent, true);
+    addText(frame, 632, 246, 2.6F, palette::TextPrimary, "LOCAL DUEL");
+    addText(frame, 632, 290, 1.8F, palette::TextSecondary, "Two operators on this computer.");
+    addText(frame, 632, 330, 1.65F, palette::TextSecondary, "Start the server, then join from both game windows.");
+    addText(frame, 632, 364, 1.55F, palette::Accent, "nemisis_game --match-server=27015");
 }
 
 void renderLoadoutTab(
@@ -692,6 +708,8 @@ void renderSettingsTab(
     addSelectableRow(frame, 340.0F, 384.0F, 620.0F, "Aim Assist", std::string(yesNo(settings.controller.aimAssistEnabled)), selectedIndex == 3U, palette::Warning);
     addSelectableRow(frame, 340.0F, 440.0F, 620.0F, "Damage Numbers", std::string(yesNo(settings.gameplay.showDamageNumbers)), selectedIndex == 4U, palette::Warning);
     addSelectableRow(frame, 340.0F, 496.0F, 620.0F, "Hit Markers", std::string(yesNo(settings.gameplay.showHitMarkers)), selectedIndex == 5U, palette::Warning);
+    addSelectableRow(frame, 340.0F, 552.0F, 620.0F, "Camera Motion", fixedTwo(settings.gameplay.screenShakeScale), selectedIndex == 6U, palette::Accent);
+    addSelectableRow(frame, 340.0F, 608.0F, 620.0F, "Bloom", std::string(yesNo(settings.video.bloomEnabled)), selectedIndex == 7U, palette::Accent);
     addPanel(frame, 72.0F, 400.0F, 220.0F, 96.0F, 10.0F, palette::Accent, true);
     addText(frame, 90.0F, 424.0F, 2.0F, palette::TextPrimary, "LEFT/RIGHT");
     addText(frame, 90.0F, 456.0F, 1.0F, palette::TextSecondary, "Adjusts values live.");
@@ -725,16 +743,17 @@ void renderMainMenuShell(
     const weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& attachmentSummary,
-    const player::AccountStats& accountStats) {
+    const player::AccountStats& accountStats, const dev::GreyboxWorld* prototype) {
     addRoundedRect(frame, 28.0F, 24.0F, 1218.0F, 650.0F, 16.0F, {0.010F, 0.017F, 0.021F, 0.76F});
-    addRoundedRect(frame, 46.0F, 196.0F, 1180.0F, 392.0F, 14.0F, {0.018F, 0.030F, 0.036F, 0.82F});
+    const float contentHeight = tab == MenuTab::Settings ? 464.0F : 422.0F;
+    addRoundedRect(frame, 46.0F, 196.0F, 1180.0F, contentHeight, 14.0F, {0.018F, 0.030F, 0.036F, 0.82F});
     addLine(frame, 66.0F, 198.0F, 1206.0F, 198.0F, {0.05F, 0.28F, 0.34F, 0.95F});
-    addHeader(frame, "NEMISIS", "Q/E OR LB/RB TABS  -  LEFT/RIGHT ADJUST  -  ENTER/A CONFIRM  -  1 RANGE");
+    addHeader(frame, "NEMISIS", "Q/E or LB/RB   Tabs      Enter / A   Select      Esc / B   Back");
     addTopTabs(frame, tab);
 
     switch (tab) {
     case MenuTab::Play:
-        renderPlayTab(frame, selectedIndex, attachmentSummary);
+        renderPlayTab(frame, selectedIndex, attachmentSummary, prototype);
         break;
     case MenuTab::Gamemodes:
         renderGamemodesTab(frame, selectedIndex);
@@ -758,12 +777,13 @@ void renderLoadingScreen(
     novacore::render::RenderFrameInfo& frame,
     GameScreen target,
     float progress,
-    const weapons::AttachmentBuildSummary& attachmentSummary) {
+    const weapons::AttachmentBuildSummary& attachmentSummary, const dev::GreyboxWorld* prototype) {
     addRect(frame, 0.0F, 0.0F, 1280.0F, 720.0F, {0.005F, 0.012F, 0.014F, 1.0F});
-    addImage(frame, {120.0F, 104.0F, 760.0F, 356.0F}, "assets/ui/loading/dev_range_loading.svg", {0.08F, 0.20F, 0.24F, 0.98F});
-    const auto destination = target == GameScreen::OuterFacility ? "OUTER FACILITY" :
+    if (target == GameScreen::OuterFacility || target == GameScreen::DevRange)
+        renderDeploymentPlan(frame, target == GameScreen::DevRange, {100, 92, 680, 360}, prototype);
+    const auto destination = target == GameScreen::OuterFacility ? (prototype ? std::string(prototype->prototype->title) : "OUTER FACILITY") :
         target == GameScreen::DevRange ? "FIRING RANGE" : "MATCH PREVIEW";
-    addText(frame, 890.0F, 128.0F, 3.0F, palette::TextPrimary, destination);
+    addText(frame, 810.0F, 128.0F, 3.0F, palette::TextPrimary, destination);
     addMetric(frame, 932.0F, 252.0F, "WEAPON", attachmentSummary.effectiveWeapon.displayName);
     addMetric(frame, 932.0F, 286.0F, "CLASS", std::string(weaponClassName(attachmentSummary.effectiveWeapon.weaponClass)));
     addMetric(frame, 932.0F, 320.0F, "MAG", std::to_string(attachmentSummary.effectiveMagazineSize));
@@ -786,7 +806,7 @@ void renderHitFeedback(
     auto ink = hit.eliminated ? palette::Warning : palette::TextPrimary;
     ink[3] *= opacity;
     if (settings.showHitMarkers) {
-        const float inner = 6.0F + 3.0F * remaining;
+        const float inner = settings.screenShakeScale <= 0.0F ? 8.0F : 6.0F + 3.0F * remaining;
         const float outer = inner + (hit.eliminated ? 9.0F : 5.0F);
         for (const float x : {-1.0F, 1.0F}) {
             for (const float y : {-1.0F, 1.0F}) {
@@ -811,6 +831,7 @@ void renderDevRangeHud(
     const settings::GameSettings& settings,
     const HudLayout& layout,
     bool facility,
+    const dev::GreyboxWorld& world,
     float physicalSightWeight) {
     const float crosshairGap = 6.0F +
         (sample.fire.movementSpreadDegrees * 1.4F) -
@@ -822,109 +843,81 @@ void renderDevRangeHud(
     }
     renderHitFeedback(frame, sample.rangeSession, settings.gameplay, layout);
 
-    const float healthRatio = sample.playerHealth.maxHealth > 0.0F
-        ? std::clamp(sample.playerHealth.health / sample.playerHealth.maxHealth, 0.0F, 1.0F)
-        : 0.0F;
-    const auto healthColor = healthRatio > 0.62F
-        ? palette::Success
-        : healthRatio > 0.30F
-            ? palette::Warning
-            : palette::Danger;
-    addHudPanel(
-        frame,
-        layout,
-        layout.safeInsetX,
-        720.0F - layout.safeInsetY - 86.0F,
-        318.0F,
-        76.0F,
-        10.0F,
-        healthColor,
-        true);
-    addHudText(frame, layout, layout.safeInsetX + 16.0F, 720.0F - layout.safeInsetY - 68.0F, 1.05F, palette::TextSecondary, "OPERATOR");
-    addHudText(
-        frame,
-        layout,
-        layout.safeInsetX + 16.0F,
-        720.0F - layout.safeInsetY - 43.0F,
-        2.15F,
-        palette::TextPrimary,
-        fixedOne(sample.playerHealth.health));
-    addHudText(
-        frame,
-        layout,
-        layout.safeInsetX + 104.0F,
-        720.0F - layout.safeInsetY - 35.0F,
-        0.95F,
-        palette::TextSecondary,
-        "/ " + fixedOne(sample.playerHealth.maxHealth) + " HP");
-    addHudProgress(
-        frame,
-        layout,
-        {layout.safeInsetX + 16.0F, 720.0F - layout.safeInsetY - 22.0F, 284.0F, 7.0F},
-        healthRatio,
-        {0.08F, 0.05F, 0.05F, 0.95F},
-        healthColor);
-
-    addHudPanel(
-        frame,
-        layout,
-        1280.0F - layout.safeInsetX - 354.0F,
-        720.0F - layout.safeInsetY - 96.0F,
-        354.0F,
-        86.0F,
-        10.0F,
-        palette::Warning,
-        true);
-    addHudText(
-        frame,
-        layout,
-        1280.0F - layout.safeInsetX - 334.0F,
-        720.0F - layout.safeInsetY - 74.0F,
-        1.05F,
-        palette::Accent,
-        shortId(attachmentSummary.effectiveWeapon.displayName, 24));
-    addHudText(
-        frame,
-        layout,
-        1280.0F - layout.safeInsetX - 122.0F,
-        720.0F - layout.safeInsetY - 60.0F,
-        2.55F,
-        palette::TextPrimary,
-        std::to_string(sample.weapon.ammoInMagazine));
-    addHudText(
-        frame,
-        layout,
-        1280.0F - layout.safeInsetX - 54.0F,
-        720.0F - layout.safeInsetY - 48.0F,
-        1.15F,
-        palette::TextSecondary,
-        "/ " + std::to_string(attachmentSummary.effectiveMagazineSize));
-    const float magazineRatio = attachmentSummary.effectiveMagazineSize > 0
-        ? static_cast<float>(sample.weapon.ammoInMagazine) / static_cast<float>(attachmentSummary.effectiveMagazineSize)
-        : 0.0F;
-    const bool lowAmmo = magazineRatio <= 0.25F;
-    if (sample.weapon.reloading || lowAmmo) {
-        const char* status = sample.weapon.reloading ? "RELOADING" : sample.weapon.ammoInMagazine == 0 ? "EMPTY" : "LOW AMMO";
-        addHudText(frame, layout, 1280.0F - layout.safeInsetX - 334.0F,
-            720.0F - layout.safeInsetY - 41.0F, 1.20F, palette::Warning, status);
+    MatchHudState vitals;
+    vitals.health = sample.playerHealth.health;
+    vitals.maxHealth = sample.playerHealth.maxHealth;
+    vitals.weaponName = attachmentSummary.effectiveWeapon.displayName;
+    vitals.ammo = sample.weapon.ammoInMagazine;
+    vitals.magazineSize = attachmentSummary.effectiveMagazineSize;
+    vitals.reloading = sample.weapon.reloading;
+    vitals.reloadProgress = sample.weapon.reloadProgress;
+    vitals.safeArea = settings.video.menuSafeArea;
+    UiCanvas combat;
+    combat.beginFrame();
+    drawReflexSightDot(combat, sample.weapon.weaponId, physicalSightWeight);
+    drawCombatVitals(combat, vitals);
+    novacore::render::RenderFrameInfo instruments{};
+    combat.appendToRenderFrame(instruments);
+    for (auto& rect : instruments.debugRects) {
+        rect.x = hudX(layout, rect.x);
+        rect.y = hudY(layout, rect.y);
+        rect.width *= layout.scale;
+        rect.height *= layout.scale;
+        frame.debugRects.push_back(rect);
     }
-    addHudProgress(
-        frame,
-        layout,
-        {1280.0F - layout.safeInsetX - 334.0F, 720.0F - layout.safeInsetY - 24.0F, 314.0F, 7.0F},
-        sample.weapon.reloading ? sample.weapon.reloadProgress : magazineRatio,
-        {0.06F, 0.07F, 0.075F, 0.92F},
-        (sample.weapon.reloading || lowAmmo) ? palette::Warning : palette::Accent);
+    for (auto& line : instruments.debugLines) {
+        line.x0 = hudX(layout, line.x0);
+        line.x1 = hudX(layout, line.x1);
+        line.y0 = hudY(layout, line.y0);
+        line.y1 = hudY(layout, line.y1);
+        frame.debugLines.push_back(line);
+    }
+    for (auto& text : instruments.debugTexts) {
+        text.x = hudX(layout, text.x);
+        text.y = hudY(layout, text.y);
+        text.scale *= layout.textScale;
+        frame.debugTexts.push_back(std::move(text));
+    }
+    if (sample.movementMode == movement::MovementMode::Sliding) {
+        addHudText(frame, layout, 604.0F, 406.0F, 1.05F, palette::Accent, "SLIDE");
+    } else if (sample.movementMode == movement::MovementMode::WallRunning) {
+        addHudText(frame, layout, 595.0F, 406.0F, 1.05F, palette::Accent, "WALL RUN");
+    }
 
+    if (const auto* prototype = world.prototype) {
+        const float x = layout.safeInsetX, y = layout.safeInsetY;
+        addHudPanel(frame, layout, x, y, 285, 56, 3, palette::Accent, true);
+        addHudText(frame, layout, x + 14, y + 9, 1.85F, palette::TextPrimary, std::string(prototype->title) + (world.night ? "  /  Night" : "  /  Day"));
+        addHudText(frame, layout, x + 14, y + 34, 1.15F, palette::TextSecondary, "T  Day/Night    P  Respawn    Esc  Maps");
+        return;
+    }
     if (facility) {
         const auto total = dev::totalTargetCount(sample.targetRange);
         const auto remaining = dev::aliveTargetCount(sample.targetRange);
-        addHudPanel(frame, layout, 454.0F, layout.safeInsetY, 372.0F, 54.0F, 8.0F, palette::Accent, true);
-        addHudText(frame, layout, 472.0F, layout.safeInsetY + 8.0F, 1.2F, palette::Accent, "OUTER FACILITY");
-        const std::string objective = total == 0 ? "Entering relay yard" : remaining == 0
-            ? "Yard clear  /  P replay  /  Esc menu"
-            : "Clear the relay yard   " + std::to_string(total - remaining) + " / " + std::to_string(total);
-        addHudText(frame, layout, 472.0F, layout.safeInsetY + 28.0F, 1.2F, palette::TextPrimary, objective);
+        const float x = layout.safeInsetX;
+        const float y = layout.safeInsetY;
+        addHudPanel(frame, layout, x, y, 280.0F, 74.0F, 3.0F, palette::Accent, true);
+        addHudText(frame, layout, x + 14, y + 9, 1.35F, palette::Accent, "HELION  /  FREIGHT DOCK");
+        std::string detail = "Entering dock";
+        if (total > 0 && remaining == 0) {
+            detail = "P  Replay     Esc  Return";
+        } else if (remaining > 0) {
+            const dev::DevTargetLane* nearest = nullptr;
+            float distance = std::numeric_limits<float>::max();
+            for (const auto& lane : sample.targetRange.lanes) {
+                if (lane.target.eliminated) continue;
+                const float meters = novacore::math::length(lane.target.position - sample.position);
+                if (meters < distance) {
+                    nearest = &lane;
+                    distance = meters;
+                }
+            }
+            if (nearest) detail = nearest->displayName + "   " + std::to_string(std::lround(distance)) + " m";
+        }
+        const std::string objective = total && !remaining ? "Dock secured" :
+            "Clear the dock   " + std::to_string(total - remaining) + " / " + std::to_string(total);
+        addHudText(frame, layout, x + 14, y + 28, 1.9F, palette::TextPrimary, objective);
+        addHudText(frame, layout, x + 14, y + 52, 1.3F, palette::TextSecondary, detail);
         return;
     }
     addHudPanel(frame, layout, 386.0F, layout.safeInsetY, 508.0F, 84.0F, 10.0F, palette::Success, true);
@@ -1156,6 +1149,30 @@ void renderDebugOverlay(
 
 } // namespace
 
+void fitInterfaceCanvas(novacore::render::RenderFrameInfo& frame,
+    const novacore::render::RenderBackendFrameStats& backend, std::size_t firstRect,
+    std::size_t firstLine, std::size_t firstText, float textScale) {
+    const auto layout = makeHudLayout(backend, {});
+    if (layout.scale == 1.0F && layout.originX == 0.0F && layout.originY == 0.0F && textScale == 1.0F) return;
+    for (auto& rect : std::span(frame.debugRects).subspan(firstRect)) {
+        rect.x = hudX(layout, rect.x);
+        rect.y = hudY(layout, rect.y);
+        rect.width *= layout.scale;
+        rect.height *= layout.scale;
+    }
+    for (auto& line : std::span(frame.debugLines).subspan(firstLine)) {
+        line.x0 = hudX(layout, line.x0);
+        line.x1 = hudX(layout, line.x1);
+        line.y0 = hudY(layout, line.y0);
+        line.y1 = hudY(layout, line.y1);
+    }
+    for (auto& text : std::span(frame.debugTexts).subspan(firstText)) {
+        text.x = hudX(layout, text.x);
+        text.y = hudY(layout, text.y);
+        text.scale *= layout.scale * textScale;
+    }
+}
+
 void GameMenu::update(const novacore::platform::InputActionMap& actions) {
     settings::GameSettings settings;
     weapons::AttachmentRegistry attachments;
@@ -1178,6 +1195,11 @@ void GameMenu::update(
     weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments,
     MenuPointerState pointer) {
+    // Keep tracking the pointer while the menu is closed. Only movement on a
+    // visible menu should transfer restored keyboard or controller focus.
+    const bool pointerMoved = previousPointer_.available &&
+        (pointer.x != previousPointer_.x || pointer.y != previousPointer_.y);
+    previousPointer_ = pointer;
     if (pressed(actions, input::actions::ToggleDebug)) {
         debugOverlayEnabled_ = !debugOverlayEnabled_;
     }
@@ -1212,6 +1234,10 @@ void GameMenu::update(
         return;
     }
 
+    if (tab_ != MenuTab::Play && pressed(actions, input::actions::MenuBack)) {
+        setTab(MenuTab::Play);
+        return;
+    }
     if (pressed(actions, input::actions::MenuDown)) {
         adjustSelection(1);
     }
@@ -1233,7 +1259,9 @@ void GameMenu::update(
     const bool right = pressed(actions, input::actions::MenuRight);
     if (left || right) {
         const int direction = right ? 1 : -1;
-        if (tab_ == MenuTab::Settings || tab_ == MenuTab::Loadout) {
+        if (tab_ == MenuTab::Play && selectedIndex_ == 0) {
+            cyclePrototype(direction);
+        } else if (tab_ == MenuTab::Settings || tab_ == MenuTab::Loadout) {
             adjustCurrentValue(direction, settings, loadout, attachments);
         } else {
             const auto current = static_cast<int>(std::distance(kTabs.begin(), std::find(kTabs.begin(), kTabs.end(), tab_)));
@@ -1246,7 +1274,9 @@ void GameMenu::update(
         activateSelection(settings, loadout, attachments);
     }
 
-    updatePointer(pointer, settings, loadout, attachments);
+    if (screen_ == GameScreen::MainMenu && pointer.available && (pointerMoved || pointer.primaryPressed)) {
+        updatePointer(pointer, settings, loadout, attachments);
+    }
 }
 
 void GameMenu::updateFrame(double deltaSeconds, bool playableResourcesReady) {
@@ -1274,6 +1304,21 @@ void GameMenu::showLoadingScreen(GameScreen target, float progress) {
 
 void GameMenu::showDevRange() {
     setScreen(GameScreen::DevRange);
+}
+
+void GameMenu::selectPrototype(const dev::PrototypeMap* map) {
+    prototypePreview_ = map ? dev::loadPrototypeWorld(*map) : dev::GreyboxWorld{};
+}
+
+void GameMenu::setMatchWorld(const dev::GreyboxWorld& world) {
+    prototypePreview_ = world.prototype ? world : dev::GreyboxWorld{};
+}
+
+void GameMenu::cyclePrototype(int direction) {
+    const int size = static_cast<int>(dev::kPrototypeMaps.size()) + 1;
+    const int current = deploymentMapIndex(prototypePreview_.prototype);
+    const int next = (current + direction + size) % size;
+    selectPrototype(next == 0 ? nullptr : &dev::kPrototypeMaps[static_cast<std::size_t>(next - 1)]);
 }
 
 void GameMenu::showOuterFacility() {
@@ -1312,35 +1357,20 @@ void GameMenu::appendRenderCommands(
     const auto firstLine = frame.debugLines.size();
     const auto firstText = frame.debugTexts.size();
     if (screen_ == GameScreen::Loading) {
-        renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary);
+        renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary, prototypePreview());
     } else if (screen_ == GameScreen::MainMenu) {
-        renderMainMenuShell(frame, tab_, selectedIndex_, settings, loadout, attachments, attachmentSummary, accountStats);
+        renderMainMenuShell(frame, tab_, selectedIndex_, settings, loadout, attachments, attachmentSummary, accountStats, prototypePreview());
+        if (tab_ == MenuTab::Gamemodes && duelConnectionError_) {
+            addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
+        }
     } else if (gameplayActive()) {
-        (void)greyboxWorld;
-        renderDevRangeHud(frame, sample, attachmentSummary, settings, layout, screen_ == GameScreen::OuterFacility, physicalSightWeight);
+        renderDevRangeHud(frame, sample, attachmentSummary, settings, layout, screen_ == GameScreen::OuterFacility, greyboxWorld, physicalSightWeight);
     } else {
         renderPlaceholderMode(frame, screen_);
     }
 
-    // Menu drawing and pointer hit-testing share a centered 1280 x 720 canvas.
-    if (!gameplayActive() && (layout.scale != 1.0F || layout.originX != 0.0F || layout.originY != 0.0F)) {
-        for (auto& rect : std::span(frame.debugRects).subspan(firstRect)) {
-            rect.x = hudX(layout, rect.x);
-            rect.y = hudY(layout, rect.y);
-            rect.width *= layout.scale;
-            rect.height *= layout.scale;
-        }
-        for (auto& line : std::span(frame.debugLines).subspan(firstLine)) {
-            line.x0 = hudX(layout, line.x0);
-            line.x1 = hudX(layout, line.x1);
-            line.y0 = hudY(layout, line.y0);
-            line.y1 = hudY(layout, line.y1);
-        }
-        for (auto& text : std::span(frame.debugTexts).subspan(firstText)) {
-            text.x = hudX(layout, text.x);
-            text.y = hudY(layout, text.y);
-            text.scale *= layout.scale;
-        }
+    if (!gameplayActive()) {
+        fitInterfaceCanvas(frame, backendFrameStats, firstRect, firstLine, firstText);
     }
     if (debugOverlayEnabled_) {
         renderDebugOverlay(
@@ -1422,7 +1452,7 @@ std::string_view GameMenu::screenName() const {
     case GameScreen::Loading:
         return "Loading";
     case GameScreen::OuterFacility:
-        return "Outer Facility";
+        return prototypePreview_.prototype ? prototypePreview_.prototype->title : "Outer Facility";
     case GameScreen::DevRange:
         return "Dev Range";
     case GameScreen::TeamDeathmatch:
@@ -1492,12 +1522,26 @@ void GameMenu::activateSelection(
             startLoading(GameScreen::DevRange);
         } else if (selectedIndex_ == 2U) {
             setTab(MenuTab::Loadout);
+        } else if (selectedIndex_ == 3U) {
+            if (!prototypePreview_.prototype || prototypePreview_.prototype->slug != "helion") {
+                const auto nysa = std::ranges::find(dev::kPrototypeMaps, "nysa", &dev::PrototypeMap::slug);
+                selectPrototype(&*nysa);
+            }
+            privateMatchRequested_ = true;
+            startLoading(GameScreen::OuterFacility);
         } else {
             quitRequested_ = true;
         }
         break;
     case MenuTab::Gamemodes:
-        startLoading(selectedIndex_ == 0U ? GameScreen::TeamDeathmatch : GameScreen::Control);
+        if (selectedIndex_ == 0U) {
+            duelConnectionError_ = false;
+            selectPrototype(nullptr);
+            localDuelRequested_ = true;
+            startLoading(GameScreen::OuterFacility);
+        } else {
+            startLoading(selectedIndex_ == 1U ? GameScreen::TeamDeathmatch : GameScreen::Control);
+        }
         break;
     case MenuTab::Loadout:
     case MenuTab::Settings:
@@ -1515,6 +1559,19 @@ void GameMenu::setScreen(GameScreen screen) {
     if (screen_ == GameScreen::MainMenu) {
         loadingProgress_ = 0.0F;
     }
+}
+
+bool GameMenu::consumeLocalDuelRequest() {
+    return std::exchange(localDuelRequested_, false);
+}
+
+bool GameMenu::consumePrivateMatchRequest() {
+    return std::exchange(privateMatchRequested_, false);
+}
+
+void GameMenu::showDuelConnectionError() {
+    showMainMenu(MenuTab::Gamemodes);
+    duelConnectionError_ = true;
 }
 
 void GameMenu::startLoading(GameScreen target) {
@@ -1565,6 +1622,13 @@ void GameMenu::adjustCurrentValue(
         case 5:
             settings.gameplay.showHitMarkers = !settings.gameplay.showHitMarkers;
             break;
+        case 6:
+            settings.gameplay.screenShakeScale = std::clamp(
+                settings.gameplay.screenShakeScale + 0.1F * static_cast<float>(direction), 0.0F, 2.0F);
+            break;
+        case 7:
+            settings.video.bloomEnabled = !settings.video.bloomEnabled;
+            break;
         default:
             break;
         }
@@ -1610,12 +1674,6 @@ void GameMenu::updatePointer(
     settings::GameSettings& settings,
     weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments) {
-    const bool moved = !previousPointer_.available || pointer.x != previousPointer_.x || pointer.y != previousPointer_.y;
-    previousPointer_ = pointer;
-    if (!pointer.available || (!moved && !pointer.primaryPressed) || screen_ != GameScreen::MainMenu) {
-        return;
-    }
-
     for (std::size_t index = 0; index < kTabs.size(); ++index) {
         if (!pointerInside(pointer, tabRect(index))) {
             continue;
@@ -1626,6 +1684,11 @@ void GameMenu::updatePointer(
         return;
     }
 
+    if (tab_ == MenuTab::Play && pointer.primaryPressed && pointerInside(pointer, {66,216,310,214})) {
+        selectedIndex_ = 0;
+        cyclePrototype(pointer.x < 221 ? -1 : 1);
+        return;
+    }
     const auto itemCount = itemCountForTab();
     for (std::size_t index = 0; index < itemCount; ++index) {
         if (!pointerInside(pointer, menuRowRect(tab_, index))) {
@@ -1642,15 +1705,15 @@ void GameMenu::updatePointer(
 std::size_t GameMenu::itemCountForTab() const {
     switch (tab_) {
     case MenuTab::Play:
-        return 4U;
+        return 5U;
     case MenuTab::Gamemodes:
-        return 2U;
+        return 3U;
     case MenuTab::Loadout:
         return 1U + weapons::kAttachmentSlotCount;
     case MenuTab::Character:
         return 4U;
     case MenuTab::Settings:
-        return 6U;
+        return 8U;
     case MenuTab::Account:
         return 4U;
     }

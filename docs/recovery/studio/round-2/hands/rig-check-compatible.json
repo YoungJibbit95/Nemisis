@@ -1,0 +1,124 @@
+{
+  "ok": true,
+  "pass": true,
+  "errors": [],
+  "warnings": [
+    "asymmetric bone roll vs mirror: ['lower_arm.L', 'hand.L', 'index.01.L', 'index.02.L', 'index.03.L', 'middle.01.L', 'middle.02.L', 'middle.03.L', 'ring.01.L', 'ring.02.L'] (recalc roll / symmetrize)"
+  ],
+  "bones": 37,
+  "deform_bones": 37,
+  "profile": {},
+  "skin": {
+    "chr_a1_fp_arms_01_lod0_binding_l": {
+      "verts": 336,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 0,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 35
+    },
+    "chr_a1_fp_arms_01_lod0_binding_r": {
+      "verts": 336,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 0,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 35
+    },
+    "chr_a1_fp_arms_01_lod0_leather_l": {
+      "verts": 1980,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 0,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 21
+    },
+    "chr_a1_fp_arms_01_lod0_leather_r": {
+      "verts": 1980,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 0,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 21
+    },
+    "chr_a1_fp_arms_01_lod0_rubber_l": {
+      "verts": 1226,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 0,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 20
+    },
+    "chr_a1_fp_arms_01_lod0_rubber_r": {
+      "verts": 1226,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 0,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 20
+    },
+    "chr_a1_fp_arms_01_lod0_twill_l": {
+      "verts": 918,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 0,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 34
+    },
+    "chr_a1_fp_arms_01_lod0_twill_r": {
+      "verts": 918,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 0,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 34
+    },
+    "chr_a1_fp_arms_01_lod0_weapon_alignment_bar": {
+      "verts": 8,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 8,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 36
+    },
+    "chr_a1_fp_arms_01_lod1_blockout": {
+      "verts": 8,
+      "unweighted": 0,
+      "over_4": 0,
+      "not_normalized": 0,
+      "weights_on_root": 8,
+      "weights_on_nondeform": 0,
+      "groups_without_bone": [],
+      "asymmetric_verts_sampled": 0,
+      "deform_bones_without_group": 36
+    }
+  },
+  "fixed": false
+}

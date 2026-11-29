@@ -1,8 +1,9 @@
 ---
 name: lighting-lod-pipeline
 description: Define lighting policy, light budgets, LOD chains, and culling rules so 3D scenes look intentional and hit frame budgets.
-origin: everything-game-dev-code
-category: art-audio-content
+metadata:
+  origin: everything-game-dev-code
+  category: art-audio-content
 ---
 
 # Lighting and LOD Pipeline

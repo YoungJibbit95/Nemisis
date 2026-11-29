@@ -1,0 +1,83 @@
+{
+  "exe_sha256": "03fe34defe4a7eb320a04147c4b9d3ad834a7696b9501e954995a06ded8a32aa",
+  "candidate": "0bf8e1bf5a9cafb37be6cd6d0c40272dfb2f8143d6f12734d043565ebd5f424e",
+  "near_control": "eae1a56578f3cf7397ea5e7a1f5ae0d31cee63dd9830010a27279279687bf02e",
+  "routes": {
+    "640x360": {
+      "960": [
+        {
+          "saved_indices": 62718,
+          "frames": 62,
+          "possible_tiers": [
+            1,
+            2
+          ]
+        },
+        {
+          "saved_indices": 34932,
+          "frames": 34,
+          "possible_tiers": [
+            0,
+            2
+          ]
+        }
+      ],
+      "1056": [
+        {
+          "saved_indices": 62718,
+          "frames": 57,
+          "possible_tiers": [
+            1,
+            2
+          ]
+        },
+        {
+          "saved_indices": 34932,
+          "frames": 39,
+          "possible_tiers": [
+            0,
+            2
+          ]
+        }
+      ]
+    },
+    "320x200": {
+      "960": [
+        {
+          "saved_indices": 69864,
+          "frames": 55,
+          "possible_tiers": [
+            2,
+            2
+          ]
+        },
+        {
+          "saved_indices": 62718,
+          "frames": 41,
+          "possible_tiers": [
+            1,
+            2
+          ]
+        }
+      ],
+      "1056": [
+        {
+          "saved_indices": 69864,
+          "frames": 48,
+          "possible_tiers": [
+            2,
+            2
+          ]
+        },
+        {
+          "saved_indices": 62718,
+          "frames": 48,
+          "possible_tiers": [
+            1,
+            2
+          ]
+        }
+      ]
+    }
+  }
+}

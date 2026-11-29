@@ -1,0 +1,409 @@
+{
+  "map": "nysa",
+  "dimensions": [
+    1920,
+    1080
+  ],
+  "warmup": 12,
+  "camera_frames_per_run": 480,
+  "intervals_per_run": 468,
+  "aligned_gpu_submissions_per_run": 466,
+  "timing_runs_per_variant_per_sky": 3,
+  "candidate": "9071f263948b584e16b97ac94ca9919b746ae7d5b34b1e27aa8e16f465e02ac8",
+  "control": "64abccca1b220ad0d7825c107dcc1defb766953d66774b441a8381376fa5aa51",
+  "round_1": "66b5e93240daaa3587fde610987a1ebfa4097b8d2d2b950fadc738ff73061850",
+  "fixture_manifest_sha256": "94a86f8588b9cff95b550febee0280ad293f8f8869b47d5723b954568596dfda",
+  "shader_manifest_sha256": "01e6cddf05cd507877bd9def48face888298c709bee32a094ce0c365a69ac14c",
+  "device": "NVIDIA GeForce RTX 3070 Ti",
+  "vulkan_runtime": "1.4.350",
+  "lighting": {
+    "day": {
+      "control": {
+        "shadow_indices_per_frame": 1019987.7435897436,
+        "shadow_draws_per_frame": 74.88675213675214,
+        "world_indices_per_frame": 519928.4166666667,
+        "world_draws_per_frame": 82.13247863247864,
+        "over_165hz_budget": [
+          0,
+          3,
+          2
+        ],
+        "shadow_ms": {
+          "p50": [
+            0.076928,
+            0.076512,
+            0.076736
+          ],
+          "p95": [
+            0.08016,
+            0.078976,
+            0.079744
+          ],
+          "p99": [
+            0.082336,
+            0.081312,
+            0.08128
+          ]
+        },
+        "frame_ms": {
+          "p50": [
+            0.95725,
+            0.86815,
+            0.9039999999999999
+          ],
+          "p95": [
+            2.1198,
+            2.0155,
+            2.1176
+          ],
+          "p99": [
+            2.4544,
+            5.7435,
+            2.4364
+          ]
+        },
+        "gpu_total_ms": {
+          "p50": [
+            0.5425599999999999,
+            0.535744,
+            0.543968
+          ],
+          "p95": [
+            0.990592,
+            0.976736,
+            0.988352
+          ],
+          "p99": [
+            1.003264,
+            0.996512,
+            0.999552
+          ]
+        },
+        "renderer_wall_ms": {
+          "p50": [
+            0.7927,
+            0.73815,
+            0.81625
+          ],
+          "p95": [
+            1.9678,
+            1.8773,
+            1.979
+          ],
+          "p99": [
+            2.3347,
+            5.5905,
+            2.3491
+          ]
+        }
+      },
+      "candidate": {
+        "shadow_indices_per_frame": 820023.5512820513,
+        "shadow_draws_per_frame": 91.5619658119658,
+        "world_indices_per_frame": 519928.4166666667,
+        "world_draws_per_frame": 82.13247863247864,
+        "over_165hz_budget": [
+          1,
+          2,
+          2
+        ],
+        "shadow_ms": {
+          "p50": [
+            0.06423999999999999,
+            0.064048,
+            0.064048
+          ],
+          "p95": [
+            0.067296,
+            0.067136,
+            0.066912
+          ],
+          "p99": [
+            0.068864,
+            0.069312,
+            0.068704
+          ]
+        },
+        "frame_ms": {
+          "p50": [
+            0.9109499999999999,
+            0.9102,
+            0.8274999999999999
+          ],
+          "p95": [
+            2.006,
+            3.0878,
+            2.1645
+          ],
+          "p99": [
+            2.4265,
+            5.6025,
+            4.6388
+          ]
+        },
+        "gpu_total_ms": {
+          "p50": [
+            0.53064,
+            0.524336,
+            0.52832
+          ],
+          "p95": [
+            0.9799680000000001,
+            0.963712,
+            0.979424
+          ],
+          "p99": [
+            0.988352,
+            0.984448,
+            0.9879359999999999
+          ]
+        },
+        "renderer_wall_ms": {
+          "p50": [
+            0.7862,
+            0.7258,
+            0.7039
+          ],
+          "p95": [
+            1.8638,
+            2.7669,
+            1.9775
+          ],
+          "p99": [
+            2.3321,
+            5.4924,
+            4.555
+          ]
+        }
+      },
+      "frames_with_fewer_shadow_indices": 468,
+      "shadow_indices_saved_per_run": 93583242,
+      "matched_images": {
+        "88": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "5d0ccd846ea6cffeeea5a35322dc088907aedae372526ed4704bbdb8235124e0",
+          "control_rgb_sha256": "5d0ccd846ea6cffeeea5a35322dc088907aedae372526ed4704bbdb8235124e0",
+          "round1_rgb_sha256": "5d0ccd846ea6cffeeea5a35322dc088907aedae372526ed4704bbdb8235124e0"
+        },
+        "184": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "a96bb46596a376953b1603cf6da821a013618842cef6aeb1e597e14d8f8f187c",
+          "control_rgb_sha256": "a96bb46596a376953b1603cf6da821a013618842cef6aeb1e597e14d8f8f187c",
+          "round1_rgb_sha256": "a96bb46596a376953b1603cf6da821a013618842cef6aeb1e597e14d8f8f187c"
+        },
+        "280": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "f33b5dd719645b3eef96ec8b798c061dd5288692aa54fd4eb8158eb4552a4634",
+          "control_rgb_sha256": "f33b5dd719645b3eef96ec8b798c061dd5288692aa54fd4eb8158eb4552a4634",
+          "round1_rgb_sha256": "f33b5dd719645b3eef96ec8b798c061dd5288692aa54fd4eb8158eb4552a4634"
+        },
+        "376": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "dc58c09dec490552256e15becb5e59bc59e029fecccfc2b40d3d1ccb34632567",
+          "control_rgb_sha256": "dc58c09dec490552256e15becb5e59bc59e029fecccfc2b40d3d1ccb34632567",
+          "round1_rgb_sha256": "dc58c09dec490552256e15becb5e59bc59e029fecccfc2b40d3d1ccb34632567"
+        },
+        "472": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "23cd1b7b94d90126576e11954aef36618ac72d4eced98bf5523e2b85582ace22",
+          "control_rgb_sha256": "23cd1b7b94d90126576e11954aef36618ac72d4eced98bf5523e2b85582ace22",
+          "round1_rgb_sha256": "23cd1b7b94d90126576e11954aef36618ac72d4eced98bf5523e2b85582ace22"
+        }
+      }
+    },
+    "night": {
+      "control": {
+        "shadow_indices_per_frame": 1020779.7435897436,
+        "shadow_draws_per_frame": 76.88675213675214,
+        "world_indices_per_frame": 520720.4166666667,
+        "world_draws_per_frame": 84.13247863247864,
+        "over_165hz_budget": [
+          2,
+          3,
+          1
+        ],
+        "shadow_ms": {
+          "p50": [
+            0.077536,
+            0.077664,
+            0.077632
+          ],
+          "p95": [
+            0.08048,
+            0.080384,
+            0.080896
+          ],
+          "p99": [
+            0.08256,
+            0.081728,
+            0.08304
+          ]
+        },
+        "frame_ms": {
+          "p50": [
+            0.8638,
+            0.93805,
+            1.01695
+          ],
+          "p95": [
+            1.9155,
+            2.0833,
+            2.1666
+          ],
+          "p99": [
+            5.1173,
+            5.1073,
+            3.5285
+          ]
+        },
+        "gpu_total_ms": {
+          "p50": [
+            0.542416,
+            0.54,
+            0.5419039999999999
+          ],
+          "p95": [
+            0.996032,
+            0.98064,
+            0.992128
+          ],
+          "p99": [
+            1.0056640000000001,
+            0.9962880000000001,
+            1.0024
+          ]
+        },
+        "renderer_wall_ms": {
+          "p50": [
+            0.7372000000000001,
+            0.81395,
+            0.80995
+          ],
+          "p95": [
+            1.8245,
+            1.939,
+            2.0255
+          ],
+          "p99": [
+            4.9949,
+            4.963,
+            3.42
+          ]
+        }
+      },
+      "candidate": {
+        "shadow_indices_per_frame": 823120.5384615385,
+        "shadow_draws_per_frame": 93.5619658119658,
+        "world_indices_per_frame": 520720.4166666667,
+        "world_draws_per_frame": 84.13247863247864,
+        "over_165hz_budget": [
+          2,
+          2,
+          2
+        ],
+        "shadow_ms": {
+          "p50": [
+            0.066304,
+            0.0664,
+            0.066224
+          ],
+          "p95": [
+            0.069184,
+            0.069632,
+            0.069312
+          ],
+          "p99": [
+            0.070912,
+            0.070752,
+            0.072
+          ]
+        },
+        "frame_ms": {
+          "p50": [
+            0.85495,
+            0.87105,
+            0.84805
+          ],
+          "p95": [
+            2.266,
+            2.0523,
+            2.0399
+          ],
+          "p99": [
+            5.463,
+            4.5978,
+            5.0794
+          ]
+        },
+        "gpu_total_ms": {
+          "p50": [
+            0.52744,
+            0.534432,
+            0.525344
+          ],
+          "p95": [
+            0.984832,
+            0.983584,
+            0.96816
+          ],
+          "p99": [
+            0.9938239999999999,
+            0.994432,
+            0.97712
+          ]
+        },
+        "renderer_wall_ms": {
+          "p50": [
+            0.7265999999999999,
+            0.7548,
+            0.7346
+          ],
+          "p95": [
+            2.1878,
+            1.9703,
+            1.9502
+          ],
+          "p99": [
+            5.3737,
+            4.4459,
+            4.974
+          ]
+        }
+      },
+      "frames_with_fewer_shadow_indices": 468,
+      "shadow_indices_saved_per_run": 92504508,
+      "matched_images": {
+        "88": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "6b627b50a2707297136a73a37e9fad983093be9f801b1d6f009e01224c20c33c",
+          "control_rgb_sha256": "6b627b50a2707297136a73a37e9fad983093be9f801b1d6f009e01224c20c33c",
+          "round1_rgb_sha256": "6b627b50a2707297136a73a37e9fad983093be9f801b1d6f009e01224c20c33c"
+        },
+        "184": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "2826c28fc9e5873571dd8285098a41df3c4c693cde42df94cd82cda3f69e746c",
+          "control_rgb_sha256": "2826c28fc9e5873571dd8285098a41df3c4c693cde42df94cd82cda3f69e746c",
+          "round1_rgb_sha256": "2826c28fc9e5873571dd8285098a41df3c4c693cde42df94cd82cda3f69e746c"
+        },
+        "280": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "8dfbc67a9a625fdcb615ae3282ab42aee673b7561a6a46822b55584eb3a46730",
+          "control_rgb_sha256": "8dfbc67a9a625fdcb615ae3282ab42aee673b7561a6a46822b55584eb3a46730",
+          "round1_rgb_sha256": "8dfbc67a9a625fdcb615ae3282ab42aee673b7561a6a46822b55584eb3a46730"
+        },
+        "376": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "4a580c4c397bc1a0f777399e8794f771e29a2e195ded673d00b8d651643ed5b6",
+          "control_rgb_sha256": "4a580c4c397bc1a0f777399e8794f771e29a2e195ded673d00b8d651643ed5b6",
+          "round1_rgb_sha256": "4a580c4c397bc1a0f777399e8794f771e29a2e195ded673d00b8d651643ed5b6"
+        },
+        "472": {
+          "changed_pixels": 0,
+          "candidate_rgb_sha256": "e11ecd74009f5e05c7f9380ffa1a1483c3c17bdc753f7b043ff2afbe427e155b",
+          "control_rgb_sha256": "e11ecd74009f5e05c7f9380ffa1a1483c3c17bdc753f7b043ff2afbe427e155b",
+          "round1_rgb_sha256": "e11ecd74009f5e05c7f9380ffa1a1483c3c17bdc753f7b043ff2afbe427e155b"
+        }
+      }
+    }
+  }
+}

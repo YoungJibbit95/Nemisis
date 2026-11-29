@@ -1,0 +1,241 @@
+{
+  "six-clean": {
+    "utc_start": "2026-11-27T11:17:11.6412200Z",
+    "utc_end": "2026-11-27T11:17:45.1128969Z",
+    "game": "4b1acf83eacc0f5b1a2c5e5c8d3cfb2a1fae1237d9da90cf309615ecb92c3d34",
+    "host": "11a20b9041ec8f1f8c56b888c4b6edc7d84f138b1305403abad23887a3d9cb5e",
+    "roster_terminal_fields": 122,
+    "synchronized_span_ticks": 8,
+    "host_tick_cost": {
+      "ticks": "600",
+      "avg_us": "786",
+      "p50_us": "600",
+      "p95_us": "2100",
+      "p99_us": "5200",
+      "max_us": "13655",
+      "over_budget": "0",
+      "snapshot_bytes": "3539786",
+      "datagrams": "3624",
+      "max_datagram": "982"
+    },
+    "memory_samples": 44,
+    "vram_peak_MiB": 6947,
+    "vram_min_free_MiB": 1071,
+    "ram_min_free_MiB": 9319,
+    "per_view_cpu_p50_ms": [
+      1.6637,
+      2.7267
+    ],
+    "per_view_cpu_p99_ms": [
+      252.643,
+      291.592
+    ],
+    "per_view_gpu_p50_ms": [
+      0.770048,
+      0.933408
+    ],
+    "per_view_gpu_p99_ms": [
+      1.00211,
+      1.64867
+    ],
+    "per_view_wall_p99_ms": [
+      253.626,
+      293.123
+    ],
+    "visible_moving_frames_per_view": [
+      132,
+      350
+    ],
+    "visible_remote_ids_per_view": [
+      7,
+      11
+    ],
+    "shots_by_team": [
+      41,
+      35
+    ],
+    "hits_by_team": [
+      14,
+      20
+    ],
+    "peak_private_MiB_by_role": {
+      "server": 6.1,
+      "bot": 6.0,
+      "bot-01": 6.0,
+      "bot-02": 6.0,
+      "bot-03": 6.0,
+      "bot-04": 6.0,
+      "bot-05": 6.0,
+      "client": 1685.3,
+      "client-1": 1694.9,
+      "client-2": 1684.2,
+      "client-3": 1680.9,
+      "client-4": 1687.8,
+      "client-5": 1717.3
+    }
+  },
+  "six-impaired": {
+    "utc_start": "2026-11-27T11:17:51.0210624Z",
+    "utc_end": "2026-11-27T11:18:30.4537865Z",
+    "game": "4b1acf83eacc0f5b1a2c5e5c8d3cfb2a1fae1237d9da90cf309615ecb92c3d34",
+    "host": "11a20b9041ec8f1f8c56b888c4b6edc7d84f138b1305403abad23887a3d9cb5e",
+    "roster_terminal_fields": 122,
+    "synchronized_span_ticks": 10,
+    "host_tick_cost": {
+      "ticks": "600",
+      "avg_us": "4352",
+      "p50_us": "700",
+      "p95_us": "27700",
+      "p99_us": "54800",
+      "max_us": "85676",
+      "over_budget": "54",
+      "snapshot_bytes": "3551495",
+      "datagrams": "3636",
+      "max_datagram": "982"
+    },
+    "memory_samples": 40,
+    "vram_peak_MiB": 6720,
+    "vram_min_free_MiB": 1298,
+    "ram_min_free_MiB": 8269,
+    "per_view_cpu_p50_ms": [
+      1.4695,
+      4.4552
+    ],
+    "per_view_cpu_p99_ms": [
+      50.4274,
+      319.376
+    ],
+    "per_view_gpu_p50_ms": [
+      0.800576,
+      0.961088
+    ],
+    "per_view_gpu_p99_ms": [
+      1.04672,
+      1.62224
+    ],
+    "per_view_wall_p99_ms": [
+      93.5931,
+      318.01
+    ],
+    "visible_moving_frames_per_view": [
+      134,
+      285
+    ],
+    "visible_remote_ids_per_view": [
+      8,
+      11
+    ],
+    "shots_by_team": [
+      36,
+      43
+    ],
+    "hits_by_team": [
+      13,
+      22
+    ],
+    "peak_private_MiB_by_role": {
+      "server": 6.1,
+      "bot": 6.0,
+      "bot-01": 6.0,
+      "bot-02": 6.0,
+      "bot-03": 6.0,
+      "bot-04": 6.0,
+      "bot-05": 6.0,
+      "client": 1676.7,
+      "client-1": 1702.4,
+      "client-2": 1707.1,
+      "client-3": 1704.1,
+      "client-4": 1708.7,
+      "client-5": 1653.9
+    },
+    "link_dropped": {
+      "client_to_host": 681,
+      "host_to_client": 329
+    },
+    "relay_measured_p95_ms_range": {
+      "client_to_host": [
+        52.917,
+        56.365
+      ],
+      "host_to_client": [
+        52.694,
+        56.801
+      ]
+    }
+  },
+  "seven-clean": {
+    "utc_start": "2026-11-27T11:19:06.8200638Z",
+    "utc_end": "2026-11-27T11:19:49.0525273Z",
+    "game": "4b1acf83eacc0f5b1a2c5e5c8d3cfb2a1fae1237d9da90cf309615ecb92c3d34",
+    "host": "11a20b9041ec8f1f8c56b888c4b6edc7d84f138b1305403abad23887a3d9cb5e",
+    "roster_terminal_fields": 122,
+    "synchronized_span_ticks": 16,
+    "host_tick_cost": {
+      "ticks": "600",
+      "avg_us": "5200",
+      "p50_us": "600",
+      "p95_us": "38000",
+      "p99_us": "56300",
+      "max_us": "94416",
+      "over_budget": "71",
+      "snapshot_bytes": "3548084",
+      "datagrams": "3636",
+      "max_datagram": "981"
+    },
+    "memory_samples": 42,
+    "vram_peak_MiB": 7587,
+    "vram_min_free_MiB": 431,
+    "ram_min_free_MiB": 8040,
+    "per_view_cpu_p50_ms": [
+      4.5773,
+      6.0305
+    ],
+    "per_view_cpu_p99_ms": [
+      70.1732,
+      141.175
+    ],
+    "per_view_gpu_p50_ms": [
+      0.913152,
+      0.978656
+    ],
+    "per_view_gpu_p99_ms": [
+      1.63802,
+      3.62877
+    ],
+    "per_view_wall_p99_ms": [
+      113.54,
+      266.212
+    ],
+    "visible_moving_frames_per_view": [
+      167,
+      211
+    ],
+    "visible_remote_ids_per_view": [
+      8,
+      11
+    ],
+    "shots_by_team": [
+      36,
+      39
+    ],
+    "hits_by_team": [
+      18,
+      23
+    ],
+    "peak_private_MiB_by_role": {
+      "server": 6.1,
+      "bot": 6.0,
+      "bot-01": 6.0,
+      "bot-02": 6.0,
+      "bot-03": 6.0,
+      "bot-04": 6.0,
+      "client": 1640.4,
+      "client-1": 1700.9,
+      "client-2": 1669.4,
+      "client-3": 1626.2,
+      "client-4": 1654.2,
+      "client-5": 1653.5,
+      "client-6": 1676.1
+    }
+  }
+}

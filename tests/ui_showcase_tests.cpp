@@ -1,4 +1,5 @@
 #include "nemisis/ui/UiShowcase.hpp"
+#include "nemisis/ui/InterfaceFont.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include <RmlUi/Core/Input.h>
 #include <iostream>
@@ -8,6 +9,17 @@ using namespace nemisis;
 void require(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
 int main() {
     try {
+        ui::InterfaceFont font("assets/ui/fonts/SpaceGrotesk-Bold.otf");
+        novacore::render::RenderFrameInfo frame{};
+        frame.debugTexts.push_back({20, 40, 2, {1, 0, 0, 0.5F}, "A B"});
+        frame.debugTexts.push_back({40, 80, 2, {1, 1, 1, 1}, "C"});
+        font.submit(frame, 1920, 1080);
+        require(frame.debugTexts.empty() && frame.ui.valid() && frame.ui.commands.size() == 1 &&
+            frame.ui.indices.size() == 18 && frame.ui.vertices.size() == 12,
+            "playable font batches two HUD labels in one textured draw");
+        require(frame.ui.commands.front().texture && frame.ui.commands.front().texture->valid() &&
+            frame.ui.vertices.front().color[0] == 128 && frame.ui.vertices.front().color[3] == 128,
+            "playable glyphs use the uploaded premultiplied alpha atlas");
         ui::UiShowcase showcase;
         showcase.initialize();
         novacore::platform::InputSnapshot input;

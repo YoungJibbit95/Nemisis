@@ -1,0 +1,51 @@
+{
+  "run": 1,
+  "present_mode": "mailbox",
+  "first_submission": 421,
+  "last_submission": 2392,
+  "submissions": 1972,
+  "status": {
+    "unknown": 988,
+    "first_pixel_out": 984
+  },
+  "domain_or_time_discontinuities": 0,
+  "repeated_timestamps_in_domain": 0,
+  "observed_first_pixel_out_interval_ms": {
+    "samples": 983,
+    "mean": 6.09142024415056,
+    "median": 6.0606,
+    "max": 30.3031,
+    "over_budget": 305,
+    "over_budget_percent": 31.027466937945068,
+    "p95": 6.0609,
+    "p99": 6.0611,
+    "p99_9": 30.3031
+  },
+  "interval_ms_with_no_unknown_intervening_submission": {
+    "samples": 1,
+    "mean": 6.0609,
+    "median": 6.0609,
+    "max": 6.0609,
+    "over_budget": 1,
+    "over_budget_percent": 100.0,
+    "p95": 6.0609,
+    "p99": 6.0609,
+    "p99_9": 6.0609
+  },
+  "observed_intervals_longer_than_1_5_refreshes_at_165_hz": 2,
+  "large_gaps": [
+    {
+      "from_submission": 738,
+      "to_submission": 742,
+      "ms": 30.3031,
+      "unknown_between": true
+    },
+    {
+      "from_submission": 1059,
+      "to_submission": 1063,
+      "ms": 12.1214,
+      "unknown_between": true
+    }
+  ],
+  "scope": "Spacing between distinct first-pixel-out timestamps in one stable Vulkan time domain. Gaps across unknown reports may include other displayed frames. Panel response is unmeasured."
+}
