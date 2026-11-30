@@ -179,3 +179,9 @@ explicit authored box collision remains unchanged. Missing/skinned/invalid
 assets are errors, not fallback geometry. Existing schema-1 maps and game
 modes remain supported. Current-head CI and native placement validation required;
 repin to actual integrated engine main before merging this branch.
+
+The additional native placement test exercises real catalog selection, grid
+click, numeric yaw/scale, duplicate, undo/redo, exact saved/reopened map,
+shared resource count, CPU map loading and actual game Vulkan smoke without
+rebuilding. The original schema-1, Studio and preview tests are retained.
+The new native test is pending CI; no manual or physical GPU claim.
