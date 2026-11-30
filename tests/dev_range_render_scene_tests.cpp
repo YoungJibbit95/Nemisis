@@ -1925,6 +1925,7 @@ void checkProjectWeaponMovementContacts(nemisis::player::PlayerSkeletalAnimator&
                     return;
                 }
                 display.rifleReadyMount = mount;
+                display.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
             }
             const auto pose = dev::evaluateFirstPersonPresentation(scene);
             if (!pose.rightGripWorld || !pose.leftGripWorld || !pose.muzzleWorld) {
@@ -2018,6 +2019,7 @@ void checkM4SupportFingers(const novacore::assets::GltfMeshData& arms,
         const auto model = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(state));
         state.cameraPosition = animation::transformPoint(model, animation::matrixTranslation(eye));
         state.rifleReadyMount = mount;
+        state.rifleIdleCarryWeight = held.rifleIdleCarryWeight();
         const auto aim = dev::evaluateFirstPersonPresentation(scene);
         if (!aim.rightGripWorld || !aim.leftGripWorld) {
             expect(false, "walking M4 resolves cooked palm contacts");
@@ -2178,6 +2180,7 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                             expect(compactAnimator.socketTransform("socket_rifle_ready", chest),
                                    "rifle uses the common chest mount");
                             compact.player.rifleReadyMount = chest;
+                            compact.player.rifleIdleCarryWeight = compactAnimator.rifleIdleCarryWeight();
                         }
                         const auto root = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(compact.player));
                         compact.player.cameraPosition = animation::transformPoint(root, animation::matrixTranslation(eye));
@@ -2256,6 +2259,7 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                             animation::Mat4 chest;
                             expect(observer.socketTransform("socket_rifle_ready", chest), "observer chest mount resolves");
                             viewed.player.rifleReadyMount = chest;
+                            viewed.player.rifleIdleCarryWeight = observer.rifleIdleCarryWeight();
                         }
                         const auto observedRoot = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(viewed.player));
                         viewed.player.cameraPosition = animation::transformPoint(observedRoot, animation::matrixTranslation(eye));
@@ -2473,6 +2477,7 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
             expect(animator.socketTransform("socket_rifle_ready", chestMount),
                    "weapon mount follows the sampled chest ancestor");
             desc.player.rifleReadyMount = chestMount;
+            desc.player.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
             desc.player.projectStanceOffsetY = 0.0F;
             auto model = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(desc.player));
             desc.player.cameraPosition = animation::transformPoint(model, animation::matrixTranslation(eye));
