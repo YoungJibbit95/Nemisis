@@ -5,6 +5,8 @@ The renderer is software Vulkan, not physical GPU/visual acceptance.
 """
 import argparse
 import hashlib
+import json
+import math
 import pathlib
 import re
 import subprocess
@@ -13,7 +15,7 @@ import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from editor_native_roundtrip import wait_for, window, xdo, click, shortcut, read, equivalent, request_close
-from studio_native_roundtrip import press_widget, snapshot
+from studio_native_roundtrip import latest_widgets, press_widget, snapshot
 
 
 def wait_meshes(log, instances, resources):
@@ -134,6 +136,72 @@ def reopen(editor, source, output, log):
                 except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
 
 
+def native_picking(editor, out):
+    # Known initial Studio camera and the actual crate core (bottom-centred,
+    # 1.2 x 1.2 x 1.0 m). Its interior centre lies on the framebuffer ray.
+    # No test-only event injection; select with the real X11 pointer.
+    yaw, pitch = map(math.radians, (-36, -25))
+    forward = (math.sin(yaw)*math.cos(pitch), math.sin(pitch),
+               math.cos(yaw)*math.cos(pitch))
+    eye = (8, 7, -11)
+
+    def position(distance, height):
+        p = [round(a + distance*b, 6) for a,b in zip(eye,forward)]
+        p[1] -= height
+        return p
+
+    far = {"id":"far","name":"Far crate","kind":"mesh",
+           "assetId":"map_cover_crate_01","position":position(14,0.5),
+           "rotationDegrees":[0,0,0],"scale":[1,1,1]}
+    front = {"id":"front","name":"Front crate","kind":"mesh",
+             "assetId":"map_cover_crate_01","position":position(10,0.65),
+             "rotationDegrees":[0,45,0],"scale":[1.5,1.3,0.75]}
+    blocker = {"id":"blocker","name":"Occluding box","kind":"box",
+               "position":position(6,0),"halfExtents":[0.8,0.8,0.8],
+               "blocksMovement":True}
+    for blocked in (False,True):
+        name = "mesh-pick-occluded" if blocked else "mesh-pick-direct"
+        source, saved = out/(name+".source.world.json"), out/(name+".world.json")
+        log = out/(name+".log")
+        objects = [far,front] + ([blocker] if blocked else [])
+        source.write_text(json.dumps({"schemaVersion":2,"id":name,"objects":objects}),
+                          encoding="utf-8")
+        with log.open("w",encoding="utf-8") as stream:
+            proc=launch(editor,source,saved,stream)
+            try:
+                wid=find_editor(proc,log)
+                wait_meshes(log,2,1)
+                press_widget(wid,log,"object.far")
+                wait_for(lambda: "transform.0.far" in latest_widgets(log))
+                click(wid,640,400)
+                expected="blocker" if blocked else "front"
+                wait_for(lambda: "transform.0."+expected in latest_widgets(log)
+                         and "transform.0.far" not in latest_widgets(log))
+                if not blocked:
+                    # Prove the viewport selection drives the real inspector,
+                    # not merely an incidental render or hierarchy highlight.
+                    field(wid,log,"transform.4.front",60)
+                    save(wid,saved,lambda d: d["objects"][1]["rotationDegrees"][1]==60)
+                    expected_doc=read(source)
+                    expected_doc["objects"][1]["rotationDegrees"][1]=60
+                    equivalent(read(saved),expected_doc)
+                else:
+                    save(wid,saved,lambda d:len(d["objects"])==3)
+                    equivalent(read(saved),read(source))
+                snapshot(wid,out/(name+".png"))
+                request_close(wid)
+                assert proc.wait(timeout=20)==0
+            except Exception:
+                print(log.read_text(errors="replace")[-20000:],flush=True)
+                raise
+            finally:
+                if proc.poll() is None:
+                    proc.terminate()
+                    try: proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
+    print("Real viewport picking, nearest transformed crate, inspector and box occlusion passed",flush=True)
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--editor",type=pathlib.Path,required=True)
@@ -149,6 +217,7 @@ def main():
     digest=hashlib.sha256(game.read_bytes()).hexdigest()
     edit(editor,original,saved,out/"placement.log",screenshot)
     reopen(editor,saved,reopened,out/"reopen.log")
+    native_picking(editor,out)
     result=subprocess.run([str(game),"--map",str(reopened),"--check-map"],check=True,
                           capture_output=True,text=True,timeout=30)
     assert "meshes=2 mesh_assets=1" in result.stdout,result.stdout
