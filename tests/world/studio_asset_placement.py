@@ -136,6 +136,11 @@ def reopen(editor, source, output, log, count=2):
                 except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
 
 
+def placement_previews(log):
+    pattern = r"^NOVACORE_STUDIO_PLACEMENT_PREVIEW asset=map_cover_crate_01 yaw=(\S+) x=(\S+) y=(\S+) z=(\S+)$"
+    return [tuple(map(float,m)) for m in re.findall(pattern,log.read_text(errors="replace"),re.M)]
+
+
 def native_drag(editor, source, out):
     """Real left-button gestures against the central dock, never test commands."""
     saved = out/"grid-drag.world.json"
@@ -183,9 +188,13 @@ def native_drag(editor, source, out):
             assert not saved.exists(), "Save shortcut escaped asset-search focus"
             press_widget(wid,log,"asset.map_cover_crate_01")
             equivalent(save_fresh(),original)
-            # Invalid release onto the asset browser must not create anything.
+            # Invalid release onto the asset browser must not create anything,
+            # even after a real submitted preview on a valid viewport target.
             try:
+                previous=len(placement_previews(log))
                 start_drag()
+                target(640,400)
+                wait_for(lambda:len(placement_previews(log))>previous)
                 x,y,w,h=widget(log,"asset-search")
                 target(round(x+w/2),round(y+h/2))
             finally:
@@ -195,8 +204,10 @@ def native_drag(editor, source, out):
             # Escape while the button is held must stay cancelled even when
             # the pointer returns to the same valid grid point.
             try:
+                previous=len(placement_previews(log))
                 start_drag()
                 target(640,400)
+                wait_for(lambda:len(placement_previews(log))>previous)
                 shortcut("Escape")
                 target(650,410)
                 target(640,400)
@@ -207,8 +218,11 @@ def native_drag(editor, source, out):
             # Successful native drag. Capture held preview as visual evidence;
             # assert the serialized document only changes after release.
             try:
+                previous=len(placement_previews(log))
                 start_drag()
                 target(640,400)
+                wait_for(lambda:len(placement_previews(log))>previous)
+                held=placement_previews(log)[-1]
                 snapshot(wid,out/"grid-drag-held-preview.png")
                 previous=saved.stat().st_mtime_ns
                 shortcut("s","Control_L")
@@ -226,6 +240,7 @@ def native_drag(editor, source, out):
             instance=mesh_objects(placed)[0]
             assert instance["assetId"]=="map_cover_crate_01"
             assert instance["rotationDegrees"]==[0,0,0] and instance["scale"]==[1,1,1]
+            assert held[0]==0 and all(abs(a-b)<1e-5 for a,b in zip(held[1:],instance["position"]))
             assert all(abs(v*4-round(v*4))<1e-5 for v in (instance["position"][0],instance["position"][2]))
             equivalent({"schemaVersion":original["schemaVersion"],"id":placed["id"],
                         "objects":[o for o in placed["objects"] if o["kind"]!="mesh"]},original)
@@ -249,6 +264,78 @@ def native_drag(editor, source, out):
     reopened=out/"grid-drag-reopened.world.json"
     reopen(editor,saved,reopened,out/"grid-drag-reopen.log",count=1)
     print("Native drag, invalid release, Escape, shortcut isolation and one-step undo/redo passed",flush=True)
+    return reopened
+
+
+def native_surface(editor, out, pivot_height):
+    """Use actual menus and a raised authored box; compare the visible
+    submitted preview transform with saved TRS and exact centre ray."""
+    source=out/"surface-placement.source.world.json"
+    saved=out/"surface-placement.world.json"
+    log=out/"surface-placement.log"
+    initial={"schemaVersion":1,"id":"surface-placement","objects":[
+        {"id":"floor","name":"Floor","kind":"box","position":[0,-0.15,0],
+         "halfExtents":[5,0.15,5],"blocksMovement":True},
+        {"id":"raised","name":"Raised support","kind":"box","position":[1.7,1.75,-2.33],
+         "halfExtents":[2,0.25,2],"blocksMovement":True},
+        {"id":"spawn","name":"Spawn","kind":"marker","position":[-4,0,4],"markerType":"spawn"}]}
+    source.write_text(json.dumps(initial),encoding="utf-8")
+    with log.open("w",encoding="utf-8") as stream:
+        proc=launch(editor,source,saved,stream)
+        try:
+            wid=find_editor(proc,log)
+            press_widget(wid,log,"placement-menu")
+            press_widget(wid,log,"placement-surface")
+            press_widget(wid,log,"placement-menu")
+            press_widget(wid,log,"placement-rotate-right")
+            press_widget(wid,log,"asset-browser")
+            press_widget(wid,log,"asset-search",field=True)
+            xdo("type","--delay",70,"map_cover_crate_01")
+            press_widget(wid,log,"asset.map_cover_crate_01")
+            press_widget(wid,log,"asset-place")
+            xdo("mousemove","--window",wid,640,400)
+            # Actual submitted resource draw; no injected preview or test-only
+            # transform setters. The original click path now previews as well.
+            wait_for(lambda:placement_previews(log))
+            preview=placement_previews(log)[-1]
+            yaw,pitch=map(math.radians,(-36,-25))
+            t=(2-7)/math.sin(pitch)
+            expected=(8+t*math.sin(yaw)*math.cos(pitch),2+pivot_height,
+                      -11+t*math.cos(yaw)*math.cos(pitch))
+            assert preview[0]==15,preview
+            assert all(abs(a-b)<1e-3 for a,b in zip(preview[1:],expected)),(preview,expected)
+            snapshot(wid,out/"surface-held-preview.png")
+            assert not saved.exists()
+            click(wid,640,400)
+            wait_meshes(log,1,1)
+            save(wid,saved,lambda d:len(mesh_objects(d))==1)
+            placed=read(saved)
+            obj=mesh_objects(placed)[0]
+            assert placed["schemaVersion"]==2 and obj["assetId"]=="map_cover_crate_01"
+            assert obj["rotationDegrees"]==[0,15,0] and obj["scale"]==[1,1,1]
+            assert all(abs(a-b)<1e-5 for a,b in zip(preview[1:],obj["position"]))
+            equivalent({"schemaVersion":1,"id":placed["id"],
+                        "objects":[o for o in placed["objects"] if o["kind"]!="mesh"]},initial)
+            shortcut("z","Control_L")
+            save(wid,saved,lambda d:len(mesh_objects(d))==0)
+            equivalent(read(saved),initial)
+            shortcut("y","Control_L")
+            save(wid,saved,lambda d:len(mesh_objects(d))==1)
+            equivalent(read(saved),placed)
+            snapshot(wid,out/"surface-committed.png")
+            request_close(wid)
+            assert proc.wait(timeout=20)==0
+        except Exception:
+            print(log.read_text(errors="replace")[-20000:],flush=True)
+            raise
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try: proc.wait(timeout=5)
+                except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
+    reopened=out/"surface-placement-reopened.world.json"
+    reopen(editor,saved,reopened,out/"surface-reopen.log",count=1)
+    print("Native horizontal surface, stepped yaw, submitted preview/TRS parity and undo/redo passed",flush=True)
     return reopened
 
 
@@ -340,6 +427,10 @@ def main():
     reopen(editor,saved,reopened,out/"reopen.log")
     native_picking(editor,out)
     dragged=native_drag(editor,original,out)
+    surface=native_surface(editor,out,mesh_objects(read(dragged))[0]["position"][1])
+    result=subprocess.run([str(game),"--map",str(surface),"--check-map"],check=True,
+                          capture_output=True,text=True,timeout=30)
+    assert "meshes=1 mesh_assets=1" in result.stdout,result.stdout
     result=subprocess.run([str(game),"--map",str(dragged),"--check-map"],check=True,
                           capture_output=True,text=True,timeout=30)
     assert "meshes=1 mesh_assets=1" in result.stdout,result.stdout
