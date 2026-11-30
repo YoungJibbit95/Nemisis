@@ -24,7 +24,11 @@
     "socket_grip_r",
     "socket_grip_l",
     "socket_eject",
-    "socket_vfx"
+    "socket_vfx",
+    "socket_ads_sight",
+    "socket_palm_contact_r",
+    "socket_palm_contact_l",
+    "socket_reload_l"
   ],
   "collision": "none",
   "lods": [

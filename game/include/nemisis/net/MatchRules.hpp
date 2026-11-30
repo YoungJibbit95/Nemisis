@@ -2,15 +2,17 @@
 
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/movement/MovementSystem.hpp"
+#include "nemisis/net/LoreMatchLayout.hpp"
 #include "nemisis/weapons/WeaponShot.hpp"
 
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 namespace nemisis::net {
 
-enum class MatchMap : std::uint8_t { OuterFacility, DevRange };
+enum class MatchMap : std::uint8_t { OuterFacility = 0, DevRange = 1, Helion = 2, Nysa = 3 };
 enum class MatchMode : std::uint8_t { Duel, TeamDeathmatch };
 inline constexpr unsigned maxMatchPlayers = 12;
 inline constexpr std::uint32_t maxRewindTicks = 12;
@@ -23,7 +25,10 @@ struct MatchRules {
     std::uint32_t durationTicks = 3 * 60 * 60;
 };
 
-[[nodiscard]] bool validMatchRules(const MatchRules& rules);
+[[nodiscard]] bool validMatchRules(const MatchRules& rules, const LoreMatchLayout* layout = nullptr);
+[[nodiscard]] std::string_view matchMapName(MatchMap map);
+[[nodiscard]] std::optional<MatchMap> parseMatchMap(std::string_view slug);
+[[nodiscard]] const dev::PrototypeMap* matchPrototype(MatchMap map);
 
 struct Duelist;
 struct MatchFrame;
@@ -31,10 +36,14 @@ struct MatchFrame;
 class MatchArena final {
 public:
     explicit MatchArena(MatchMap map);
+    [[nodiscard]] bool supports(const MatchRules& rules) const;
+    [[nodiscard]] std::uint64_t layoutFingerprint() const { return layoutFingerprint_; }
     [[nodiscard]] const dev::GreyboxWorld& world() const { return world_; }
     void spawn(Duelist& actor, unsigned slot) const;
-    std::optional<weapons::ShotTraceResult> simulate(Duelist& actor, const player::PlayerInputCommand& input) const;
+    std::optional<weapons::ShotTraceResult> simulate(Duelist& actor, const player::PlayerInputCommand& input,
+        dev::GreyboxCollisionResult* movementSweep = nullptr) const;
     void record(const MatchFrame& frame);
+    void clearRewindHistory();
     void resolveShot(MatchFrame& frame, unsigned shooter, const weapons::ShotTraceResult& shot,
                      std::uint32_t viewedTick) const;
 
@@ -54,6 +63,8 @@ private:
 
     MatchMap map_;
     dev::GreyboxWorld world_;
+    std::optional<LoreMatchLayout> loreLayout_;
+    std::uint64_t layoutFingerprint_ = 0;
     novacore::physics::PhysicsWorld collision_;
     movement::MovementSystem motor_;
     weapons::WeaponDefinition rifle_;

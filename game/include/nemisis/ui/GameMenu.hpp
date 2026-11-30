@@ -51,6 +51,7 @@ struct MenuPointerState final {
     bool primaryReleased = false;
 };
 
+// Fit only the newly appended 1280x720 canvas primitives into the swapchain.
 void fitInterfaceCanvas(novacore::render::RenderFrameInfo& frame,
     const novacore::render::RenderBackendFrameStats& backend, std::size_t firstRect,
     std::size_t firstLine, std::size_t firstText, float textScale = 1.0F);
@@ -74,10 +75,17 @@ public:
     void showMainMenu(MenuTab tab = MenuTab::Play);
     void showLoadingScreen(GameScreen target, float progress = 0.0F);
     void showDevRange();
-    bool consumePrivateMatchRequest();
     void showOuterFacility();
+    void selectPrototype(const dev::PrototypeMap* map);
+    void setMatchWorld(const dev::GreyboxWorld& world);
+    [[nodiscard]] const dev::GreyboxWorld* prototypePreview() const {
+        return prototypePreview_.prototype ? &prototypePreview_ : nullptr;
+    }
     void showTeamDeathmatch();
     void showControl();
+    bool consumeLocalDuelRequest();
+    bool consumePrivateMatchRequest();
+    void showDuelConnectionError();
     void appendRenderCommands(
         novacore::render::RenderFrameInfo& frame,
         const nemisis::dev::DevSandboxSample& sample,
@@ -143,7 +151,11 @@ private:
     float loadingProgress_ = 0.0F;
     MenuPointerState previousPointer_{};
     bool quitRequested_ = false;
+    bool localDuelRequested_ = false;
     bool privateMatchRequested_ = false;
+    dev::GreyboxWorld prototypePreview_;
+    void cyclePrototype(int direction);
+    bool duelConnectionError_ = false;
     bool debugOverlayEnabled_ = true;
 };
 

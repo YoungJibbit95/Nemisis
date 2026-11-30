@@ -1,21 +1,28 @@
-"""Run the hosted rotation with 12 direct clients, then a duel over lossy UDP."""
+"""Run the dedicated host and headless probes through a mixed-map rotation."""
 
 import contextlib
-import heapq
 import queue
-import socket
-import struct
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 
-MATCH_PROTOCOL = 0x4D415405
-READY_HEADER = struct.pack("<IB", MATCH_PROTOCOL, 6)
-SNAPSHOT_HEADER = struct.Struct("<IBQBBBII")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from match_test_network import lagged_endpoint
+
+
 DUEL_SECONDS = 20
+ROUNDS = (
+    ("dev-range", "tdm", 6, 10000, 2, False),
+    ("outer-facility", "duel", 1, 2, DUEL_SECONDS, True),
+    ("helion", "duel", 1, 10000, 2, False),
+    ("helion", "tdm", 2, 10000, 2, False),
+    ("nysa", "duel", 1, 10000, 2, False),
+    ("nysa", "tdm", 2, 10000, 2, False),
+)
 
 
 def stop_process(process):
@@ -44,75 +51,7 @@ def wait_for_line(output, transcript, prefix, deadline):
         transcript.append(line)
 
 
-@contextlib.contextmanager
-def lagged_endpoint(server, *, ready_release=None, held_snapshots=None):
-    """Each client gets a separate source endpoint and a deterministic impairer."""
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as relay:
-        relay.bind(("127.0.0.1", 0))
-        relay.settimeout(0.005)
-        stop = threading.Event()
-        admitted = threading.Event()
-        received = [0, 0]
-        dropped = [0, 0]
-        errors = []
-
-        def forward():
-            client = None
-            withheld_ready = False
-            pending = []
-            ordering = 0
-            try:
-                while not stop.is_set():
-                    while pending and pending[0][0] <= time.monotonic():
-                        _, _, destination, payload = heapq.heappop(pending)
-                        relay.sendto(payload, destination)
-                    try:
-                        payload, source = relay.recvfrom(4096)
-                    except (socket.timeout, ConnectionResetError):
-                        continue
-                    if source == server:
-                        if client is None:
-                            continue
-                        direction, destination = 1, client
-                    else:
-                        if client is None:
-                            client = source
-                        if source != client:
-                            continue
-                        direction, destination = 0, server
-                    received[direction] += 1
-                    if ready_release is not None and not ready_release.is_set():
-                        if direction == 0 and payload.startswith(READY_HEADER):
-                            withheld_ready = True
-                            continue
-                        if direction == 1 and withheld_ready and len(payload) >= SNAPSHOT_HEADER.size:
-                            version, kind, token, _, phase, interrupted, tick, remaining = SNAPSHOT_HEADER.unpack_from(payload)
-                            if version == MATCH_PROTOCOL and kind == 5 and token:
-                                held_snapshots.put((phase, interrupted, tick, remaining))
-                    if received[direction] % (11 if direction == 0 else 13) == 0:
-                        dropped[direction] += 1
-                        continue
-                    # The only lobby reply larger than the handshake is an authenticated snapshot.
-                    if direction == 1 and len(payload) > 64:
-                        admitted.set()
-                    delay = 0.030 + (received[direction] % 4) * 0.002
-                    ordering += 1
-                    heapq.heappush(pending, (time.monotonic() + delay, ordering, destination, payload))
-            except OSError as error:
-                errors.append(error)
-
-        worker = threading.Thread(target=forward, daemon=True)
-        worker.start()
-        try:
-            yield relay.getsockname()[1], dropped, admitted
-        finally:
-            stop.set()
-            worker.join(timeout=2)
-        assert not worker.is_alive(), "UDP relay failed to stop"
-        assert not errors, errors
-
-
-def play_round(executable, server, player_count, rules, deadline, impair=False):
+def play_round(executable, workspace, server, player_count, rules, deadline, impair=False):
     with contextlib.ExitStack() as cleanup:
         processes = []
         dropped_counts = []
@@ -129,6 +68,7 @@ def play_round(executable, server, player_count, rules, deadline, impair=False):
             report = cleanup.enter_context(tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace"))
             probe = subprocess.Popen(
                 [executable, f"--match-probe={server[0]}:{port}"],
+                cwd=workspace,
                 stdout=report,
                 stderr=subprocess.STDOUT,
             )
@@ -206,6 +146,9 @@ def check_invalid_cli(executable):
     cases = [
         ["--match-server=0", "--round=dev-range,duel,2,10,2"],
         ["--match-server=0", "--round=outer-facility,tdm,7,10,2"],
+        ["--match-server=0", "--round=helion,tdm,3,10,2"],
+        ["--match-server=0", "--round=nysa,duel,2,10,2"],
+        ["--match-server=0", "--round=nysa,tdm,3,10,2"],
         ["--match-server=0", "--bind=300.0.0.1"],
         ["--match-probe=127.0.0.1:0"],
     ]
@@ -214,40 +157,106 @@ def check_invalid_cli(executable):
             [executable, *flags], capture_output=True, text=True, timeout=5, check=False
         )
         assert result.returncode == 2 and "MATCH_LISTEN " not in result.stdout, (flags, result)
+    with tempfile.TemporaryDirectory(prefix="nemisis-empty-map-root-") as directory:
+        result = subprocess.run(
+            [executable, "--match-server=0", "--round=outer-facility,duel,1,10,2", "--round=nysa,duel,1,10,2"],
+            cwd=directory, capture_output=True, text=True, timeout=5, check=False
+        )
+        assert result.returncode != 0 and "nysa.map" in result.stderr and "MATCH_LISTEN " not in result.stdout, result
+
+
+def start_host(executable, workspace, cleanup, rounds, deadline):
+    server = subprocess.Popen(
+        [executable, "--match-server=0", "--bind=127.0.0.1", *rounds],
+        cwd=workspace,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    cleanup.callback(server.stdout.close)
+    cleanup.callback(stop_process, server)
+    output = queue.Queue()
+    reader = threading.Thread(target=server_lines, args=(server.stdout, output), daemon=True)
+    reader.start()
+    transcript = []
+    listening = wait_for_line(output, transcript, "MATCH_LISTEN ", min(deadline, time.monotonic() + 10))
+    return server, output, transcript, ("127.0.0.1", int(listening.split()[1]))
+
+
+def check_layout_mismatch(executable, workspace):
+    relative_map = Path("assets/maps/prototypes/helion.map")
+    relative_spawns = Path("assets/maps/multiplayer/helion.match")
+    original_map = (workspace / relative_map).read_text(encoding="utf-8")
+    original_spawns = (workspace / relative_spawns).read_text(encoding="utf-8")
+    modified = original_map.splitlines()
+    for index, line in enumerate(modified):
+        fields = line.split()
+        if fields[:3] == ["box", "rim_x-1", "wall"]:
+            fields[3] = str(float(fields[3]) + 0.125)
+            modified[index] = " ".join(fields)
+            break
+    assert modified != original_map.splitlines(), "Missing Helion rim in the production collision map"
+    modified_spawns = original_spawns.splitlines()
+    for index, line in enumerate(modified_spawns):
+        fields = line.split()
+        if fields[:3] == ["spawn", "0", "0"]:
+            fields[-1] = str(float(fields[-1]) + 0.125)
+            modified_spawns[index] = " ".join(fields)
+            break
+    assert modified_spawns != original_spawns.splitlines(), "Missing Helion team 0 leader spawn"
+    revisions = (
+        ("geometry", "\n".join(modified) + "\n", original_spawns),
+        ("spawn", original_map, "\n".join(modified_spawns) + "\n"),
+    )
+    with contextlib.ExitStack() as cleanup:
+        _, output, transcript, endpoint = start_host(
+            executable, workspace, cleanup, ["--round=helion,duel,1,2,4"], time.monotonic() + 10
+        )
+        assert wait_for_line(output, transcript, "MATCH_ROUND ", time.monotonic() + 10) == "MATCH_ROUND helion duel 1"
+        for kind, geometry, spawns in revisions:
+            with tempfile.TemporaryDirectory(prefix="nemisis-layout-") as directory:
+                client_workspace = Path(directory)
+                for path, content in [(relative_map, geometry), (relative_spawns, spawns)]:
+                    destination = client_workspace / path
+                    destination.parent.mkdir(parents=True)
+                    destination.write_text(content, encoding="utf-8")
+                result = subprocess.run(
+                    [executable, f"--match-probe={endpoint[0]}:{endpoint[1]}"],
+                    cwd=client_workspace,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    timeout=8,
+                    check=False,
+                )
+                assert result.returncode != 0 and "Match layout mismatch: helion" in result.stdout, (kind, result)
+                assert "MATCH_RULES " not in result.stdout, (kind, result.stdout)
+                print(f"MATCH_LAYOUT_REJECT map=helion revision={kind}", flush=True)
 
 
 def main():
-    executable = sys.argv[1]
+    executable = Path(sys.argv[1]).resolve()
+    workspace = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path(__file__).resolve().parents[1]
     check_invalid_cli(executable)
+    check_layout_mismatch(executable, workspace)
     with contextlib.ExitStack() as cleanup:
-        server = subprocess.Popen(
-            [
-                executable,
-                "--match-server=0",
-                "--bind=127.0.0.1",
-                "--round=dev-range,tdm,6,10000,2",
-                f"--round=outer-facility,duel,1,2,{DUEL_SECONDS}",
-            ],
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-        cleanup.callback(server.stdout.close)
-        cleanup.callback(stop_process, server)
-        output = queue.Queue()
-        reader = threading.Thread(target=server_lines, args=(server.stdout, output), daemon=True)
-        reader.start()
         deadline = time.monotonic() + 50
-        transcript = []
-        listening = wait_for_line(output, transcript, "MATCH_LISTEN ", min(deadline, time.monotonic() + 10))
-        endpoint = ("127.0.0.1", int(listening.split()[1]))
+        rounds = [
+            f"--round={map_name},{mode},{team_size},{score_limit},{seconds}"
+            for map_name, mode, team_size, score_limit, seconds, _ in ROUNDS
+        ]
+        server, output, transcript, endpoint = start_host(
+            executable, workspace, cleanup, rounds, deadline
+        )
 
-        for rules, players, impair in [("dev-range tdm 6", 12, False), ("outer-facility duel 1", 2, True)]:
+        for map_name, mode, team_size, _, seconds, impair in ROUNDS:
+            rules = f"{map_name} {mode} {team_size}"
+            players = 2 * team_size
             line = wait_for_line(output, transcript, "MATCH_ROUND ", deadline)
             assert line == f"MATCH_ROUND {rules}", transcript
-            result = play_round(executable, endpoint, players, rules, deadline, impair=impair)
+            result = play_round(executable, workspace, endpoint, players, rules, deadline, impair=impair)
             assert result == wait_for_line(output, transcript, "MATCH_RESULT ", deadline), transcript
             tick, remaining = match_result(result, players)
             match_stats(wait_for_line(output, transcript, "MATCH_STATS ", deadline), tick, players)
@@ -255,7 +264,7 @@ def main():
                 fields = result.split()
                 assert remaining > 0 and int(fields[3]) == 2 and int(fields[6]) > 0, result
             else:
-                assert tick == 120 and remaining == 0, result
+                assert tick == seconds * 60 and remaining == 0, result
             transcript.clear()
 
         assert server.poll() is None, "Hosted server exited after its configured rounds"

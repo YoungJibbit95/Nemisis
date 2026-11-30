@@ -1,6 +1,11 @@
 #include "nemisis/dev/GreyboxWorld.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+#include <unordered_set>
 #include <utility>
 
 namespace nemisis::dev {
@@ -32,6 +37,111 @@ void addPrimitive(
 }
 
 } // namespace
+
+GreyboxWorld loadPrototypeWorld(const PrototypeMap& map) {
+    GreyboxWorld world{};
+    world.id = map.slug;
+    world.prototype = &map;
+    const auto path = "assets/maps/prototypes/" + world.id + ".map";
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("Missing prototype layout: " + path);
+    bool hasSpawn = false, hasBounds = false;
+    std::unordered_set<std::string> ids;
+    std::string line;
+    std::size_t number = 0;
+    while (std::getline(file, line)) {
+        ++number;
+        if (const auto comment = line.find('#'); comment != std::string::npos) line.resize(comment);
+        std::istringstream row(line);
+        std::string key;
+        if (!(row >> key)) continue;
+        const auto invalid = [&] { throw std::runtime_error(path + ":" + std::to_string(number) + ": invalid " + key); };
+        const auto vec = [&](Vec3& v) {
+            if (!(row >> v.x >> v.y >> v.z) || !std::isfinite(v.x) || !std::isfinite(v.y) || !std::isfinite(v.z)) invalid();
+        };
+        const auto rgb = [&](std::array<float, 4>& c) {
+            Vec3 v{};
+            vec(v);
+            if (std::min({v.x,v.y,v.z}) < 0 || std::max({v.x,v.y,v.z}) > 1) invalid();
+            c = {v.x,v.y,v.z,1};
+        };
+        if (key == "spawn") {
+            if (hasSpawn) invalid();
+            vec(world.playerSpawn);
+            hasSpawn = true;
+        } else if (key == "bounds") {
+            if (hasBounds) invalid();
+            vec(world.boundsHalfExtents);
+            if (std::min({world.boundsHalfExtents.x,world.boundsHalfExtents.y,world.boundsHalfExtents.z}) <= 0) invalid();
+            hasBounds = true;
+        } else if (key == "sky") {
+            rgb(world.zenith);
+            rgb(world.horizon);
+        } else if (key == "model") {
+            std::string kind;
+            PrototypeModel model;
+            if (!(row >> kind)) invalid();
+            if (kind == "field") {
+                model.nearAsset = map.fieldNear;
+                model.farAsset = map.fieldFar;
+            } else if (kind == "salvage") {
+                model.nearAsset = map.salvageNear;
+                model.farAsset = map.salvageFar;
+            } else if (map.slug == "nysa" && kind == kNysaSampleVaultAsset) {
+                model.nearAsset = model.farAsset = kNysaSampleVaultAsset;
+                model.geometryLodHeightMeters = 2.5F;
+            } else if (map.slug == "nysa" && kind == kNysaLabPortalAsset) {
+                model.nearAsset = model.farAsset = kNysaLabPortalAsset;
+                model.geometryLodHeightMeters = 3.88F;
+            } else if (map.slug == "nysa" && kind == kNysaSpectrometerAsset) {
+                model.nearAsset = model.farAsset = kNysaSpectrometerAsset;
+                model.geometryLodHeightMeters = 2.24F;
+            } else {
+                invalid();
+            }
+            vec(model.position);
+            if (!(row >> std::ws).eof() && (!(row >> model.yawDegrees) || !std::isfinite(model.yawDegrees))) {
+                invalid();
+            }
+            world.models.push_back(model);
+        } else if (key == "light") {
+            PrototypeLight light;
+            vec(light.position);
+            if (!(row >> light.radius) || !std::isfinite(light.radius) || light.radius <= 0) invalid();
+            std::array<float,4> linear{};
+            rgb(linear);
+            light.color = {linear[0], linear[1], linear[2]};
+            if (!(row >> light.intensity) || !std::isfinite(light.intensity) || light.intensity < 0) invalid();
+            world.lights.push_back(light);
+        } else if (key == "prop") {
+            Vec3 base{};
+            vec(base);
+            world.propPositions.push_back(base);
+        } else if (key == "box") {
+            GreyboxPrimitive primitive;
+            std::string kind;
+            int solid;
+            if (!(row >> primitive.id >> kind) || !ids.insert(primitive.id).second) invalid();
+            if (kind == "floor") primitive.kind = GreyboxPrimitiveKind::Floor;
+            else if (kind == "cover") primitive.kind = GreyboxPrimitiveKind::Cover;
+            else if (kind == "wallrun") primitive.kind = GreyboxPrimitiveKind::WallRunPanel;
+            else if (kind == "wall") primitive.kind = GreyboxPrimitiveKind::Wall;
+            else if (kind == "ledge") primitive.kind = GreyboxPrimitiveKind::Ledge;
+            else if (kind == "detail") primitive.kind = GreyboxPrimitiveKind::RangeMarker;
+            else invalid();
+            vec(primitive.center);
+            vec(primitive.halfExtents);
+            if (std::min({primitive.halfExtents.x,primitive.halfExtents.y,primitive.halfExtents.z}) <= 0) invalid();
+            rgb(primitive.color);
+            if (!(row >> solid) || (solid != 0 && solid != 1)) invalid();
+            primitive.blocksMovement = solid == 1;
+            world.primitives.push_back(std::move(primitive));
+        } else invalid();
+        if (row >> key) invalid();
+    }
+    if (!hasSpawn || !hasBounds || world.primitives.empty()) throw std::runtime_error("Incomplete prototype layout: " + path);
+    return world;
+}
 
 GreyboxWorld createDevRangeGreyboxWorld() {
     GreyboxWorld world{};

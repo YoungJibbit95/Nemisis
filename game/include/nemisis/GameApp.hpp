@@ -3,17 +3,21 @@
 
 #include "nemisis/assets/DevAssetBindings.hpp"
 #include "nemisis/assets/GameAssetCatalog.hpp"
+#include "nemisis/audio/GameAudio.hpp"
 #include "nemisis/dev/DevRangeSession.hpp"
 #include "nemisis/dev/DevRangeRigidBodies.hpp"
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "nemisis/dev/DevSandbox.hpp"
 #include "nemisis/dev/DevTargetRange.hpp"
 #include "nemisis/dev/GreyboxWorld.hpp"
+#include "nemisis/dev/RenderWorkCapture.hpp"
 #include "nemisis/input/GameplayInputBuffer.hpp"
 #include "nemisis/movement/MovementConfig.hpp"
 #include "nemisis/movement/MovementSystem.hpp"
 #include "nemisis/net/LoopbackCommandBridge.hpp"
 #include "nemisis/net/FacilityMatch.hpp"
+#include "nemisis/net/RemotePoseCadence.hpp"
+#include "nemisis/net/RemoteMatchPlayback.hpp"
 #include "nemisis/net/PredictionHistory.hpp"
 #include "nemisis/net/SnapshotInterpolation.hpp"
 #include "nemisis/player/PlayerAnimation.hpp"
@@ -27,6 +31,7 @@
 #include "nemisis/ui/GameMenu.hpp"
 #if NEMISIS_HAS_RMLUI
 #include "nemisis/ui/UiShowcase.hpp"
+#include "nemisis/ui/InterfaceFont.hpp"
 #endif
 #include "nemisis/weapons/WeaponAttachments.hpp"
 #include "nemisis/weapons/WeaponSystem.hpp"
@@ -52,17 +57,33 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace nemisis::game {
 
 inline constexpr std::uint64_t kRangeProfileWarmupFrames = 12;
 
 struct GameAppOptions final {
-    bool fullGame = false;
     std::uint16_t localMatchPort = 0;
     std::string matchHost = "127.0.0.1";
+    bool fullGame = false;
     bool startInFacility = false;
+    const dev::PrototypeMap* prototype = nullptr;
+    bool prototypeNight = false;
+    bool prototypeReferenceRun = false;
+    bool prototypeCameraSurvey = false;
+    bool prototypeColonySurvey = false;
     bool profileRange = false;
+    bool profileMatch = false;
+    bool forceCpuSkinning = false;
+    bool profileMatchCombat = false;
+    bool matchCombatCheck = false;
+    bool matchRespawnCheck = false;
+    bool profileNoFrustum = false;
+    bool profileNoRanges = false;
+    std::uint32_t facilityProfileTicks = 0;
+    std::int32_t profileWidth = 1280;
+    std::int32_t profileHeight = 720;
     bool preferVulkanRenderer = true;
     bool requireVulkanRenderer = true;
     bool autoEnterDevRange = false;
@@ -70,6 +91,15 @@ struct GameAppOptions final {
     bool runMenuFlowSmoke = false;
     bool runDeploymentSmoke = false;
     bool runPrivateMatchSmoke = false;
+    bool a1LandingCheck = false;
+    bool a1HandlingCheck = false;
+    unsigned cellInterruptTick = 0;
+    bool a1ShowcaseSurvey = false;
+    bool a1MatchPresentation = false;
+    [[nodiscard]] bool usesA1FieldKit() const { return (a1HandlingCheck && !projectFPSPreview) || a1MatchPresentation; }
+    [[nodiscard]] bool cameraSurvey() const { return prototypeCameraSurvey || a1ShowcaseSurvey; }
+    [[nodiscard]] bool a1ArmsCheck() const { return a1LandingCheck || a1HandlingCheck; }
+    [[nodiscard]] bool scriptedReference() const { return prototypeReferenceRun || a1ArmsCheck() || a1ShowcaseSurvey; }
     bool uiShowcase = false;
     int uiPreviewWidth = 1280;
     int uiPreviewHeight = 720;
@@ -97,22 +127,20 @@ public:
     [[nodiscard]] bool isHeadless() const override;
 
 private:
+    [[nodiscard]] std::string_view presentedWeaponId() const;
     [[nodiscard]] bool usesProjectRig() const;
+    [[nodiscard]] bool usesProjectRifleReady() const;
     [[nodiscard]] bool usesFirstPersonHandConstraints() const;
-    void enterPlayableMap();
-    void tickFacilityMatch(player::PlayerInputCommand command);
-    void syncMatchMap(net::MatchMap map);
-    void updateRemoteMatchPose(unsigned slot, float deltaSeconds);
-    void releaseRemoteOperators();
-    void drawFacilityMatch(novacore::render::RenderFrameInfo& frame) const;
-    void leaveFacilityMatch();
-    void drivePrivateMatchSmoke(ui::MenuPointerState& pointer, std::uint64_t frame);
-    [[nodiscard]] bool matchRequested() const { return privateMatchRequested_ || options_.localMatchPort != 0; }
+    void enterPlayableMap(const dev::GreyboxWorld* matchWorld = nullptr);
     void loadPlayableResources(ui::GameScreen screen);
+    std::vector<std::string_view> playableAssetIds(bool facilityOnly) const;
     [[nodiscard]] bool updatePlayableResourceLoading();
     void finishPlayableResources(ui::GameScreen screen);
     void stopAssetImport();
     void updateVisiblePlayerPose(float animationDelta);
+    [[nodiscard]] player::SkinningOutput skinningOutput() const;
+    [[nodiscard]] bool submitActorMesh(player::PlayerSkeletalAnimator& animator, player::PlayerMeshPart part,
+                                       novacore::render::MeshResourceHandle handle, bool local);
     void loadAssetCatalog();
     void applyConfig(std::string_view name);
     void applyLoadedConfigs();
@@ -123,6 +151,23 @@ private:
     void processGameplayWeaponInteractions(const player::PlayerInputCommand& command);
     void ensureActiveWeapon(weapons::WeaponRuntimeState& weaponState, const weapons::WeaponDefinition& effectiveWeapon);
     void ensureLocalPlayer();
+    void tickFacilityMatch(player::PlayerInputCommand command);
+    void syncMatchMap(net::MatchMap map);
+    [[nodiscard]] bool prepareMatchRoster();
+    void registerMatchOperator(unsigned slot);
+    void updateRemoteMatchPoses(float deltaSeconds, const novacore::render::RenderCamera3D& camera, float aspect);
+    void updateRemoteMatchOperator(unsigned slot, const net::Duelist& actor, std::uint32_t tick,
+                                   float deltaSeconds, bool nearby);
+    void releaseRemoteMatchResources();
+    struct MatchCombatFrame { bool remoteBodyWeapon = false; bool remoteFire = false; bool blendedRoot = false; };
+    [[nodiscard]] MatchCombatFrame drawFacilityMatch(novacore::render::RenderFrameInfo& frame);
+    void recordMatchProfile(const novacore::render::RenderFrameInfo& frame,
+        const novacore::render::RenderBackendFrameStats& before, double wallMs,
+        std::chrono::steady_clock::time_point renderedAt);
+    void writeMatchProfile();
+    void leaveFacilityMatch();
+    void drivePrivateSmokeInput(ui::MenuPointerState& pointer, std::uint64_t frame);
+    [[nodiscard]] bool matchRequested() const { return options_.localMatchPort != 0 || privateMap_.has_value(); }
     void resetDevRangeState();
     void tickRangeSession(float fixedDeltaSeconds);
     void advanceMenuFlowSmoke(const novacore::core::FrameContext& context);
@@ -133,26 +178,131 @@ private:
 
     GameAppOptions options_;
     std::unique_ptr<net::FacilityMatchClient> facilityMatch_;
-    bool privateMatchRequested_ = false;
+    std::optional<net::MatchMap> privateMap_;
     unsigned privateSmokeStage_ = 0;
+    std::chrono::steady_clock::time_point privateSmokeStart_{};
     unsigned consoleSmokeStep_ = 0;
-    struct RemotePose {
+    const dev::GreyboxWorld* displayedMatchWorld_ = nullptr;
+    struct RemoteMatchVisual final {
         std::unique_ptr<player::PlayerSkeletalAnimator> animator;
-        novacore::render::MeshResourceHandle mesh;
+        novacore::render::MeshResourceHandle mesh{};
+        std::optional<dev::FirstPersonPresentation> presentation;
         player::CharacterAnimationState animation{};
-        novacore::math::Vec3 velocity{};
-        float elapsed = 0;
-        bool posed = false;
+        net::RemotePoseCadence cadence;
+        float elapsed = 0.0F;
+        std::uint32_t spawnTick = 0;
+        std::uint32_t shotIndex = 0;
+        std::uint32_t fireTick = 0;
+        std::uint32_t presentedFireTick = 0;
+        bool observed = false;
+        bool sidearm = false;
+        bool poseReady = false;
+        bool immediatePose = true;
+        bool firePose = false;
+        bool resourcesPrepared = false;
     };
-    std::array<RemotePose, net::maxMatchPlayers> remotePoses_{};
+    std::array<RemoteMatchVisual, net::maxMatchPlayers> remoteMatchVisuals_{};
+    net::RemoteMatchPlayback remotePlayback_;
+    double remotePoseSeconds_ = 0;
+    std::filesystem::path projectAssetRoot_;
     std::uint32_t confirmedHitUntil_ = 0;
+    std::uint32_t confirmedEliminationUntil_ = 0;
+    struct MatchCombatEvidence {
+        std::uint64_t blendedRemoteFrames = 0;
+        std::uint64_t fpFlashFrames = 0, fpWeaponFrames = 0, remoteFireFrames = 0, remoteBodyWeaponFrames = 0;
+        std::uint64_t submittedFrames = 0, lastPlayingSubmission = 0, inputAck = 0;
+        std::uint32_t confirmedHits = 0;
+        std::uint32_t lastLifeSampleTick = 0;
+        unsigned slot = 0;
+        std::string map;
+        bool ended = false;
+    } matchCombat_;
+    std::optional<weapons::WeaponLoadout> preDuelLoadout_;
     std::chrono::steady_clock::time_point lastProfileFrameEnd_{};
     std::uint64_t lastProfileTick_ = 0;
+    struct FacilityProfileSample final {
+        std::uint64_t frame;
+        std::uint64_t ticks;
+        double frameMs;
+        double preFrameMs;
+        double sceneMs;
+        double rendererWallMs;
+    };
+    std::vector<FacilityProfileSample> facilityProfileSamples_;
+    struct MatchPhaseTimer final {
+        using Clock = std::chrono::steady_clock;
+        explicit MatchPhaseTimer(double* target) : value(target), start(target ? Clock::now() : Clock::time_point{}) {}
+        MatchPhaseTimer(const MatchPhaseTimer&) = delete;
+        MatchPhaseTimer& operator=(const MatchPhaseTimer&) = delete;
+        ~MatchPhaseTimer() { finish(); }
+
+        void finish() {
+            if (!value) return;
+            *value += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+            value = nullptr;
+        }
+
+        double* value;
+        Clock::time_point start;
+    };
+    [[nodiscard]] MatchPhaseTimer measureMatchPhase(double& value) const {
+        return MatchPhaseTimer(options_.profileMatch ? &value : nullptr);
+    }
+    struct MatchProfileCapture final {
+        struct CpuPhases final {
+            unsigned fixedTicks = 0;
+            double workMs = 0, fixedMs = 0, clientTickMs = 0, tickPresentationMs = 0, frameSetupMs = 0;
+            double localPoseMs = 0, localSkinMs = 0, localUploadMs = 0, sceneMs = 0;
+            double remoteUpdateMs = 0, remotePoseMs = 0, remoteSkinMs = 0, remoteUploadMs = 0, remoteSceneMs = 0;
+            double hudMs = 0, rendererWallMs = 0, visibilityProbeMs = 0;
+            std::size_t localVertices = 0, remoteVertices = 0;
+            std::array<bool, net::maxMatchPlayers> updatedRemotes{};
+            unsigned remotePoseUpdates = 0, localPaletteAccepts = 0, remotePaletteAccepts = 0;
+            std::size_t gpuDeformationDispatches = 0, gpuDeformedVertices = 0;
+            std::uint64_t worldIndices = 0, worldLodSavedIndices = 0;
+            std::uint64_t shadowIndices = 0, shadowLodSavedIndices = 0;
+        } cpu;
+        struct Sample final {
+            std::uint32_t hostTick;
+            double wallMs;
+            std::uint64_t submitted;
+            std::uint32_t width, height;
+            bool remoteVisible, remoteMoving, remotePoseUpdated;
+            double presentIntervalMs;
+            CpuPhases cpu;
+            unsigned visibleRemotes, movingRemotes, visibleMovingPoseRemotes;
+            movement::MovementMode stance;
+            bool sidearm, ads, firing, reloading;
+        };
+        std::vector<Sample> samples;
+        std::unordered_map<std::uint64_t, novacore::render::RenderGpuTimings> gpuTimings;
+        std::vector<novacore::render::RenderCpuTimings> backendTimings;
+        std::chrono::steady_clock::time_point previousFrame{}, previousPresent{};
+        std::uint64_t lastGpu = 0, lastBackendAttempt = 0;
+        struct WindowBoundary final {
+            std::uint32_t hostTick = 0;
+            std::uint64_t submitted = 0;
+        } beforeWindow, afterWindow;
+        std::uint32_t readyTick = 0;
+        std::uint32_t visibilityTick = UINT32_MAX;
+        std::array<std::optional<bool>, net::maxMatchPlayers> lineOfSight;
+        unsigned slot = 0, teamSize = 0;
+        std::string map;
+        std::uint64_t ack = 0;
+        bool finished = false;
+    } matchProfile_;
+    dev::RenderWorkCapture renderWorkCapture_;
+    std::chrono::steady_clock::time_point facilityProfileWarmupStarted_{};
+    std::uint32_t facilityProfileTicks_ = 0;
+    std::uint64_t facilityProfilePresents_ = 0;
+    bool facilityProfileWarmupComplete_ = false;
+    std::string_view facilityProfileFailure_;
     novacore::platform::InputSystem input_;
     novacore::platform::InputActionMap actions_;
     input::GameplayInputBuffer gameplayInputBuffer_;
     novacore::core::ConfigRegistry configRegistry_;
     novacore::platform::Window window_;
+    audio::GameAudio audio_;
     novacore::render::Renderer renderer_;
     novacore::ecs::World world_;
     nemisis::assets::GameAssetCatalog assetCatalog_;
@@ -176,6 +326,7 @@ private:
     dev::DevConsole devConsole_;
 #if NEMISIS_HAS_RMLUI
     std::unique_ptr<ui::UiShowcase> uiShowcase_;
+    std::unique_ptr<ui::InterfaceFont> interfaceFont_;
 #endif
     bool uiQuitRequested_ = false;
     bool authoredVulkanSmokePassed_ = false;
@@ -196,6 +347,7 @@ private:
     player::PlayerSkeletalAnimator alternateArmsAnimator_;
     std::optional<dev::FirstPersonPresentation> firstPersonPresentation_;
     std::optional<dev::FirstPersonShotFeedback> firstPersonShotFeedback_;
+    std::optional<std::pair<std::string, std::uint32_t>> predictedMatchShot_;
     std::uint64_t armVertexUpdateCount_ = 0;
     std::uint64_t fpsBodyVertexUpdateCount_ = 0;
     std::uint64_t worldBodyVertexUpdateCount_ = 0;
@@ -203,6 +355,7 @@ private:
     std::uint64_t projectFPSRenderFrames_ = 0;
     bool projectFPSArmsSubmitted_ = false;
     player::CameraRigState cameraRig_;
+    novacore::math::Vec3 confirmedCameraTravel_{};
     player::AccountStats accountStats_ = player::prototypeAccountStats();
     novacore::ecs::EntityId localPlayerEntity_;
     weapons::WeaponSystem weapons_;
@@ -210,7 +363,7 @@ private:
     weapons::WeaponLoadout activeLoadout_ = weapons::defaultPrototypeLoadout();
     weapons::AttachmentBuildSummary activeAttachmentBuild_;
     std::filesystem::path userSettingsPath_ = settings::defaultUserSettingsPath();
-    std::string lastPersistedUserSettings_;
+    settings::UserSettingsSnapshot lastPersistedUserSettings_;
     std::size_t menuFlowSmokeStage_ = static_cast<std::size_t>(-1);
     bool relativeMouseDesired_ = false;
     bool hasCharacterAnimationFrame_ = false;
@@ -227,6 +380,7 @@ private:
     std::atomic_bool deploymentSmokeAllowImport_{false};
     std::atomic_bool deploymentRangeOnlyImported_{false};
     std::vector<std::string_view> pendingMeshRegistrations_;
+    const dev::PrototypeMap* importPrototype_ = nullptr;
     ui::GameScreen importTarget_ = ui::GameScreen::MainMenu;
     bool assetCatalogInitialized_ = false;
     bool previewResourcesRegistered_ = false;

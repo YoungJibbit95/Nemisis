@@ -1,0 +1,168 @@
+{
+  "source_sha256": "e53f5ba51ce08b660e87ecb1f39bb3414e465329bf09dd947e74d44fb3a55f9b",
+  "payload_sha256": "aee3ef83baa3b748d730e394e0bbcca3956c807c34020c25f4c65cdacd6ef336",
+  "simplifier": "meshoptimizer v0.25 (6daea4695c48338363b08022d2fb15deaef6ac09)",
+  "primitives": [
+    {
+      "mesh": 0,
+      "primitive": 0,
+      "material": "Jacket",
+      "vertices": 10264,
+      "original_indices": 48600,
+      "levels": [
+        {
+          "offset": 0,
+          "indices": 18468,
+          "weighted_error": 0.0011697,
+          "max_weighted_error": 0.014,
+          "bind_extent": 1.5358677
+        },
+        {
+          "offset": 36936,
+          "indices": 6318,
+          "weighted_error": 0.003515,
+          "max_weighted_error": 0.035,
+          "bind_extent": 1.5358677
+        }
+      ]
+    },
+    {
+      "mesh": 0,
+      "primitive": 1,
+      "material": "Accesories",
+      "vertices": 7243,
+      "original_indices": 21216,
+      "levels": [
+        {
+          "offset": 49572,
+          "indices": 8061,
+          "weighted_error": 0.0039942,
+          "max_weighted_error": 0.014,
+          "bind_extent": 0.7781569
+        },
+        {
+          "offset": 65694,
+          "indices": 5028,
+          "weighted_error": 0.0345602,
+          "max_weighted_error": 0.035,
+          "bind_extent": 0.7781569
+        }
+      ]
+    },
+    {
+      "mesh": 0,
+      "primitive": 2,
+      "material": "Neck",
+      "vertices": 462,
+      "original_indices": 1092,
+      "levels": [
+        {
+          "offset": 75750,
+          "indices": 912,
+          "weighted_error": 0.0132464,
+          "max_weighted_error": 0.014,
+          "bind_extent": 0.2737821
+        },
+        {
+          "offset": 77574,
+          "indices": 684,
+          "weighted_error": 0.034699,
+          "max_weighted_error": 0.035,
+          "bind_extent": 0.2737821
+        }
+      ]
+    },
+    {
+      "mesh": 0,
+      "primitive": 3,
+      "material": "Hair2",
+      "vertices": 12589,
+      "original_indices": 31974,
+      "levels": [
+        {
+          "offset": 78942,
+          "indices": 12150,
+          "weighted_error": 0.0099508,
+          "max_weighted_error": 0.014,
+          "bind_extent": 0.226119
+        },
+        {
+          "offset": 103242,
+          "indices": 5697,
+          "weighted_error": 0.0349297,
+          "max_weighted_error": 0.035,
+          "bind_extent": 0.226119
+        }
+      ]
+    },
+    {
+      "mesh": 0,
+      "primitive": 4,
+      "material": "Pants",
+      "vertices": 3944,
+      "original_indices": 20100,
+      "levels": [
+        {
+          "offset": 114636,
+          "indices": 7638,
+          "weighted_error": 0.0043615,
+          "max_weighted_error": 0.014,
+          "bind_extent": 0.8553521
+        },
+        {
+          "offset": 129912,
+          "indices": 2613,
+          "weighted_error": 0.0120385,
+          "max_weighted_error": 0.035,
+          "bind_extent": 0.8553521
+        }
+      ]
+    },
+    {
+      "mesh": 0,
+      "primitive": 5,
+      "material": "Body",
+      "vertices": 20170,
+      "original_indices": 109248,
+      "levels": [
+        {
+          "offset": 135138,
+          "indices": 41511,
+          "weighted_error": 0.0002283,
+          "max_weighted_error": 0.014,
+          "bind_extent": 1.8974519
+        },
+        {
+          "offset": 218160,
+          "indices": 14199,
+          "weighted_error": 0.000679,
+          "max_weighted_error": 0.035,
+          "bind_extent": 1.8974519
+        }
+      ]
+    },
+    {
+      "mesh": 0,
+      "primitive": 6,
+      "material": "Shoes",
+      "vertices": 23784,
+      "original_indices": 93516,
+      "levels": [
+        {
+          "offset": 246558,
+          "indices": 35532,
+          "weighted_error": 0.0015817,
+          "max_weighted_error": 0.014,
+          "bind_extent": 0.4429218
+        },
+        {
+          "offset": 317622,
+          "indices": 12156,
+          "weighted_error": 0.0074548,
+          "max_weighted_error": 0.035,
+          "bind_extent": 0.4429218
+        }
+      ]
+    }
+  ]
+}

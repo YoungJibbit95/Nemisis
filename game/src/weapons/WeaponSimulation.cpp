@@ -1,6 +1,7 @@
 #include "nemisis/weapons/WeaponSimulation.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace nemisis::weapons {
 
@@ -106,6 +107,33 @@ void startReload(const WeaponDefinition& definition, WeaponRuntimeState& state, 
 }
 
 } // namespace
+
+void equipWeapon(WeaponRuntimeState& active, std::vector<WeaponRuntimeState>& holstered,
+    const WeaponDefinition& weapon) {
+    if (weapon.id.empty()) {
+        return;
+    }
+    if (active.weaponId != weapon.id) {
+        auto previous = std::ranges::find(holstered, weapon.id, &WeaponRuntimeState::weaponId);
+        if (previous != holstered.end()) {
+            std::swap(active, *previous);
+            if (previous->weaponId.empty()) {
+                holstered.erase(previous);
+            }
+        } else {
+            if (!active.weaponId.empty()) {
+                holstered.push_back(std::move(active));
+            }
+            active = {};
+            active.weaponId = weapon.id;
+            active.ammoInMagazine = weapon.magazineSize;
+        }
+        active.adsAlpha = 0.0F;
+    }
+    // A hot-reloaded definition or magazine attachment can change the equipped capacity.
+    active.ammoInMagazine = std::min(active.ammoInMagazine, weapon.magazineSize);
+    active.reloadTimeRemaining = std::min(active.reloadTimeRemaining, weapon.reloadTimeSeconds);
+}
 
 FireResult simulateWeaponTick(
     const WeaponDefinition& definition,

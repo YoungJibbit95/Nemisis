@@ -14,7 +14,180 @@ import cook_project_rifle_ready as ready
 OUTPUT = Path(sys.argv.pop(1))
 
 
+def weapon_geometry(name):
+    doc, binary = ready.read(
+        ready.ROOT / f"assets/processed/normalized/project_assets/wpn_project_{name}.glb")
+    nodes = doc["nodes"]
+    parents = {c: i for i, n in enumerate(nodes) for c in n.get("children", [])}
+
+    def world(i):
+        local = ready.gltf_node_local_matrix(nodes[i])
+        return ready.mat4_multiply(world(parents[i]), local) if i in parents else local
+
+    markers = {}
+    parts = {}
+    for i, node in enumerate(nodes):
+        label = node["name"]
+        matrix = world(i)
+        if label.startswith("socket_"):
+            markers[label] = matrix
+        if "mesh" not in node:
+            continue
+        parts[label] = []
+        for primitive in doc["meshes"][node["mesh"]]["primitives"]:
+            positions, indices = [doc["accessors"][a] for a in
+                                  (primitive["attributes"]["POSITION"], primitive["indices"])]
+            view = doc["bufferViews"][positions["bufferView"]]
+            offset = view.get("byteOffset", 0) + positions.get("byteOffset", 0)
+            points = []
+            for j in range(positions["count"]):
+                point = struct.unpack_from("<3f", binary, offset + j * view.get("byteStride", 12))
+                points.append(tuple(sum(a*b for a, b in zip(row, (*point, 1))) for row in matrix[:3]))
+            view = doc["bufferViews"][indices["bufferView"]]
+            offset = view.get("byteOffset", 0) + indices.get("byteOffset", 0)
+            fmt = {5121: "B", 5123: "H", 5125: "I"}[indices["componentType"]]
+            triplets = struct.unpack_from("<" + str(indices["count"]) + fmt, binary, offset)
+            parts[label].append((points, triplets))
+    return markers, parts
+
+
+def sight_blockers(sight, parts, offsets):
+    x, y, z = ready.mat4_transform_origin(sight)
+    dx, dy, dz = (row[2] for row in sight[:3])
+    for label, meshes in parts.items():
+        for points, indices in meshes:
+            # Project along the authored ray so even a pitched iron sight
+            # is evaluated against the actual triangles with the same test.
+            projected = [(a - dx / dz * (c - z), b - dy / dz * (c - z)) for a, b, c in points]
+            for i, j, k in zip(indices[::3], indices[1::3], indices[2::3]):
+                a, b, c = projected[i], projected[j], projected[k]
+                ux, uy = b[0] - a[0], b[1] - a[1]
+                vx, vy = c[0] - a[0], c[1] - a[1]
+                det = ux * vy - uy * vx
+                if abs(det) < 1e-12:
+                    continue
+                for sx, sy in offsets:
+                    qx, qy = x + sx - a[0], y + sy - a[1]
+                    u, v = (qx * vy - qy * vx) / det, (ux * qy - uy * qx) / det
+                    if u >= 0 and v >= 0 and u + v <= 1:
+                        yield label, (sx, sy)
+
+
 class ReadyCookTests(unittest.TestCase):
+    def test_fr17_clear_reflex_sight(self):
+        markers, parts = weapon_geometry("smg_fr17")
+        self.assertIn("Plane.030", parts, "the stock optic housing remains")
+        self.assertNotIn("Plane.022", parts, "the opaque optic lens is removed")
+        sight = markers["socket_ads_sight"]
+        self.assertAlmostEqual(sight[0][3], 0.0, delta=.0001)
+        self.assertAlmostEqual(sight[1][3], 0.13635, delta=.0001)
+        rays = ((0, 0), (.008, 0), (-.008, 0), (0, .008), (0, -.008))
+        self.assertEqual(list(sight_blockers(sight, parts, rays)), [])
+
+    def test_glock_sights_register_to_actual_notch_and_post(self):
+        markers, parts = weapon_geometry("sidearm_glock19")
+        sight = markers["socket_ads_sight"]
+        self.assertEqual(list(sight_blockers(sight, parts, [(0, 0)])), [])
+        mesh = parts["wpn_project_sidearm_glock19_lod0"]
+        points = [point for vertices, _ in mesh for point in vertices]
+        rear_top = max(y for x, y, z in points if .0015 < abs(x) < .005 and -.014 < z < -.004)
+        front_top = max(y for x, y, z in points if abs(x) < .0015 and .140 < z < .147)
+        self.assertAlmostEqual(sight[1][3] - rear_top, .000174, delta=.00005)
+        front_height = sight[1][3] + (.143686 - sight[2][3]) * sight[1][2] / sight[2][2]
+        self.assertAlmostEqual(front_height - front_top, .000173, delta=.00005)
+
+    def test_glock_palms_face_inward(self):
+        doc, _ = ready.read(
+            ready.ROOT / "assets/processed/normalized/project_assets/wpn_project_sidearm_glock19.glb")
+        markers = {node.get("name"): node for node in doc["nodes"]}
+        left = ready.gltf_node_local_matrix(markers["socket_palm_contact_l"])
+        right = ready.gltf_node_local_matrix(markers["socket_palm_contact_r"])
+        self.assertGreater(left[0][3], 0.015)
+        self.assertLess(right[0][3], -0.008)
+        self.assertLess(left[0][1], -0.99)
+        self.assertGreater(-right[0][1], 0.99)
+
+    def test_ncar_anchors_match_the_source_geometry(self):
+        markers, parts = weapon_geometry("rifle_ncar")
+
+        def position(name):
+            return ready.mat4_transform_origin(markers[name])
+
+        def vertices(name):
+            return (vertex for mesh, _ in parts[name] for vertex in mesh)
+
+        for marker, mesh, tolerance in (
+            ("socket_muzzle", "Cube.032", 0.003),
+            ("socket_grip_r", "Plane.031", 0.004),
+            ("socket_grip_l", "Plane.020", 0.005),
+            ("socket_reload_l", "Plane.041", 0.010),
+        ):
+            with self.subTest(marker=marker):
+                self.assertLess(min(math.dist(position(marker), v) for v in vertices(mesh)), tolerance)
+        muzzle = position("socket_muzzle")
+        self.assertAlmostEqual(muzzle[2], max(v[2] for v in vertices("Cube.032")), delta=0.001)
+        self.assertGreater(muzzle[2], position("socket_grip_l")[2] + 0.25)
+        self.assertEqual(position("socket_vfx"), muzzle)
+        self.assertLess(position("socket_reload_l")[1], position("socket_grip_r")[1])
+
+        rays = ((0, 0), (.005, 0), (-.005, 0), (0, .005), (0, -.005))
+        self.assertEqual(list(sight_blockers(markers["socket_ads_sight"], parts, rays)), [])
+
+    def test_observer_preserves_actual_mesh_and_has_shared_rig(self):
+        doc, binary = ready.read(OUTPUT / "observer_ready.glb")
+        original, source_binary = ready.read(
+            ready.ROOT / "assets/processed/normalized/project_assets/chr_project_male1.glb"
+        )
+        self.assertEqual(binary[:len(source_binary)], source_binary)
+        self.assertEqual(doc["materials"], original["materials"])
+        self.assertEqual(doc["accessors"][:len(original["accessors"])], original["accessors"])
+        self.assertEqual(doc["bufferViews"][:len(original["bufferViews"])], original["bufferViews"])
+        near_meshes = copy.deepcopy(doc["meshes"])
+        lod_accessors = set()
+        for mesh, original_mesh in zip(near_meshes, original["meshes"], strict=True):
+            for primitive, source in zip(mesh["primitives"], original_mesh["primitives"], strict=True):
+                self.assertEqual(primitive["material"], source["material"])
+                levels = primitive["extras"].pop("novacoreIndexLods")
+                if not primitive["extras"] and "extras" not in source:
+                    del primitive["extras"]
+                self.assertEqual(len(levels), 2)
+                vertex_count = doc["accessors"][source["attributes"]["POSITION"]]["count"]
+                preceding = doc["accessors"][source["indices"]]["count"]
+                for index in levels:
+                    self.assertNotIn(index, lod_accessors)
+                    lod_accessors.add(index)
+                    self.assertGreaterEqual(index, len(original["accessors"]))
+                    accessor = doc["accessors"][index]
+                    self.assertEqual((accessor["type"], accessor["componentType"]), ("SCALAR", 5123))
+                    count = accessor["count"]
+                    self.assertTrue(0 < count < preceding and count % 3 == 0)
+                    view = doc["bufferViews"][accessor["bufferView"]]
+                    start = view["byteOffset"]
+                    self.assertGreaterEqual(accessor["bufferView"], len(original["bufferViews"]))
+                    self.assertEqual((view["buffer"], view["target"], start % 4), (0, 34963, 0))
+                    self.assertEqual(view["byteLength"], 2 * count)
+                    self.assertTrue(len(source_binary) <= start < start + 2 * count <= len(binary))
+                    indices = struct.unpack_from(f"<{count}H", binary, start)
+                    self.assertLess(max(indices), vertex_count)
+                    preceding = count
+        self.assertEqual(near_meshes, original["meshes"])
+        self.assertEqual(doc["skins"], original["skins"])
+        self.assertEqual(doc["animations"][:-6], original["animations"])
+        names = {node.get("name"): i for i, node in enumerate(doc["nodes"])}
+        parents = {child: i for i, node in enumerate(doc["nodes"]) for child in node.get("children", [])}
+
+        def position(name):
+            def world(i):
+                local = ready.gltf_node_local_matrix(doc["nodes"][i])
+                return ready.mat4_multiply(world(parents[i]), local) if i in parents else local
+            return ready.mat4_transform_origin(world(names[name]))
+
+        for side in ("L", "R"):
+            self.assertGreater(position(f"DEF-toe.{side}")[2] - position(f"DEF-foot.{side}")[2], 0.05)
+            self.assertEqual(parents[names[f"socket_palm_{side.lower()}"]], names[f"DEF-hand.{side}"])
+        self.assertIn("socket_rifle_ready", names)
+        self.assertIn("socket_fps_eye", names)
+
     def test_actual_finger_rotations_retain_positive_source_hinges(self):
         pose = json.loads(ready.ARMED_IDLE_POSE.read_text())
         original, _ = ready.read(ready.ROOT / "assets/processed/normalized/project_assets/chr_project_male1.glb")
@@ -95,7 +268,20 @@ class ReadyCookTests(unittest.TestCase):
             self.assertEqual(binary, output[: len(binary)])
             for key in ("meshes", "skins", "materials", "images", "textures"):
                 self.assertEqual(old.get(key), new.get(key))
-            self.assertEqual(old["animations"], new["animations"][:-4])
+            self.assertEqual(old["animations"], new["animations"][:-6])
+            glock, exchange = new["animations"][-6:-4]
+            self.assertEqual(exchange["name"], "Project M4 Exchange Grip")
+            self.assertEqual(len(exchange["channels"]), 5)
+            self.assertTrue(all(c["target"]["path"] == "rotation" for c in exchange["channels"]))
+            self.assertEqual({new["nodes"][c["target"]["node"]]["name"] for c in exchange["channels"]},
+                             {f"DEF-{digit}.01.L" for digit in ("f_index", "f_middle", "f_ring", "f_pinky", "thumb")})
+            self.assertEqual(glock["name"], "Project Glock Grip")
+            self.assertEqual(len(glock["channels"]), 30)
+            self.assertTrue(all(c["target"]["path"] == "rotation" for c in glock["channels"]))
+            joints = {new["nodes"][c["target"]["node"]]["name"] for c in glock["channels"]}
+            self.assertEqual(joints, {f"DEF-{finger}.{i:02}.{side}" for side in ("L", "R")
+                                      for finger in ("f_index", "f_middle", "f_ring", "f_pinky", "thumb")
+                                      for i in range(1, 4)})
             self.assertEqual(old["accessors"], new["accessors"][: len(old["accessors"])])
             self.assertEqual(old["bufferViews"], new["bufferViews"][: len(old["bufferViews"])])
             for before, after in zip(old["nodes"], new["nodes"]):
@@ -159,7 +345,17 @@ class ReadyCookTests(unittest.TestCase):
         original = ready.ROOT / "assets/processed/normalized/project_assets/wpn_project_rifle_m4a1.glb"
         old, binary = ready.read(original)
         new, output = ready.read(OUTPUT / "rifle_ready.glb")
-        self.assertEqual(binary, output)
+        self.assertEqual(binary, output[: len(binary)])
+        self.assertEqual(old["accessors"], new["accessors"])
+        self.assertEqual(old["bufferViews"], new["bufferViews"][: len(old["bufferViews"])])
+        material = new["materials"][0]
+        for texture, filename in ((material["normalTexture"], "rifle_normal.png"),
+                                  (material["pbrMetallicRoughness"]["baseColorTexture"], "rifle_graphite.jpg")):
+            image = new["images"][new["textures"][texture["index"]]["source"]]
+            view = new["bufferViews"][image["bufferView"]]
+            start = view["byteOffset"]
+            self.assertEqual(output[start : start + view["byteLength"]],
+                             (ready.ROOT / "assets/generated/helion_rifle" / filename).read_bytes())
         self.assertEqual(old["meshes"], new["meshes"])
         self.assertEqual(old["nodes"], new["nodes"][: len(old["nodes"])])
 

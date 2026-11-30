@@ -188,14 +188,20 @@
       "output": "assets/processed/normalized/project_assets/wpn_project_rifle_ncar.glb",
       "aliases": ["weapon_rifle_ncar", "ncar"],
       "findings": [
-        "Weapon height is on Blender +X while Nemisis target assets use Blender +Z up, so the configured fix rolls source +X to target +Z.",
+        "The original NCAR barrel faces raw +Z and the magazine extends toward raw +X in glTF. Blender Y+90 sets the barrel toward runtime +Z and the magazine below the receiver.",
         "Normalized semantic dimensions are [width, forward length, height] = [0.11385, 0.89978, 0.37238] meters.",
-        "No authored socket_muzzle, grip sockets, eject socket, or col_ collision proxy."
+        "Muzzle sits at the forward face of Cube.032. The rear pistol grip and angled front support grip supply the hand contacts. The rear optic provides the aim line."
       ],
       "target_dimensions_m": [0.11385, 0.89978, 0.37238],
       "normalization": {
-        "remove_mesh_names": ["Icosphere"],
-        "rotation_euler_deg": [0.0, -90.0, 180.0],
+        "remove_mesh_names": ["Icosphere", "Cube.012", "Cylinder.029"],
+        "rotation_euler_deg": [0.0, 90.0, 0.0],
+        "optic_aperture": {
+          "center": [0.006, 0.035, 0.346],
+          "radius_m": 0.012,
+          "depth_m": 0.30,
+          "housing": ["Cube.014", "Cube.043", "Cube.044", "Plane.021", "Plane.032", "Plane.036", "Plane.037"]
+        },
         "origin": {
           "mode": "bounds_floor_center",
           "center_axes": ["X", "Y"],
@@ -203,11 +209,15 @@
         },
         "ensure_root_empty": true,
         "add_sockets": [
-          {"name": "socket_muzzle", "location": [0.0, -0.455, 0.19], "display_size": 0.035},
-          {"name": "socket_grip_r", "location": [0.035, 0.12, 0.10], "display_size": 0.045},
-          {"name": "socket_grip_l", "location": [-0.018, -0.17, 0.14], "display_size": 0.045},
-          {"name": "socket_eject", "location": [0.06, -0.06, 0.17], "display_size": 0.035},
-          {"name": "socket_vfx", "location": [0.0, -0.455, 0.19], "display_size": 0.04}
+          {"name": "socket_muzzle", "location": [-0.0053, -0.4499, 0.2615], "display_size": 0.035},
+          {"name": "socket_grip_r", "location": [-0.012, 0.233, 0.1524], "display_size": 0.045},
+          {"name": "socket_grip_l", "location": [-0.013, -0.175, 0.2014], "display_size": 0.045},
+          {"name": "socket_eject", "location": [0.027, 0.04, 0.242], "display_size": 0.035},
+          {"name": "socket_vfx", "location": [-0.0053, -0.4499, 0.2615], "display_size": 0.04},
+          {"name": "socket_ads_sight", "location": [0.006, 0.14, 0.346], "display_size": 0.03},
+          {"name": "socket_palm_contact_r", "location": [-0.020, 0.247, 0.1404], "rotation_euler_deg": [0.0, -90.0, 0.0], "display_size": 0.03},
+          {"name": "socket_palm_contact_l", "location": [-0.017, -0.175, 0.2044], "rotation_euler_deg": [0.0, 0.0, -90.0], "display_size": 0.03},
+          {"name": "socket_reload_l", "location": [-0.036, 0.055, 0.042], "display_size": 0.03}
         ]
       }
     },
@@ -223,7 +233,8 @@
       "findings": [
         "Source muzzle Cylinder.010 points along raw +Z, while pistol grip Plane.012 and magazine extend toward raw +X. The previous recipe inverted both physical forward and up.",
         "Correct only FR17 offline: Blender Euler [0,+90,0], runtime +Y up/+Z muzzle forward, positive unit scales. Source GLB remains unchanged.",
-        "Firing grip measured inside physical Plane.010 upper pistol handle behind the trigger; lower Plane.012 is an extended assembly, not the firing palm. Support intersects forward Plane.003 underside at raw Z+.13m."
+        "Firing grip measured inside physical Plane.010 upper pistol handle behind the trigger; lower Plane.012 is an extended assembly, not the firing palm. Support intersects forward Plane.003 underside at raw Z+.13m.",
+        "The existing optic frame is open after removing its opaque lens Plane.022 and reticle disc Circle. The sight frame is centered on the opening."
       ],
       "target_dimensions_m": [
         0.05652,
@@ -232,7 +243,9 @@
       ],
       "normalization": {
         "remove_mesh_names": [
-          "Icosphere"
+          "Icosphere",
+          "Plane.022",
+          "Circle"
         ],
         "rotation_euler_deg": [
           0.0,
@@ -277,6 +290,11 @@
             "display_size": 0.04
           },
           {
+            "name": "socket_ads_sight",
+            "location": [-0.0010228316, -0.09486, 0.2787850054],
+            "display_size": 0.025
+          },
+          {
             "name": "socket_eject",
             "location": [
               0.032,
@@ -317,7 +335,8 @@
         "Source actual bore/front ring points raw +Z and sights lie above the barrel along raw +X. Previous cook retained up but reversed barrel/stock; declared muzzle was behind the pistol.",
         "Correct only Glock19 with existing Blender Euler [0,-90,0], positive uniform187mm-length scale; source mesh is unchanged. Canonical +Y up/+Z physical muzzle forward.",
         "Firing anchor is inside actual upper pistol-grip side surfaces, behind and below the trigger. Support is the opposite-side grip surface within20mm of primary, not a forward rifle hold.",
-        "Single mesh/primitive has no authored slide/magazine separation or animation. Grip anchors are positional proposals; Project pistol fingers/ADS/reload require a separate authored profile."
+        "The Project character uses separate right and left palm contact frames and the authored Glock finger pose. The source remains a single rigid mesh.",
+        "The ADS frame aligns the actual rear notch center and front post crown with 0.17 mm of sight clearance, retaining the existing iron sights."
       ],
       "target_dimensions_m": [
         0.02257,
@@ -373,6 +392,24 @@
               0.066532069
             ],
             "display_size": 0.028
+          },
+          {
+            "name": "socket_palm_contact_r",
+            "location": [-0.011685405, 0.0828606897, 0.0513734483],
+            "rotation_euler_deg": [0.0, -90.0, 0.0],
+            "display_size": 0.03
+          },
+          {
+            "name": "socket_ads_sight",
+            "location": [-0.000671005, 0.0727606897, 0.1290234483],
+            "rotation_euler_deg": [0.305772, 0.0, 0.0],
+            "display_size": 0.02
+          },
+          {
+            "name": "socket_palm_contact_l",
+            "location": [0.019314595, 0.0888606897, 0.0383734483],
+            "rotation_euler_deg": [0.0, -90.0, 0.0],
+            "display_size": 0.03
           },
           {
             "name": "socket_eject",

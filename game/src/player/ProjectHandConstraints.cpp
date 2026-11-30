@@ -192,18 +192,14 @@ bool chain(const animation::Skeleton& skeleton, const HandIKArm& arm, std::strin
            arm.socketIndex < skeleton.sockets.size() && skeleton.sockets[arm.socketIndex].joint == arm.wrist;
 }
 bool orientWrist(const animation::Skeleton& skeleton, const HandIKArm& arm, const M3& desired, const M3& modelWorld,
-                 animation::LocalPose& local, const animation::GlobalPose& global, math::Vec3& offset) {
-    const auto parent = skeleton.joints[arm.wrist].parent;
-    if (parent < 0) {
-        return false;
-    }
+                 animation::LocalPose& local, const animation::Mat4& handParent, math::Vec3& offset) {
     const auto& wrist = local.joints[arm.wrist];
     const auto& socket = skeleton.sockets[arm.socketIndex].local;
     if (!positive(wrist.scale) || !positive(socket.scale)) {
         return false;
     }
     M3 invParent, rotation;
-    const auto parentLinear = linear(global.joints[static_cast<std::size_t>(parent)]);
+    const auto parentLinear = linear(handParent);
     const auto p = multiply(modelWorld, parentLinear);
     auto b = linear(animation::matrixFromTransform(socket));
     const std::array scales{wrist.scale.x, wrist.scale.y, wrist.scale.z};
@@ -221,6 +217,84 @@ bool orientWrist(const animation::Skeleton& skeleton, const HandIKArm& arm, cons
                            linear(animation::matrixFromTransform({{}, local.joints[arm.wrist].rotation, wrist.scale}))),
                   socket.translation);
     return animation::isFinite(offset);
+}
+
+math::Quat around(math::Vec3 axis, float radians) {
+    const float half = 0.5F * radians;
+    const float sine = std::sin(half);
+    return {axis.x * sine, axis.y * sine, axis.z * sine, std::cos(half)};
+}
+
+float axialRoll(math::Quat rotation, math::Quat neutral, math::Vec3 axis) {
+    const auto delta = animation::multiply(rotation, animation::conjugate(neutral));
+    const float along = dot({delta.x, delta.y, delta.z}, axis);
+    // Double angle makes the measurement independent of quaternion hemisphere.
+    return std::atan2(2.F * along * delta.w, delta.w * delta.w - along * along);
+}
+
+// A real weighted joint half way down each Project forearm lets the sleeve
+// follow pronation. Rotate around the joint-to-wrist lines in the actual
+// scaled pose. Neither roll is allowed to displace the wrist endpoint.
+bool shareProjectForearmRoll(const animation::Skeleton& skeleton, const HandIKArm& arm, const M3& desired,
+                             const M3& modelWorld, animation::LocalPose& local, const animation::GlobalPose& global) {
+    const auto distal = skeleton.joints[arm.wrist].parent;
+    const auto upper = skeleton.joints[arm.elbow].parent;
+    const auto& hand = local.joints[arm.wrist];
+    const auto neutral = skeleton.joints[arm.wrist].bindLocal.rotation;
+    auto& forearm = local.joints[arm.elbow];
+    auto& cuff = local.joints[distal];
+    animation::Mat4 inverseForearm;
+    math::Vec3 foreAxis, cuffAxis, wristAxis;
+    if (!affineInverse(preScale(global.joints[arm.elbow], forearm.scale), inverseForearm) ||
+        !unit(animation::transformPoint(inverseForearm, animation::matrixTranslation(global.joints[arm.wrist])), foreAxis) ||
+        !unit({cuff.scale.x * hand.translation.x, cuff.scale.y * hand.translation.y, cuff.scale.z * hand.translation.z}, cuffAxis) ||
+        !unit(hand.translation, wristAxis)) return false;
+
+    const float roll = axialRoll(hand.rotation, neutral, wristAxis);
+    // The support palm crosses +/-180 degrees in ADS. Bias the middle of the
+    // sleeve toward its authored inward roll at that pose; smooth periodic
+    // terms give the same result on both sides of the crossing and on a seek.
+    const float proximalRoll = 0.68F * (std::cos(roll) - 1.F) + 0.70F * std::sin(roll)
+                             + 0.18F * (1.F - std::cos(2.F * roll));
+    forearm.rotation = animation::multiply(forearm.rotation, around(foreAxis, proximalRoll));
+    const auto foreWorld = animation::multiply(global.joints[upper], animation::matrixFromTransform(forearm));
+    const auto cuffWorld = [&] { return animation::multiply(foreWorld, animation::matrixFromTransform(cuff)); };
+    math::Vec3 offset;
+    if (!orientWrist(skeleton, arm, desired, modelWorld, local, cuffWorld(), offset)) return false;
+    const float remaining = axialRoll(hand.rotation, neutral, wristAxis);
+    constexpr float maxWristRoll = 0.18F;
+    const float distalRoll = remaining - maxWristRoll * std::sin(remaining);
+    cuff.rotation = animation::multiply(cuff.rotation, around(cuffAxis, distalRoll));
+    return orientWrist(skeleton, arm, desired, modelWorld, local, cuffWorld(), offset);
+}
+
+void articulateProjectPinky(const animation::Skeleton& skeleton, std::size_t side, float supportRelease,
+                            animation::LocalPose& local) {
+    const bool left = side == 1;
+    const auto base = animation::findJoint(skeleton, left ? "DEF-f_pinky.01.L" : "DEF-f_pinky.01.R");
+    const auto middle = animation::findJoint(skeleton, left ? "DEF-f_pinky.02.L" : "DEF-f_pinky.02.R");
+    const auto tip = animation::findJoint(skeleton, left ? "DEF-f_pinky.03.L" : "DEF-f_pinky.03.R");
+    if (!base || !middle || !tip || skeleton.joints[*middle].parent != static_cast<int>(*base) ||
+        skeleton.joints[*tip].parent != static_cast<int>(*middle)) return;
+    // The M4 source concentrates the little finger curl at the knuckle
+    // (100/0/0 degrees on the support hand). Use its three cooked hinge
+    // directions. Opening the hand or reaching the exchange grip fades out
+    // the redistribution, so the authored magazine contact remains exact.
+    constexpr float rad = 0.01745329252F;
+    const float mirror = left ? 1.F : -1.F;
+    const std::array<math::Vec3,3> hinges{math::Vec3{.99955F,0,.03007F*mirror},
+        math::Vec3{.99923F,0,.03912F*mirror}, math::Vec3{.99936F,0,.03570F*mirror}};
+    const auto knuckleDelta = animation::multiply(animation::conjugate(skeleton.joints[*base].bindLocal.rotation),
+                                                    local.joints[*base].rotation);
+    const float hinge = axialRoll(knuckleDelta, {}, hinges[0]);
+    const float closed = std::clamp((hinge / rad - 55.F) / 40.F, 0.F, 1.F);
+    const float weight = closed * closed * (3.F - 2.F * closed) * (left ? 1.F - std::clamp(supportRelease,0.F,1.F) : 1.F);
+    const std::array<float,3> correction = left ? std::array{-10.F,15.F,8.F} : std::array{-5.F,7.F,5.F};
+    const std::array joints{*base,*middle,*tip};
+    for (std::size_t i = 0; i < joints.size(); ++i) {
+        auto& rotation = local.joints[joints[i]].rotation;
+        rotation = animation::multiply(rotation, around(hinges[i], correction[i] * rad * weight));
+    }
 }
 } // namespace
 
@@ -291,7 +365,8 @@ PlayerHandConstraintResult applyProjectHandConstraints(const PlayerHandConstrain
                                                        const animation::LocalPose& baseLocal,
                                                        const animation::GlobalPose& baseGlobal,
                                                        const PlayerHandTargets& targets, animation::LocalPose& outLocal,
-                                                       animation::GlobalPose& outGlobal) {
+                                                       animation::GlobalPose& outGlobal,
+                                                       const animation::GlobalPoseEvaluator* evaluator) {
     const auto localCopy = baseLocal;
     const auto globalCopy = baseGlobal;
     outLocal = localCopy;
@@ -304,7 +379,7 @@ PlayerHandConstraintResult applyProjectHandConstraints(const PlayerHandConstrain
         return r;
     };
     animation::Mat4 invWorld;
-    if (!rig.valid || !animation::validateSkeleton(skeleton).valid() ||
+    if (!rig.valid || !validateHandSkeleton(skeleton, evaluator) ||
         !animation::validatePose(skeleton, localCopy).valid() || globalCopy.joints.size() != skeleton.joints.size() ||
         !chain(skeleton, rig.arms[0], "R") || !chain(skeleton, rig.arms[1], "L") ||
         !affineInverse(targets.armsWorld, invWorld)) {
@@ -316,6 +391,7 @@ PlayerHandConstraintResult applyProjectHandConstraints(const PlayerHandConstrain
     const auto modelWorld = linear(targets.armsWorld);
     for (std::size_t side = 0; side < 2; ++side) {
         const auto& a = rig.arms[side];
+        const auto wristParent = skeleton.joints[a.wrist].parent;
         const auto modelGrip = animation::multiply(invWorld, grips[side]);
         M3 desired;
         if (!polar(linear(grips[side]), desired)) {
@@ -338,12 +414,15 @@ PlayerHandConstraintResult applyProjectHandConstraints(const PlayerHandConstrain
                 return invalid();
             }
         }
+        if (targets.elbowPolesModel && !unit((*targets.elbowPolesModel)[side], authoredPole)) return invalid();
         auto bestLocal = outLocal;
         auto bestGlobal = outGlobal;
         double bestScore = 1.e30;
+        math::Vec3 rollOffset{};
+        if (targets.projectRifleGrip) articulateProjectPinky(skeleton, side, targets.projectSupportRelease, outLocal);
         for (int pass = 0; pass < kMaximumPasses; ++pass) {
             math::Vec3 offset;
-            if (!orientWrist(skeleton, a, desired, modelWorld, outLocal, outGlobal, offset) ||
+            if (!orientWrist(skeleton, a, desired, modelWorld, outLocal, outGlobal.joints[wristParent], offset) ||
                 !positive(outLocal.joints[a.shoulder].scale) || !positive(outLocal.joints[a.elbow].scale)) {
                 return invalid();
             }
@@ -362,7 +441,7 @@ PlayerHandConstraintResult applyProjectHandConstraints(const PlayerHandConstrain
             if (dot(axis, a.bendAxisMid) < 0) {
                 axis = axis * -1.0F;
             }
-            const auto goal = target - offset;
+            const auto goal = target - offset - rollOffset;
             const auto m0 = toOzz(start), m1 = toOzz(mid), m2 = toOzz(outGlobal.joints[a.wrist]);
             ozz::math::SimdQuaternion q0, q1;
             ozz::animation::IKTwoBoneJob job;
@@ -380,14 +459,27 @@ PlayerHandConstraintResult applyProjectHandConstraints(const PlayerHandConstrain
             outLocal.joints[a.shoulder].rotation =
                 animation::multiply(outLocal.joints[a.shoulder].rotation, fromOzz(q0));
             outLocal.joints[a.elbow].rotation = animation::multiply(outLocal.joints[a.elbow].rotation, fromOzz(q1));
-            if (!animation::evaluateGlobalPose(skeleton, outLocal, outGlobal) ||
-                !orientWrist(skeleton, a, desired, modelWorld, outLocal, outGlobal, offset) ||
-                !animation::evaluateGlobalPose(skeleton, outLocal, outGlobal)) {
+            if (!evaluateHandPose(skeleton, evaluator, outLocal, outGlobal) ||
+                !orientWrist(skeleton, a, desired, modelWorld, outLocal, outGlobal.joints[wristParent], offset) ||
+                !evaluateHandPose(skeleton, evaluator, outLocal, outGlobal)) {
                 return invalid();
             }
             animation::Mat4 palm;
             if (!animation::evaluateSocket(skeleton, outGlobal, a.socketIndex, palm)) {
                 return invalid();
+            }
+            const auto unrolledElbow = outLocal.joints[a.elbow].rotation;
+            const auto unrolledCuff = outLocal.joints[wristParent].rotation;
+            const auto unrolledWrist = outLocal.joints[a.wrist].rotation;
+            if (targets.projectRifleGrip) {
+                // The orientation stays rigid, but the nonuniform sleeve scale
+                // changes the off-axis palm socket's lever arm. Solve against
+                // its measured displacement on the next two-bone iteration.
+                const auto before = animation::matrixTranslation(palm);
+                if (!shareProjectForearmRoll(skeleton, a, desired, modelWorld, outLocal, outGlobal) ||
+                    !evaluateHandPose(skeleton, evaluator, outLocal, outGlobal) ||
+                    !animation::evaluateSocket(skeleton, outGlobal, a.socketIndex, palm)) return invalid();
+                rollOffset = animation::matrixTranslation(palm) - before;
             }
             M3 actual;
             if (!polar(multiply(modelWorld, linear(palm)), actual)) {
@@ -414,6 +506,12 @@ PlayerHandConstraintResult applyProjectHandConstraints(const PlayerHandConstrain
             }
             if (result.reached[side]) {
                 break;
+            }
+            if (targets.projectRifleGrip && pass + 1 < kMaximumPasses) {
+                outLocal.joints[a.elbow].rotation = unrolledElbow;
+                outLocal.joints[wristParent].rotation = unrolledCuff;
+                outLocal.joints[a.wrist].rotation = unrolledWrist;
+                if (!evaluateHandPose(skeleton, evaluator, outLocal, outGlobal)) return invalid();
             }
         }
         outLocal = std::move(bestLocal);

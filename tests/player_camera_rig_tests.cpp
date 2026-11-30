@@ -1,8 +1,10 @@
 #include "nemisis/player/PlayerCameraRig.hpp"
+#include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/player/PlayerView.hpp"
 
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -23,6 +25,55 @@ void expectNear(float actual, float expected, float tolerance, std::string_view 
     expect(delta <= tolerance, message);
 }
 
+void testRenderCameraTravelReplaysOnlyConfirmedGroundMotion() {
+    using namespace nemisis;
+    using novacore::math::Vec3;
+    const Vec3 previous{4.0F, 0.0F, 6.0F};
+    movement::PlayerMovementState motor;
+    motor.position = previous + Vec3{0.12F, 0.0F, -0.06F};
+    dev::GreyboxCollisionResult swept;
+    swept.swept = swept.grounded = true;
+    swept.sweepStartPosition = previous;
+    swept.requestedDisplacement = motor.position - previous;
+    const auto travel = player::confirmedCameraTravel(swept, previous, motor, motor.crouchFraction);
+    expectNear(travel.x, 0.12F, 0.00001F, "clear capsule path supports fractional-frame strafe");
+    expectNear(player::cameraTravelRenderOffset(travel, 0.0).x, -0.12F, 0.00001F,
+               "first render fraction starts at previous solved feet position");
+    expectNear(player::cameraTravelRenderOffset(travel, 60.0 / 165.0).x, -0.07636364F, 0.00001F,
+               "the next 165 Hz sample advances within the same 60 Hz movement tick");
+    expectNear(player::cameraTravelRenderOffset(travel, 2.0 * 60.0 / 165.0).x, -0.03272727F, 0.00001F,
+               "a second intermediate frame also advances without another physics tick");
+    expect(player::cameraTravelRenderOffset(travel, 1.5).lengthSquared() == 0.0F &&
+           player::cameraTravelRenderOffset(travel, std::numeric_limits<double>::quiet_NaN()).lengthSquared() == 0.0F,
+           "large or invalid alpha cannot extrapolate past solved movement");
+    expectNear(player::cameraTravelRenderOffset(travel, -1.0).x, -0.12F, 0.00001F,
+               "negative alpha cannot extrapolate before the solved start");
+
+    for (const auto blocker : {&dev::GreyboxCollisionResult::sweepHit, &dev::GreyboxCollisionResult::blocked,
+                              &dev::GreyboxCollisionResult::stepped, &dev::GreyboxCollisionResult::onRamp,
+                              &dev::GreyboxCollisionResult::ceilingHit}) {
+        auto corrected = swept;
+        corrected.*blocker = true;
+        expect(player::confirmedCameraTravel(corrected, previous, motor, motor.crouchFraction).lengthSquared() == 0.0F,
+               "a solved path with contact never interpolates along a chord");
+    }
+    auto moved = motor;
+    moved.position.y += 0.02F;
+    expect(player::confirmedCameraTravel(swept, previous, moved, moved.crouchFraction).lengthSquared() == 0.0F,
+           "ground snap stays at the latest sample");
+    moved = motor;
+    moved.crouchFraction = 1.0F;
+    moved.mode = movement::MovementMode::Sliding;
+    expect(player::confirmedCameraTravel(swept, previous, moved, 0.0F).lengthSquared() == 0.0F,
+           "a newly lowered stance takes effect immediately");
+    expect(player::confirmedCameraTravel(swept, previous, moved, 1.0F).lengthSquared() > 0.0F,
+           "steady slide on a clear floor reuses solved horizontal motion");
+    moved.position.x += 10.0F;
+    swept.requestedDisplacement = moved.position - previous;
+    expect(player::confirmedCameraTravel(swept, previous, moved, 1.0F).lengthSquared() == 0.0F,
+           "a large positional discontinuity takes effect immediately");
+}
+
 void testCameraInitializesAtEyeHeight() {
     nemisis::player::CameraRigState state{};
     nemisis::player::CameraRigInput input{};
@@ -37,7 +88,7 @@ void testCameraInitializesAtEyeHeight() {
     expect(frame.position.y > 1.6F && frame.position.y < 1.7F, "camera starts at eye height");
     expectNear(frame.view.yawDegrees, 45.0F, 0.001F, "camera starts at authored yaw");
     for (const bool crouch : {false, true}) {
-        input.crouchHeld = crouch;
+        input.crouchFraction = crouch ? 1.0F : 0.0F;
         input.movementMode = crouch ? nemisis::movement::MovementMode::Grounded : nemisis::movement::MovementMode::Sliding;
         nemisis::player::resetCameraRig(state);
         const auto aim = nemisis::player::gameplayEyePosition(input.playerPosition, input.movementMode, crouch);
@@ -45,6 +96,9 @@ void testCameraInitializesAtEyeHeight() {
         expect(aim.y < frame.position.y - 0.4F, "crouch and slide lower the shot below standing cover");
         expectNear(lowered.position.y, aim.y, 0.001F, "camera and shot origin share the stance height");
     }
+    const auto halfway = nemisis::player::gameplayEyePosition(input.playerPosition,
+        nemisis::movement::MovementMode::Grounded, 0.5F);
+    expectNear(halfway.y, (1.65F + 1.18F) * 0.5F, 0.001F, "eye height follows the resolved capsule transition");
 }
 
 void testSprintExpandsFovAndBob() {
@@ -158,9 +212,38 @@ void testStrafePresentationUsesCameraRightAtEveryHeading() {
     }
 }
 
+void testWallContactAndReducedMotion() {
+    using namespace nemisis::player;
+    CameraRigInput input{};
+    input.movementMode = nemisis::movement::MovementMode::WallRunning;
+    input.playerVelocity = {0.0F, 0.0F, 8.0F};
+    input.wallRunNormal = {1.0F, 0.0F, 0.0F};
+    input.weapon.recoilPitchOffsetDegrees = 2.0F;
+    CameraRigState rightState{};
+    const auto right = updateCameraRig(rightState, input);
+
+    input.wallRunNormal.x = -1.0F;
+    CameraRigState leftState{};
+    const auto left = updateCameraRig(leftState, input);
+    expect(right.rollDegrees > 0.0F && left.rollDegrees < 0.0F,
+           "rotating toward either wall follows the contact side with the same forward motion");
+
+    input.visualMotionScale = 0.0F;
+    input.authoredView = {30.0F, -10.0F};
+    CameraRigState reducedState{};
+    const auto reduced = updateCameraRig(reducedState, input);
+    expectNear(reduced.rollDegrees, 0.0F, 0.001F, "motion scale zero disables presentation roll");
+    expectNear(reduced.headBobOffset.y, 0.0F, 0.001F, "motion scale zero disables head bob");
+    expectNear(reduced.view.pitchDegrees, input.authoredView.pitchDegrees, 0.001F,
+               "reduced motion keeps immediate aim and omits visual recoil");
+    expectNear(reduced.verticalFovDegrees, left.verticalFovDegrees, 0.001F,
+               "reduced motion preserves the wallrun FOV");
+}
+
 } // namespace
 
 int main() {
+    testRenderCameraTravelReplaysOnlyConfirmedGroundMotion();
     testCameraInitializesAtEyeHeight();
     testSprintExpandsFovAndBob();
     testWeaponRecoilAffectsVisualView();
@@ -168,6 +251,7 @@ int main() {
     testFastLookProducesBoundedWeaponInertia();
     testLandingKickStartsAndRecovers();
     testStrafePresentationUsesCameraRightAtEveryHeading();
+    testWallContactAndReducedMotion();
 
     if (failures > 0) {
         std::cerr << failures << " player camera rig test(s) failed\n";

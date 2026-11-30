@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <limits>
+#include <optional>
 
 namespace nemisis::player {
 
@@ -27,6 +28,9 @@ struct PlayerHandTargets final {
     novacore::animation::Mat4 armsWorld{};
     novacore::animation::Mat4 rightGripWorld{};
     novacore::animation::Mat4 leftGripWorld{};
+    std::optional<std::array<novacore::math::Vec3, 2>> elbowPolesModel{};
+    bool projectRifleGrip = false;
+    float projectSupportRelease = 0.0F;
 };
 
 enum class HandConstraintStatus { Disabled, Applied, Unreachable, Invalid };
@@ -51,6 +55,7 @@ struct PlayerHandConstraintResult final {
 // NovaCore supplies one sampled base pose and performs final global evaluation.
 // Only rotations change. Invalid input leaves both outputs at the base pose;
 // unreachable targets retain a bounded pose and report the actual residual.
+// The optional evaluator must be prepared for this same immutable skeleton.
 [[nodiscard]] PlayerHandConstraintResult applyPlayerHandConstraints(
     const PlayerHandConstraintRig& rig,
     const novacore::animation::Skeleton& skeleton,
@@ -58,6 +63,7 @@ struct PlayerHandConstraintResult final {
     const novacore::animation::GlobalPose& baseGlobal,
     const PlayerHandTargets& targets,
     novacore::animation::LocalPose& outLocal,
-    novacore::animation::GlobalPose& outGlobal);
+    novacore::animation::GlobalPose& outGlobal,
+    const novacore::animation::GlobalPoseEvaluator* evaluator = nullptr);
 
 } // namespace nemisis::player

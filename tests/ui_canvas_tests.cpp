@@ -1,5 +1,6 @@
 #include "nemisis/ui/UiCanvas.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
@@ -51,6 +52,115 @@ void testImmediateHelpersAppendToFrame() {
     expect(frame.debugTexts.size() == 1, "appendUiText writes one text");
 }
 
+void testMatchHudUsesMatchState() {
+    using namespace nemisis::ui;
+    MatchHudState state{};
+    state.ownScore = 3;
+    state.enemyScore = 7;
+    state.scoreLimit = 12;
+    state.secondsRemaining = 65;
+    state.health = 45;
+    state.maxHealth = 100;
+    state.weaponName = "M4 SERVICE RIFLE";
+    state.magazineSize = 30;
+    state.ammo = 4;
+    state.hitRemaining = 1;
+    UiCanvas canvas;
+    const auto render = [&] {
+        canvas.beginFrame();
+        drawMatchHud(canvas, state);
+    };
+    const auto hasText = [&](std::string_view text) {
+        return std::any_of(canvas.commands().begin(), canvas.commands().end(), [&](const auto& command) {
+            return command.kind == UiCommandKind::Text && command.text == text;
+        });
+    };
+    const auto markerLines = [&] {
+        return std::count_if(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+            return command.kind == UiCommandKind::Line && command.color[0] == 1.0F &&
+                command.x0 > 600.0F && command.x0 < 680.0F;
+        });
+    };
+    render();
+    expect(hasText("3") && hasText("7") && hasText("1:05"), "score and clock use live match values");
+    expect(hasText("YOU") && hasText("OPPONENT") && hasText("FIRST TO 12"), "duel identifies the score owners and objective");
+    state.teamMode = true;
+    state.teamSize = 6;
+    render();
+    expect(hasText("6V6") && hasText("YOUR TEAM") && hasText("RIVALS") && !hasText("DUEL"),
+           "squad scoreboard uses the negotiated team size");
+    expect(hasText("45") && hasText("4") && hasText("/ 30") && hasText("LOW AMMO"),
+        "health and magazine values remain visible at low ammo");
+    expect(markerLines() == 4, "a confirmed hit shows four marker arms");
+    state.physicalSightWeight = 1.0F;
+    render();
+    expect(std::none_of(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+        return command.kind == UiCommandKind::Crosshair;
+    }) && markerLines() == 4, "physical sights replace the reticle but retain hit confirmation");
+    const auto hasReflexDot = [&] {
+        return std::any_of(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+            return command.kind == UiCommandKind::Rect && command.rect.x == 639.0F && command.rect.y == 359.0F;
+        });
+    };
+    expect(!hasReflexDot(), "an iron sight has no illuminated optic dot");
+    state.weaponId = "smg_01";
+    render();
+    expect(hasReflexDot(), "aligned reflex optic provides a small aiming reference");
+    state.physicalSightWeight = 0.0F;
+    render();
+    expect(!hasReflexDot(), "optic dot disappears when the eye leaves the sight");
+    state.reducedMotion = true;
+    state.hitRemaining = 0.5F;
+    render();
+    const auto hitLine = std::find_if(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+        return command.kind == UiCommandKind::Line && command.color[0] == 1.0F &&
+            command.x0 > 600.0F && command.x0 < 680.0F;
+    });
+    expect(hitLine != canvas.commands().end() && hitLine->x0 == 632.0F,
+        "reduced motion keeps the hit marker in a fixed position");
+    state.safeArea = 0.8F;
+    render();
+    const auto healthPanel = std::find_if(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+        return command.kind == UiCommandKind::Rect && command.rect.width == 220.0F;
+    });
+    expect(healthPanel != canvas.commands().end() && healthPanel->rect.x > 140.0F,
+        "safe area moves the health panel away from the edge");
+    state.showHitMarkers = false;
+    state.eliminationRemaining = 1.0F;
+    render();
+    expect(markerLines() == 0 && !hasText("ELIMINATION"), "marker setting hides confirmed hit and elimination feedback");
+    state.showHitMarkers = true;
+    render();
+    expect(hasText("ELIMINATION"), "confirmed local score has readable feedback with reduced motion");
+    state.eliminationRemaining = 0.0F;
+    render();
+    expect(!hasText("ELIMINATION"), "ordinary hit and expired elimination omit the elimination label");
+    state.reloading = true;
+    state.reloadProgress = 0.45F;
+    render();
+    expect(hasText("RELOADING") && !hasText("LOW AMMO"), "reload state supersedes low-ammo status");
+    expect(std::any_of(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+        return command.kind == UiCommandKind::ProgressBar && command.value > 0.49F && command.value < 0.51F;
+    }), "segmented reload bar follows actual progress");
+    state.movement = "WALL RUN";
+    render();
+    expect(hasText("WALL RUN"), "active wall running is readable");
+    state.eliminated = true;
+    state.eliminationRemaining = 1.0F;
+    state.respawnSeconds = 3;
+    render();
+    expect(hasText("REDEPLOY  3") && !hasText("WALL RUN") && !hasText("ELIMINATION") && markerLines() == 0,
+        "death interrupts hit confirmation and movement cue");
+    state.finished = true;
+    state.interrupted = true;
+    render();
+    expect(hasText("MATCH INTERRUPTED") && !hasText("REDEPLOY  3"), "interruption supersedes respawn");
+    state.waiting = true;
+    render();
+    expect(hasText("WAITING FOR OPERATORS") && !hasText("MATCH INTERRUPTED") && !hasText("45"),
+        "waiting state clears prior round indicators");
+}
+
 void testCanvasBackbonePrimitives() {
     nemisis::ui::UiCanvas canvas;
     canvas.beginFrame();
@@ -86,6 +196,7 @@ int main() {
     testCanvasRecordsAndFlushesCommands();
     testImmediateHelpersAppendToFrame();
     testCanvasBackbonePrimitives();
+    testMatchHudUsesMatchState();
 
     if (failures > 0) {
         std::cerr << failures << " UI canvas test(s) failed\n";
