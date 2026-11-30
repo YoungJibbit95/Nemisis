@@ -96,7 +96,9 @@ def edit(editor, source, saved, log, screenshot):
             assert a["rotationDegrees"]==b["rotationDegrees"]==[0,45,0]
             assert a["scale"]==b["scale"]==[1.5,1,1]
             assert abs(b["position"][0]-a["position"][0]-0.25)<1e-5
-            assert [o for o in duplicate["objects"] if o["kind"]!="mesh"]==read(source)["objects"]
+            old=read(source)
+            equivalent({"schemaVersion":old["schemaVersion"],"id":duplicate["id"],
+                        "objects":[o for o in duplicate["objects"] if o["kind"]!="mesh"]},old)
             shortcut("z","Control_L")
             save(wid,saved,lambda d:len(mesh_objects(d))==1)
             shortcut("y","Control_L")
