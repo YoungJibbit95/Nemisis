@@ -35,6 +35,25 @@ jobs:
           python3 tools/assets/recover_observer_lod_payload.py --meshoptimizer-library "$RUNNER_TEMP/libmeshoptimizer.so"
           sha256sum assets/metadata/project_observer_index_lods.bin.zlib
           git diff --exit-code -- assets/metadata/project_observer_index_lods.json assets/processed/normalized/project_assets/chr_project_male1.glb
+      # Temporary read-only connector transport of this repository's verified
+      # public asset. Removed in the restoration commit. No token write access.
+      - name: Transport verified payload bytes to the recovery commit
+        working-directory: Nemisis
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, json
+          from pathlib import Path
+          path = Path("assets/metadata/project_observer_index_lods.bin.zlib")
+          expected = json.loads(path.with_name("project_observer_index_lods.json").read_text())["payload_sha256"]
+          data = path.read_bytes()
+          assert hashlib.sha256(data).hexdigest() == expected
+          encoded = base64.b64encode(data).decode("ascii")
+          chunks = [encoded[i:i+2048] for i in range(0, len(encoded), 2048)]
+          print(f"LOD_PAYLOAD_BEGIN {len(data)} {len(chunks)} {expected}")
+          for i, chunk in enumerate(chunks):
+              print(f"LOD_PAYLOAD_CHUNK {i:04d} {chunk}")
+          print("LOD_PAYLOAD_END")
+          PY
       - name: Publish verified payload for asset owner review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
