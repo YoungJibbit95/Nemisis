@@ -50,6 +50,7 @@ struct AttachmentDefinition final {
 struct WeaponLoadout final {
     std::string weaponId = "ar_01";
     std::array<std::string, kAttachmentSlotCount> attachmentIds{};
+    bool operator==(const WeaponLoadout&) const = default;
 };
 
 struct AttachmentBuildSummary final {

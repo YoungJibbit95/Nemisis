@@ -13,15 +13,18 @@ namespace nemisis::dev {
 namespace {
 using namespace novacore;
 using ui::UiRect;
-constexpr UiRect panel{836, 66, 412, 362};
+constexpr UiRect panel{836, 66, 412, 535};
 constexpr UiRect launcher{1030, 660, 212, 38};
 constexpr UiRect closeButton{1185, 80, 45, 28};
 constexpr float rowTop = 155, rowHeight = 40, rowStep = 44;
-constexpr std::array names{"Hit volumes", "Material textures", "Shadow map", "Contact shadows", "Restore scene settings"};
-constexpr std::array<std::array<const char*,5>,5> values{{
-    {"Off","On"}, {"Scene","On","Off"}, {"Scene","Off","512","1024","2048"}, {"Scene","Off"}, {"Reset"}
+constexpr std::array names{"Hit volumes", "Mesh shader", "Material textures", "Shadow map", "Local lights",
+                           "Height fog", "Bloom", "GPU pass times", "Restore scene settings"};
+constexpr std::array<std::array<const char*,5>,9> values{{
+    {"Off","On"}, {"Lit","World normals","Base colour"}, {"Scene","On","Off"},
+    {"Scene","Off","512","1024","2048"}, {"Scene","Off"}, {"Scene","Off"}, {"Scene","Off"},
+    {"Off","On"}, {"Reset"}
 }};
-constexpr std::array counts{2,3,5,2,1};
+constexpr std::array counts{2,3,3,5,2,2,2,2,1};
 
 bool inside(ui::MenuPointerState p, UiRect r) {
     return p.available && p.x >= r.x && p.x < r.x+r.width && p.y >= r.y && p.y < r.y+r.height;
@@ -70,6 +73,9 @@ void targetLines(render::RenderFrameInfo& frame, const DebugTargetState& target)
 
 void DevConsole::change(int direction) {
     if (selected_ == Reset) { values_.fill(0); return; }
+#ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
+    if (selected_ == Shader) return;
+#endif
     const int count = counts[selected_];
     values_[selected_] = (values_[selected_] + count + direction) % count;
 }
@@ -112,7 +118,15 @@ void DevConsole::apply(novacore::render::RenderFrameInfo& frame, const DevTarget
         frame.directionalShadows.enabled = values_[ShadowMap] != 1;
         if (frame.directionalShadows.enabled) frame.directionalShadows.resolution = 512U << (values_[ShadowMap]-2);
     }
-    if (values_[Contact]) frame.lighting.contactShadowsEnabled = false;
+    if (values_[Lights]) frame.lighting.pointLightCount = 0;
+    if (values_[Fog]) frame.lighting.heightFog.density = 0;
+    if (values_[Bloom]) frame.bloomStrength = 0;
+    if (values_[Timings]) frame.gpuTimingEnabled = true;
+#ifdef NOVACORE_RENDER_HAS_DEBUG_VIEW
+    using novacore::render::RenderDebugView;
+    constexpr std::array modes{RenderDebugView::Lit, RenderDebugView::WorldNormals, RenderDebugView::BaseColor};
+    frame.debugView = modes[values_[Shader]];
+#endif
     if (!values_[HitZones]) return;
     if (match) {
         for (unsigned i = 0; i < match->rules.teamSize * 2; ++i) {
@@ -132,7 +146,7 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
     ui::UiCanvas canvas;
     canvas.beginFrame();
     if (!open_) {
-        canvas.button(launcher,"Dev console","O",false);
+        canvas.button(launcher,"Dev console","F2",false);
     } else {
         canvas.panel(panel,{.fill={.025F,.046F,.06F,.98F},.showAccent=true});
         canvas.text(panel.x+20,panel.y+18,2.0F,{.90F,.96F,.98F,1},"Dev console");
@@ -141,9 +155,20 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
         for (int row = 0; row < Count; ++row) {
             const char* value = values[row][values_[row]];
             if (row == HitZones && !canInspectActors) value = "Range / private";
+#ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
+            if (row == Shader) value = "Lit only";
+#endif
             canvas.button(rowBounds(row),names[row],value,row == selected_);
         }
-        canvas.text(panel.x+20,panel.y+panel.height-38,1.05F,{.67F,.85F,.88F,1},"Esc closes the console");
+        std::string timing = "F2 / Esc  Close";
+        if (values_[Timings]) {
+            if (stats.gpuTimings.submittedFrame) {
+                char label[96];
+                std::snprintf(label,sizeof(label),"GPU world %.2f ms  /  shadow %.2f ms",stats.gpuTimings.worldMs,stats.gpuTimings.shadowMs);
+                timing = label;
+            } else timing = "Waiting for GPU timings";
+        }
+        canvas.text(panel.x+20,panel.y+panel.height-42,1.05F,{.67F,.85F,.88F,1},timing);
     }
     canvas.appendToRenderFrame(frame);
     ui::fitInterfaceCanvas(frame,stats,firstRect,firstLine,firstText);

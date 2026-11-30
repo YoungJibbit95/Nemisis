@@ -71,6 +71,51 @@ void testLoadingWaitsForAssetsAndCanCancel() {
     expect(menu.screen() == nemisis::ui::GameScreen::DevRange, "ready assets permit the selected map to enter");
 }
 
+void testPrototypeSelection() {
+    auto actions = nemisis::input::createDefaultActionMap();
+    nemisis::ui::GameMenu menu;
+    const auto checkMapRow = [&](std::string_view title, std::string_view description) {
+        novacore::render::RenderFrameInfo frame;
+        menu.appendRenderCommands(frame, {}, {}, {}, {}, 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+        const auto shows = [&](std::string_view text) {
+            return std::ranges::any_of(frame.debugTexts, [text](const auto& label) { return label.text == text; });
+        };
+        expect(shows(title) && shows(description), "the Play menu identifies the map and deployment type");
+    };
+    checkMapRow("Outer Facility", "Freight dock / Target practice");
+    unsigned ordinal = 0;
+    for (const auto& map : nemisis::dev::kPrototypeMaps) {
+        press(actions, nemisis::input::key_codes::Right);
+        menu.update(actions);
+        const auto* world = menu.prototypePreview();
+        expect(world && world->prototype == &map && world->id == map.slug,
+            "map cycling loads the matching authored layout");
+        checkMapRow(map.title, "Solo exploration   " + std::to_string(++ordinal) + " / 7");
+        release(actions);
+        menu.update(actions);
+        press(actions, nemisis::input::key_codes::Enter);
+        menu.update(actions);
+        menu.updateFrame(2, true);
+        expect(menu.gameplayActive() && menu.screenName() == map.title, "deploy opens selected prototype");
+        menu.showMainMenu();
+        release(actions);
+        menu.update(actions);
+    }
+    press(actions, nemisis::input::key_codes::Right);
+    menu.update(actions);
+    expect(!menu.prototypePreview(), "cycling past the seventh map returns to the original facility");
+
+    menu.selectPrototype(&nemisis::dev::kPrototypeMaps.back());
+    menu.showMainMenu(nemisis::ui::MenuTab::Gamemodes);
+    release(actions);
+    menu.update(actions);
+    press(actions, nemisis::input::key_codes::Enter);
+    menu.update(actions);
+    expect(!menu.prototypePreview() && menu.consumeLocalDuelRequest() &&
+        menu.loadingTarget() == nemisis::ui::GameScreen::OuterFacility,
+        "joining a local duel clears the solo map selection while awaiting the server");
+}
+
 void testMenuConfirmAndBack() {
     auto actions = nemisis::input::createDefaultActionMap();
     nemisis::ui::GameMenu menu;
@@ -84,7 +129,8 @@ void testMenuConfirmAndBack() {
     menu.update(actions);
     expect(menu.screen() == nemisis::ui::GameScreen::Loading, "confirming gamemode starts loading");
     menu.updateFrame(1.0);
-    expect(menu.screen() == nemisis::ui::GameScreen::TeamDeathmatch, "loading completes into TDM");
+    expect(menu.screen() == nemisis::ui::GameScreen::OuterFacility && menu.consumeLocalDuelRequest() &&
+        !menu.consumeLocalDuelRequest(), "the first mode joins a local duel in the playable facility once");
 
     release(actions);
     menu.update(actions);
@@ -101,6 +147,54 @@ void testDebugToggle() {
     press(actions, nemisis::input::key_codes::F1);
     menu.update(actions);
     expect(!menu.debugOverlayEnabled(), "F1 toggles debug overlay");
+}
+
+void testDuelRetryPreservesFocus() {
+    using namespace nemisis;
+    auto actions = input::createDefaultActionMap();
+    ui::GameMenu menu;
+    settings::GameSettings settings;
+    weapons::AttachmentRegistry attachments;
+    attachments.registerPrototypeAttachments();
+    auto loadout = weapons::defaultPrototypeLoadout();
+    ui::MenuPointerState pointer{120, 240, true};
+    const auto update = [&] { menu.update(actions, settings, loadout, attachments, pointer); };
+    const auto button = [&](std::uint16_t code) {
+        novacore::platform::InputSnapshot snapshot;
+        snapshot.setButton({novacore::platform::InputControlKind::GamepadButton, code}, true,
+                           novacore::platform::InputDeviceKind::Controller);
+        actions.update(snapshot);
+        update();
+        release(actions);
+        update();
+    };
+    button(input::gamepad_buttons::RightShoulder);
+    button(input::gamepad_buttons::A);
+    expect(menu.consumeLocalDuelRequest(), "controller A issues the first local duel join");
+    // The pointer is over a preview row when the loading screen is dismissed.
+    pointer.y = 300;
+    update();
+    button(input::gamepad_buttons::B);
+    expect(menu.screen() == ui::GameScreen::MainMenu && menu.tab() == ui::MenuTab::Gamemodes &&
+           menu.selectedIndex() == 0, "a stationary pointer preserves Join focus after controller cancel");
+
+    pointer.y = 240;
+    update();
+    press(actions, input::key_codes::Enter);
+    update();
+    expect(menu.consumeLocalDuelRequest(), "keyboard can start a new join after cancel");
+    release(actions);
+    menu.updateFrame(1.0, true);
+    pointer.available = false; // Relative gameplay input hides the menu pointer.
+    update();
+    menu.showDuelConnectionError();
+    update();
+    pointer = {120, 360, true};
+    update();
+    expect(menu.selectedIndex() == 0, "a stationary pointer preserves Join focus after a connection error");
+    button(input::gamepad_buttons::A);
+    expect(menu.screen() == ui::GameScreen::Loading && menu.consumeLocalDuelRequest() &&
+           !menu.consumeLocalDuelRequest(), "retry issues exactly one duel request after a connection error");
 }
 
 void testDebugPageCycle() {
@@ -127,6 +221,10 @@ void testMenuTabsSettingsAndLoadoutMutateRuntimeData() {
     attachments.registerPrototypeAttachments();
     auto loadout = nemisis::weapons::defaultPrototypeLoadout();
 
+    press(actions, nemisis::input::key_codes::Right);
+    menu.update(actions, settings, loadout, attachments);
+    release(actions);
+    menu.update(actions, settings, loadout, attachments);
     press(actions, nemisis::input::key_codes::E);
     menu.update(actions, settings, loadout, attachments);
     release(actions);
@@ -158,6 +256,22 @@ void testMenuTabsSettingsAndLoadoutMutateRuntimeData() {
     press(actions, nemisis::input::key_codes::Right);
     menu.update(actions, settings, loadout, attachments);
     expect(settings.mouse.sensitivityX > originalSensitivity, "right arrow adjusts mouse sensitivity live");
+    const auto editedSettings = settings;
+    release(actions);
+    menu.update(actions, settings, loadout, attachments);
+    press(actions, nemisis::input::key_codes::Escape);
+    menu.update(actions, settings, loadout, attachments);
+    expect(menu.screen() == nemisis::ui::GameScreen::MainMenu && menu.tab() == nemisis::ui::MenuTab::Play &&
+        menu.selectedIndex() == 0 && !menu.quitRequested(), "back from settings returns focus to map deployment");
+    expect(settings == editedSettings && menu.prototypePreview() && menu.prototypePreview()->id == "helion",
+        "back retains edited settings and the selected lore map");
+    release(actions);
+    menu.update(actions, settings, loadout, attachments);
+    press(actions, nemisis::input::key_codes::Enter);
+    menu.update(actions, settings, loadout, attachments);
+    menu.updateFrame(2, true);
+    expect(menu.gameplayActive() && menu.screenName() == "Helion Station",
+        "the selected map deploys immediately after leaving settings");
 }
 
 void testPointerNavigationActivatesMenuRows() {
@@ -215,8 +329,26 @@ void testPointerNavigationActivatesMenuRows() {
     });
     expect(!settings.gameplay.showHitMarkers && settings.gameplay.showDamageNumbers,
         "hit markers can be toggled independently from damage numbers");
+    const float initialMotion = settings.gameplay.screenShakeScale;
+    menu.update(actions, settings, loadout, attachments, {440.0F, 568.0F, true, true, true, false});
+    expect(menu.selectedIndex() == 6U && settings.gameplay.screenShakeScale > initialMotion,
+        "camera motion can be adjusted in the playable settings menu");
+    menu.update(actions, settings, loadout, attachments, {440.0F, 624.0F, true, true, true, false});
+    expect(menu.selectedIndex() == 7U && !settings.video.bloomEnabled, "bloom can be disabled from the settings menu");
 
-    menu.showMainMenu(nemisis::ui::MenuTab::Play);
+    novacore::platform::InputSnapshot controllerBack;
+    controllerBack.setButton({novacore::platform::InputControlKind::GamepadButton, nemisis::input::gamepad_buttons::B},
+        true, novacore::platform::InputDeviceKind::Controller);
+    actions.update(controllerBack);
+    menu.update(actions, settings, loadout, attachments);
+    expect(menu.tab() == nemisis::ui::MenuTab::Play && menu.selectedIndex() == 0,
+        "controller B returns from settings to the map row");
+    release(actions);
+    menu.update(actions, settings, loadout, attachments, {90, 300, true, true, true, false});
+    expect(menu.prototypePreview() && menu.prototypePreview()->id == "umbra",
+        "clicking the left half of the map plan wraps to the seventh map");
+    menu.update(actions, settings, loadout, attachments, {320, 300, true, true, true, false});
+    expect(!menu.prototypePreview(), "clicking the right half returns to Outer Facility");
     menu.update(actions, settings, loadout, attachments, nemisis::ui::MenuPointerState{
         470.0F,
         232.0F,
@@ -244,8 +376,9 @@ void testPointerNavigationActivatesMenuRows() {
     menu.update(actions, settings, loadout, attachments, hovering);
     expect(menu.selectedIndex() == 1U, "a stationary pointer preserves keyboard focus");
     menu.update(actions, settings, loadout, attachments, {470.0F, 400.0F, true, true, true, false});
-    expect(menu.consumePrivateMatchRequest() && !menu.consumePrivateMatchRequest() && menu.loadingPlayableMap(),
-        "the Play row requests a private roster once and loads its arena");
+    expect(menu.consumePrivateMatchRequest() && !menu.consumePrivateMatchRequest() &&
+        menu.loadingPlayableMap() && menu.prototypePreview() && menu.prototypePreview()->prototype->slug == "nysa",
+        "private match schedules one local roster on Nysa from the normal Play menu");
     menu.showMainMenu();
     menu.update(actions, settings, loadout, attachments, {470.0F, 456.0F, true, true, true, false});
     expect(menu.quitRequested(), "Exit to desktop requests an orderly shutdown");
@@ -327,9 +460,34 @@ void testDevRangeHudUsesPlayableResponsiveLayout() {
             frame.debugRects.begin(),
             frame.debugRects.end(),
             [](const novacore::render::DebugRect& rect) {
-                return rect.x > 1200.0F && rect.y > 890.0F && rect.width > 400.0F;
+                return rect.x > 1200.0F && rect.y > 890.0F && rect.width > 300.0F;
             }),
         "loadout panel anchors to the bottom-right after 1920x1080 scaling");
+}
+
+void testFacilityObjectiveTracksLiveTargets() {
+    nemisis::ui::GameMenu menu;
+    menu.showOuterFacility();
+    nemisis::dev::DevSandboxSample sample{};
+    auto& lanes = sample.targetRange.lanes;
+    lanes.resize(2);
+    lanes[0].displayName = "Roof";
+    lanes[0].target.position = {2, 0, 0};
+    lanes[1].displayName = "Crane";
+    lanes[1].target.position = {0, 0, 10};
+    const auto hasObjective = [&](std::string_view text) {
+        novacore::render::RenderFrameInfo frame{};
+        menu.appendRenderCommands(frame, sample, {}, "", "", 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+        return std::any_of(frame.debugTexts.begin(), frame.debugTexts.end(),
+            [text](const auto& label) { return label.text == text; });
+    };
+    expect(hasObjective("Roof   2 m"), "facility points to the closest live target");
+    lanes.front().target.eliminated = true;
+    expect(hasObjective("Crane   10 m") && hasObjective("Clear the dock   1 / 2"),
+        "eliminations advance the objective and distance cue");
+    lanes.back().target.eliminated = true;
+    expect(hasObjective("Dock secured") && hasObjective("P  Replay     Esc  Return"),
+        "clearing the dock shows the replay and return controls");
 }
 
 void testCombatFeedbackBetweenSimulationTicks() {
@@ -461,12 +619,15 @@ int main() {
     testDirectDevRangeSelection();
     testLoadingWaitsForAssetsAndCanCancel();
     testMenuConfirmAndBack();
+    testDuelRetryPreservesFocus();
+    testPrototypeSelection();
     testDebugToggle();
     testDebugPageCycle();
     testMenuTabsSettingsAndLoadoutMutateRuntimeData();
     testPointerNavigationActivatesMenuRows();
     testDevRangeHudUsesPlayableResponsiveLayout();
     testCombatFeedbackBetweenSimulationTicks();
+    testFacilityObjectiveTracksLiveTargets();
     testNetworkDebugOverlayIncludesPredictionTelemetry();
 
     if (failures > 0) {

@@ -1,0 +1,34 @@
+{
+  "id": "map_orison_detail",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_orison_detail.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "world origin",
+  "collision": "none",
+  "lods": [
+    "map_orison_detail"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 3004,
+    "material_batches": 4,
+    "embedded_images": 1,
+    "min": [
+      -27.6560001373291,
+      4.193999767303467,
+      -23.087499618530273
+    ],
+    "max": [
+      29.1560001373291,
+      13.6875,
+      18.59000015258789
+    ]
+  }
+}

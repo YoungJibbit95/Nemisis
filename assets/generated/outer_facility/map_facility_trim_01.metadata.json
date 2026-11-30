@@ -6,7 +6,7 @@
   "scale_meters": true,
   "runtime_up_axis": "Y",
   "gameplay_forward_axis": "+Z",
-  "origin": "Map origin; trim coordinates are authored in world meters.",
+  "origin": "Helion dock floor origin. Cladding follows collision geometry; the broken docking ring occupies the northern skyline beyond the boundary.",
   "collision": "none",
   "lods": [
     "map_facility_trim_01_lod0"
@@ -16,7 +16,9 @@
   "generated_by": "tools/assets/cook_outer_facility_trim.py",
   "stats": {
     "mesh_objects": 1,
-    "triangles_estimate": 58
+    "triangles_estimate": 2626,
+    "material_batches": 7,
+    "embedded_images": 7
   },
   "sockets": []
 }

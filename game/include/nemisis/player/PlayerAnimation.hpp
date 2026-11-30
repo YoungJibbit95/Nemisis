@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace nemisis::player {
@@ -168,6 +169,7 @@ struct CharacterAnimationInput final {
     float turnDeltaDegrees = 0.0F;
     float aimPitchDegrees = 0.0F;
     float aimYawDegrees = 0.0F;
+    bool weaponFired = false;
 };
 
 struct CharacterAnimationState final {
@@ -176,12 +178,17 @@ struct CharacterAnimationState final {
     float upperBodyBlend = 0.0F;
     float fireKickSeconds = 0.0F;
     float reloadBlend = 0.0F;
+    float reloadActionTime = 0.0F;
+    float equipLower = 0.0F;
+    float sprintCarry = 0.0F;
+    float breachCarryAlpha = 0.0F;
+    float breachCarryHoldSeconds = 0.0F;
     float adsBlend = 0.0F;
     float wallRunBlend = 0.0F;
     float mantleBlend = 0.0F;
     float slideBlend = 0.0F;
     float airborneBlend = 0.0F;
-    std::uint32_t observedShotIndex = 0;
+    std::string previousWeaponId;
     movement::MovementMode previousMode = movement::MovementMode::Grounded;
 
     CharacterAnimationClip locomotionClip = CharacterAnimationClip::Idle;
@@ -219,6 +226,10 @@ struct CharacterAnimationFrame final {
     float idleBreath01 = 0.0F;
     float adsAlpha = 0.0F;
     float reloadAlpha = 0.0F;
+    float reloadActionTime = 0.0F;
+    float equipLowerAlpha = 0.0F;
+    float sprintCarryAlpha = 0.0F;
+    float breachCarryAlpha = 0.0F;
     float fireAlpha = 0.0F;
     float slideAlpha = 0.0F;
     float airborneAlpha = 0.0F;
@@ -269,6 +280,28 @@ struct CharacterAnimationFrame final {
     float thirdPersonBodyPitchDegrees = 0.0F;
     float thirdPersonBodyRollDegrees = 0.0F;
 };
+
+struct ProjectWeaponMotion final {
+    // Weapon-local metres and rotation offsets from the current hip/ADS mount.
+    novacore::math::Vec3 position{};
+    float pitchDegrees = 0.0F;
+    float yawDegrees = 0.0F;
+    float rollDegrees = 0.0F;
+    // The firing hand stays on its contact. The support palm returns to its contact at the end.
+    novacore::math::Vec3 supportTravel{};
+    float supportReloadAlpha = 0.0F;
+    float magazineExtractionAlpha = 0.0F;
+};
+
+[[nodiscard]] ProjectWeaponMotion evaluateProjectWeaponMotion(
+    const CharacterAnimationFrame& frame,
+    const weapons::WeaponRuntimeState& weapon,
+    weapons::WeaponClass weaponClass,
+    float ads,
+    float shotCue);
+
+[[nodiscard]] float projectWeaponChestFollowWeight(
+    const CharacterAnimationFrame& frame, float ads, float viewPitchDegrees, bool cameraMountedWeapon = false);
 
 void resetCharacterAnimation(CharacterAnimationState& state);
 

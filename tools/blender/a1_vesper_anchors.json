@@ -1,0 +1,188 @@
+[
+  {
+    "name": "socket_eject",
+    "translation": [
+      0.10000000149011612,
+      0.20499999821186066,
+      -0.2499999850988388
+    ]
+  },
+  {
+    "name": "socket_grip_l",
+    "translation": [
+      0,
+      0.030000001192092896,
+      -0.49000000953674316
+    ]
+  },
+  {
+    "name": "socket_grip_r"
+  },
+  {
+    "name": "socket_muzzle",
+    "translation": [
+      0,
+      0.15000000596046448,
+      -1.1299999952316284
+    ]
+  },
+  {
+    "name": "socket_vfx",
+    "translation": [
+      0,
+      0.15000000596046448,
+      -1.1299999952316284
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_barrel_visual",
+    "translation": [
+      0,
+      0.15000000596046448,
+      -0.8849999904632568
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_forward_mark",
+    "translation": [
+      0,
+      0.2199999988079071,
+      -0.7599999904632568
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_grip",
+    "translation": [
+      0,
+      -0.06000000238418579,
+      0
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_handguard",
+    "translation": [
+      0,
+      0.14000000059604645,
+      -0.5949999690055847
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_mag_mark",
+    "translation": [
+      0,
+      0.034999996423721313,
+      -0.15000000596046448
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_magazine",
+    "translation": [
+      0,
+      -0.0949999988079071,
+      -0.1850000023841858
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_muzzle_tip",
+    "translation": [
+      0,
+      0.15000000596046448,
+      -1.0850000381469727
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_optic_base",
+    "translation": [
+      0,
+      0.3149999976158142,
+      -0.23999999463558197
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_optic_body",
+    "translation": [
+      0,
+      0.3700000047683716,
+      -0.23999999463558197
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_rear_stock",
+    "translation": [
+      0,
+      0.1550000011920929,
+      0.1300000101327896
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_receiver",
+    "translation": [
+      0,
+      0.15000000596046448,
+      -0.23499999940395355
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_stock_pad",
+    "translation": [
+      0,
+      0.1599999964237213,
+      0.3149999976158142
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_support_grip",
+    "translation": [
+      0,
+      -0.019999995827674866,
+      -0.49000000953674316
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod0_upper_rail",
+    "translation": [
+      0,
+      0.25999999046325684,
+      -0.3149999976158142
+    ]
+  },
+  {
+    "name": "wpn_a1_modern_rifle_01_lod1_blockout",
+    "translation": [
+      0,
+      0.12999999523162842,
+      -0.3400000035762787
+    ]
+  },
+  {
+    "children": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "name": "wpn_a1_modern_rifle_01",
+    "rotation": [
+      0,
+      -1,
+      0,
+      4.371138828673793e-08
+    ]
+  }
+]

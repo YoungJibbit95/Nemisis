@@ -200,6 +200,7 @@ DevTargetRangeState makeDevTargetRangeForDrillVariant(DevRangeDrillVariant varia
 
 void ensureDevTargetRange(DevTargetRangeState& range) {
     if (range.lanes.empty()) {
+        if (!range.useDefaultTargets) return;
         range = makeDefaultDevTargetRange();
         return;
     }
@@ -262,7 +263,7 @@ DevRangeShotContact traceDevRangeShot(const DevTargetRangeState& range,
             continue;
         }
         bestDistance = trace.distanceMeters;
-        contact = {bestDistance, index};
+        contact = {bestDistance, index, trace.zone};
     }
     return contact;
 }

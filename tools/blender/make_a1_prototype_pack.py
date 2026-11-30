@@ -27,6 +27,7 @@ except ModuleNotFoundError as exc:
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rigging_helpers import normalize_asset_root, rig_procedural_character, scene_rig_metadata
+from a1_field_operator import build_field_operator, stabilize_hitbox_indices
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -80,6 +81,7 @@ def parse_args() -> argparse.Namespace:
         ),
         help="Generate one group or one asset.",
     )
+    parser.add_argument("--output-root", type=Path, help="Stage the selected source, cook and pack manifest beneath this directory.")
     return parser.parse_args(argv)
 
 
@@ -397,6 +399,15 @@ def metadata_for(
 
 
 def save_and_export(spec: AssetSpec) -> dict[str, object]:
+    if spec.asset_id == "wpn_a1_modern_rifle_01":
+        from make_a1_vesper import ROOT, SOURCE, EXPORT, cook_loaded_scene
+        metadata = cook_loaded_scene(REPO_ROOT, ROOT / SOURCE.with_suffix(".indices.zlib"))
+        return {key: metadata[key] for key in ("id", "category", "source", "export", "dimensions_m",
+                "target_dimensions_m", "sockets", "collision", "lods", "bytes", "stats")} | {
+            "metadata": EXPORT.with_suffix(".metadata.json").as_posix(),
+            "description": spec.description,
+        }
+
     source_dir = SOURCE_ROOT / spec.category_dir
     export_dir = EXPORT_ROOT / spec.category_dir
     ensure_dirs(source_dir, export_dir)
@@ -423,10 +434,20 @@ def save_and_export(spec: AssetSpec) -> dict[str, object]:
         export_skins=True,
         export_animations=True,
         export_animation_mode="ACTIONS",
+        export_optimize_animation_keep_anim_armature=spec.asset_id != "chr_a1_fp_arms_01",
     )
 
+    if spec.asset_id == "chr_a1_stylized_operator_01":
+        stabilize_hitbox_indices(export_path)
     metadata = metadata_for(spec, source_path, export_path, stats, dimensions_m)
+    if spec.asset_id == "chr_a1_stylized_operator_01":
+        metadata["visual_reference_note"] = "Original Nysa field suit with tailored fabric, ceramic armor, smoked visor, repair pack and stitched gloves."
     metadata.update(scene_rig_metadata(spec.asset_id))
+    if spec.asset_id == "chr_a1_fp_arms_01":
+        from a1_anatomical_arms import cook_contact_masks, describe_glove
+
+        cook_contact_masks(export_path)
+        describe_glove(metadata)
     metadata["bytes"] = export_path.stat().st_size
     metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
@@ -504,55 +525,8 @@ def build_compact_rifle() -> None:
 
 
 def build_modern_rifle() -> None:
-    clear_scene()
-    configure_scene()
-    root = root_empty("wpn_a1_modern_rifle_01")
-
-    polymer = material("mat_a1_modern_rifle_polymer", (0.070, 0.075, 0.078, 1.0))
-    metal = material("mat_a1_modern_rifle_metal", (0.34, 0.35, 0.35, 1.0), metallic=0.12)
-    tan = material("mat_a1_modern_rifle_tan_panel", (0.48, 0.44, 0.34, 1.0))
-    blue = material("mat_a1_modern_rifle_blue_accent", (0.05, 0.32, 0.70, 1.0))
-    glass = material("mat_a1_modern_rifle_optic_glass", (0.04, 0.12, 0.16, 1.0), roughness=0.35)
-
-    cube("wpn_a1_modern_rifle_01_lod0_receiver", (0.0, 0.030, 0.040), (0.170, 0.360, 0.105), metal, root)
-    cube("wpn_a1_modern_rifle_01_lod0_upper_rail", (0.0, 0.110, 0.150), (0.095, 0.620, 0.028), polymer, root)
-    cube("wpn_a1_modern_rifle_01_lod0_handguard", (0.0, 0.390, 0.030), (0.185, 0.430, 0.085), polymer, root)
-    cylinder(
-        "wpn_a1_modern_rifle_01_lod0_barrel_visual",
-        (0.0, 0.680, 0.040),
-        0.030,
-        0.365,
-        metal,
-        root,
-        vertices=20,
-        rotation=(math.pi / 2.0, 0.0, 0.0),
-    )
-    cylinder(
-        "wpn_a1_modern_rifle_01_lod0_muzzle_tip",
-        (0.0, 0.880, 0.040),
-        0.037,
-        0.060,
-        polymer,
-        root,
-        vertices=20,
-        rotation=(math.pi / 2.0, 0.0, 0.0),
-    )
-    cube("wpn_a1_modern_rifle_01_lod0_rear_stock", (0.0, -0.335, 0.045), (0.150, 0.275, 0.085), polymer, root)
-    cube("wpn_a1_modern_rifle_01_lod0_stock_pad", (0.0, -0.520, 0.050), (0.185, 0.045, 0.130), polymer, root)
-    cube("wpn_a1_modern_rifle_01_lod0_magazine", (0.0, -0.020, -0.205), (0.090, 0.070, 0.285), tan, root, rotation=(math.radians(-5.0), 0.0, 0.0))
-    cube("wpn_a1_modern_rifle_01_lod0_grip", (0.0, -0.205, -0.170), (0.072, 0.060, 0.205), polymer, root, rotation=(math.radians(-9.0), 0.0, 0.0))
-    cube("wpn_a1_modern_rifle_01_lod0_support_grip", (0.0, 0.285, -0.130), (0.075, 0.055, 0.160), polymer, root, rotation=(math.radians(5.0), 0.0, 0.0))
-    cube("wpn_a1_modern_rifle_01_lod0_optic_base", (0.0, 0.035, 0.205), (0.120, 0.120, 0.036), polymer, root)
-    cube("wpn_a1_modern_rifle_01_lod0_optic_body", (0.0, 0.035, 0.260), (0.105, 0.090, 0.070), glass, root)
-    cube("wpn_a1_modern_rifle_01_lod0_forward_mark", (0.0, 0.555, 0.110), (0.130, 0.055, 0.025), blue, root)
-    cube("wpn_a1_modern_rifle_01_lod0_mag_mark", (0.0, -0.055, -0.075), (0.094, 0.018, 0.045), blue, root)
-    cube("wpn_a1_modern_rifle_01_lod1_blockout", (0.0, 0.135, 0.020), (0.132, 1.050, 0.090), polymer, root)
-
-    empty_socket("socket_muzzle", (0.0, 0.925, 0.040), root)
-    empty_socket("socket_grip_r", (0.0, -0.205, -0.110), root)
-    empty_socket("socket_grip_l", (0.0, 0.285, -0.080), root)
-    empty_socket("socket_eject", (0.100, 0.045, 0.095), root)
-    empty_socket("socket_vfx", (0.0, 0.925, 0.040), root)
+    from make_a1_vesper import ROOT, SOURCE
+    bpy.ops.wm.open_mainfile(filepath=str(ROOT / SOURCE))
 
 
 def build_compact_sidearm() -> None:
@@ -598,42 +572,8 @@ def build_stylized_operator() -> None:
     configure_scene()
     root = root_empty("chr_a1_stylized_operator_01")
 
-    suit = material("mat_a1_operator_fabric", (0.19, 0.24, 0.27, 1.0))
-    armor = material("mat_a1_operator_armor", (0.34, 0.36, 0.36, 1.0))
-    dark = material("mat_a1_operator_dark_joint", (0.045, 0.050, 0.055, 1.0))
-    visor = material("mat_a1_operator_visor_teal", (0.04, 0.72, 0.78, 1.0), roughness=0.38)
-    accent = material("mat_a1_operator_team_accent", (0.06, 0.31, 0.78, 1.0))
-    pack = material("mat_a1_operator_mobility_pack", (0.22, 0.25, 0.24, 1.0))
     hitbox = material("mat_a1_operator_hitbox_guide", (1.0, 0.76, 0.08, 0.24))
     collision = material("mat_a1_operator_collision_proxy", (0.0, 1.0, 0.36, 0.18))
-
-    cube("chr_a1_stylized_operator_01_lod0_pelvis_armor", (0.0, 0.0, 0.72), (0.44, 0.25, 0.20), armor, root)
-    cube("chr_a1_stylized_operator_01_lod0_torso_suit", (0.0, -0.005, 1.10), (0.50, 0.30, 0.55), suit, root)
-    cube("chr_a1_stylized_operator_01_lod0_chest_plate", (0.0, -0.175, 1.18), (0.38, 0.045, 0.38), armor, root)
-    cube("chr_a1_stylized_operator_01_lod0_chest_accent", (0.0, -0.205, 1.20), (0.155, 0.020, 0.230), accent, root)
-    cube("chr_a1_stylized_operator_01_lod0_shoulder_bar", (0.0, -0.005, 1.38), (0.74, 0.20, 0.120), armor, root)
-    cylinder("chr_a1_stylized_operator_01_lod0_neck", (0.0, 0.0, 1.49), 0.085, 0.135, dark, root, vertices=14)
-    sphere("chr_a1_stylized_operator_01_lod0_helmet", (0.0, -0.010, 1.66), 0.185, armor, root, scale=(0.95, 0.88, 1.08), segments=16, rings=8)
-    cube("chr_a1_stylized_operator_01_lod0_visor", (0.0, -0.170, 1.660), (0.205, 0.026, 0.070), visor, root)
-    cube("chr_a1_stylized_operator_01_lod0_helmet_brow", (0.0, -0.152, 1.725), (0.245, 0.035, 0.030), dark, root)
-    cube("chr_a1_stylized_operator_01_lod0_back_pack", (0.0, 0.190, 1.14), (0.330, 0.095, 0.470), pack, root)
-    cube("chr_a1_stylized_operator_01_lod0_pack_left_mark", (-0.130, 0.250, 1.03), (0.055, 0.032, 0.170), visor, root)
-    cube("chr_a1_stylized_operator_01_lod0_pack_right_mark", (0.130, 0.250, 1.03), (0.055, 0.032, 0.170), visor, root)
-
-    for side, sign in (("r", 1.0), ("l", -1.0)):
-        upper_arm_start = (sign * 0.365, -0.020, 1.315)
-        upper_arm_end = (sign * 0.505, -0.005, 0.965)
-        lower_arm_end = (sign * 0.395, -0.105, 0.650)
-        cylinder_between(f"chr_a1_stylized_operator_01_lod0_upper_arm_{side}", upper_arm_start, upper_arm_end, 0.068, suit, root)
-        cylinder_between(f"chr_a1_stylized_operator_01_lod0_forearm_{side}", upper_arm_end, lower_arm_end, 0.063, armor, root)
-        sphere(f"chr_a1_stylized_operator_01_lod0_elbow_{side}", upper_arm_end, 0.070, dark, root, scale=(0.88, 0.88, 0.88), segments=12, rings=6)
-        cube(f"chr_a1_stylized_operator_01_lod0_hand_{side}", (sign * 0.390, -0.115, 0.575), (0.105, 0.080, 0.085), dark, root)
-        cube(f"chr_a1_stylized_operator_01_lod0_shoulder_pad_{side}", (sign * 0.405, -0.040, 1.365), (0.160, 0.105, 0.095), armor, root)
-
-        cylinder_between(f"chr_a1_stylized_operator_01_lod0_thigh_{side}", (sign * 0.145, 0.0, 0.640), (sign * 0.165, -0.010, 0.360), 0.088, suit, root)
-        cylinder_between(f"chr_a1_stylized_operator_01_lod0_shin_{side}", (sign * 0.165, -0.010, 0.360), (sign * 0.145, -0.035, 0.115), 0.076, armor, root)
-        cube(f"chr_a1_stylized_operator_01_lod0_knee_pad_{side}", (sign * 0.160, -0.095, 0.405), (0.125, 0.045, 0.095), armor, root)
-        cube(f"chr_a1_stylized_operator_01_lod0_boot_{side}", (sign * 0.145, -0.095, 0.055), (0.150, 0.225, 0.090), dark, root)
 
     sphere("hitbox_chr_a1_stylized_operator_01_head", (0.0, 0.0, 1.66), 0.225, hitbox, root, scale=(1.0, 0.92, 1.0), segments=12, rings=6)
     cube("hitbox_chr_a1_stylized_operator_01_torso", (0.0, 0.0, 1.12), (0.58, 0.42, 0.58), hitbox, root)
@@ -673,50 +613,13 @@ def build_stylized_operator() -> None:
     empty_socket("socket_backpack", (0.0, 0.270, 1.160), root)
     empty_socket("socket_vfx", (0.0, -0.260, 1.200), root)
     rig_procedural_character("chr_a1_stylized_operator_01", rig, first_person=False)
+    build_field_operator(rig)
 
 
 def build_first_person_arms() -> None:
-    clear_scene()
-    configure_scene()
-    root = root_empty("chr_a1_fp_arms_01")
+    from a1_anatomical_arms import build_scene
 
-    sleeve = material("mat_a1_fp_arms_sleeve", (0.18, 0.23, 0.26, 1.0))
-    glove = material("mat_a1_fp_arms_glove", (0.035, 0.038, 0.042, 1.0))
-    armor = material("mat_a1_fp_arms_wrist_armor", (0.33, 0.35, 0.35, 1.0))
-    accent = material("mat_a1_fp_arms_alignment_mark", (0.05, 0.55, 0.78, 1.0))
-
-    cylinder_between("chr_a1_fp_arms_01_lod0_upper_arm_r", (0.235, 0.060, -0.205), (0.205, 0.455, -0.315), 0.072, sleeve, root)
-    cylinder_between("chr_a1_fp_arms_01_lod0_forearm_r", (0.205, 0.455, -0.315), (0.125, 0.775, -0.405), 0.066, sleeve, root)
-    cube("chr_a1_fp_arms_01_lod0_wrist_plate_r", (0.142, 0.680, -0.385), (0.130, 0.048, 0.082), armor, root, rotation=(math.radians(-6.0), 0.0, 0.0))
-    cube("chr_a1_fp_arms_01_lod0_hand_r", (0.122, 0.810, -0.420), (0.120, 0.092, 0.082), glove, root)
-
-    cylinder_between("chr_a1_fp_arms_01_lod0_upper_arm_l", (-0.235, 0.055, -0.215), (-0.245, 0.430, -0.330), 0.072, sleeve, root)
-    cylinder_between("chr_a1_fp_arms_01_lod0_forearm_l", (-0.245, 0.430, -0.330), (-0.122, 0.655, -0.408), 0.066, sleeve, root)
-    cube("chr_a1_fp_arms_01_lod0_wrist_plate_l", (-0.148, 0.590, -0.392), (0.130, 0.048, 0.082), armor, root, rotation=(math.radians(7.0), 0.0, 0.0))
-    cube("chr_a1_fp_arms_01_lod0_hand_l", (-0.122, 0.690, -0.424), (0.120, 0.092, 0.082), glove, root)
-    cube("chr_a1_fp_arms_01_lod0_weapon_alignment_bar", (0.0, 0.650, -0.395), (0.330, 0.018, 0.016), accent, root)
-    cube("chr_a1_fp_arms_01_lod1_blockout", (0.0, 0.430, -0.345), (0.580, 0.620, 0.075), sleeve, root)
-
-    rig = armature(
-        "rig_chr_a1_fp_arms_01",
-        [
-            ("root", (0.0, 0.0, 0.0), (0.0, 0.10, -0.04), None),
-            ("upper_arm.R", (0.235, 0.060, -0.205), (0.205, 0.455, -0.315), "root"),
-            ("lower_arm.R", (0.205, 0.455, -0.315), (0.125, 0.775, -0.405), "upper_arm.R"),
-            ("hand.R", (0.125, 0.775, -0.405), (0.125, 0.890, -0.425), "lower_arm.R"),
-            ("upper_arm.L", (-0.235, 0.055, -0.215), (-0.245, 0.430, -0.330), "root"),
-            ("lower_arm.L", (-0.245, 0.430, -0.330), (-0.122, 0.655, -0.408), "upper_arm.L"),
-            ("hand.L", (-0.122, 0.655, -0.408), (-0.122, 0.770, -0.425), "lower_arm.L"),
-        ],
-        root,
-    )
-
-    empty_socket("socket_camera", (0.0, 0.0, 0.0), root)
-    empty_socket("socket_weapon_root", (0.0, 0.645, -0.390), root)
-    empty_socket("socket_hand_r", (0.122, 0.810, -0.420), root)
-    empty_socket("socket_hand_l", (-0.122, 0.690, -0.424), root)
-    empty_socket("socket_vfx", (0.0, 0.820, -0.390), root)
-    rig_procedural_character("chr_a1_fp_arms_01", rig, first_person=True)
+    build_scene()
 
 
 ASSETS: tuple[AssetSpec, ...] = (
@@ -738,12 +641,12 @@ ASSETS: tuple[AssetSpec, ...] = (
         category_dir="weapons",
         category="weapon",
         tags=("all", "weapon", "weapons", "modern_rifle"),
-        dimensions_m=(0.19, 1.45, 0.57),
+        dimensions_m=(0.19, 1.45, 0.60),
         origin_note="Root origin is socket_grip_r; Blender forward axis is -Y.",
-        description="Generic modern assault-rifle-style blockout with long front rail silhouette, rear support, optic mass, magazine, and animation sockets.",
+        description="Vesper field-system showcase with ceramic induction loop, removable charge cell and suspended shoulder yoke.",
         sockets=("socket_muzzle", "socket_grip_r", "socket_grip_l", "socket_eject", "socket_vfx"),
         collision="none",
-        lods=("wpn_a1_modern_rifle_01_lod0", "wpn_a1_modern_rifle_01_lod1"),
+        lods=("wpn_a1_modern_rifle_01_lod0",),
         build=build_modern_rifle,
     ),
     AssetSpec(
@@ -766,7 +669,7 @@ ASSETS: tuple[AssetSpec, ...] = (
         tags=("all", "character", "characters", "operator"),
         dimensions_m=(1.02, 0.56, 1.84),
         origin_note="Origin at feet/root on the floor.",
-        description="Stylized sci-fi operator blockout combining readable military gear, pilot-like helmet/visor language, mobility-pack shapes, rig, hitbox guides, and sockets.",
+        description="Nysa field survey operator with joint-weighted clothing, formed ceramic armor, a sealed helmet, field instruments and repair pack.",
         sockets=("socket_root", "socket_camera", "socket_weapon_root", "socket_hand_r", "socket_hand_l", "socket_head", "socket_backpack", "socket_vfx"),
         collision="col_chr_a1_stylized_operator_01_capsule",
         lods=("chr_a1_stylized_operator_01_lod0",),
@@ -779,10 +682,10 @@ ASSETS: tuple[AssetSpec, ...] = (
         tags=("all", "character", "characters", "arms"),
         dimensions_m=(0.58, 0.89, 0.44),
         origin_note="Origin at camera/root alignment point.",
-        description="Optional first-person arms blockout with simple sleeves, gloves, wrist armor, rig bones, and weapon alignment sockets.",
+        description="A1 leather field gloves on the Project hand last, with a continuous sewn wrist, fitted sleeves and role-specific finger poses.",
         sockets=("socket_camera", "socket_weapon_root", "socket_hand_r", "socket_hand_l", "socket_vfx"),
         collision="none",
-        lods=("chr_a1_fp_arms_01_lod0", "chr_a1_fp_arms_01_lod1"),
+        lods=("chr_a1_fp_arms_01_lod0",),
         build=build_first_person_arms,
     ),
 )
@@ -809,7 +712,13 @@ def write_pack_manifest(records: list[dict[str, object]]) -> None:
 
 
 def main() -> None:
+    global REPO_ROOT, SOURCE_ROOT, EXPORT_ROOT, PACK_MANIFEST
     args = parse_args()
+    if args.output_root is not None:
+        REPO_ROOT = args.output_root.resolve()
+        SOURCE_ROOT = REPO_ROOT / "assets" / "source" / "blender"
+        EXPORT_ROOT = REPO_ROOT / "assets" / "export" / "gltf"
+        PACK_MANIFEST = EXPORT_ROOT / "a1_prototype_pack_manifest.json"
     specs = selected_assets(args.only)
     if not specs:
         raise SystemExit(f"No assets matched --only {args.only!r}.")

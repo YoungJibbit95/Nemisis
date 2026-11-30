@@ -1,0 +1,6 @@
+mode duel 1
+mode tdm 2
+spawn 0 0 -24 0 -3.5 90
+spawn 0 1 -24 0 -1.5 90
+spawn 1 0 24 0 -3.5 -90
+spawn 1 1 24 0 -1.5 -90

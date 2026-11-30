@@ -83,6 +83,87 @@ void orientation(const animation::Mat4& actual, const animation::Mat4& desired) 
     require(metric[0][0] > 0 && metric[0][0] * metric[1][1] - metric[0][1] * metric[1][0] > 0,
             "palm orientation does not reflect or collapse the real affine frame");
 }
+
+void rifleForearmAndDigits(const animation::Skeleton& skeleton, const PlayerHandConstraintRig& rig,
+                          const animation::GlobalPoseEvaluator& evaluator) {
+    constexpr float rad = 0.01745329252F;
+    const auto around = [](math::Vec3 axis, float angle) {
+        const auto s = std::sin(angle * .5F);
+        return math::Quat{axis.x*s,axis.y*s,axis.z*s,std::cos(angle*.5F)};
+    };
+    const auto deltaDegrees = [=](math::Quat a, math::Quat b) {
+        const auto q = animation::multiply(animation::conjugate(a), b);
+        return 2.F * std::atan2(std::sqrt(q.x*q.x + q.y*q.y + q.z*q.z),std::abs(q.w)) / rad;
+    };
+    auto base = animation::makeBindPose(skeleton);
+    const auto& left = rig.arms[1];
+    const auto distal = skeleton.joints[left.wrist].parent;
+    const auto first = animation::findJoint(skeleton,"DEF-f_pinky.01.L").value();
+    const auto second = animation::findJoint(skeleton,"DEF-f_pinky.02.L").value();
+    const auto last = animation::findJoint(skeleton,"DEF-f_pinky.03.L").value();
+    // Left M4 ready curl from the cook: almost all flexion on the first joint.
+    base.joints[first].rotation = animation::multiply(base.joints[first].rotation,
+        around(unit({.99955F,0,.03007F}),100.F*rad));
+    for (const auto& arm : rig.arms) {
+        base.joints[arm.elbow].rotation = animation::multiply(base.joints[arm.elbow].rotation,
+            around(arm.bendAxisMid,-.65F));
+    }
+    animation::GlobalPose global;
+    require(evaluator.evaluate(base,global), "bent five-joint Project arms evaluate");
+    PlayerHandTargets targets;
+    targets.projectRifleGrip = true;
+    animation::Mat4 right, leftPalm;
+    require(animation::evaluateSocket(skeleton,global,rig.arms[0].socketIndex,right) &&
+            animation::evaluateSocket(skeleton,global,left.socketIndex,leftPalm),"Project grip frames evaluate");
+    targets.rightGripWorld = rigidTarget(right,{});
+    const auto wrist = animation::matrixTranslation(global.joints[left.wrist]);
+    const auto axis = unit(wrist - animation::matrixTranslation(global.joints[distal]));
+    const auto fingerPoint = [&](const animation::GlobalPose& pose) {
+        return animation::transformPoint(pose.joints[last], {0,.014F,0});
+    };
+    animation::LocalPose previous, solved;
+    animation::GlobalPose final;
+    for (const float twist : {-179.F,179.F}) {
+        const auto rotation = around(axis,twist*rad);
+        const auto aboutWrist = animation::matrixFromTransform(
+            {wrist - animation::rotate(rotation,wrist),rotation,{1,1,1}});
+        targets.leftGripWorld = rigidTarget(animation::multiply(aboutWrist,leftPalm),{});
+        const auto result = applyPlayerHandConstraints(rig,skeleton,base,global,targets,solved,final,&evaluator);
+        require(result.reached[0] && result.reached[1] && result.residualMeters[1] < .001F &&
+                result.orientationResidualDegrees[1] < .5F, "rolled Project grips retain position and orientation");
+        const auto wristAxis = unit(base.joints[left.wrist].translation);
+        const auto d = animation::multiply(solved.joints[left.wrist].rotation,
+                                           animation::conjugate(skeleton.joints[left.wrist].bindLocal.rotation));
+        const auto roll = 2.F*std::atan2(dot({d.x,d.y,d.z},wristAxis),d.w);
+        std::cout << "Project rolled wrist=" << std::remainder(roll,6.2831853F)/rad
+                  << " distal=" << deltaDegrees(base.joints[distal].rotation,solved.joints[distal].rotation) << '\n';
+        require(std::abs(std::remainder(roll,6.2831853F)) < 12.F*rad &&
+                deltaDegrees(base.joints[distal].rotation,solved.joints[distal].rotation) > 40.F,
+                "arm roll is carried by weighted forearm, not concentrated in the wrist");
+        require(deltaDegrees(base.joints[second].rotation,solved.joints[second].rotation) > 14.F &&
+                deltaDegrees(base.joints[last].rotation,solved.joints[last].rotation) > 7.F,
+                "closed little finger curls its middle and distal phalanges");
+        if (!previous.joints.empty()) {
+            for (const auto joint : {static_cast<int>(left.elbow),distal,static_cast<int>(left.wrist)})
+                require(deltaDegrees(previous.joints[joint].rotation,solved.joints[joint].rotation) < 4.F,
+                        "whole Project forearm remains continuous across a half turn");
+        }
+        previous = solved;
+    }
+    const auto correctedTip = fingerPoint(final);
+    targets.projectSupportRelease = .5F;
+    require(applyPlayerHandConstraints(rig,skeleton,base,global,targets,solved,final,&evaluator).applied() &&
+            deltaDegrees(base.joints[second].rotation,solved.joints[second].rotation) > 7.F &&
+            deltaDegrees(base.joints[second].rotation,solved.joints[second].rotation) < 8.F,
+            "support fingers continuously release the ready grip on approach");
+    targets.projectSupportRelease = 1.F;
+    require(applyPlayerHandConstraints(rig,skeleton,base,global,targets,solved,final,&evaluator).applied(), "magazine pose is reachable");
+    std::cout << "Project grip tip shift m=" << std::sqrt((fingerPoint(final)-correctedTip).lengthSquared()) << '\n';
+    require(
+            deltaDegrees(base.joints[second].rotation,solved.joints[second].rotation) < .01F &&
+            std::sqrt((fingerPoint(final)-correctedTip).lengthSquared()) < .004F,
+            "magazine pose is restored and grip correction keeps fingertip within four millimetres");
+}
 } // namespace
 
 int main() {
@@ -97,6 +178,9 @@ int main() {
                 "real Project animation bridge succeeds");
         PlayerHandConstraintRig rig;
         require(buildPlayerHandConstraintRig(asset.skeleton, rig), "actual weighted five-segment chains calibrate");
+        animation::GlobalPoseEvaluator evaluator;
+        require(evaluator.prepare(asset.skeleton).valid(), "Project hierarchy prepares for repeated evaluation");
+        rifleForearmAndDigits(asset.skeleton, rig, evaluator);
         auto broken = asset.skeleton;
         const auto intermediate = animation::findJoint(broken, "DEF-forearm.R.001");
         require(intermediate.has_value(), "weighted intermediate is present");
@@ -120,7 +204,7 @@ int main() {
                             "authored clip samples without dropping scale channels");
                 }
                 animation::GlobalPose global;
-                require(animation::evaluateGlobalPose(asset.skeleton, base, global),
+                require(evaluator.evaluate(base, global),
                         "complete sampled hierarchy evaluates");
                 for (const auto model :
                      {animation::Transform{},
@@ -144,9 +228,22 @@ int main() {
                     animation::LocalPose solved;
                     animation::GlobalPose final;
                     const auto result =
-                        applyPlayerHandConstraints(rig, asset.skeleton, base, global, targets, solved, final);
+                        applyPlayerHandConstraints(rig, asset.skeleton, base, global, targets, solved, final, &evaluator);
                     require(result.status == HandConstraintStatus::Applied && result.reached[0] && result.reached[1],
                             "both real Project palms reach the authored rigid targets");
+                    if (cases == 0) {
+                        animation::LocalPose legacyLocal;
+                        animation::GlobalPose legacyGlobal;
+                        const auto legacy = applyPlayerHandConstraints(rig, asset.skeleton, base, global, targets,
+                                                                       legacyLocal, legacyGlobal);
+                        require(legacy.applied() && legacy.residualMeters == result.residualMeters &&
+                                    legacyGlobal.joints.size() == final.joints.size(),
+                                "prepared and validating Project hand constraints agree");
+                        for (std::size_t joint = 0; joint < final.joints.size(); ++joint) {
+                            require(legacyGlobal.joints[joint].values == final.joints[joint].values,
+                                    "prepared Project hand constraints preserve all final joint matrices");
+                        }
+                    }
                     preserved(base, solved, rig);
                     for (std::size_t side = 0; side < 2; ++side) {
                         animation::Mat4 palm;
@@ -188,7 +285,7 @@ int main() {
                     auto aliasLocal = base;
                     auto aliasGlobal = global;
                     require(applyPlayerHandConstraints(rig, asset.skeleton, aliasLocal, aliasGlobal, invalidTargets,
-                                                       aliasLocal, aliasGlobal)
+                                                       aliasLocal, aliasGlobal, &evaluator)
                                     .status == HandConstraintStatus::Invalid,
                             "invalid affine data rejects transactionally even with "
                             "aliased outputs");

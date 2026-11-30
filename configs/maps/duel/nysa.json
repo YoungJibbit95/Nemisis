@@ -1,0 +1,75 @@
+{
+  "map": "nysa",
+  "spawns": [
+    {
+      "team": 0,
+      "label": "Westseite · Wartungsweg hinter dem Feldlabor",
+      "feet": [-24, 0, -3.5],
+      "yaw_degrees": 90,
+      "wing_feet": [-24, 0, -1.5],
+      "wing_yaw_degrees": 90,
+      "exits": [
+        {"id": "west-galerie", "feet": [-25.5, 0, -10], "flank": "fassadengalerie"},
+        {"id": "west-vorhof", "feet": [-23.5, 0, 3], "flank": "laborvorhof"}
+      ]
+    },
+    {
+      "team": 1,
+      "label": "Ostseite · Durchgang zwischen Feldlabor und Beobachtungsstation",
+      "feet": [24, 0, -3.5],
+      "yaw_degrees": -90,
+      "wing_feet": [24, 0, -1.5],
+      "wing_yaw_degrees": -90,
+      "exits": [
+        {"id": "ost-galerie", "feet": [21.5, 0, -9], "flank": "fassadengalerie"},
+        {"id": "ost-vorhof", "feet": [23.5, 0, 3], "flank": "laborvorhof"}
+      ]
+    }
+  ],
+  "flanks": [
+    {
+      "id": "fassadengalerie",
+      "label": "Fassadengalerie · erhöhter Wartungsweg",
+      "feet": [1.25, 3, -23]
+    },
+    {
+      "id": "laborvorhof",
+      "label": "Laborvorhof · ebenerdiger Zugang zum Wassersteg",
+      "feet": [-2.75, 0, 12.5]
+    }
+  ],
+  "sightlines": [
+    {
+      "label": "Über den Aussichtssattel des südwestlichen Basaltrückens",
+      "from": [-32, 7.65, -42],
+      "to": [-24, 7.65, -42]
+    },
+    {
+      "label": "Quer über die Krone des nördlichen Drainagedeichs",
+      "from": [0, 6.15, 40],
+      "to": [6, 6.15, 40]
+    },
+    {
+      "label": "Diagonale auf Deckhöhe entlang der Fassadengalerie",
+      "from": [-4, 4.65, -22.25],
+      "to": [6, 4.65, -23.75]
+    },
+    {
+      "label": "Diagonale quer über den Vorhof am Wassersteg",
+      "from": [-5, 1.65, 11.5],
+      "to": [5, 1.65, 13.25]
+    }
+  ],
+  "light_cues": [
+    {
+      "label": "Warmorange Leuchte am Labortor zur Fassadengalerie",
+      "feet": [0, 0, -10.5],
+      "light_position": [0, 2.63, -10.3]
+    },
+    {
+      "label": "Kühlblaue Leuchte am Labortor zum Wassersteg",
+      "feet": [0, 0, 10.5],
+      "light_position": [0, 2.63, 10.3]
+    }
+  ]
+}

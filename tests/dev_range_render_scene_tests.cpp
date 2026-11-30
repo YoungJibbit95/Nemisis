@@ -4,6 +4,7 @@
 #include "nemisis/dev/OuterFacility.hpp"
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "nemisis/player/VesperCellPose.hpp"
 #if defined(NEMISIS_PROJECT_FPS_CANDIDATE_ROOT)
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #endif
@@ -18,8 +19,10 @@
 #include <filesystem>
 #include <iostream>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 namespace {
@@ -1039,18 +1042,51 @@ void testDevRangeRenderSceneDrawsSocketDrivenShotFeedback() {
 
     nemisis::dev::DevRangeRenderSceneDesc desc{&world, &targetRange, nullptr, &lookup, player};
     desc.showWorldDebugLines = false;
+    float priorEnergy = 1.0F;
+    float priorWidth = 1.0F;
     for (const float age : {0.0F, 2.0F / 60.0F}) {
         desc.player.weapon.timeSinceLastShotSeconds = age;
         novacore::render::RenderFrameInfo frame{};
         const auto stats = nemisis::dev::DevRangeRenderSceneBuilder{}.append(frame, desc);
 
-        expect(stats.firstPersonFeedbackPrimitiveCount == 4U, "shot window includes muzzle, casing and hit");
+        expect(stats.firstPersonFeedbackPrimitiveCount == 3U && frame.lightImpulses.size() == 3U,
+               "a shot submits two muzzle impulses and one ejection impulse");
+        if (frame.lightImpulses.size() == 3U) {
+            const auto& flash = frame.lightImpulses.front();
+            const auto& ejection = frame.lightImpulses.back();
+            expect(flash.halfExtents.x <= 0.018F && flash.halfExtents.x < priorWidth &&
+                   flash.emission[3] > 0.0F && flash.emission[3] < priorEnergy &&
+                   ejection.halfExtents.x <= 0.009F && ejection.emission[3] < flash.emission[3],
+                   "the muzzle contracts and fades and the ejection impulse is smaller and dimmer");
+            priorEnergy = flash.emission[3];
+            priorWidth = flash.halfExtents.x;
+        }
         expect(stats.hitFeedbackLineCount == 1U, "a frame after multiple ticks still shows the shot trace");
         expect(std::ranges::any_of(frame.worldLines, [impact](const auto& line) {
             return (line.end - impact).lengthSquared() < 1e-9F;
         }), "the retained trace still ends at the simulation hit");
     }
 
+    const auto sparksAtImpact = [&](float age, bool eliminated, bool hit) {
+        desc.player.weapon.timeSinceLastShotSeconds = age;
+        desc.player.shotFeedback->eliminated = eliminated;
+        desc.player.shotFeedback->hit = hit;
+        novacore::render::RenderFrameInfo frame{};
+        (void)nemisis::dev::DevRangeRenderSceneBuilder{}.append(frame, desc);
+        return std::ranges::count_if(frame.worldLines, [impact](const auto& line) {
+            return (line.start - impact).lengthSquared() < 0.25F && (line.end - impact).lengthSquared() < 0.25F;
+        });
+    };
+    desc.player.weapon.timeSinceLastShotSeconds = 0.055F;
+    novacore::render::RenderFrameInfo traceOnlyFrame{};
+    const auto traceOnly = nemisis::dev::DevRangeRenderSceneBuilder{}.append(traceOnlyFrame, desc);
+    expect(traceOnly.firstPersonFeedbackPrimitiveCount == 0U && traceOnlyFrame.lightImpulses.empty() &&
+           traceOnly.hitFeedbackLineCount == 1U, "the flash expires at 50 ms while the trace stays valid");
+    expect(sparksAtImpact(0.08F, false, true) == 4 && sparksAtImpact(0.08F, true, true) == 6,
+        "normal and finishing impacts have distinct bounded bursts after the muzzle flash");
+    expect(sparksAtImpact(0.14F, true, true) == 0 && sparksAtImpact(0.02F, false, false) == 0,
+        "expired impacts and missed shots emit no sparks");
+    desc.player.shotFeedback->hit = true;
     desc.player.weapon.timeSinceLastShotSeconds = 0.075F;
     novacore::render::RenderFrameInfo expiredFrame{};
     const auto expired = nemisis::dev::DevRangeRenderSceneBuilder{}.append(expiredFrame, desc);
@@ -1062,14 +1098,29 @@ void testDevRangeRenderSceneDrawsSocketDrivenShotFeedback() {
     desc.player.weapon.shotIndex = 0U;
     novacore::render::RenderFrameInfo switchedFrame{};
     const auto switched = nemisis::dev::DevRangeRenderSceneBuilder{}.append(switchedFrame, desc);
-    expect(switched.firstPersonFeedbackPrimitiveCount == 0U && switched.hitFeedbackLineCount == 0U,
+    expect(switched.firstPersonFeedbackPrimitiveCount == 0U && switchedFrame.lightImpulses.empty() &&
+           switched.hitFeedbackLineCount == 0U,
            "a fresh weapon does not inherit the previous muzzle flash, tracer or hit");
 
     desc.player.weapon.shotIndex = 2U;
+    novacore::render::RenderFrameInfo holsteredFrame{};
+    const auto holstered = nemisis::dev::DevRangeRenderSceneBuilder{}.append(holsteredFrame, desc);
+    expect(holstered.firstPersonFeedbackPrimitiveCount == 0U && holstered.hitFeedbackLineCount == 0U,
+           "a saved shot index on another weapon cannot create muzzle or impact feedback");
+
+    desc.player.shotFeedback = nemisis::dev::FirstPersonShotFeedback{"sidearm_01", 2U, impact, false, false};
     novacore::render::RenderFrameInfo newShotFrame{};
     const auto newShot = nemisis::dev::DevRangeRenderSceneBuilder{}.append(newShotFrame, desc);
-    expect(newShot.firstPersonFeedbackPrimitiveCount == 3U && newShot.hitFeedbackLineCount == 0U,
-           "a new weapon can flash without reusing an old weapon's result with the same shot index");
+    expect(newShot.firstPersonFeedbackPrimitiveCount > 0U && newShot.hitFeedbackLineCount == 1U,
+           "a real sidearm shot with the same index creates a flash and its own miss trace");
+
+    desc.player.shotFeedback.reset();
+    desc.player.predictedShot = std::pair{std::string("sidearm_01"), 2U};
+    desc.player.activeWeaponId = "sidearm_01";
+    novacore::render::RenderFrameInfo noTraceFrame{};
+    const auto predicted = nemisis::dev::DevRangeRenderSceneBuilder{}.append(noTraceFrame, desc);
+    expect(predicted.firstPersonFeedbackPrimitiveCount > 0U && predicted.hitFeedbackLineCount == 0U,
+           "a predicted shot shows muzzle feedback without inventing a trace");
 }
 
 void testDevRangeRenderSceneDrawsLanePressure() {
@@ -1120,6 +1171,53 @@ void testDevRangeRenderSceneAcceptsSpeedClearTargetLayout() {
     expect(nemisis::dev::activeTargetLane(targetRange) != nullptr, "speed-clear target layout exposes an active lane");
 }
 
+void testPrototypeSelectsPropLodPerInstance() {
+    novacore::render::Renderer renderer;
+    auto lookup = registerSceneMeshes(renderer);
+    const auto& map = nemisis::dev::kPrototypeMaps.front();
+    for (const auto id : {map.core, map.detail, map.propNear, map.propFar, map.sky, map.nightSky, map.nightFixtures})
+        lookup[std::string(id)] = lookup.at("map_facility_trim_01");
+    nemisis::dev::GreyboxWorld world{};
+    world.prototype = &map;
+    world.propPositions = {{0,0,2}, {0,0,24}};
+    const auto vaultId = nemisis::dev::kNysaSampleVaultAsset;
+    lookup[std::string(vaultId)] = lookup.at("map_facility_trim_01");
+    world.models.push_back({vaultId, vaultId, {2,0,9}, 2.5F, 180.0F});
+    nemisis::dev::DevRangeRenderSceneDesc desc{};
+    desc.greyboxWorld = &world;
+    desc.meshResources = &lookup;
+    novacore::render::RenderFrameInfo frame{};
+    (void)nemisis::dev::DevRangeRenderSceneBuilder{}.append(frame, desc);
+#if defined(NOVACORE_RENDER_HAS_GEOMETRY_LODS)
+    const auto vault = std::ranges::find(frame.worldMeshes, vaultId, &novacore::render::RenderMesh3D::assetId);
+    expect(vault != frame.worldMeshes.end() && vault->geometryLodHeightMeters == 2.5F && vault->yawDegrees == 180.0F,
+           "the vault forwards its placed orientation and authored height for native index LOD selection");
+#endif
+    const auto sky = std::ranges::find(frame.worldMeshes, map.sky, &novacore::render::RenderMesh3D::assetId);
+    expect(sky != frame.worldMeshes.end() && !sky->castsShadow && !sky->receivesShadow &&
+        sky->scale.x > 220.F && (sky->position - frame.camera3D.position).lengthSquared() < 0.0001F,
+        "camera-centred sky is behind the map and excluded from shadow rendering");
+    expect(std::ranges::count_if(frame.worldMeshes, [&](const auto& item) {
+        return item.assetId == map.propNear && item.position.z == 2;
+    }) == 1, "near prop gets the high-detail geometry at its authored base");
+    expect(std::ranges::count_if(frame.worldMeshes, [&](const auto& item) {
+        return item.assetId == map.propFar && item.position.z == 24;
+    }) == 1, "far prop keeps its silhouette using the low-detail resource");
+    world.night = true;
+    world.lights = {{{2,3,4}, 6, {1,.5F,.25F}, 32}};
+    novacore::render::RenderFrameInfo nightFrame{};
+    (void)nemisis::dev::DevRangeRenderSceneBuilder{}.append(nightFrame, desc);
+    expect(std::ranges::any_of(nightFrame.worldMeshes, [&](const auto& item) { return item.assetId == map.nightSky; })
+        && std::ranges::any_of(nightFrame.worldMeshes, [&](const auto& item) { return item.assetId == map.nightFixtures; })
+        && nightFrame.lighting.ambientIntensity < frame.lighting.ambientIntensity,
+        "night switches the backdrop, practical fixtures and environmental illumination together");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(nightFrame.lighting.pointLightCount == 1 && nightFrame.lighting.pointLights[0].intensity == 32.F &&
+        nightFrame.lighting.keyRadiance.z > nightFrame.lighting.keyRadiance.x,
+        "moonlight and physically positioned warm emitters reach the material frame");
+#endif
+}
+
 void testOuterFacilitySubmitsBoundedPresentation() {
     novacore::render::Renderer renderer;
     auto lookup = registerSceneMeshes(renderer);
@@ -1139,8 +1237,8 @@ void testOuterFacilitySubmitsBoundedPresentation() {
         return mesh.assetId == "map_facility_grove_01" && !mesh.castsShadow;
     }) == 4, "facility uses four batched six-tree groves");
     expect(std::ranges::count_if(frame.worldMeshes, [](const auto& mesh) {
-        return mesh.assetId == "map_facility_trim_01" && !mesh.castsShadow;
-    }) == 1, "facility submits a single textured trim mesh");
+        return mesh.assetId == "map_facility_trim_01" && !mesh.castsShadow && mesh.receivesShadow;
+    }) == 1, "facility submits the batched yard once and allows roof shadows on its cladding");
     expect(std::ranges::none_of(frame.worldMeshes, [](const auto& mesh) {
         return mesh.assetId == "env_test_arena_kit_01";
     }), "facility excludes the Dev Range showcase arena");
@@ -1702,6 +1800,274 @@ void testArmedIdleReadability(const novacore::assets::GltfMeshData& arms,
            "actual source-weighted firing hand remains readable around its physical pistol grip after weapon occlusion");
 }
 
+void checkProjectWeaponMovementContacts(nemisis::player::PlayerSkeletalAnimator& animator,
+    nemisis::dev::DevRangeRenderSceneDesc scene, nemisis::player::PlayerGripPose grip,
+    unsigned warmupTicks = 0) {
+    using namespace novacore;
+    namespace dev = nemisis::dev;
+    namespace player = nemisis::player;
+    using nemisis::movement::MovementMode;
+    struct Phase { std::string_view name; unsigned frames; };
+    constexpr std::array phases{
+        Phase{"equip", 24}, Phase{"hip", 30}, Phase{"ADS", 45}, Phase{"fire", 16},
+        Phase{"reload", 100}, Phase{"walk", 36}, Phase{"sprint", 56}, Phase{"slide", 48}};
+    constexpr std::array movementSwitch{
+        Phase{"equip", 24}, Phase{"walk", 36}, Phase{"sprint", 44},
+        Phase{"slide", 40}, Phase{"recover", 32}, Phase{"idle", 24}, Phase{"sprint_start", 20}};
+    constexpr float dt = 1.0F / 60.0F;
+    player::CharacterAnimationState state{};
+    state.previousWeaponId = scene.projectRifleReady ? "sidearm_01" : "ar_01";
+    auto& display = scene.player;
+    auto& weapon = display.weapon;
+    math::Vec3 feet{-9.0F, 1.25F, -24.0F};
+    // Mirror a switch while moving by first sampling the preceding weapon's
+    // clip, including the finite window where the previous fade is active.
+    if (warmupTicks > 0) {
+        player::CharacterAnimationInput prior{};
+        prior.weapon.weaponId = "ar_01";
+        prior.speed01 = warmupTicks % 2 == 0 ? .50F : .90F;
+        prior.velocity.z = 9.6F * prior.speed01;
+        prior.sprintHeld = prior.speed01 > .68F;
+        for (unsigned i = 0; i < warmupTicks; ++i) {
+            const auto frame = player::updateCharacterAnimation(state, prior);
+            if (!animator.update(frame, dt)) {
+                expect(false, "weapon switch samples its preceding held clip");
+                return;
+            }
+        }
+    }
+    const std::span<const Phase> timeline = warmupTicks != 0 ? std::span<const Phase>(movementSwitch)
+                                                            : std::span<const Phase>(phases);
+    std::size_t sample = 0;
+    float sprintStartSpeed01 = 0.0F;
+    for (const auto& phase : timeline) {
+        unsigned unreachable = 0;
+        unsigned outsideView = 0;
+        std::array<float, 2> worst{};
+        for (unsigned tick = 0; tick < phase.frames; ++tick) {
+            const bool slide = phase.name == "slide";
+            const bool sprint = phase.name == "sprint";
+            const float t = static_cast<float>(tick) / phase.frames;
+            const bool movingEquip = warmupTicks > 0 && phase.name == "equip";
+            const bool recovering = phase.name == "recover";
+            const bool startingSprint = phase.name == "sprint_start";
+            // The live limit trace recorded camera speed .063328 and .178527
+            // on the second and fourth tick of the 46 m/s² tactical start.
+            const float speed = startingSprint ? std::min(8.6F, 46.0F * dt * (tick + 1))
+                : slide ? std::lerp(11.2F, 7.6F, t)
+                : sprint ? 8.6F : recovering ? (std::max(0.0F, 1.0F - t * 1.2F) * 7.6F)
+                : movingEquip ? (warmupTicks % 2 == 0 ? 4.8F : 8.6F) : phase.name == "walk" ? 4.8F : 0.0F;
+            const bool ads = phase.name == "ADS" || phase.name == "fire";
+            weapon.adsAlpha = std::clamp(weapon.adsAlpha + (ads ? .12F : -.12F), 0.0F, 1.0F);
+            display.adsAlpha = weapon.adsAlpha;
+            weapon.reloading = phase.name == "reload";
+            if (weapon.reloading) weapon.reloadProgress = static_cast<float>(tick) / phase.frames;
+            else if (phase.name == "walk") weapon.reloadProgress = 1.0F;
+            const bool fired = phase.name == "fire" && tick % 6 == 0;
+            if (fired) ++weapon.shotIndex;
+            weapon.timeSinceLastShotSeconds = fired ? 0.0F : weapon.timeSinceLastShotSeconds + dt;
+            display.view.yawDegrees = startingSprint ? 0.0F : 11.F + static_cast<float>(sample) * .1F;
+            display.cameraView = display.view;
+            display.cameraView.pitchDegrees = startingSprint ? 3.04F :
+                std::sin(static_cast<float>(sample + warmupTicks) * .037F) * 12.F;
+            display.cameraRollDegrees = startingSprint ? 0.0F : std::sin(static_cast<float>(sample) * .061F) * 5.0F;
+
+            const auto facing = player::viewVectors(display.view);
+            player::CharacterAnimationInput input{};
+            input.facingForward = facing.horizontalForward;
+            input.facingRight = facing.horizontalRight;
+            input.velocity = facing.forward * speed;
+            input.speed01 = std::clamp(speed / 9.6F, 0.0F, 1.0F);
+            if (startingSprint) {
+                sprintStartSpeed01 = std::lerp(sprintStartSpeed01, speed / 8.6F, 1.0F - std::exp(-18.0F * dt));
+                input.speed01 = sprintStartSpeed01;
+            }
+            input.fixedDeltaSeconds = dt;
+            input.weapon = weapon;
+            input.movementMode = slide ? MovementMode::Sliding : MovementMode::Grounded;
+            input.sprintHeld = sprint || (movingEquip && warmupTicks % 2 != 0);
+            input.tacticalSprintHeld = startingSprint;
+            input.crouchHeld = slide;
+            input.adsHeld = ads;
+            input.weaponFired = fired;
+            input.cameraRollDegrees = display.cameraRollDegrees;
+            feet = feet + input.velocity * dt;
+            display.position = feet;
+            display.movementMode = input.movementMode;
+            display.speed01 = input.speed01;
+            display.animation = player::updateCharacterAnimation(state, input);
+            display.animation.upperBodyAlpha = 0.0F;
+            const float pitch = display.cameraView.pitchDegrees;
+            const auto weight = player::projectWeaponChestFollowWeight(
+                display.animation, display.adsAlpha, pitch, !scene.projectRifleReady);
+            if (!animator.samplePose(display.animation, dt,
+                    {weight, pitch + display.animation.thirdPersonBodyPitchDegrees, 0.0F}, grip)) {
+                expect(false, "actual gameplay action sequence can sample the shared character");
+                return;
+            }
+            animation::Mat4 eye;
+            if (!animator.socketTransform("socket_fps_eye", eye)) {
+                expect(false, "travelling character retains its anatomical eye");
+                return;
+            }
+            display.projectStanceOffsetY = 0;
+            auto model = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(display));
+            display.cameraPosition = animation::transformPoint(model, animation::matrixTranslation(eye));
+            if (slide) {
+                display.projectStanceOffsetY = std::min(0.0F, feet.y + 1.12F - display.cameraPosition.y);
+                display.cameraPosition.y += display.projectStanceOffsetY;
+                model = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(display));
+            }
+            if (scene.projectRifleReady) {
+                animation::Mat4 mount;
+                if (!animator.socketTransform("socket_rifle_ready", mount)) {
+                    expect(false, "travelling rifle retains its chest mount");
+                    return;
+                }
+                display.rifleReadyMount = mount;
+                display.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
+            }
+            const auto pose = dev::evaluateFirstPersonPresentation(scene);
+            if (!pose.rightGripWorld || !pose.leftGripWorld || !pose.muzzleWorld) {
+                expect(false, "real movement pose keeps both weapon contacts and its muzzle");
+                return;
+            }
+            const player::PlayerHandTargets targets{model, *pose.rightGripWorld, *pose.leftGripWorld, {},
+                pose.weaponAssetId == dev::kProjectReadyWeaponAssetId, pose.projectSupportRelease};
+            if (!animator.skinPose(&targets)) {
+                expect(false, "real movement pose keeps both skinned arms and weapon contacts");
+                return;
+            }
+            const auto& contact = animator.stats().handConstraints;
+            unreachable += contact.status != player::HandConstraintStatus::Applied;
+            if (warmupTicks > 0 && contact.status != player::HandConstraintStatus::Applied) {
+                std::cerr << "NCAR contact transition from sample " << warmupTicks << ' ' << phase.name << " frame "
+                          << tick << " speed=" << speed << " residuals="
+                          << contact.residualMeters[0] << ',' << contact.residualMeters[1] << '\n';
+            }
+            for (std::size_t side = 0; side < worst.size(); ++side) {
+                worst[side] = std::max(worst[side], contact.residualMeters[side]);
+            }
+            if (speed > 0.0F) {
+                const auto camera = player::firstPersonAttachmentMatrix({
+                    .yawDegrees = display.cameraView.yawDegrees, .pitchDegrees = -pitch,
+                    .rollDegrees = -display.cameraRollDegrees});
+                const auto forward = animation::transformDirection(camera, {0, 0, 1});
+                const auto up = animation::transformDirection(camera, {0, 1, 0});
+                const auto right = animation::transformDirection(camera, {-1, 0, 0});
+                const auto dot = [](math::Vec3 a, math::Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; };
+                const auto visible = [&](math::Vec3 point) {
+                    const auto p = point - display.cameraPosition;
+                    const auto depth = dot(p, forward);
+                    return depth > .03F && std::abs(dot(p, right)) < depth * 1.3397F &&
+                        std::abs(dot(p, up)) < depth * .7536F;
+                };
+                const auto& primitives = animator.skinnedMesh()->primitives;
+                const bool armsVisible = std::ranges::any_of(primitives, [&](const auto& primitive) {
+                    return std::ranges::any_of(primitive.positions, [&](math::Vec3 p) {
+                        return visible(animation::transformPoint(model, p));
+                    });
+                });
+                outsideView += !visible(animation::matrixTranslation(*pose.muzzleWorld)) || !armsVisible;
+            }
+            ++sample;
+        }
+        std::cout << "Project movement IK " << display.activeWeaponId << ' ' << phase.name
+                  << " warmup=" << warmupTicks << " frames=" << phase.frames << " unreachable=" << unreachable
+                  << " max_residual_m=" << worst[0] << ',' << worst[1] << " outside_view=" << outsideView << '\n';
+        expect(unreachable == 0 && worst[0] < .001F && worst[1] < .001F,
+               "both real palms remain within 1 mm of their intended goals in each weapon action");
+        expect(outsideView == 0, "the travelling rig keeps actual arms and muzzle inside the camera frustum");
+    }
+    expect(sample == (warmupTicks > 0 ? 220 : 355), "full weapon input timeline is sampled at 60 Hz");
+}
+
+void checkM4SupportFingers(const novacore::assets::GltfMeshData& arms,
+    const novacore::assets::GltfMeshData& body, nemisis::dev::DevRangeRenderSceneDesc scene) {
+    using namespace novacore;
+    namespace dev = nemisis::dev;
+    namespace player = nemisis::player;
+    player::PlayerSkeletalAnimator standard, held;
+    if (!standard.initialize(arms, &body) || !held.initialize(arms, &body)) {
+        expect(false, "walking M4 grip comparison uses both real Project subsets");
+        return;
+    }
+    auto& state = scene.player;
+    state.animation.locomotionClip = player::CharacterAnimationClip::Walk;
+    state.animation.stride01 = 0.50F;
+    state.animation.fireAlpha = 1.0F;
+    state.adsAlpha = state.weapon.adsAlpha = 1.0F;
+    constexpr float dt = 1.0F / 60.0F;
+    for (unsigned i = 0; i < 28; ++i) {
+        if (!standard.update(state.animation, dt) || !held.update(state.animation, dt)) {
+            expect(false, "both M4 rig profiles reach their walking clip");
+            return;
+        }
+    }
+    const auto& palette = arms.animationData->skins.front().joints;
+    for (const bool reloading : {false, true}) {
+        state.animation.reloadAlpha = reloading ? 1.0F : 0.0F;
+        state.weapon.reloading = reloading;
+        state.weapon.reloadProgress = reloading ? 0.5F : 0.0F;
+        const bool sampled = standard.samplePose(state.animation, dt, {1, 0, 0}) &&
+            held.samplePose(state.animation, dt, {1, 0, 0}, player::PlayerGripPose::RifleSupport);
+        animation::Mat4 eye, mount;
+        if (!sampled || !held.socketTransform("socket_fps_eye", eye) || !held.socketTransform("socket_rifle_ready", mount)) {
+            expect(false, "walking M4 resolves real eye and weapon sockets for both profiles");
+            return;
+        }
+        const auto model = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(state));
+        state.cameraPosition = animation::transformPoint(model, animation::matrixTranslation(eye));
+        state.rifleReadyMount = mount;
+        state.rifleIdleCarryWeight = held.rifleIdleCarryWeight();
+        const auto aim = dev::evaluateFirstPersonPresentation(scene);
+        if (!aim.rightGripWorld || !aim.leftGripWorld) {
+            expect(false, "walking M4 resolves cooked palm contacts");
+            return;
+        }
+        const player::PlayerHandTargets targets{model, *aim.rightGripWorld, *aim.leftGripWorld, {},
+            aim.weaponAssetId == dev::kProjectReadyWeaponAssetId, aim.projectSupportRelease};
+        if (!standard.skinPose(&targets) || !held.skinPose(&targets)) {
+            expect(false, "both walking M4 poses skin at identical contacts");
+            return;
+        }
+        const auto weaponX = animation::transformDirection(aim.weaponWorld, {1, 0, 0});
+        const auto base = animation::matrixTranslation(aim.weaponWorld);
+        const auto lateral = [&](math::Vec3 vertex) {
+            const auto p = animation::transformPoint(model, vertex) - base;
+            return p.x * weaponX.x + p.y * weaponX.y + p.z * weaponX.z;
+        };
+        float before = 0.0F, after = 0.0F;
+        std::size_t selected = 0;
+        for (std::size_t p = 0; p < arms.primitives.size(); ++p) {
+            const auto& source = arms.primitives[p];
+            const auto& old = standard.skinnedMesh()->primitives[p].positions;
+            const auto& adjusted = held.skinnedMesh()->primitives[p].positions;
+            for (std::size_t i = 0; i < source.joints.size(); ++i) {
+                float weight = 0.0F;
+                for (std::size_t j = 0; j < 4; ++j) {
+                    if (palette[source.joints[i][j]].name == "DEF-f_middle.03.L") weight += source.weights[i][j];
+                }
+                if (weight <= 0.60F) continue;
+                ++selected;
+                before = std::min(before, lateral(old[i]));
+                after = std::min(after, lateral(adjusted[i]));
+            }
+        }
+        if (reloading) {
+            expect(selected > 100 && std::abs(after - before) < 1e-5F,
+                   "M4 support overlay leaves the released reload pose intact");
+        } else {
+            expect(held.stats().handConstraints.status == player::HandConstraintStatus::Applied,
+                   "the corrected M4 support hand still reaches its cooked palm target");
+            std::cout << "Walking M4 left middle distal lateral m: old=" << before << " held=" << after
+                      << " source-weighted vertices=" << selected << '\n';
+            expect(selected > 100 && before < -.085F && after > -.065F && after - before > .03F,
+                   "M4 source-weighted left middle finger closes toward the weapon during a moving ADS shot");
+        }
+    }
+}
+
 void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, bool aimSequence = false) {
     using namespace novacore;
     namespace dev = nemisis::dev;
@@ -1718,6 +2084,209 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
     if (!imported) {
         expect(false, "actual Ready variants import");
         return;
+    }
+    if (!productionComposition && !aimSequence) {
+        // Exercise all four playable IDs through the runtime socket resolver.
+        player::PlayerSkeletalAnimator compactAnimator;
+        const bool ready = compactAnimator.initialize(arms, &body);
+        assets::GltfMeshData observerMesh;
+        player::PlayerSkeletalAnimator observer;
+        const bool observerReady = assets::loadGltfMeshData(root / "observer_ready.glb", observerMesh).ok() &&
+            observer.initialize(observerMesh);
+        expect(observerReady, "full observer mesh uses the canonical character, rig and held clips");
+#if defined(NOVACORE_RENDER_HAS_GEOMETRY_LODS)
+        std::array<std::size_t, 3> observerIndices{};
+        for (const auto& primitive : observerMesh.primitives) {
+            observerIndices[0] += primitive.indices.size();
+            expect(primitive.indexLods && !(*primitive.indexLods)[0].empty() && !(*primitive.indexLods)[1].empty(),
+                   "each real observer material keeps a drawable mesh at both LODs");
+            if (primitive.indexLods) {
+                for (std::size_t level = 0; level < primitive.indexLods->size(); ++level) {
+                    observerIndices[level + 1] += (*primitive.indexLods)[level].size();
+                }
+            }
+        }
+        expect(observerIndices[0] == 325746 && observerIndices[1] * 100 < observerIndices[0] * 40 &&
+               observerIndices[2] * 100 < observerIndices[0] * 16,
+               "the close rig retains full geometry and distant operators substantially reduce triangle submission");
+#endif
+        expect(ready, "all weapons use the same anatomical arms and body");
+        if (ready) {
+            render::MeshCatalog compactCatalog;
+            for (const auto& [id, weaponId, weaponClass] : std::array{
+                     std::tuple{"wpn_project_smg_fr17", "smg_01", nemisis::weapons::WeaponClass::Smg},
+                     std::tuple{"wpn_project_sidearm_glock19", "sidearm_01", nemisis::weapons::WeaponClass::Sidearm},
+                     std::tuple{"wpn_project_rifle_ncar", "shotgun_01", nemisis::weapons::WeaponClass::Shotgun},
+                     std::tuple{dev::kProjectReadyWeaponAssetId.data(), "ar_01", nemisis::weapons::WeaponClass::AssaultRifle}}) {
+                const bool rifle = weaponClass == nemisis::weapons::WeaponClass::AssaultRifle;
+                const auto grip = weaponClass == nemisis::weapons::WeaponClass::Sidearm
+                    ? player::PlayerGripPose::Sidearm :
+                    rifle ? player::PlayerGripPose::RifleSupport : player::PlayerGripPose::Standard;
+                assets::GltfMeshData mesh;
+                const auto path = rifle ? root / "rifle_ready.glb" : std::filesystem::path(NEMISIS_SOURCE_ROOT) /
+                    "assets/processed/normalized/project_assets" / (std::string(id) + ".glb");
+                expect(assets::loadGltfMeshData(path, mesh).ok(), "real compact weapon imports");
+                assets::AssetRecord record;
+                record.id = id;
+                record.kind = assets::AssetKind::Mesh;
+                record.cookedPath = path;
+                assets::GltfAssetMetadata metadata;
+                metadata.id = id;
+                metadata.exportPath = path;
+                metadata.scaleMeters = true;
+                metadata.runtimeUpAxis = "Y";
+                metadata.gameplayForwardAxis = "+Z";
+                metadata.license = "original_project_asset";
+                expect(compactCatalog.registerImportedGltfAsset(record, metadata, std::move(mesh)).isValid(),
+                       "real compact weapon mount markers are registered");
+                dev::DevRangeRenderSceneDesc compact;
+                compact.meshCatalog = &compactCatalog;
+                compact.projectFPSPreview = true;
+                compact.projectRifleReady = rifle;
+                compact.useHandConstraints = true;
+                compact.player.hasMovementState = true;
+                compact.player.hasCameraRig = true;
+                compact.player.hasAnimationFrame = true;
+                compact.player.activeWeaponId = weaponId;
+                compact.player.activeWeaponClass = weaponClass;
+                compact.player.weapon.weaponId = weaponId;
+                player::PlayerSkeletalAnimator movementAnimator;
+                if (!movementAnimator.initialize(arms, &body)) {
+                    expect(false, "the gameplay action sequence initializes the real hips, torso and hands");
+                    return;
+                }
+                checkProjectWeaponMovementContacts(movementAnimator, compact, grip);
+                if (rifle) checkM4SupportFingers(arms, body, compact);
+                if (weaponClass == nemisis::weapons::WeaponClass::Shotgun) {
+                    for (const unsigned warmup : {4U, 9U, 18U, 29U, 46U, 71U}) {
+                        if (!movementAnimator.initialize(arms, &body)) {
+                            expect(false, "NCAR transition test resets to the real anatomical model");
+                            return;
+                        }
+                        checkProjectWeaponMovementContacts(movementAnimator, compact, grip, warmup);
+                    }
+                }
+                for (const float pitch : {0.0F, -15.0F, 15.0F}) {
+                    for (const float ads : {0.0F, 1.0F}) {
+                        compact.player.cameraView.pitchDegrees = pitch;
+                        compact.player.adsAlpha = ads;
+                        expect(compactAnimator.samplePose(compact.player.animation, 1.F / 60.F, {ads, pitch, 0.F}, grip),
+                               "compact weapon pose is sampled before contacting the grips");
+                        animation::Mat4 eye;
+                        expect(compactAnimator.socketTransform("socket_fps_eye", eye),
+                               "weapon uses the anatomical eye");
+                        if (rifle) {
+                            animation::Mat4 chest;
+                            expect(compactAnimator.socketTransform("socket_rifle_ready", chest),
+                                   "rifle uses the common chest mount");
+                            compact.player.rifleReadyMount = chest;
+                            compact.player.rifleIdleCarryWeight = compactAnimator.rifleIdleCarryWeight();
+                        }
+                        const auto root = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(compact.player));
+                        compact.player.cameraPosition = animation::transformPoint(root, animation::matrixTranslation(eye));
+                        const auto active = dev::evaluateFirstPersonPresentation(compact);
+                        expect(active.armsAssetId == dev::kProjectFPSArmsAssetId && active.weaponAssetId == id &&
+                                   active.rightGripWorld && active.leftGripWorld && active.muzzleWorld,
+                               "compact weapon, Project arms, two palm targets and muzzle share the active pose");
+                        if (ads == 1.0F) {
+                            const auto& markers = compactCatalog.findByAssetId(id)->meshData->nodeMarkers;
+                            const auto sight = std::ranges::find(markers, std::string_view("socket_ads_sight"),
+                                &assets::GltfNodeMarker::name);
+                            expect(sight != markers.end(), "actual asset has an authored ADS axis");
+                            if (sight != markers.end()) {
+                                const auto forward = player::viewVectors(compact.player.cameraView).forward;
+                                const auto point = animation::transformPoint(active.weaponWorld, sight->worldPosition);
+                                const auto ray = point - compact.player.cameraPosition;
+                                const float depth = ray.x * forward.x + ray.y * forward.y + ray.z * forward.z;
+                                const auto axis = animation::transformDirection(active.weaponWorld, sight->worldForward);
+                                expect(depth > 0.10F && (ray - forward * depth).lengthSquared() < 1e-10F &&
+                                    (axis - forward).lengthSquared() < 1e-10F,
+                                    "actual physical sight origin and axis meet the center camera ray in full ADS");
+                            }
+                        }
+                        if (!active.rightGripWorld || !active.leftGripWorld) { return; }
+                        const player::PlayerHandTargets targets{root, *active.rightGripWorld, *active.leftGripWorld, {},
+                            active.weaponAssetId == dev::kProjectReadyWeaponAssetId, active.projectSupportRelease};
+                        expect(compactAnimator.skinPose(&targets), "compact weapon skins both Project subsets");
+                        const auto& contacts = compactAnimator.stats().handConstraints;
+                        if (contacts.status != player::HandConstraintStatus::Applied) {
+                            std::cerr << id << " ads=" << ads << " pitch=" << pitch << " residuals="
+                                      << contacts.residualMeters[0] << ',' << contacts.residualMeters[1] << '\n';
+                        }
+                        expect(contacts.status == player::HandConstraintStatus::Applied,
+                               "anatomical hands reach separate weapon grip targets at hip and ADS");
+
+                        if (grip == player::PlayerGripPose::Sidearm && pitch == 0.0F && ads == 1.0F) {
+                            player::PlayerSkeletalAnimator standard;
+                            const bool sampled = standard.initialize(arms, &body) &&
+                                standard.samplePose(compact.player.animation, 1.F / 60.F, {ads, pitch, 0.F}) &&
+                                standard.skinPose(&targets);
+                            expect(sampled, "standard grip comparison can use the exact same palm goals");
+                            if (sampled && compactAnimator.skinnedMesh()) {
+                                std::size_t movedSupportVertices = 0;
+                                const auto& palette = arms.animationData->skins.front().joints;
+                                for (std::size_t p = 0; p < arms.primitives.size(); ++p) {
+                                    const auto& source = arms.primitives[p];
+                                    const auto& before = standard.skinnedMesh()->primitives[p].positions;
+                                    const auto& after = compactAnimator.skinnedMesh()->primitives[p].positions;
+                                    for (std::size_t i = 0; i < source.joints.size(); ++i) {
+                                        float supportWeight = 0.0F;
+                                        for (std::size_t j = 0; j < 4; ++j) {
+                                            const auto& name = palette[source.joints[i][j]].name;
+                                            if (name.ends_with(".L") &&
+                                                (name.starts_with("DEF-f_") || name.starts_with("DEF-thumb"))) {
+                                                supportWeight += source.weights[i][j];
+                                            }
+                                        }
+                                        movedSupportVertices += supportWeight > .5F &&
+                                            (before[i] - after[i]).lengthSquared() > 0.005F * 0.005F;
+                                    }
+                                }
+                                expect(movedSupportVertices > 20, "Glock clip deforms actual weighted support-finger skin");
+                                std::cout << "Glock support finger vertices moved at least 5 mm: " << movedSupportVertices << '\n';
+                            }
+                        }
+
+                        if (!observerReady) continue;
+                        expect(observer.samplePose(compact.player.animation, 1.F / 60.F, {ads, pitch, 0.F}, grip),
+                               "full character samples the same held animation as the FPS subsets");
+                        auto viewed = compact;
+                        viewed.player.position = {8.0F, 0.2F, -4.0F};
+                        viewed.player.view.yawDegrees = 63.0F;
+                        viewed.player.cameraView.yawDegrees = 63.0F;
+                        expect(observer.socketTransform("socket_fps_eye", eye), "observer anatomical eye resolves");
+                        if (rifle) {
+                            animation::Mat4 chest;
+                            expect(observer.socketTransform("socket_rifle_ready", chest), "observer chest mount resolves");
+                            viewed.player.rifleReadyMount = chest;
+                            viewed.player.rifleIdleCarryWeight = observer.rifleIdleCarryWeight();
+                        }
+                        const auto observedRoot = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(viewed.player));
+                        viewed.player.cameraPosition = animation::transformPoint(observedRoot, animation::matrixTranslation(eye));
+                        const auto observed = dev::evaluateFirstPersonPresentation(viewed);
+                        if (!observed.rightGripWorld || !observed.leftGripWorld || !observed.muzzleWorld ||
+                            !active.muzzleWorld) {
+                            expect(false, "both views resolve physical hands and muzzle from the held weapon");
+                            continue;
+                        }
+                        const player::PlayerHandTargets observedTargets{
+                            observedRoot, *observed.rightGripWorld, *observed.leftGripWorld};
+                        expect(observer.skinPose(&observedTargets) &&
+                                   observer.stats().handConstraints.status == player::HandConstraintStatus::Applied,
+                               "full body deforms both hands to the same weapon contacts");
+                        for (const char* name : {"socket_palm_r", "socket_palm_l"}) {
+                            animation::Mat4 a, b;
+                            expect(compactAnimator.socketTransform(name, a) && observer.socketTransform(name, b) &&
+                                       (animation::matrixTranslation(a) - animation::matrixTranslation(b)).lengthSquared() < 1e-6F,
+                                   "observer and first-person palm centers agree in canonical player space");
+                        }
+                        const auto muzzle = animation::transformPoint(observedRoot, animation::matrixTranslation(*active.muzzleWorld));
+                        expect((muzzle - animation::matrixTranslation(*observed.muzzleWorld)).lengthSquared() < 1e-6F,
+                               "observer and first-person muzzle agree after applying one world root");
+                    }
+                }
+            }
+        }
     }
     const auto sight = std::ranges::find(weapon.nodeMarkers, std::string_view("socket_ads_sight"),
                                          &assets::GltfNodeMarker::name);
@@ -1781,8 +2350,18 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
     resources[std::string(dev::kProjectFPSBodyResourceId)] =
         renderer.registerMeshResource(std::string(dev::kProjectFPSBodyResourceId), *animator.skinnedCompanion(),
                                       render::MeshResourceUsage::DynamicVertices);
+    const auto geometry = dev::splitEquipmentAttachment(weapon, "Magazine");
+    expect(geometry && geometry->attachment.primitiveCount() == 1 &&
+           geometry->receiver.primitiveCount() + geometry->attachment.primitiveCount() == weapon.primitiveCount() &&
+           geometry->receiver.vertexCount() + geometry->attachment.vertexCount() == weapon.vertexCount() &&
+           geometry->receiver.indexCount() + geometry->attachment.indexCount() == weapon.indexCount(),
+           "the actual cooked rifle splits without duplicated or missing geometry");
+    if (!geometry) { return; }
     resources[std::string(dev::kProjectReadyWeaponAssetId)] =
-        renderer.registerMeshResource(std::string(dev::kProjectReadyWeaponAssetId), weapon);
+        renderer.registerMeshResource(std::string(dev::kProjectReadyWeaponAssetId), geometry->receiver);
+    const auto magazineHandle = renderer.registerMeshResource(
+        std::string(dev::kProjectReadyMagazineResourceId), geometry->attachment);
+    resources[std::string(dev::kProjectReadyMagazineResourceId)] = magazineHandle;
     const auto world = dev::createDevRangeGreyboxWorld();
     dev::DevRangeRenderSceneDesc desc;
     desc.greyboxWorld = &world;
@@ -1807,15 +2386,20 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
     // Retain the original 288-tick gate, then change requests during the
     // existing fades and settle back into Idle. No extra animation clock.
     using Clip = player::CharacterAnimationClip;
-    const std::array requests{std::pair{Clip::Idle, 72}, std::pair{Clip::Walk, 72},
+    std::vector requests{std::pair{Clip::Idle, 72}, std::pair{Clip::Walk, 72},
         std::pair{Clip::Sprint, 72}, std::pair{Clip::Idle, 72}, std::pair{Clip::Walk, 2},
         std::pair{Clip::Sprint, 2}, std::pair{Clip::Walk, 2}, std::pair{Clip::Idle, 2},
         std::pair{Clip::Sprint, 2}, std::pair{Clip::Idle, 24}, std::pair{Clip::Walk, 2},
         std::pair{Clip::Sprint, 2}, std::pair{Clip::Idle, 24}};
+    if (productionComposition && !aimSequence) {
+        requests.emplace_back(Clip::Slide, 36);
+    }
     const std::array<std::size_t, 4> shotTicks{16, 79, 84, 144};
     const std::array<std::size_t, 3> reloadStartTicks{36, 106, 207};
     const math::Vec3 shotEnd{8, 1, 24};
     const auto dot = [](math::Vec3 a, math::Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; };
+    math::Vec3 feet{3, 1.5F, -21};
+    std::size_t sprintVisualSamples = 0, slideVisualSamples = 0;
     for (auto [clip, frames] : requests) {
         desc.player.animation.locomotionClip = clip;
         desc.player.animation.stride01 = .65F;
@@ -1857,20 +2441,29 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                 const auto facing = player::viewVectors(desc.player.view);
                 input.facingForward = facing.horizontalForward;
                 input.facingRight = facing.horizontalRight;
-                input.speed01 = clip == Clip::Idle ? 0 : clip == Clip::Sprint ? .9F : .5F;
+                input.speed01 = clip == Clip::Idle ? 0 : clip == Clip::Sprint || clip == Clip::Slide ? .9F : .5F;
                 const float speed = input.speed01 * 8.F;
                 input.velocity = {std::sin(static_cast<float>(ticks) * .07F) * speed, 0,
                                   std::cos(static_cast<float>(ticks) * .07F) * speed};
                 input.cameraRollDegrees = desc.player.cameraRollDegrees;
                 input.sprintHeld = clip == Clip::Sprint;
+                if (clip == Clip::Slide) input.movementMode = nemisis::movement::MovementMode::Sliding;
+                if (!aimSequence && (clip == Clip::Sprint || clip == Clip::Slide)) {
+                    desc.player.cameraView.pitchDegrees = std::sin(static_cast<float>(ticks) * .079F) * 18.F;
+                }
+                feet = feet + input.velocity * input.fixedDeltaSeconds;
+                desc.player.position = feet;
+                desc.player.movementMode = input.movementMode;
                 input.adsHeld = aimHeld;
                 input.weapon = weaponState;
+                input.weaponFired = fired;
                 desc.player.animation = player::updateCharacterAnimation(animationState, input);
                 expect(desc.player.animation.locomotionClip == clip,
                        "actual gameplay animation composition follows Idle/Walk/Sprint requests with view-relative facing");
             }
             const player::ProjectRifleAim aim{
-                desc.player.adsAlpha,
+                productionComposition ? player::projectWeaponChestFollowWeight(
+                    desc.player.animation, desc.player.adsAlpha, desc.player.cameraView.pitchDegrees) : desc.player.adsAlpha,
                 desc.player.cameraView.pitchDegrees + desc.player.animation.thirdPersonBodyPitchDegrees,
                 desc.player.cameraView.yawDegrees - desc.player.view.yawDegrees,
             };
@@ -1884,8 +2477,20 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
             expect(animator.socketTransform("socket_rifle_ready", chestMount),
                    "weapon mount follows the sampled chest ancestor");
             desc.player.rifleReadyMount = chestMount;
-            const auto model = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(desc.player));
+            desc.player.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
+            desc.player.projectStanceOffsetY = 0.0F;
+            auto model = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(desc.player));
             desc.player.cameraPosition = animation::transformPoint(model, animation::matrixTranslation(eye));
+            if (clip == Clip::Slide) {
+                const float eyeCeiling = feet.y + 1.12F;
+                desc.player.projectStanceOffsetY = std::min(0.0F, eyeCeiling - desc.player.cameraPosition.y);
+                desc.player.cameraPosition.y += desc.player.projectStanceOffsetY;
+                model = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(desc.player));
+                expect(desc.player.cameraPosition.y <= eyeCeiling + 1e-5F &&
+                       (animation::transformPoint(model, animation::matrixTranslation(eye)) -
+                        desc.player.cameraPosition).lengthSquared() < 1e-9F,
+                       "slide keeps the real eye and skin root together at collision height");
+            }
             auto presentation = dev::evaluateFirstPersonPresentation(desc);
             if (!presentation.muzzleWorld || !presentation.rightGripWorld || !presentation.leftGripWorld) {
                 expect(false, "real M4 contact goals");
@@ -1927,13 +2532,14 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                                dot(shotForward, baseUp) > .05F * kickScale,
                            "M4 backs into the shoulder and pitches up immediately on a shot");
                 } else if (weaponState.reloading && weaponState.reloadProgress == .5F) {
-                    expect(dot(displacement, baseUp) < -.039F, "the actual reload timer drives a visible two-handed dip");
+                    expect(dot(displacement, baseUp) < -.039F, "the actual reload timer drives a visible weapon dip");
                 } else {
                     expect(displacement.lengthSquared() < 1e-12F && presentation.weaponWorld.values == base.weaponWorld.values,
                            "kick recovery, reload start and reload completion meet the idle mount");
                 }
             }
-            const player::PlayerHandTargets targets{model, *presentation.rightGripWorld, *presentation.leftGripWorld};
+            const player::PlayerHandTargets targets{model, *presentation.rightGripWorld, *presentation.leftGripWorld, {},
+                presentation.weaponAssetId == dev::kProjectReadyWeaponAssetId, presentation.projectSupportRelease};
             const auto physicalFiring = std::ranges::find(weapon.nodeMarkers, std::string_view("socket_grip_r"),
                                                           &assets::GltfNodeMarker::name);
             const auto physicalSupport = std::ranges::find(weapon.nodeMarkers, std::string_view("socket_grip_l"),
@@ -1943,9 +2549,17 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
             if (physicalFiring != weapon.nodeMarkers.end() && physicalSupport != weapon.nodeMarkers.end()) {
                 const auto actualFiring = animation::transformPoint(presentation.weaponWorld, physicalFiring->worldPosition);
                 const auto actualSupport = animation::transformPoint(presentation.weaponWorld, physicalSupport->worldPosition);
-                expect((animation::matrixTranslation(targets.rightGripWorld) - actualFiring).lengthSquared() < .02F * .02F &&
-                           (animation::matrixTranslation(targets.leftGripWorld) - actualSupport).lengthSquared() < .01F * .01F,
-                       "real DEF-hand.R target is physical pistol grip and DEF-hand.L target is forward handguard, never exchanged");
+                const auto supportDistance = (animation::matrixTranslation(targets.leftGripWorld) - actualSupport).lengthSquared();
+                expect((animation::matrixTranslation(targets.rightGripWorld) - actualFiring).lengthSquared() < .02F * .02F,
+                       "real DEF-hand.R target stays on the pistol grip across the entire reload");
+                if (weaponState.reloading && weaponState.reloadProgress > .42F && weaponState.reloadProgress < .65F) {
+                    expect(supportDistance > .06F * .06F,
+                           "the real support hand leaves the fore-end during the middle of the reload");
+                } else if (!weaponState.reloading || weaponState.reloadProgress == 0.0F ||
+                           weaponState.reloadProgress > .94F) {
+                    expect(supportDistance < .01F * .01F,
+                           "real DEF-hand.L is back at its physical fore-end contact at rest and after reload");
+                }
             }
             // Semantic right-hand contract: camera-relative side, real firing
             // grip and original .R/.L anatomy. No fixed screenshot pixel oracle.
@@ -1986,6 +2600,37 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                        presentation.rig.weapon.scale.z > 0,
                    "right-handed pose never uses negative mesh scale");
             expect(animator.skinPose(&targets), "common constrained pose skins both original meshes");
+            if (productionComposition && !aimSequence && (clip == Clip::Sprint || clip == Clip::Slide)) {
+                const auto camera = player::firstPersonAttachmentMatrix({
+                    .yawDegrees = desc.player.cameraView.yawDegrees,
+                    .pitchDegrees = -desc.player.cameraView.pitchDegrees,
+                    .rollDegrees = -desc.player.cameraRollDegrees});
+                const auto forward = animation::transformDirection(camera, {0, 0, 1});
+                const auto up = animation::transformDirection(camera, {0, 1, 0});
+                const auto right = animation::transformDirection(camera, {-1, 0, 0});
+                const auto visible = [&](math::Vec3 point) {
+                    const auto p = point - desc.player.cameraPosition;
+                    const float z = dot(p, forward);
+                    return z > .03F && std::abs(dot(p, right)) < z * 1.3397F &&
+                        std::abs(dot(p, up)) < z * .7536F;
+                };
+                std::size_t weaponVertices = 0;
+                std::size_t armsVertices = 0;
+                for (const auto& primitive : weapon.primitives) {
+                    weaponVertices += std::ranges::count_if(primitive.positions, [&](math::Vec3 pos) {
+                        return visible(animation::transformPoint(presentation.weaponWorld, pos));
+                    });
+                }
+                for (const auto& primitive : animator.skinnedMesh()->primitives) {
+                    armsVertices += std::ranges::count_if(primitive.positions, [&](math::Vec3 pos) {
+                        return visible(animation::transformPoint(model, pos));
+                    });
+                }
+                const auto muzzle = animation::matrixTranslation(*presentation.muzzleWorld);
+                expect(weaponVertices > 800 && armsVertices > 200 && visible(muzzle),
+                       "real rifle muzzle, receiver and arms remain visible while travelling in a sprint or slide");
+                (clip == Clip::Slide ? slideVisualSamples : sprintVisualSamples)++;
+            }
             const auto& result = animator.stats().handConstraints;
             if (result.status != player::HandConstraintStatus::Applied) {
                 std::cerr << "Ready tick=" << ticks << " ADS=" << desc.player.adsAlpha
@@ -2039,6 +2684,20 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                 testArmedIdleReadability(arms, *animator.skinnedMesh(), *animator.skinnedCompanion(), weapon,
                                         handOwnership, model, presentation.weaponWorld, desc.player.cameraPosition,
                                         animation::matrixTranslation(targets.rightGripWorld));
+                auto slide = desc;
+                slide.player.animation.slideAlpha = 1.0F;
+                const auto slideHip = dev::evaluateFirstPersonPresentation(slide);
+                const auto slideOffset = slideHip.rig.weapon.position - presentation.rig.weapon.position;
+                expect(dot(slideOffset, animation::transformDirection(presentation.weaponWorld, {0, 1, 0})) < -.02F,
+                       "a slide lowers the M4 separately from the grounded armed pose");
+                expect(std::abs(slideHip.rig.weapon.rollDegrees - presentation.rig.weapon.rollDegrees) > 4.0F,
+                       "sliding tilts the rifle into a distinct pose");
+                slide.player.adsAlpha = 1.0F;
+                auto aimed = desc;
+                aimed.player.adsAlpha = 1.0F;
+                expect(dev::evaluateFirstPersonPresentation(slide).weaponWorld.values ==
+                       dev::evaluateFirstPersonPresentation(aimed).weaponWorld.values,
+                       "settled ADS still uses the same sight position and facing during slide");
                 std::array<std::size_t, 2> handDepth{}, handHorizontal{}, handVertical{};
                 std::array<math::Vec3, 2> handMin{{{1000, 1000, 1000}, {1000, 1000, 1000}}};
                 std::array<math::Vec3, 2> handMax{{{-1000, -1000, -1000}, {-1000, -1000, -1000}}};
@@ -2104,11 +2763,19 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                        "the recent real-M4 shot owns exactly one trace");
                 if (recent) {
                     const auto muzzle = animation::matrixTranslation(*presentation.muzzleWorld);
-                    const auto flashTip = animation::transformPoint(*presentation.muzzleWorld, {0, 0, .075F});
-                    for (const auto point : {muzzle, flashTip}) {
-                        expect(std::ranges::any_of(frame.worldBoxes, [point](const auto& box) {
-                            return !box.castsShadow && (box.center - point).lengthSquared() < 1e-10F;
-                        }), "both flash points follow the moving cooked muzzle frame");
+                    const bool flashActive = weaponState.timeSinceLastShotSeconds < 0.05F;
+                    expect(frame.lightImpulses.empty() != flashActive,
+                           "the real rifle flash has a shorter lifetime than the trace");
+                    if (!frame.lightImpulses.empty()) {
+                        const auto& flash = frame.lightImpulses.front();
+                        const auto axis = animation::transformDirection(*presentation.muzzleWorld, {0, 0, 1});
+                        const auto expected = muzzle + axis * (0.015F / math::length(axis));
+                        expect(flash.layer == render::RenderMeshLayer::World &&
+                               (flash.center - expected).lengthSquared() < 1e-8F,
+                               "the flash lies in front of the cooked muzzle and uses the real rifle depth");
+                        if (desc.player.adsAlpha >= 0.999F) {
+                            expect(flash.halfExtents.x <= 0.0123F, "ADS limits the flash around the aperture");
+                        }
                     }
                     expect(std::ranges::any_of(frame.worldLines, [muzzle, shotEnd](const auto& line) {
                         return (line.start - muzzle).lengthSquared() < 1e-10F &&
@@ -2123,6 +2790,7 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                     expect((rifle->position - animation::matrixTranslation(presentation.weaponWorld)).lengthSquared() <
                                1e-10F,
                            "rendered rifle uses the same final pose as both contact targets");
+                    const auto magazine = std::ranges::find(frame.worldMeshes, magazineHandle, &render::RenderMesh3D::mesh);
                     for (const auto name : {"socket_muzzle", "socket_palm_contact_r", "socket_palm_contact_l"}) {
                         const auto marker = std::ranges::find(weapon.nodeMarkers, std::string_view(name),
                                                               &assets::GltfNodeMarker::name);
@@ -2130,10 +2798,38 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                                              : std::string_view(name) == "socket_palm_contact_r"
                                                  ? presentation.rightGripWorld
                                                  : presentation.leftGripWorld;
-                        expect(marker != weapon.nodeMarkers.end() && target &&
-                                   (worldPoint(*rifle, marker->worldPosition) - animation::matrixTranslation(*target))
-                                           .lengthSquared() < 1e-9F,
-                               "rendered weapon rotation/scale reconstructs the exact cached muzzle and palm goals");
+                        const auto motion = player::evaluateProjectWeaponMotion(desc.player.animation, weaponState,
+                            nemisis::weapons::WeaponClass::AssaultRifle, desc.player.adsAlpha, 0.0F);
+                        if (marker == weapon.nodeMarkers.end() || !target) {
+                            expect(false, "all presented muzzle and palm markers exist");
+                            continue;
+                        }
+                        auto expected = worldPoint(*rifle, marker->worldPosition);
+                        if (std::string_view(name) == "socket_palm_contact_l" && motion.supportReloadAlpha > 0) {
+                            const auto socket = std::ranges::find(weapon.nodeMarkers, "socket_reload_l",
+                                &assets::GltfNodeMarker::name);
+                            if (socket != weapon.nodeMarkers.end() && magazine != frame.worldMeshes.end()) {
+                                expected = expected + (worldPoint(*magazine, socket->worldPosition) - expected) * motion.supportReloadAlpha;
+                            } else {
+                                // Legacy fixtures without a separate reload marker use the authored free-hand path.
+                                expected = worldPoint(*rifle, marker->worldPosition + motion.supportTravel);
+                            }
+                        }
+                        expect((expected - animation::matrixTranslation(*target)).lengthSquared() < 1e-9F,
+                               "rendered receiver and moving magazine reconstruct the muzzle and palm contacts");
+                    }
+                    expect(magazine != frame.worldMeshes.end(), "the real magazine has its own draw transform");
+                    if (magazine != frame.worldMeshes.end()) {
+                        const auto displacement = magazine->position - rifle->position;
+                        expect((displacement - presentation.magazineWorldOffset).lengthSquared() < 1e-10F,
+                               "displayed magazine uses the same cached offset as the sampled rifle");
+                        if (weaponState.reloading && weaponState.reloadProgress == .5F) {
+                            const auto up = animation::transformDirection(presentation.weaponWorld, {0, 1, 0});
+                            expect(dot(displacement, up) < -.07F && displacement.lengthSquared() < .083F * .083F,
+                                   "the real magazine visibly extracts downward during the reload");
+                        } else if (!weaponState.reloading || weaponState.reloadProgress == 0) {
+                            expect(displacement.lengthSquared() < 1e-10F, "the magazine is fully seated outside extraction");
+                        }
                     }
                 }
                 expect(std::ranges::none_of(frame.worldMeshes,
@@ -2159,6 +2855,12 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
     if (aimSequence) {
         expect(sightSamples > 80U, "held ADS endpoint is exercised throughout the action sequence");
     }
+    if (productionComposition && !aimSequence) {
+        expect(sprintVisualSamples >= 72U && slideVisualSamples == 36U,
+               "visibility covers full moving sprint and slide samples outside the world origin");
+        std::cout << "Project camera motion visibility sprint=" << sprintVisualSamples
+                  << " slide=" << slideVisualSamples << '\n';
+    }
     expect(visibleHandVertices[0] > 10 && visibleHandVertices[1] > 10,
            "both actual weighted hands intersect the anatomical hip camera frustum (not an occlusion/pixel oracle)");
     auto mismatch = body;
@@ -2183,7 +2885,9 @@ void testLocalShadowPolicyPreservesSharedWorldResources() {
     desc.player.hasMovementState = true;
     desc.player.hasCameraRig = true;
     desc.player.activeWeaponId = "ar_01";
+    desc.player.weapon.weaponId = "ar_01";
     desc.player.weapon.shotIndex = 1U;
+    desc.player.shotFeedback = dev::FirstPersonShotFeedback{"ar_01", 1U, {}, false, false};
     desc.showFirstPersonRigDiagnostics = true;
     render::RenderFrameInfo frame;
     const auto stats = dev::DevRangeRenderSceneBuilder{}.append(frame, desc);
@@ -2204,14 +2908,96 @@ void testLocalShadowPolicyPreservesSharedWorldResources() {
     const auto localBoxes = std::ranges::count_if(frame.worldBoxes, [](const auto& box) {
         return !box.castsShadow && !box.receivesShadow;
     });
-    expect(static_cast<std::size_t>(localBoxes) ==
-        stats.firstPersonBodyPrimitiveCount + stats.firstPersonFeedbackPrimitiveCount,
-        "local diagnostic arms and muzzle flashes also exclude shadows without suppressing world boxes");
+    expect(static_cast<std::size_t>(localBoxes) == stats.firstPersonBodyPrimitiveCount,
+        "local diagnostic arms exclude shadows and shot feedback adds no solid boxes");
+}
+
+void testFrameInterpolatesAnatomicalCameraAndCachedWeaponTogether() {
+    using namespace nemisis;
+    using namespace novacore;
+    render::Renderer renderer;
+    auto resources = registerSceneMeshes(renderer);
+    for (const auto id : {dev::kProjectFPSBodyResourceId, dev::kProjectFPSArmsResourceId}) {
+        resources[std::string(id)] = renderer.registerMeshResource(std::string(id), makeMesh());
+    }
+    const auto world = dev::createDevRangeGreyboxWorld();
+    dev::DevRangeRenderSceneDesc desc;
+    desc.greyboxWorld = &world;
+    desc.meshResources = &resources;
+    desc.projectFPSPreview = true;
+    desc.showWorldDebugLines = false;
+    desc.player.hasMovementState = desc.player.hasCameraRig = true;
+    desc.player.position = {3, 0, -5};
+    desc.player.cameraPosition = {3, 1.65F, -5};
+    desc.player.weapon.weaponId = "ar_01";
+    desc.player.weapon.shotIndex = 1;
+    const math::Vec3 traceEnd{3, 1.65F, 20};
+    desc.player.shotFeedback = dev::FirstPersonShotFeedback{"ar_01", 1, traceEnd, true, false};
+    const auto pose = dev::evaluateFirstPersonPresentation(desc);
+    desc.firstPersonPresentation = &pose;
+
+    const dev::DevRangeRenderSceneBuilder builder;
+    render::RenderFrameInfo base, intermediate;
+    const auto baseStats = builder.append(base, desc);
+    desc.cameraTravelOffset = {-0.08F, 0.0F, 0.03F};
+    const auto newStats = builder.append(intermediate, desc);
+    const auto same = [](math::Vec3 a, math::Vec3 b) { return (a-b).lengthSquared() < 1e-9F; };
+    expect(same(intermediate.camera3D.position - base.camera3D.position, desc.cameraTravelOffset),
+           "scene submits the fractional-tick translation to the actual render camera");
+    expect(baseStats.projectFPSBodyActive && newStats.projectFPSArmsActive &&
+           base.worldMeshes.size() == intermediate.worldMeshes.size(), "cached Project rig keeps its three draw submissions");
+    std::size_t moved = 0;
+    for (std::size_t i = 0; i < std::min(base.worldMeshes.size(), intermediate.worldMeshes.size()); ++i) {
+        const auto& a = base.worldMeshes[i];
+        const auto& b = intermediate.worldMeshes[i];
+        const bool local = a.assetId == dev::kProjectFPSBodyAssetId || a.assetId == dev::kProjectFPSArmsAssetId ||
+            a.layer == render::RenderMeshLayer::ViewModel;
+        moved += local ? 1 : 0;
+        expect(a.mesh == b.mesh && same(b.position-a.position, local ? desc.cameraTravelOffset : math::Vec3{}),
+               "only local arms, body and weapon translate with the camera and keep the same pose");
+    }
+    expect(moved == 3, "test exercises all three local mesh submissions");
+    expect(!base.lightImpulses.empty() && base.lightImpulses.size() == intermediate.lightImpulses.size(),
+           "the cached pose supplies the same light impulses before and after interpolation");
+    for (std::size_t i = 0; i < std::min(base.lightImpulses.size(), intermediate.lightImpulses.size()); ++i) {
+        expect(same(intermediate.lightImpulses[i].center - base.lightImpulses[i].center, desc.cameraTravelOffset),
+               "the local feedback stays aligned to the weapon during camera interpolation");
+    }
+    expect(baseStats.hitFeedbackLineCount == 1 && newStats.hitFeedbackLineCount == 1 &&
+           !base.worldLines.empty() && !intermediate.worldLines.empty() &&
+           same(intermediate.worldLines.back().start - base.worldLines.back().start, desc.cameraTravelOffset) &&
+           same(intermediate.worldLines.back().end, traceEnd),
+           "tracer starts at interpolated muzzle and terminates at the fixed-tick hit point");
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc==3 && std::string_view(argv[1])=="--vesper-cell") {
+        novacore::assets::GltfMeshData field;
+        expect(novacore::assets::loadGltfMeshData(argv[2],field).ok(),"Engine imports the field GLB");
+        if (failures) return EXIT_FAILURE;
+        using namespace nemisis::player;
+        using namespace novacore::animation;
+        auto sample=[&](float t,float weight) {return sampleVesperCellPose(field,t,weight);};
+        const auto seat=sample(0,1),out=sample(.60F,1),end=sample(1,1),cancel=sample(.60F,0);
+        expect(seat && out && end && cancel,"Cooked field action resolves all states");
+        if (failures) return EXIT_FAILURE;
+        expect(seat->values==Mat4{}.values && end->values==seat->values && cancel->values==seat->values,
+               "Start, completion and complete interruption mount the same cell in its socket");
+        expect(matrixTranslation(*out).lengthSquared()>.008F,"A loaded cell visibly clears its slot");
+        expect(vesperCellContactWeight(.16F,1)>0 && vesperCellContactWeight(.16F,1)<1 &&
+               vesperCellContactWeight(.57F,1)==1 && vesperCellContactWeight(.95F,1)<1 &&
+               vesperCellContactWeight(1,1)==0,"Logical support ownership follows the cell exchange");
+        auto previous=*seat;
+        for (int tick=1;tick<=100;++tick) {
+            const auto next=sample(tick*.01F,1);
+            expect(next && (matrixTranslation(*next)-matrixTranslation(previous)).lengthSquared()<.001F,
+                   "Adjacent physical cell poses remain continuous");
+            previous=*next;
+        }
+        return failures?EXIT_FAILURE:EXIT_SUCCESS;
+    }
 #if defined(NEMISIS_PROJECT_FPS_CANDIDATE_ROOT) && defined(NEMISIS_ENABLE_HAND_IK)
     if (argc == 2 && std::string_view(argv[1]) == "--ready-only") {
         testProjectReadyUsesOneConstrainedPose();
@@ -2232,6 +3018,7 @@ int main(int argc, char** argv) {
 #endif
     testDevRangeRenderSceneBuildsExpectedSubmissions();
     testLocalShadowPolicyPreservesSharedWorldResources();
+    testFrameInterpolatesAnatomicalCameraAndCachedWeaponTogether();
     testDevRangeRenderSceneMovesWeaponTowardSightlineInAds();
     testDevRangeRenderSceneViewmodelFollowsCameraAngles();
     testDevRangeRenderSceneAlignsWeaponMeshToCookedMuzzleSocket();
@@ -2248,6 +3035,7 @@ int main(int argc, char** argv) {
     testDevRangeRenderSceneDrawsLanePressure();
     testDevRangeRenderSceneAcceptsSpeedClearTargetLayout();
     testOuterFacilitySubmitsBoundedPresentation();
+    testPrototypeSelectsPropLodPerInstance();
     testFoliagePlacementAndFallback();
     testDevRangeRenderSceneCountsMissingMeshHandles();
     testDevRangeRenderSceneKeepsSkyboxMeshFallbackWhenSkyPassDisabled();

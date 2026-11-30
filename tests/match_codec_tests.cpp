@@ -25,7 +25,8 @@ int main() {
     }
     const auto bytes = encodeMatch(frame, 3, 123);
     const auto decoded = decodeMatch(bytes);
-    if (!decoded || bytes.size() > 1200 || decoded->token != 123 ||
+    if (!decoded || bytes.size() > 1200 || bytes.front() != 5 || decoded->token != 123 ||
+        decoded->frame.layoutFingerprint != 0 ||
         decoded->frame.teamScores != frame.teamScores)
         return 1;
     for (unsigned i = 0; i < maxMatchPlayers; ++i) {
@@ -84,6 +85,35 @@ int main() {
     if (decodeMatchReady(encodeMatchReady(123)) != 123 ||
         decodeMatchAccept(encodeMatchReady(123)) || decodeMatchReady(encodeMatchReady(0)))
         return 11;
+    auto lore = frame;
+    lore.rules.map = MatchMap::Helion;
+    lore.rules.mode = MatchMode::TeamDeathmatch;
+    lore.rules.teamSize = 2;
+    lore.layoutFingerprint = 0x0123456789ABCDEFULL;
+    const auto loreBytes = encodeMatch(lore, 3, 123);
+    const auto loreSnapshot = decodeMatch(loreBytes);
+    if (!loreSnapshot || loreBytes.front() != 6 || loreSnapshot->slot != 3 ||
+        loreSnapshot->frame.rules.map != lore.rules.map || loreSnapshot->frame.rules.mode != lore.rules.mode ||
+        loreSnapshot->frame.rules.teamSize != lore.rules.teamSize ||
+        loreSnapshot->frame.layoutFingerprint != lore.layoutFingerprint ||
+        loreSnapshot->frame.teamScores != lore.teamScores)
+        return 12;
+    for (unsigned i = 0; i < 2 * lore.rules.teamSize; ++i) {
+        const auto& player = loreSnapshot->frame.players[i];
+        if (player.acknowledged != lore.players[i].acknowledged ||
+            player.movement.position.x != lore.players[i].movement.position.x)
+            return 13;
+    }
+    const auto loreReady = encodeMatchReady(123, lore.layoutFingerprint);
+    lore.rules.teamSize = 6;
+    const auto fullLore = encodeMatch(lore, 11, 123);
+    const auto squad = decodeMatch(fullLore);
+    if (fullLore.size() > 1200 || !squad || squad->frame.rules.teamSize != 6 || squad->slot != 11 ||
+        squad->frame.layoutFingerprint != lore.layoutFingerprint) return 15;
+    if (decodeMatchReady(loreReady, lore.layoutFingerprint) != 123 ||
+        decodeMatchReady(loreReady, lore.layoutFingerprint ^ 1) ||
+        decodeMatchReady(loreReady) || decodeMatchReady(encodeMatchReady(123), lore.layoutFingerprint))
+        return 14;
     std::cout << "Match codec bytes: " << bytes.size() << '\n';
     return 0;
 }

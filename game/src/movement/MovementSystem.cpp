@@ -1,4 +1,5 @@
 #include "nemisis/movement/MovementSystem.hpp"
+#include "LandingImpact.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -585,15 +586,8 @@ PlayerMovementState MovementSystem::simulate(
             state.groundedTimeSeconds = 0.0F;
             state.airborneTimeSeconds = fixedDeltaSeconds;
         } else {
-            state.landedThisTick = wasAirborneBeforeIntegration;
-            if (state.landedThisTick) {
-                state.lastLandingSpeed = impactSpeed;
-                if (impactSpeed >= tuning_.hardLandingSpeed) {
-                    const float severity = clamp01(
-                        (impactSpeed - tuning_.hardLandingSpeed) /
-                        std::max(0.01F, tuning_.hardLandingSpeed));
-                    state.landingRecoveryRemaining = tuning_.hardLandingRecoverySeconds * (0.55F + (0.45F * severity));
-                }
+            if (wasAirborneBeforeIntegration) {
+                recordLandingImpact(state, impactSpeed, tuning_);
             }
             state.velocity.y = 0.0F;
             state.groundJumpAvailable = true;

@@ -1,0 +1,105 @@
+{
+  "id": "chr_a1_field_observer_01",
+  "source": "assets/source/blender/characters/chr_a1_stylized_operator_01.blend",
+  "export": "assets/generated/studio/chr_a1_field_observer_01.glb",
+  "category": "character",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "dimensions_m": [
+    1.06,
+    0.8,
+    1.885
+  ],
+  "target_dimensions_m": [
+    1.02,
+    0.56,
+    1.84
+  ],
+  "origin": "Origin at feet/root on the floor.",
+  "sockets": [
+    "socket_root",
+    "socket_camera",
+    "socket_weapon_root",
+    "socket_hand_r",
+    "socket_hand_l",
+    "socket_head",
+    "socket_backpack",
+    "socket_vfx",
+    "socket_field_ready"
+  ],
+  "collision": "server character controller",
+  "lods": [
+    "chr_a1_stylized_operator_01_lod0"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "visual_reference_note": "Original Nysa field suit with tailored fabric, ceramic armor, smoked visor, repair pack and stitched gloves.",
+  "generated_by": "tools/assets/cook_a1_match_operator.py",
+  "stats": {
+    "mesh_objects": 7,
+    "vertices": 31177,
+    "triangles_estimate": 26918
+  },
+  "skin": "rig_chr_a1_stylized_operator_01",
+  "skinned_meshes": [
+    "chr_a1_stylized_operator_01_lod0_binding",
+    "chr_a1_stylized_operator_01_lod0_ceramic",
+    "chr_a1_stylized_operator_01_lod0_leather",
+    "chr_a1_stylized_operator_01_lod0_lens",
+    "chr_a1_stylized_operator_01_lod0_olive",
+    "chr_a1_stylized_operator_01_lod0_rubber",
+    "chr_a1_stylized_operator_01_lod0_twill"
+  ],
+  "animation_clips": [
+    "chr_a1_stylized_operator_01_aim",
+    "chr_a1_stylized_operator_01_idle",
+    "chr_a1_stylized_operator_01_walk"
+  ],
+  "animation_clip_roles": {
+    "chr_a1_stylized_operator_01_aim": "aim",
+    "chr_a1_stylized_operator_01_idle": "idle",
+    "chr_a1_stylized_operator_01_walk": "walk"
+  },
+  "rig_type": "deforming_armature",
+  "bytes": 2059504,
+  "index_lods": {
+    "A1 field kit | binding": [
+      2082,
+      1494,
+      1164
+    ],
+    "Nysa field operator | ceramic shell": [
+      8898,
+      6384,
+      4956
+    ],
+    "A1 field kit | leather": [
+      10188,
+      7332,
+      5700
+    ],
+    "Nysa field operator | smoked blue visor": [
+      1752,
+      1260,
+      978
+    ],
+    "Nysa field operator | coated basalt": [
+      23016,
+      16566,
+      12876
+    ],
+    "A1 field kit | rubber": [
+      21750,
+      15660,
+      12180
+    ],
+    "A1 field kit | twill": [
+      13068,
+      9408,
+      7314
+    ]
+  }
+}

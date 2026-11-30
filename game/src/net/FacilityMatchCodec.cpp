@@ -64,44 +64,49 @@ void sanitizeMatchCommand(player::PlayerInputCommand &command) {
 }
 namespace {
 constexpr std::uint32_t protocol = 0x4d415405;
+constexpr std::uint32_t loreProtocol = 0x4d415406;
 // A player can advance at most one command and register one hit per server tick.
 // Even the longest supported round fits in three base-128 groups.
-void writeTickCounter(novacore::net::PacketWriter& writer, std::uint32_t value) {
+void writeTickCounter(novacore::net::PacketWriter &writer, std::uint32_t value) {
     while (value >= 128) {
         writer.writeU8(static_cast<std::uint8_t>(value | 0x80));
         value >>= 7;
     }
     writer.writeU8(static_cast<std::uint8_t>(value));
 }
-bool readTickCounter(novacore::net::PacketReader& reader, std::uint32_t& value) {
+bool readTickCounter(novacore::net::PacketReader &reader, std::uint32_t &value) {
     value = 0;
     for (unsigned shift = 0; shift <= 14; shift += 7) {
         std::uint8_t group;
-        if (!reader.readU8(group)) return false;
+        if (!reader.readU8(group))
+            return false;
         value |= static_cast<std::uint32_t>(group & 0x7f) << shift;
-        if (group < 128) return (shift == 0 || group != 0) && value <= 216000;
+        if (group < 128)
+            return (shift == 0 || group != 0) && value <= 216000;
     }
     return false;
 }
 std::uint8_t velocityByte(float velocity) {
     return static_cast<std::uint8_t>(128 + std::lround(std::clamp(velocity * 4, -128.0F, 127.0F)));
 }
-void writeRemotePose(novacore::net::PacketWriter& writer, const Duelist& p) {
+void writeRemotePose(novacore::net::PacketWriter &writer, const Duelist &p) {
     const auto v = p.movement.velocity;
     writer.writeU8(velocityByte(v.x));
     writer.writeU8(velocityByte(v.y));
     writer.writeU8(velocityByte(v.z));
-    writer.writeU8(static_cast<std::uint8_t>(90 + std::lround(std::clamp(p.view.pitchDegrees, -90.0F, 90.0F))));
+    writer.writeU8(
+        static_cast<std::uint8_t>(90 + std::lround(std::clamp(p.view.pitchDegrees, -90.0F, 90.0F))));
     writer.writeU8(static_cast<std::uint8_t>(p.movement.mode) | (p.movement.crouched ? 8 : 0) |
-        (p.weapon.adsAlpha > 0.5F ? 16 : 0) | (p.movement.hasWallRunContact ? 32 : 0));
+                   (p.weapon.adsAlpha > 0.5F ? 16 : 0) | (p.movement.hasWallRunContact ? 32 : 0));
     writeTickCounter(writer, p.weapon.shotIndex);
 }
-bool readRemotePose(novacore::net::PacketReader& reader, Duelist& p) {
+bool readRemotePose(novacore::net::PacketReader &reader, Duelist &p) {
     std::uint8_t x, y, z, pitch, flags;
-    if (!reader.readU8(x) || !reader.readU8(y) || !reader.readU8(z) || !reader.readU8(pitch) ||
-        pitch > 180 || !reader.readU8(flags) || flags >= 64 ||
+    if (!reader.readU8(x) || !reader.readU8(y) || !reader.readU8(z) || !reader.readU8(pitch) || pitch > 180 ||
+        !reader.readU8(flags) || flags >= 64 ||
         (flags & 7) > static_cast<unsigned>(movement::MovementMode::Mantling) ||
-        !readTickCounter(reader, p.weapon.shotIndex)) return false;
+        !readTickCounter(reader, p.weapon.shotIndex))
+        return false;
     p.movement.velocity = {(x - 128) * 0.25F, (y - 128) * 0.25F, (z - 128) * 0.25F};
     p.view.pitchDegrees = static_cast<float>(pitch) - 90.0F;
     p.movement.mode = static_cast<movement::MovementMode>(flags & 7);
@@ -110,57 +115,77 @@ bool readRemotePose(novacore::net::PacketReader& reader, Duelist& p) {
     p.movement.hasWallRunContact = (flags & 32) != 0;
     return true;
 }
-constexpr std::uint8_t joinType = 1, challengeType = 2, acceptType = 3, commandType = 4, snapshotType = 5, readyType = 6;
-void header(novacore::net::PacketWriter &w, std::uint8_t type) {
-    w.writeU32(protocol);
+constexpr std::uint8_t joinType = 1, challengeType = 2, acceptType = 3, commandType = 4, snapshotType = 5,
+                       readyType = 6;
+void header(novacore::net::PacketWriter &w, std::uint8_t type, bool lore = false) {
+    w.writeU32(lore ? loreProtocol : protocol);
     w.writeU8(type);
 }
-bool header(novacore::net::PacketReader &r, std::uint8_t type) {
+bool header(novacore::net::PacketReader &r, std::uint8_t type, bool lore = false) {
     std::uint32_t v;
     std::uint8_t t;
-    return r.readU32(v) && v == protocol && r.readU8(t) && t == type;
+    return r.readU32(v) && v == (lore ? loreProtocol : protocol) && r.readU8(t) && t == type;
 }
-std::vector<std::uint8_t> tokenPacket(std::uint8_t type, std::uint64_t token) {
+std::vector<std::uint8_t> tokenPacket(std::uint8_t type, std::uint64_t token, bool lore = false) {
     novacore::net::PacketWriter w;
-    header(w, type);
+    header(w, type, lore);
     w.writeU64(token);
     return w.finish();
 }
-std::optional<std::uint64_t> readToken(const std::vector<std::uint8_t> &b, std::uint8_t type) {
+std::optional<std::uint64_t> readToken(const std::vector<std::uint8_t> &b, std::uint8_t type,
+                                       bool lore = false) {
     novacore::net::PacketReader r(b);
     std::uint64_t token;
-    if (!header(r, type) || !r.readU64(token) || !token || !r.consumed())
+    if (!header(r, type, lore) || !r.readU64(token) || !token || !r.consumed())
         return {};
     return token;
 }
 } // namespace
-std::vector<std::uint8_t> encodeMatchJoin() {
+std::vector<std::uint8_t> encodeMatchJoin(bool lore) {
     novacore::net::PacketWriter w;
-    header(w, joinType);
+    header(w, joinType, lore);
     w.writeU64(0);
     return w.finish();
 }
-bool isMatchJoin(const std::vector<std::uint8_t> &b) {
+bool isMatchJoin(const std::vector<std::uint8_t> &b, bool lore) {
     novacore::net::PacketReader r(b);
     std::uint64_t pad;
-    return header(r, joinType) && r.readU64(pad) && !pad && r.consumed();
+    return header(r, joinType, lore) && r.readU64(pad) && !pad && r.consumed();
 }
-std::vector<std::uint8_t> encodeMatchChallenge(std::uint64_t token) {
-    return tokenPacket(challengeType, token);
+std::vector<std::uint8_t> encodeMatchChallenge(std::uint64_t token, bool lore) {
+    return tokenPacket(challengeType, token, lore);
 }
-std::optional<std::uint64_t> decodeMatchChallenge(const std::vector<std::uint8_t> &b) {
-    return readToken(b, challengeType);
+std::optional<std::uint64_t> decodeMatchChallenge(const std::vector<std::uint8_t> &b, bool lore) {
+    return readToken(b, challengeType, lore);
 }
-std::vector<std::uint8_t> encodeMatchAccept(std::uint64_t token) { return tokenPacket(acceptType, token); }
-std::optional<std::uint64_t> decodeMatchAccept(const std::vector<std::uint8_t> &b) {
-    return readToken(b, acceptType);
+std::vector<std::uint8_t> encodeMatchAccept(std::uint64_t token, bool lore) {
+    return tokenPacket(acceptType, token, lore);
 }
-std::vector<std::uint8_t> encodeMatchReady(std::uint64_t token) { return tokenPacket(readyType, token); }
-std::optional<std::uint64_t> decodeMatchReady(const std::vector<std::uint8_t> &bytes) {
-    return readToken(bytes, readyType);
+std::optional<std::uint64_t> decodeMatchAccept(const std::vector<std::uint8_t> &b, bool lore) {
+    return readToken(b, acceptType, lore);
+}
+std::vector<std::uint8_t> encodeMatchReady(std::uint64_t token, std::uint64_t fingerprint) {
+    if (!fingerprint)
+        return tokenPacket(readyType, token);
+    novacore::net::PacketWriter w;
+    header(w, readyType, true);
+    w.writeU64(token);
+    w.writeU64(fingerprint);
+    return w.finish();
+}
+std::optional<std::uint64_t> decodeMatchReady(const std::vector<std::uint8_t> &bytes,
+                                              std::uint64_t expectedFingerprint) {
+    if (!expectedFingerprint)
+        return readToken(bytes, readyType);
+    novacore::net::PacketReader r(bytes);
+    std::uint64_t token, fingerprint;
+    if (!header(r, readyType, true) || !r.readU64(token) || !token || !r.readU64(fingerprint) ||
+        fingerprint != expectedFingerprint || !r.consumed())
+        return {};
+    return token;
 }
 std::vector<std::uint8_t> encodeMatchCommands(unsigned slot, std::uint64_t token,
-                                              const std::vector<MatchInput> &inputs) {
+                                              const std::vector<MatchInput> &inputs, bool lore) {
     if (slot >= maxMatchPlayers || inputs.empty() || inputs.size() > 8)
         return {};
     CommandPacket commands{};
@@ -169,7 +194,7 @@ std::vector<std::uint8_t> encodeMatchCommands(unsigned slot, std::uint64_t token
         commands.commands.push_back(i.command);
     auto payload = serializeCommandPacket(commands);
     novacore::net::PacketWriter w;
-    header(w, commandType);
+    header(w, commandType, lore);
     w.writeU8(slot);
     w.writeU64(token);
     w.writeU8(static_cast<std::uint8_t>(inputs.size()));
@@ -178,14 +203,14 @@ std::vector<std::uint8_t> encodeMatchCommands(unsigned slot, std::uint64_t token
     w.writeBytes(payload);
     return w.finish();
 }
-std::optional<MatchCommandMessage> decodeMatchCommands(const std::vector<std::uint8_t> &b) {
+std::optional<MatchCommandMessage> decodeMatchCommands(const std::vector<std::uint8_t> &b, bool lore) {
     if (b.size() > 1200)
         return {};
     novacore::net::PacketReader r(b);
     std::uint8_t slot, count;
     MatchCommandMessage out;
-    if (!header(r, commandType) || !r.readU8(slot) || slot >= maxMatchPlayers || !r.readU64(out.token) ||
-        !out.token || !r.readU8(count) || !count || count > 8)
+    if (!header(r, commandType, lore) || !r.readU8(slot) || slot >= maxMatchPlayers ||
+        !r.readU64(out.token) || !out.token || !r.readU8(count) || !count || count > 8)
         return {};
     out.slot = slot;
     out.inputs.resize(count);
@@ -210,7 +235,10 @@ std::vector<std::uint8_t> encodeMatch(const MatchFrame &frame, unsigned slot, st
     if (!count || count > maxMatchPlayers || slot >= count)
         return {};
     novacore::net::PacketWriter w;
-    header(w, snapshotType);
+    const bool lore = matchPrototype(frame.rules.map) != nullptr;
+    if (lore != (frame.layoutFingerprint != 0))
+        return {};
+    header(w, snapshotType, lore);
     w.writeU64(token);
     w.writeU8(slot);
     w.writeU8(static_cast<std::uint8_t>(frame.phase));
@@ -222,6 +250,8 @@ std::vector<std::uint8_t> encodeMatch(const MatchFrame &frame, unsigned slot, st
     w.writeU8(static_cast<std::uint8_t>(frame.rules.teamSize));
     w.writeU32(frame.rules.scoreLimit);
     w.writeU32(frame.rules.durationTicks);
+    if (lore)
+        w.writeU64(frame.layoutFingerprint);
     w.writeU32(frame.teamScores[0]);
     w.writeU32(frame.teamScores[1]);
     const auto &local = frame.players[slot];
@@ -257,19 +287,26 @@ std::vector<std::uint8_t> encodeMatch(const MatchFrame &frame, unsigned slot, st
 std::optional<MatchMessage> decodeMatch(const std::vector<std::uint8_t> &b) {
     if (b.size() > 1200)
         return {};
+    if (b.size() < 4)
+        return {};
+    novacore::net::PacketReader versionReader(b);
+    std::uint32_t version;
+    if (!versionReader.readU32(version) || (version != protocol && version != loreProtocol))
+        return {};
+    const bool lore = version == loreProtocol;
     novacore::net::PacketReader r(b);
     MatchMessage out{};
     auto &f = out.frame;
     std::uint8_t slot, phase, interrupted, map, mode, team;
     std::uint16_t size;
-    if (!header(r, snapshotType) || !r.readU64(out.token) || !out.token || !r.readU8(slot) ||
+    if (!header(r, snapshotType, lore) || !r.readU64(out.token) || !out.token || !r.readU8(slot) ||
         !r.readU8(phase) || phase > 2 || !r.readU8(interrupted) || interrupted > 1 ||
-        (interrupted && phase != static_cast<unsigned>(MatchPhase::Finished)) ||
-        !r.readU32(f.tick) || !r.readU32(f.remaining) || !r.readU8(map) ||
-        map > 1 || !r.readU8(mode) || mode > 1 || !r.readU8(team) || !team || 2 * team > maxMatchPlayers ||
+        (interrupted && phase != static_cast<unsigned>(MatchPhase::Finished)) || !r.readU32(f.tick) ||
+        !r.readU32(f.remaining) || !r.readU8(map) || map > static_cast<std::uint8_t>(MatchMap::Nysa) ||
+        !r.readU8(mode) || mode > 1 || !r.readU8(team) || !team || 2 * team > maxMatchPlayers ||
         slot >= 2 * team || !r.readU32(f.rules.scoreLimit) || !r.readU32(f.rules.durationTicks) ||
-        !r.readU32(f.teamScores[0]) || !r.readU32(f.teamScores[1]) || !r.readU16(size) ||
-        size > r.remaining())
+        (lore && (!r.readU64(f.layoutFingerprint) || !f.layoutFingerprint)) || !r.readU32(f.teamScores[0]) ||
+        !r.readU32(f.teamScores[1]) || !r.readU16(size) || size > r.remaining())
         return {};
     out.slot = slot;
     f.phase = static_cast<MatchPhase>(phase);
@@ -277,7 +314,7 @@ std::optional<MatchMessage> decodeMatch(const std::vector<std::uint8_t> &b) {
     f.rules.map = static_cast<MatchMap>(map);
     f.rules.mode = static_cast<MatchMode>(mode);
     f.rules.teamSize = team;
-    if (!validMatchRules(f.rules))
+    if ((matchPrototype(f.rules.map) != nullptr) != lore || !validMatchRules(f.rules))
         return {};
     auto payload = r.readByteSpan(size);
     auto packet = payload ? deserializeSnapshotPacket({payload->begin(), payload->end()}) : std::nullopt;
@@ -311,8 +348,9 @@ std::optional<MatchMessage> decodeMatch(const std::vector<std::uint8_t> &b) {
             std::uint8_t weapon;
             std::uint32_t ack;
             if (!field(p.movement.position) || !r.readFloat(p.movement.crouchFraction) ||
-                !r.readFloat(p.view.yawDegrees) || !readTickCounter(r, ack) || !readRemotePose(r, p) || !r.readU8(weapon) ||
-                weapon > 1 || !r.readU16(p.weapon.ammoInMagazine) || !r.readU16(p.holstered.ammoInMagazine))
+                !r.readFloat(p.view.yawDegrees) || !readTickCounter(r, ack) || !readRemotePose(r, p) ||
+                !r.readU8(weapon) || weapon > 1 || !r.readU16(p.weapon.ammoInMagazine) ||
+                !r.readU16(p.holstered.ammoInMagazine))
                 return {};
             p.acknowledged = ack;
             p.weapon.weaponId = weapon ? "sidearm_01" : "ar_01";

@@ -1,0 +1,45 @@
+{
+  "map": "helion",
+  "spawns": [
+    {
+      "team": 0,
+      "label": "Westzoll · Schalterhalle",
+      "feet": [-17, 0, 2],
+      "yaw_degrees": 90,
+      "wing_feet": [-17, 0, 0],
+      "wing_yaw_degrees": 56.31,
+      "squad_feet": [[-17, 0, 4], [-15, 0, 2], [-15, 0, 0], [-15, 0, 4]],
+      "exits": [
+        {"id": "customs_south", "feet": [-14, 0, -9.5], "flank": "freight_lane"},
+        {"id": "customs_north", "feet": [-14, 0, 13.5], "flank": "gantry_approach"}
+      ]
+    },
+    {
+      "team": 1,
+      "label": "Osttransit · Abfertigung",
+      "feet": [19, 0, 14],
+      "yaw_degrees": -90,
+      "wing_feet": [19, 0, 12],
+      "wing_yaw_degrees": -45,
+      "squad_feet": [[19, 0, 16], [17, 0, 14], [17, 0, 12], [17, 0, 16]],
+      "exits": [
+        {"id": "transit_south", "feet": [17, 0, 4.5], "flank": "freight_lane"},
+        {"id": "transit_north", "feet": [17, 0, 23.5], "flank": "gantry_approach"}
+      ]
+    }
+  ],
+  "flanks": [
+    {"id": "freight_lane", "label": "Frachtspur Süd", "feet": [5, 0, -12]},
+    {"id": "gantry_approach", "label": "Vorfeld am Nordportal", "feet": [-2.5, 0, 25]}
+  ],
+  "sightlines": [
+    {"label": "Querblick über die Frachtspur", "from": [1, 1.65, -12], "to": [9, 1.65, -12]},
+    {"label": "Anflugachse am Nordportal", "from": [-2.5, 1.65, 20], "to": [-2.5, 1.65, 30]}
+  ],
+  "light_cues": [
+    {"label": "Bernstein am Südausgang des Westzolls", "feet": [-14, 0, -9.5], "light_position": [-14, 2.63, -9.3]},
+    {"label": "Eisblau am Nordausgang des Westzolls", "feet": [-14, 0, 13.5], "light_position": [-14, 2.63, 13.3]},
+    {"label": "Bernstein am Südausgang des Osttransits", "feet": [17, 0, 4.5], "light_position": [17, 2.63, 4.7]},
+    {"label": "Eisblau am Nordausgang des Osttransits", "feet": [17, 0, 23.5], "light_position": [17, 2.63, 23.3]}
+  ]
+}
