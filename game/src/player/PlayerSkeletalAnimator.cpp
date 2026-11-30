@@ -331,6 +331,7 @@ bool PlayerSkeletalAnimator::initializeShared(std::shared_ptr<const novacore::as
     stats_.currentClip = activeClip_->name;
     stats_.initialized = true;
     stats_.poseReady = true;
+    rifleIdleCarryWeight_ = activeClip_ == armedIdleClip_ ? 1.0F : 0.0F;
     return true;
 }
 
@@ -362,6 +363,7 @@ void PlayerSkeletalAnimator::reset() {
     equippedGripAnchor_.reset();
     equippedGripDisplacement_ = {};
     gripFadeRemaining_ = 0.0F;
+    rifleIdleCarryWeight_ = 0.0F;
     readyClip_ = nullptr;
     armedIdleClip_ = nullptr;
     readyWalkClip_ = nullptr;
@@ -480,6 +482,12 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         equippedGripDisplacement_ = equippedGripDisplacement_ * (remaining / gripFadeRemaining_);
         gripFadeRemaining_ = remaining;
     }
+    // Keep the mobile carry while the sampled base pose is still crossfading.
+    // Ease into the readable idle position after the authored idle has settled.
+    const float idleCarryTarget = activeClip_ == armedIdleClip_ && !runtime_.transitioning() ? 1.0F : 0.0F;
+    const float carryStep = dt * 12.0F;
+    rifleIdleCarryWeight_ += std::clamp(idleCarryTarget - rifleIdleCarryWeight_, -carryStep, carryStep);
+
     ++stats_.sampledFrameCount;
     constrainedPoseReady_ = false;
     if (readyClip_ != nullptr && activeClip_ != readyClip_ && activeClip_ != armedIdleClip_ &&

@@ -82,6 +82,8 @@ class PlayerSkeletalAnimator final {
     // Translation of the landing grip from cue entry, in mesh space.
     [[nodiscard]] novacore::math::Vec3 equippedGripDisplacement() const { return equippedGripDisplacement_; }
 
+    [[nodiscard]] float rifleIdleCarryWeight() const { return rifleIdleCarryWeight_; }
+
     [[nodiscard]] const PlayerSkeletalAnimatorStats& stats() const;
     [[nodiscard]] const std::vector<std::string>& warnings() const;
     [[nodiscard]] const std::vector<std::string>& errors() const;
@@ -123,6 +125,7 @@ class PlayerSkeletalAnimator final {
     std::optional<novacore::math::Vec3> equippedGripAnchor_;
     novacore::math::Vec3 equippedGripDisplacement_{};
     float gripFadeRemaining_ = 0.0F;
+    float rifleIdleCarryWeight_ = 0.0F;
     const novacore::animation::AnimationClip* readyClip_ = nullptr;
     const novacore::animation::AnimationClip* armedIdleClip_ = nullptr;
     const novacore::animation::AnimationClip* readyWalkClip_ = nullptr;
