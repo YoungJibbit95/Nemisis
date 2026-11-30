@@ -1,6 +1,6 @@
 #include "nemisis/GameApp.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
-#include "nemisis/dev/AuthoredWorld.hpp"
+#include "nemisis/world/AuthoredWorld.hpp"
 
 #include "nemisis/dev/DebugTarget.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
@@ -178,7 +178,7 @@ void GameApp::onStartup() {
         const auto catalog = assetCatalog_.loadFromJson("configs/assets/nemisis_assets.json");
         if (!catalog.ok()) throw std::runtime_error("Authored map catalog load failed: " + catalog.errors.front());
         assetCatalogInitialized_ = true;
-        if (auto error = dev::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
+        if (auto error = nemisis::world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
             throw std::runtime_error("Authored map: " + *error);
         targetRange_ = {};
         menu_.showDevRange();

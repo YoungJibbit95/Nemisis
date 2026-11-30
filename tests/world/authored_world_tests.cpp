@@ -1,4 +1,4 @@
-#include "nemisis/dev/AuthoredWorld.hpp"
+#include "nemisis/world/AuthoredWorld.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "nemisis/movement/MovementSystem.hpp"
@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
     nemisis::assets::GameAssetCatalog catalog;
     require(catalog.loadFromJson(argv[2]).ok(), "actual game asset catalog");
     GreyboxWorld world;
-    require(!loadAuthoredWorld(argv[1],catalog,world), "load authored room file");
+    require(!nemisis::world::loadAuthoredWorld(argv[1],catalog,world), "load authored room file");
     require(world.authored && world.id=="editor-room" && world.playerSpawnId=="spawn" &&
         same(world.playerSpawn,{0,0,-2}), "world identity and spawn ID/position");
     require(world.primitives.size()==7, "only authored geometry");
@@ -70,24 +70,24 @@ int main(int argc, char** argv) {
     std::string encoded;
     require(!serializeWorldJson(changed,encoded), "encode modified map");
     WorldDocument decoded;
-    require(!deserializeWorldJson(encoded,decoded) && !buildAuthoredWorld(decoded,catalog,world),"reopen modified map without code changes");
+    require(!deserializeWorldJson(encoded,decoded) && !nemisis::world::buildAuthoredWorld(decoded,catalog,world),"reopen modified map without code changes");
     require(world.id=="test" && world.primitives.size()==2 && world.primitives[1].id=="wall", "modified authored IDs");
     auto invalid=doc; invalid.objects.pop_back();
-    require(buildAuthoredWorld(invalid,catalog,world).has_value() && world.primitives.size()==2, "missing spawn fails transactionally");
+    require(nemisis::world::buildAuthoredWorld(invalid,catalog,world).has_value() && world.primitives.size()==2, "missing spawn fails transactionally");
     invalid=doc; invalid.objects[0].data=WorldBox{{4,0.1F,4},false};
-    require(buildAuthoredWorld(invalid,catalog,world).has_value(),"nonblocking floor cannot support spawn");
+    require(nemisis::world::buildAuthoredWorld(invalid,catalog,world).has_value(),"nonblocking floor cannot support spawn");
     invalid=doc; invalid.objects[1].position={0,1,0};
-    require(buildAuthoredWorld(invalid,catalog,world).has_value(),"floating spawn rejected");
+    require(nemisis::world::buildAuthoredWorld(invalid,catalog,world).has_value(),"floating spawn rejected");
     invalid=doc; invalid.objects.push_back({"second","Second",{1,0,1},WorldMarker{"spawn"}});
-    require(buildAuthoredWorld(invalid,catalog,world).has_value(),"multiple spawns rejected");
+    require(nemisis::world::buildAuthoredWorld(invalid,catalog,world).has_value(),"multiple spawns rejected");
     invalid=doc; invalid.objects.push_back({"asset","Unknown",{},WorldAssetReference{"missing_asset"}});
-    auto err=buildAuthoredWorld(invalid,catalog,world);
+    auto err=nemisis::world::buildAuthoredWorld(invalid,catalog,world);
     require(err && err->find("Unknown catalog asset")!=std::string::npos,"unknown asset diagnosed");
     invalid.objects.back().data=WorldAssetReference{"map_cover_crate_01"};
-    err=buildAuthoredWorld(invalid,catalog,world);
+    err=nemisis::world::buildAuthoredWorld(invalid,catalog,world);
     require(err && err->find("not supported")!=std::string::npos,"known unsupported asset diagnosed");
     invalid=doc; invalid.objects.push_back({"marker","Marker",{},WorldMarker{"unsupported"}});
-    require(buildAuthoredWorld(invalid,catalog,world).has_value(),"unsupported marker rejected");
+    require(nemisis::world::buildAuthoredWorld(invalid,catalog,world).has_value(),"unsupported marker rejected");
     nemisis::movement::MovementSystem movement;
     nemisis::movement::PlayerMovementState state;
     state.mode=nemisis::movement::MovementMode::Airborne; state.position={0,-1,0};

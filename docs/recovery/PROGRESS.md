@@ -1,5 +1,11 @@
 # Recovery progress
 
+## 2026-11-30 Modular World Editor consumer candidate
+
+- Nemisis main `46be595ea37f61154eccb38cecf7786b6e87be66` had not yet received the authored-world runtime and launcher. The existing local integration `60980b6e4cbb377b5a0e734ec83963de40444f2f` is reused without modifying that branch or recreating completed work. Both draft pins target NovaCore #44 `6bb681a9c1c96ed62de075d7e3703e0bdf4aa981` for exact consumer testing; no production pin changed.
+- Move the existing game-side document adapter to `game/src/world` with its own CMake registration, runtime contract tests to `tests/world`, and keep map data/launcher paths unchanged. Existing authored box/spawn/collision and software Vulkan round-trip contracts retained. Full current-head CI and independent/physical GPU acceptance remain pending. Repin to the actual integrated NovaCore main commit before game integration.
+
+
 ## Dev Range combat HUD, November 2026
 
 Hit confirmation now persists for 240 ms across fixed ticks. The Settings tab

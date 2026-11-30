@@ -1,4 +1,4 @@
-#include "nemisis/dev/AuthoredWorld.hpp"
+#include "nemisis/world/AuthoredWorld.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "novacore/world/WorldJson.hpp"
 #include <algorithm>
@@ -7,7 +7,13 @@
 #include <fstream>
 #include <utility>
 
-namespace nemisis::dev {
+namespace nemisis::world {
+using dev::GreyboxPrimitive;
+using dev::GreyboxPrimitiveKind;
+using dev::GreyboxWorld;
+using dev::buildGreyboxPhysicsWorld;
+using dev::kPlayerCapsuleRadius;
+using dev::kPlayerStandingHeight;
 namespace {
 using novacore::math::Vec3;
 using namespace novacore::world;
@@ -91,4 +97,4 @@ std::optional<std::string> loadAuthoredWorld(const std::filesystem::path& path,
     if (auto error = novacore::world::deserializeWorldJson(bytes, doc)) return error;
     return buildAuthoredWorld(doc, catalog, out);
 }
-} // namespace nemisis::dev
+} // namespace nemisis::world

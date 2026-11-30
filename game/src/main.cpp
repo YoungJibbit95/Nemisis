@@ -1,5 +1,5 @@
 #include "nemisis/GameApp.hpp"
-#include "nemisis/dev/AuthoredWorld.hpp"
+#include "nemisis/world/AuthoredWorld.hpp"
 
 #include "novacore/core/Application.hpp"
 
@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
                 const auto loaded = catalog.loadFromJson("configs/assets/nemisis_assets.json");
                 if (!loaded.ok()) { std::cerr << "Asset catalog unavailable: " << loaded.errors.front() << '\n'; return 1; }
                 nemisis::dev::GreyboxWorld world;
-                if (auto error = nemisis::dev::loadAuthoredWorld(argv[2],catalog,world)) {
+                if (auto error = nemisis::world::loadAuthoredWorld(argv[2],catalog,world)) {
                     std::cerr << *error << '\n'; return 1;
                 }
                 std::cout << "Authored world validated (CPU): " << world.id << " boxes=" << world.primitives.size()

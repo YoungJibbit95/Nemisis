@@ -1,10 +1,10 @@
 # Authored world playtest candidate (Phase A)
 
-This validation-only candidate pins both engine files to d73a657efc814cf85035638e846918be5e9b422d,
-an isolated public assembly of NovaCore #40 and #42 (both parent histories).
-This is not an integration into main and must not be merged before the individual
-engine PRs are independently reviewed, integrated, and the actual main-reachable
-revision pinned and retested.
+This validation-only candidate reuses the existing local-main-integration
+branch and pins both engine files to 6bb681a9c1c96ed62de075d7e3703e0bdf4aa981,
+the modular editor candidate in NovaCore PR #44. Do not merge this pin:
+after that engine PR is independently reviewed and integrated, use the actual
+main-reachable revision and repeat the consumer gates.
 
 Supported: one v1 document, one spawn marker, up to 4096 objects, axis-aligned
 solid boxes and nonblocking visible boxes. IDs are preserved. The actual
@@ -40,9 +40,9 @@ relaunch against modified JSON without rebuilding. Capture real GPU logs and
 screenshots. Do not overwrite the shipped release.
 
 
-## Same-engine validation assembly
+## Same-engine modular candidate
 
-Use the pinned engine branch editor/phase-a-validation-assembly for both the
+Use the pinned engine branch editor/phase-a-modular-editor for both the
 editor and game. In the Nemisis worktree:
 
     cmake --preset windows-msvc-debug -DNOVACORE_ENGINE_ROOT=<absolute-pinned-engine-worktree> -DNOVACORE_BUILD_WORLD_EDITOR=ON -DNOVACORE_REQUIRE_EDITOR_NATIVE=ON
@@ -95,7 +95,7 @@ cooked data resolve. It opens the example map without authorizing overwrite.
 
 While Phase A remains an unmerged candidate, explicitly opt in:
 
-    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef editor/phase-a-validation-assembly
+    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef editor/phase-a-modular-editor
 
 Use -EngineRepository to locate a different original engine repository,
 -EngineCheckout to use an already clean exact pinned engine worktree,
@@ -115,3 +115,13 @@ CMake runs. The Windows CI launcher contract uses a disposable local Git
 fixture to test exact pin validation, unmerged-revision rejection, explicit
 candidate opt-in, dirty checkout rejection and preservation of the original
 checkout. It does not build or exercise real graphical hardware.
+
+## Module ownership
+
+The authored document adapter is under `game/include/nemisis/world` and
+`game/src/world`, with its own source registration and tests under `tests/world`.
+The game still uses the existing greybox rendering and collision contracts;
+only the source location/namespace has changed. Editor-specific UI and document
+editing remain in NovaCore's optional tool. The existing PowerShell launcher,
+round-trip test protocol and map paths are unchanged. This candidate inherits
+previously implemented game integration; it does not duplicate or rewrite it.
