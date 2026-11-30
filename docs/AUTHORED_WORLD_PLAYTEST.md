@@ -1,7 +1,7 @@
 # Authored world playtest candidate (Phase A)
 
 This validation-only candidate reuses the existing local-main-integration
-branch and pins both engine files to 6bb681a9c1c96ed62de075d7e3703e0bdf4aa981,
+branch and pins both engine files to 79a63a40a382a24db8027de93ba4b3bd3bc8384a,
 the modular editor candidate in NovaCore PR #44. Do not merge this pin:
 after that engine PR is independently reviewed and integrated, use the actual
 main-reachable revision and repeat the consumer gates.
@@ -125,3 +125,14 @@ only the source location/namespace has changed. Editor-specific UI and document
 editing remain in NovaCore's optional tool. The existing PowerShell launcher,
 round-trip test protocol and map paths are unchanged. This candidate inherits
 previously implemented game integration; it does not duplicate or rewrite it.
+
+## Modular extraction regression evidence
+
+At game cb23c435997b5bcf9780c5ff08850e787cd5fb8e and NovaCore 6bb681a9c1c96ed62de075d7e3703e0bdf4aa981, the full native
+software Vulkan round-trip passed (run 46390138670, job 141750245069): real
+editor startup, eight stable objects, geometry modification, save/reopen,
+Play Map child exit 0, original/modified map Vulkan smokes and unchanged
+game executable digest. The Windows launcher contract also passed. Both
+pins now target the follow-up dependency-light public camera and generic
+project launch boundary commit 79a63a40a382a24db8027de93ba4b3bd3bc8384a; repeat all CI gates at this head.
+Physical-GPU/manual acceptance and independent review remain outstanding.
