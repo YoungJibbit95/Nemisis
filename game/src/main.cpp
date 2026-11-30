@@ -29,7 +29,8 @@ int main(int argc, char** argv) {
                     std::cerr << *error << '\n'; return 1;
                 }
                 std::cout << "Authored world validated (CPU): " << world.id << " boxes=" << world.primitives.size()
-                    << " spawn=" << world.playerSpawnId << '\n';
+                    << " spawn=" << world.playerSpawnId << " meshes=" << world.authoredMeshes.instances.size()
+                    << " mesh_assets=" << world.authoredMeshes.assets.size() << '\n';
                 return 0;
             }
             nemisis::game::GameAppOptions options{};

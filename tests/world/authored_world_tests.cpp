@@ -3,6 +3,7 @@
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "nemisis/movement/MovementSystem.hpp"
 #include "novacore/world/WorldJson.hpp"
+#include "novacore/assets/GltfDocument.hpp"
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -88,6 +89,32 @@ int main(int argc, char** argv) {
     require(err && err->find("not supported")!=std::string::npos,"known unsupported asset diagnosed");
     invalid=doc; invalid.objects.push_back({"marker","Marker",{},WorldMarker{"unsupported"}});
     require(nemisis::world::buildAuthoredWorld(invalid,catalog,world).has_value(),"unsupported marker rejected");
+    // Use the actual tracked project crate and two instances with one import.
+    auto meshMap=doc;
+    meshMap.schemaVersion=kWorldMeshSchemaVersion;
+    meshMap.objects.push_back({"mesh-a","Crate A",{1,0,1},WorldMeshInstance{"map_cover_crate_01",{10,45,0},{1,2,1}}});
+    meshMap.objects.push_back({"mesh-b","Crate B",{-1,0,2},WorldMeshInstance{"map_cover_crate_01",{0,-20,0},{0.5F,1,1}}});
+    const auto projectRoot=std::filesystem::path(argv[2]).parent_path().parent_path().parent_path();
+    require(!nemisis::world::buildAuthoredWorld(meshMap,catalog,world,projectRoot),"schema 2 actual GLB");
+    require(world.authoredMeshes.instances.size()==2&&world.authoredMeshes.assets.size()==1,"one CPU asset shared by two instances");
+    const auto& cpu=*world.authoredMeshes.assets.begin()->second;
+    require(cpu.vertexCount()>0&&cpu.indexCount()>0,"actual mesh geometry");
+    require(buildGreyboxPhysicsWorld(world).staticColliders().size()==1,"decorative meshes add no collider");
+    novacore::render::Renderer renderer;
+    const auto handle=renderer.registerMeshResource("authored:map_cover_crate_01",cpu);
+    require(handle.isValid(),"shared CPU renderer resource");
+    meshes[nemisis::world::authoredMeshResourceId("map_cover_crate_01")]=handle;
+    frame={};
+    const auto meshStats=DevRangeRenderSceneBuilder{}.append(frame,desc);
+    require(frame.worldMeshes.size()==2&&meshStats.meshInstanceCount==2,"runtime draws both instances");
+    require(frame.worldMeshes[0].mesh==frame.worldMeshes[1].mesh&&
+        same(frame.worldMeshes[0].position,{1,0,1})&&same(frame.worldMeshes[0].scale,{1,2,1})&&
+        frame.worldMeshes[0].yawDegrees==45&&frame.worldMeshes[0].pitchDegrees==10,"runtime shared draw/TRS");
+    auto badMesh=meshMap;
+    std::get<WorldMeshInstance>(badMesh.objects.back().data).assetId="missing_asset";
+    require(nemisis::world::buildAuthoredWorld(badMesh,catalog,world,projectRoot).has_value()&&
+        world.authoredMeshes.instances.size()==2,"unknown mesh transactional failure");
+    renderer.releaseMeshResource(handle);
     nemisis::movement::MovementSystem movement;
     nemisis::movement::PlayerMovementState state;
     state.mode=nemisis::movement::MovementMode::Airborne; state.position={0,-1,0};

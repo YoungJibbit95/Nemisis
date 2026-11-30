@@ -1,0 +1,30 @@
+#pragma once
+
+#include "novacore/world/WorldDocument.hpp"
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace novacore::assets { struct GltfMeshData; }
+namespace novacore::render { class Renderer; struct MeshResourceHandle; }
+namespace nemisis::assets { class GameAssetCatalog; }
+namespace nemisis::world {
+
+// CPU import data shared across instances. No GPU handle in an authored
+// world; the actual game renderer and its existing resource map own handles.
+struct AuthoredMeshes {
+    std::vector<novacore::world::WorldObject> instances;
+    std::map<std::string,std::shared_ptr<const novacore::assets::GltfMeshData>> assets;
+    std::size_t vertices=0,indices=0;
+};
+inline std::string authoredMeshResourceId(std::string_view id) {
+    return "authored:"+std::string(id);
+}
+[[nodiscard]] std::optional<std::string> addAuthoredMesh(
+    AuthoredMeshes& set,const novacore::world::WorldObject& object,
+    const assets::GameAssetCatalog& catalog,const std::filesystem::path& projectRoot);
+
+} // namespace nemisis::world

@@ -167,3 +167,15 @@ current game main c27059d792fecdf50bc364803326d79460336085. It now revalidates a
 The launcher uses the real project manifest and optional personal Studio
 layout/keymap. Static mesh preview is not asset placement yet. Software Vulkan
 is not physical-GPU acceptance. No independent review is claimed.
+
+## Schema 2 static meshes (candidate)
+
+Both temporary engine pins target 5d848068adeac455b394e0974b6dde4da928fe47 (NovaCore #63).
+Static GLBs resolve through the actual project catalog and the same bounded
+engine loader as Studio. Two instances of the same asset share one CPU import
+and one static renderer resource. The common WorldMeshDraw helper supplies
+exact position, pitch/yaw/roll and scale. Mesh instances are nonblocking;
+explicit authored box collision remains unchanged. Missing/skinned/invalid
+assets are errors, not fallback geometry. Existing schema-1 maps and game
+modes remain supported. Current-head CI and native placement validation required;
+repin to actual integrated engine main before merging this branch.
