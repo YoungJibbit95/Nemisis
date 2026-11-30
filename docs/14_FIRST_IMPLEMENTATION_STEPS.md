@@ -1,5 +1,9 @@
 # 14 First Implementation Steps
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
 ## Step 1 - Repo Skeleton
 
 Create:

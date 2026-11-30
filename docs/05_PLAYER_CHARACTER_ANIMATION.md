@@ -1,5 +1,11 @@
 # 05 Player Character Animation
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
+<p align="center"><img src="branding/diagrams/production.svg" alt="Conceptual production flow; see the detailed technical text below" width="1040"></p>
+
 ## Animation Goal
 
 The game uses full third-person characters while keeping first-person feel responsive. First-person weapon/arms animation and third-person body animation are related but separate presentation layers.

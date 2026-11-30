@@ -1,5 +1,9 @@
 # 10 Input Controller MKB
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
 ## Input Goal
 
 MKB and controller are both first-class. The engine does not treat controller as a late port feature. Both inputs feed the same gameplay command model while preserving device-specific tuning.
