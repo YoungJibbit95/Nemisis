@@ -173,6 +173,11 @@ def native_picking(editor, out):
                 wait_meshes(log,2,1)
                 press_widget(wid,log,"object.far")
                 wait_for(lambda: "transform.0.far" in latest_widgets(log))
+                # Allow dock hover and pointer capture to settle before the
+                # native button-down edge, as in the placement test above.
+                # Keep the exact centre ray shared by the three objects.
+                xdo("mousemove","--window",wid,640,400)
+                time.sleep(0.35)
                 click(wid,640,400)
                 expected="blocker" if blocked else "front"
                 wait_for(lambda: "transform.0."+expected in latest_widgets(log)
