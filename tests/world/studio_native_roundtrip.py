@@ -79,7 +79,7 @@ def edit_session(editor, game, source, output, log, layout, screenshot, edit):
                 press_widget(wid, log, "object.door-left")
                 press_widget(wid, log, "transform.0.door-left", field=True)
                 shortcut("a", "Control_L")
-                xdo("type", "--delay", 120, "-123")
+                xdo("type", "--delay", 120, "--", "-123")
                 shortcut("Escape")
                 # Cancelled text must not mutate the document or history.
                 shortcut("s", "Control_L")
@@ -87,7 +87,7 @@ def edit_session(editor, game, source, output, log, layout, screenshot, edit):
                 equivalent(read(output), expected)
                 press_widget(wid, log, "transform.0.door-left", field=True)
                 shortcut("a", "Control_L")
-                xdo("type", "--delay", 120, "-2.75")
+                xdo("type", "--delay", 120, "--", "-2.75")
                 shortcut("Return")
                 expected = copy.deepcopy(expected)
                 assert expected["objects"][1]["id"] == "door-left"
