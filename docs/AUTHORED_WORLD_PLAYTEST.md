@@ -1,7 +1,7 @@
 # Authored world playtest candidate (Phase A)
 
 This validation-only candidate reuses the existing local-main-integration
-branch and pins both engine files to aa6b80e146386ba378a0910d6cd0b85a2ff336e8,
+branch and pins both engine files to b46eb7e589469374a6a2fe4a40467c202d59c679,
 the opt-in Studio docking candidate in NovaCore PR #55. Do not merge this pin:
 after that engine PR is independently reviewed and integrated, use the actual
 main-reachable revision and repeat the consumer gates.
@@ -164,3 +164,10 @@ search, inspector and Play Map widgets using actual submitted bounds,
 captures a native screenshot, and validates saved/reopened geometry with
 the unchanged game executable. All new gates remain pending until CI passes;
 physical GPU and independent review are separate requirements.
+
+Studio regression evidence: first #73 round-trip (job 141785482878) passed
+legacy editor/input/playtest, then hit the pinned ImGui InputScalar assertion
+when opening the selected inspector. The engine fix uses validated InputText
+instead of the unsupported scalar flag. The native test now also types a
+value and cancels it before saving, checks the unchanged document, and then
+commits the intended value. Both pins updated to the exact fix; full CI reruns.

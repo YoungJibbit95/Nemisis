@@ -79,6 +79,14 @@ def edit_session(editor, game, source, output, log, layout, screenshot, edit):
                 press_widget(wid, log, "object.door-left")
                 press_widget(wid, log, "transform.0.door-left", field=True)
                 shortcut("a", "Control_L")
+                xdo("type", "--delay", 120, "-123")
+                shortcut("Escape")
+                # Cancelled text must not mutate the document or history.
+                shortcut("s", "Control_L")
+                wait_for(output.is_file)
+                equivalent(read(output), expected)
+                press_widget(wid, log, "transform.0.door-left", field=True)
+                shortcut("a", "Control_L")
                 xdo("type", "--delay", 120, "-2.75")
                 shortcut("Return")
                 expected = copy.deepcopy(expected)
@@ -86,8 +94,15 @@ def edit_session(editor, game, source, output, log, layout, screenshot, edit):
                 expected["objects"][1]["position"][0] = -2.75
                 snapshot(wid, screenshot)
             shortcut("s", "Control_L")
-            wait_for(output.is_file)
-            equivalent(read(output), expected)
+            def expected_saved():
+                if not output.is_file():
+                    return False
+                try:
+                    equivalent(read(output),expected)
+                    return True
+                except (AssertionError, ValueError):
+                    return False
+            wait_for(expected_saved)
             print("Studio search/inspector/save contract passed" if edit else
                   "Studio reopened map with saved layout; data preserved", flush=True)
             if edit:
