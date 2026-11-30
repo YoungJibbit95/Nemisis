@@ -9,6 +9,9 @@
 
 #include <array>
 #include <initializer_list>
+#include <memory>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -42,10 +45,18 @@ struct ProjectRifleAim final {
     float modelYawDegrees = 0.0F;
 };
 
+enum class PlayerGripPose { Standard, RifleSupport, Sidearm, Vesper };
+
+enum class SkinningOutput { Vertices, JointPalettes };
+enum class PlayerMeshPart { Primary, Companion };
+
 class PlayerSkeletalAnimator final {
   public:
     [[nodiscard]] bool initialize(const novacore::assets::GltfMeshData& meshData,
                                   const novacore::assets::GltfMeshData* companion = nullptr);
+    [[nodiscard]] bool initializeShared(std::shared_ptr<const novacore::assets::GltfMeshData> meshData,
+                                        SkinningOutput initialOutput,
+                                        const novacore::assets::GltfMeshData* companion = nullptr);
     void reset();
 
     [[nodiscard]] bool update(const CharacterAnimationFrame& frame, float deltaSeconds,
@@ -53,13 +64,23 @@ class PlayerSkeletalAnimator final {
 
     // Sample once, read eye, evaluate the shared weapon, constrain and skin once.
     [[nodiscard]] bool samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
-                                  ProjectRifleAim aim = {});
-    [[nodiscard]] bool skinPose(const PlayerHandTargets* handTargets = nullptr);
+                                  ProjectRifleAim aim = {}, PlayerGripPose grip = PlayerGripPose::Standard);
+    [[nodiscard]] bool skinPose(const PlayerHandTargets* handTargets = nullptr,
+                                SkinningOutput output = SkinningOutput::Vertices);
+    [[nodiscard]] const novacore::assets::GltfMeshData& bindMesh(PlayerMeshPart part) const;
+    [[nodiscard]] std::span<const novacore::animation::Mat4> jointPalette(PlayerMeshPart part) const;
+    // Materialize the already solved pose if the backend declines a palette.
+    [[nodiscard]] bool ensureCpuVertices();
 
     [[nodiscard]] const novacore::assets::GltfMeshData* skinnedMesh() const;
     [[nodiscard]] const novacore::assets::GltfMeshData* skinnedCompanion() const;
     [[nodiscard]] const novacore::animation::GlobalPose* globalPose() const;
+    [[nodiscard]] const novacore::animation::Skeleton& skeleton() const { return animationAsset_.skeleton; }
+    void fitElbowPolesToHands(PlayerHandTargets& targets) const;
+    bool applyVesperCup(const novacore::assets::GltfMeshData& equipment,float reloadTime,float weight);
     [[nodiscard]] bool socketTransform(std::string_view socketName, novacore::animation::Mat4& outTransform) const;
+    // Translation of the landing grip from cue entry, in mesh space.
+    [[nodiscard]] novacore::math::Vec3 equippedGripDisplacement() const { return equippedGripDisplacement_; }
 
     [[nodiscard]] const PlayerSkeletalAnimatorStats& stats() const;
     [[nodiscard]] const std::vector<std::string>& warnings() const;
@@ -69,10 +90,12 @@ class PlayerSkeletalAnimator final {
     [[nodiscard]] const novacore::animation::AnimationClip* selectClip(CharacterAnimationClip clip) const;
     [[nodiscard]] const novacore::animation::AnimationClip*
     findClipByHints(std::initializer_list<std::string_view> hints) const;
-    [[nodiscard]] bool activateClip(const novacore::animation::AnimationClip& clip, float transitionSeconds);
-    [[nodiscard]] bool skinMeshes(const novacore::animation::GlobalPose& pose);
+    [[nodiscard]] bool activateClip(const novacore::animation::AnimationClip& clip, float transitionSeconds,
+                                    float startTime = 0.0F);
+    [[nodiscard]] bool skinMeshes(const novacore::animation::GlobalPose& pose,
+                                  SkinningOutput output = SkinningOutput::Vertices);
 
-    novacore::assets::GltfMeshData sourceMesh_;
+    std::shared_ptr<const novacore::assets::GltfMeshData> sourceMesh_;
     novacore::assets::GltfMeshData skinnedMesh_;
     novacore::assets::GltfAnimationAsset animationAsset_;
     novacore::assets::GltfAnimationAsset primarySkinAsset_;
@@ -82,6 +105,9 @@ class PlayerSkeletalAnimator final {
     std::vector<std::size_t> primaryPoseMap_;
     std::vector<std::size_t> companionPoseMap_;
     novacore::animation::GlobalPose partPose_;
+    std::vector<novacore::animation::Mat4> primaryPalette_;
+    std::vector<novacore::animation::Mat4> companionPalette_;
+    bool cpuVerticesCurrent_ = false;
     bool hasCompanion_ = false;
     bool samplePending_ = false;
     novacore::animation::AnimationRuntime runtime_;
@@ -91,10 +117,17 @@ class PlayerSkeletalAnimator final {
     bool constrainedPoseReady_ = false;
     std::array<novacore::animation::JointIndex, 2> projectAimChest_{};
     const novacore::animation::AnimationClip* activeClip_ = nullptr;
+    const novacore::animation::AnimationClip* landClip_ = nullptr;
+    const novacore::animation::AnimationClip* gloveCarryClip_ = nullptr;
+    const novacore::animation::AnimationClip* gloveReloadClip_ = nullptr;
+    std::optional<novacore::math::Vec3> equippedGripAnchor_;
+    novacore::math::Vec3 equippedGripDisplacement_{};
+    float gripFadeRemaining_ = 0.0F;
     const novacore::animation::AnimationClip* readyClip_ = nullptr;
     const novacore::animation::AnimationClip* armedIdleClip_ = nullptr;
     const novacore::animation::AnimationClip* readyWalkClip_ = nullptr;
     const novacore::animation::AnimationClip* readyRunClip_ = nullptr;
+    const novacore::animation::AnimationClip* sidearmGripClip_ = nullptr;
     novacore::animation::LayerMask upperBodyMask_;
     bool upperBodyMaskReady_ = false;
     PlayerSkeletalAnimatorStats stats_;

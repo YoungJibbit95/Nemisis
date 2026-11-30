@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
+#include "nemisis/player/VesperCellPose.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -175,8 +176,16 @@ bool mergeCompanion(novacore::assets::GltfAnimationData& shared, const novacore:
 
 bool PlayerSkeletalAnimator::initialize(const novacore::assets::GltfMeshData& meshData,
                                         const novacore::assets::GltfMeshData* companion) {
+    return initializeShared(std::make_shared<novacore::assets::GltfMeshData>(meshData), SkinningOutput::Vertices, companion);
+}
+
+bool PlayerSkeletalAnimator::initializeShared(std::shared_ptr<const novacore::assets::GltfMeshData> source,
+                                              SkinningOutput initialOutput,
+                                              const novacore::assets::GltfMeshData* companion) {
     reset();
-    sourceMesh_ = meshData;
+    if (!source) return false;
+    sourceMesh_ = std::move(source);
+    const auto& meshData = *sourceMesh_;
 
     novacore::assets::GltfAnimationData imported{};
     if (meshData.animationData != nullptr) {
@@ -229,7 +238,7 @@ bool PlayerSkeletalAnimator::initialize(const novacore::assets::GltfMeshData& me
         }
     }
 
-    const auto skeletonValidation = runtime_.setSkeleton(animationAsset_.skeleton);
+    const auto skeletonValidation = runtime_.setImmutableSkeleton(animationAsset_.skeleton);
     if (!skeletonValidation.valid()) {
         for (const auto& issue : skeletonValidation.issues) {
             if (issue.severity == novacore::animation::ValidationSeverity::Error) {
@@ -239,10 +248,17 @@ bool PlayerSkeletalAnimator::initialize(const novacore::assets::GltfMeshData& me
         return false;
     }
 
+    landClip_ = animationAsset_.findClip(meshData.path.stem().string() + "_land");
+    gloveCarryClip_ = animationAsset_.findClip("chr_a1_fp_arms_01_sprint");
+    gloveReloadClip_ = animationAsset_.findClip("chr_a1_fp_arms_01_reload");
+    if (landClip_ == nullptr) {
+        landClip_ = animationAsset_.findClip("land");
+    }
     readyClip_ = findClipByHints({"developer rifle ready idle"});
     armedIdleClip_ = readyClip_ != nullptr ? findClipByHints({"project m4 armed idle"}) : nullptr;
     readyWalkClip_ = readyClip_ != nullptr ? findClipByHints({"developer rifle ready walk composition"}) : nullptr;
     readyRunClip_ = readyClip_ != nullptr ? findClipByHints({"developer rifle ready run composition"}) : nullptr;
+    sidearmGripClip_ = findClipByHints({"project glock grip"});
     if (readyClip_ != nullptr) {
         // Rigify stores the head/shoulder controls and weighted jacket chest
         // on separate branches. Move both while keeping the pelvis/legs in gait.
@@ -279,8 +295,17 @@ bool PlayerSkeletalAnimator::initialize(const novacore::assets::GltfMeshData& me
             std::distance(animationAsset_.skeleton.joints.begin(), upperRoot));
         upperBodyMask_ = novacore::animation::makeDescendantMask(animationAsset_.skeleton, jointIndex);
         upperBodyMaskReady_ = novacore::animation::validateLayerMask(upperBodyMask_, animationAsset_.skeleton).valid();
+    } else if (gloveReloadClip_) {
+        const auto hand = novacore::animation::findJoint(animationAsset_.skeleton, "hand.L");
+        if (!hand) {
+            errors_.push_back("The authored A1 reload needs its left hand and finger chain");
+            return false;
+        }
+        upperBodyMask_ = novacore::animation::makeDescendantMask(animationAsset_.skeleton, *hand);
+        upperBodyMask_.weights[*hand] = 0.0F;
+        upperBodyMaskReady_ = true;
     }
-    if (!skinMeshes(runtime_.globalPose())) {
+    if (!skinMeshes(runtime_.globalPose(), initialOutput)) {
         return false;
     }
 
@@ -294,11 +319,11 @@ bool PlayerSkeletalAnimator::initialize(const novacore::assets::GltfMeshData& me
     stats_.socketCount = animationAsset_.skeleton.sockets.size();
     stats_.clipCount = animationAsset_.clips.size();
     stats_.skinnedPrimitiveCount =
-        std::ranges::count_if(skinnedMesh_.primitives, [](const novacore::assets::GltfPrimitiveData& primitive) {
+        std::ranges::count_if(meshData.primitives, [](const novacore::assets::GltfPrimitiveData& primitive) {
             return primitive.skinIndex >= 0;
         });
     stats_.skinnedVertexCount = 0;
-    for (const auto& primitive : skinnedMesh_.primitives) {
+    for (const auto& primitive : meshData.primitives) {
         if (primitive.skinIndex >= 0) {
             stats_.skinnedVertexCount += primitive.positions.size();
         }
@@ -320,6 +345,9 @@ void PlayerSkeletalAnimator::reset() {
     primaryPoseMap_.clear();
     companionPoseMap_.clear();
     partPose_ = {};
+    primaryPalette_.clear();
+    companionPalette_.clear();
+    cpuVerticesCurrent_ = false;
     hasCompanion_ = false;
     samplePending_ = false;
     runtime_ = {};
@@ -328,10 +356,17 @@ void PlayerSkeletalAnimator::reset() {
     constrainedGlobal_ = {};
     constrainedPoseReady_ = false;
     activeClip_ = nullptr;
+    landClip_ = nullptr;
+    gloveCarryClip_ = nullptr;
+    gloveReloadClip_ = nullptr;
+    equippedGripAnchor_.reset();
+    equippedGripDisplacement_ = {};
+    gripFadeRemaining_ = 0.0F;
     readyClip_ = nullptr;
     armedIdleClip_ = nullptr;
     readyWalkClip_ = nullptr;
     readyRunClip_ = nullptr;
+    sidearmGripClip_ = nullptr;
     upperBodyMask_ = {};
     upperBodyMaskReady_ = false;
     stats_ = {};
@@ -344,8 +379,32 @@ bool PlayerSkeletalAnimator::update(const CharacterAnimationFrame& frame, float 
     return samplePose(frame, deltaSeconds) && skinPose(handTargets);
 }
 
+bool PlayerSkeletalAnimator::applyVesperCup(const novacore::assets::GltfMeshData& equipment,
+                                           float reloadTime,float weight) {
+    using namespace novacore;
+    if (!equipment.animationData || weight<=0.F) return true;
+    const auto& clips=equipment.animationData->animations;
+    const auto clip=std::ranges::find(clips,"vesper_field_finger_cup",&assets::GltfAnimationClipData::name);
+    if (clip==clips.end()) return true;
+    if (!samplePending_ || clip->channels.size()!=2) return false;
+    if (!constrainedPoseReady_) constrainedLocal_=runtime_.localPose();
+    for (const auto& channel:clip->channels) {
+        if (channel.targetNodeIndex>=equipment.nodes.size() || channel.rotationKeyframes.empty()) return false;
+        const auto& control=equipment.nodes[channel.targetNodeIndex].name;
+        const char* bone=control=="VesperIndexCup"?"index.01.L":control=="VesperLittleCup"?"little.01.L":nullptr;
+        if (!bone) return false;
+        const auto joint=animation::findJoint(animationAsset_.skeleton,bone);
+        if (!joint) return false;
+        const auto delta=sampleVesperKeys(channel.rotationKeyframes,reloadTime*clip->durationSeconds,animation::slerp);
+        auto& q=constrainedLocal_.joints[*joint].rotation;
+        q=animation::multiply(q,animation::slerp({},delta,weight));
+    }
+    constrainedPoseReady_=runtime_.evaluatePose(constrainedLocal_,constrainedGlobal_);
+    return constrainedPoseReady_;
+}
+
 bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
-                                       ProjectRifleAim aim) {
+                                       ProjectRifleAim aim, PlayerGripPose grip) {
     if (!stats_.initialized || samplePending_) {
         return false;
     }
@@ -353,11 +412,17 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
     const auto* requestedClip = selectClip(frame.locomotionClip);
     // NovaCore deliberately rejects overlapping fades. Finish the short active
     // fade, then consume the latest gameplay request on a subsequent tick.
-    if (requestedClip != nullptr && requestedClip != activeClip_ && !runtime_.transitioning() &&
-        !activateClip(*requestedClip, transitionDuration(frame.locomotionClip))) {
-        ++stats_.failedFrameCount;
-        stats_.poseReady = false;
-        return false;
+    if (requestedClip != nullptr && requestedClip != activeClip_ && !runtime_.transitioning()) {
+        // A previous crossfade can consume part of the short landing cue.
+        const float start = requestedClip == landClip_
+            ? std::max(0.0F, std::clamp(frame.locomotionNormalizedTime, 0.0F, 1.0F) * landClip_->duration -
+                                 std::max(0.0F, deltaSeconds))
+            : 0.0F;
+        if (!activateClip(*requestedClip, transitionDuration(frame.locomotionClip), start)) {
+            ++stats_.failedFrameCount;
+            stats_.poseReady = false;
+            return false;
+        }
     }
 
     const float playbackScale = frame.locomotionClip == CharacterAnimationClip::Sprint
@@ -366,14 +431,17 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
 
     const auto* upperClip = selectClip(frame.upperBodyClip);
     const float upperWeight = std::clamp(frame.upperBodyAlpha, 0.0F, 1.0F);
-    if (readyClip_ == nullptr && upperBodyMaskReady_ && upperClip != nullptr && upperWeight > 0.001F &&
+    const bool gloveReload = gloveReloadClip_ && upperClip == gloveReloadClip_;
+    if (readyClip_ == nullptr && upperBodyMaskReady_ && (!gloveReloadClip_ || gloveReload) &&
+        upperClip != nullptr && upperWeight > 0.001F &&
         upperClip != activeClip_) {
         const auto layerValidation =
             runtime_.setLayer(0U, novacore::animation::AnimationLayerDesc{
                                       upperClip,
                                       upperBodyMask_,
-                                      std::clamp(frame.upperBodyNormalizedTime, 0.0F, 1.0F) * upperClip->duration,
-                                      1.0F,
+                                      std::clamp(gloveReload ? frame.reloadActionTime : frame.upperBodyNormalizedTime,
+                                                 0.0F, 1.0F) * upperClip->duration,
+                                      gloveReload ? 0.0F : 1.0F,
                                       upperWeight,
                                       frame.upperBodyClip == CharacterAnimationClip::Reload ||
                                               frame.upperBodyClip == CharacterAnimationClip::Fire
@@ -393,13 +461,25 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         stats_.upperBodyClip.clear();
         stats_.upperBodyWeight = 0.0F;
     }
-    if (!runtime_.update(std::max(0.0F, deltaSeconds) * playbackScale)) {
+    const float dt = std::max(0.0F, deltaSeconds);
+    const float playbackDelta = activeClip_ == landClip_ ? dt : dt * playbackScale;
+    if (!runtime_.update(playbackDelta)) {
         errors_.push_back("Animation runtime update failed: " + std::string(runtime_.lastError()));
         ++stats_.failedFrameCount;
         stats_.poseReady = false;
         return false;
     }
 
+    if (equippedGripAnchor_) {
+        novacore::animation::Mat4 grip;
+        if (runtime_.socketTransform("socket_hand_r", grip)) {
+            equippedGripDisplacement_ = novacore::animation::matrixTranslation(grip) - *equippedGripAnchor_;
+        }
+    } else if (gripFadeRemaining_ > 0.0F) {
+        const float remaining = std::max(0.0F, gripFadeRemaining_ - playbackDelta);
+        equippedGripDisplacement_ = equippedGripDisplacement_ * (remaining / gripFadeRemaining_);
+        gripFadeRemaining_ = remaining;
+    }
     ++stats_.sampledFrameCount;
     constrainedPoseReady_ = false;
     if (readyClip_ != nullptr && activeClip_ != readyClip_ && activeClip_ != armedIdleClip_ &&
@@ -412,7 +492,7 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
                 constrainedLocal_.joints[track.joint].rotation = track.rotation.keys.front().value;
             }
         }
-        if (!novacore::animation::evaluateGlobalPose(animationAsset_.skeleton, constrainedLocal_, constrainedGlobal_)) {
+        if (!runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_)) {
             ++stats_.failedFrameCount;
             stats_.poseReady = false;
             return false;
@@ -421,6 +501,66 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         stats_.upperBodyClip = readyClip_->name;
         stats_.upperBodyWeight = 1;
     }
+    const bool rifleGrip = grip == PlayerGripPose::RifleSupport;
+    const auto* gripClip = grip == PlayerGripPose::Sidearm ? sidearmGripClip_ :
+        rifleGrip ? armedIdleClip_ : nullptr;
+    if (gripClip != nullptr && (gripClip != activeClip_ || runtime_.transitioning())) {
+        if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
+        for (const auto& track : gripClip->tracks) {
+            if (rifleGrip) {
+                // Carry the measured digit rotations across the older
+                // locomotion clips. The right hand keeps its hold through a
+                // reload while the support fingers follow their action clip.
+                const auto& name = animationAsset_.skeleton.joints[track.joint].name;
+                const bool finger = name.starts_with("DEF-f_") || name.starts_with("DEF-thumb");
+                if (!finger || (name.ends_with(".L") && frame.reloadAlpha > 0.0F)) {
+                    continue;
+                }
+            }
+            if (!track.rotation.keys.empty()) {
+                constrainedLocal_.joints[track.joint].rotation = track.rotation.keys.front().value;
+            }
+        }
+        if (!runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_)) {
+            ++stats_.failedFrameCount;
+            stats_.poseReady = false;
+            return false;
+        }
+        constrainedPoseReady_ = true;
+    }
+    if (grip == PlayerGripPose::Vesper || (rifleGrip && frame.reloadAlpha > 0.F)) {
+        using namespace novacore::animation;
+        const bool field = grip == PlayerGripPose::Vesper;
+        const auto* grasp = field ? animationAsset_.findClip("vesper_field_grasp") : nullptr;
+        const auto* exchange = animationAsset_.findClip(field ? "vesper_field_exchange" : "Project M4 Exchange Grip");
+        if (grasp || exchange) {
+            if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
+            weapons::WeaponRuntimeState exchangeState{};
+            exchangeState.reloading = frame.reloadAlpha > 0.F;
+            exchangeState.reloadProgress = frame.reloadActionTime;
+            const float release = field ? vesperCellContactWeight(frame.reloadActionTime,frame.reloadAlpha)
+                : evaluateProjectWeaponMotion(frame,exchangeState,weapons::WeaponClass::AssaultRifle,0.F,0.F).supportReloadAlpha;
+            const auto applyGrip = [&](const AnimationClip* clip, bool working) {
+                if (!clip) return;
+                for (const auto& track : clip->tracks) {
+                    if (track.rotation.keys.empty()) continue;
+                    const auto& joint = animationAsset_.skeleton.joints[track.joint];
+                    const float weight = working ? release : joint.name.ends_with(".L") ? 1.F-release : 1.F;
+                    const auto delta = multiply(conjugate(joint.bindLocal.rotation),track.rotation.keys.front().value);
+                    auto& rotation = constrainedLocal_.joints[track.joint].rotation;
+                    rotation = multiply(rotation, slerp({},delta,weight));
+                }
+            };
+            applyGrip(grasp,false);
+            applyGrip(exchange,true);
+            if (!runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_)) {
+                ++stats_.failedFrameCount;
+                stats_.poseReady = false;
+                return false;
+            }
+            constrainedPoseReady_ = true;
+        }
+    }
     aim.weight = projectRifleAimWeight(aim.weight);
     if (readyClip_ != nullptr && aim.weight > 0.0F) {
         const auto& sampled = constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose();
@@ -428,7 +568,7 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
             constrainedLocal_ = runtime_.localPose();
         }
         if (!applyProjectRifleAim(animationAsset_.skeleton, sampled, projectAimChest_, aim, constrainedLocal_) ||
-            !novacore::animation::evaluateGlobalPose(animationAsset_.skeleton, constrainedLocal_, constrainedGlobal_)) {
+            !runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_)) {
             errors_.push_back("Project M4 ADS chest pose could not be evaluated");
             ++stats_.failedFrameCount;
             stats_.poseReady = false;
@@ -442,7 +582,7 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
     return true;
 }
 
-bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets) {
+bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, SkinningOutput output) {
     if (!stats_.initialized || !samplePending_) {
         return false;
     }
@@ -453,7 +593,7 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets) {
         stats_.handConstraints = applyPlayerHandConstraints(
             handRig_, animationAsset_.skeleton, constrainedPoseReady_ ? constrainedLocal_ : runtime_.localPose(),
             constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose(), *handTargets, constrainedLocal_,
-            constrainedGlobal_);
+            constrainedGlobal_, runtime_.globalPoseEvaluator());
         constrainedPoseReady_ = constrainedPoseReady_ || stats_.handConstraints.applied();
 #else
         stats_.handConstraints.status = HandConstraintStatus::Invalid;
@@ -474,7 +614,7 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets) {
         }
     }
     const auto& finalPose = constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose();
-    if (!skinMeshes(finalPose)) {
+    if (!skinMeshes(finalPose, output)) {
         ++stats_.failedFrameCount;
         stats_.poseReady = false;
         return false;
@@ -487,28 +627,87 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets) {
     return true;
 }
 
-bool PlayerSkeletalAnimator::skinMeshes(const novacore::animation::GlobalPose& pose) {
-    const auto skin = [&](const auto& source, const auto& asset, const auto& mapping, auto& output) {
+bool PlayerSkeletalAnimator::skinMeshes(const novacore::animation::GlobalPose& pose, SkinningOutput output) {
+    const auto skin = [&](const auto& source, const auto& asset, const auto& mapping, auto& mesh, auto& palette) {
         partPose_.joints.resize(mapping.size());
         for (std::size_t i = 0; i < mapping.size(); ++i) {
             partPose_.joints[i] = pose.joints[mapping[i]];
         }
-        const auto result = novacore::assets::skinGltfMesh(source, asset, hasCompanion_ ? partPose_ : pose, output);
+        const auto& partPose = hasCompanion_ ? partPose_ : pose;
+        const auto result = output == SkinningOutput::JointPalettes
+            ? novacore::assets::buildGltfSkinPalette(asset, partPose, palette)
+            : novacore::assets::skinGltfMesh(source, asset, partPose, mesh);
         if (!result.ok()) {
             errors_.insert(errors_.end(), result.errors.begin(), result.errors.end());
         }
         return result.ok();
     };
-    return skin(sourceMesh_, hasCompanion_ ? primarySkinAsset_ : animationAsset_, primaryPoseMap_, skinnedMesh_) &&
-           (!hasCompanion_ || skin(companionSource_, companionSkinAsset_, companionPoseMap_, companionSkinned_));
+    primaryPalette_.clear();
+    companionPalette_.clear();
+    const bool ok = skin(*sourceMesh_, hasCompanion_ ? primarySkinAsset_ : animationAsset_, primaryPoseMap_,
+                         skinnedMesh_, primaryPalette_) &&
+                    (!hasCompanion_ || skin(companionSource_, companionSkinAsset_, companionPoseMap_,
+                                            companionSkinned_, companionPalette_));
+    cpuVerticesCurrent_ = ok && output == SkinningOutput::Vertices;
+    return ok;
+}
+
+const novacore::assets::GltfMeshData& PlayerSkeletalAnimator::bindMesh(PlayerMeshPart part) const {
+    if (part == PlayerMeshPart::Companion) return companionSource_;
+    static const novacore::assets::GltfMeshData empty;
+    return sourceMesh_ ? *sourceMesh_ : empty;
+}
+
+std::span<const novacore::animation::Mat4> PlayerSkeletalAnimator::jointPalette(PlayerMeshPart part) const {
+    if (!stats_.poseReady || samplePending_) return {};
+    return part == PlayerMeshPart::Companion ? companionPalette_ : primaryPalette_;
+}
+
+bool PlayerSkeletalAnimator::ensureCpuVertices() {
+    if (!stats_.poseReady || samplePending_) return false;
+    return cpuVerticesCurrent_ || skinMeshes(constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose());
 }
 
 const novacore::assets::GltfMeshData* PlayerSkeletalAnimator::skinnedMesh() const {
-    return stats_.poseReady && !samplePending_ ? &skinnedMesh_ : nullptr;
+    return cpuVerticesCurrent_ && stats_.poseReady && !samplePending_ ? &skinnedMesh_ : nullptr;
 }
 
 const novacore::assets::GltfMeshData* PlayerSkeletalAnimator::skinnedCompanion() const {
-    return hasCompanion_ && stats_.poseReady && !samplePending_ ? &companionSkinned_ : nullptr;
+    return hasCompanion_ && cpuVerticesCurrent_ && stats_.poseReady && !samplePending_ ? &companionSkinned_ : nullptr;
+}
+
+void PlayerSkeletalAnimator::fitElbowPolesToHands(PlayerHandTargets& targets) const {
+    using namespace novacore;
+    const auto* pose = globalPose();
+    if (!pose || !handRig_.valid) return;
+    // The middle knuckle is a stable palm landmark. Place the elbow in the
+    // plane that brings the forearm toward the wrist along the palm, while
+    // retaining the fixed bone lengths and the authored wrist contact.
+    const auto inverseDirection = [](const animation::Mat4& frame, math::Vec3 direction) {
+        const auto x = animation::transformDirection(frame, {1,0,0});
+        const auto y = animation::transformDirection(frame, {0,1,0});
+        const auto z = animation::transformDirection(frame, {0,0,1});
+        const float det = dot(x, cross(y,z));
+        return std::abs(det) > 1.e-12F ?
+            math::Vec3{dot(direction,cross(y,z)),dot(direction,cross(z,x)),dot(direction,cross(x,y))} * (1.F/det) :
+            math::Vec3{};
+    };
+    std::array<math::Vec3,2> poles;
+    for (std::size_t side = 0; side < 2; ++side) {
+        const auto& arm = handRig_.arms[side];
+        const bool project = skeleton().joints[arm.wrist].name.starts_with("DEF-");
+        const auto knuckle = animation::findJoint(skeleton(), project ?
+            (side ? "DEF-f_middle.01.L" : "DEF-f_middle.01.R") : (side ? "middle.01.L" : "middle.01.R"));
+        animation::Mat4 palm;
+        if (!knuckle || !animation::evaluateSocket(skeleton(), *pose, arm.socketIndex, palm)) return;
+        const auto backward = animation::matrixTranslation(pose->joints[arm.wrist]) -
+                              animation::matrixTranslation(pose->joints[*knuckle]);
+        const auto target = side ? targets.leftGripWorld : targets.rightGripWorld;
+        const auto worldDirection = animation::transformDirection(target, inverseDirection(palm, backward));
+        poles[side] = unit(inverseDirection(targets.armsWorld, worldDirection));
+        if (poles[side].lengthSquared() < .9F) return;
+    }
+    targets.elbowPolesModel = poles;
 }
 
 const novacore::animation::GlobalPose* PlayerSkeletalAnimator::globalPose() const {
@@ -534,6 +733,8 @@ const novacore::animation::AnimationClip* PlayerSkeletalAnimator::selectClip(Cha
         if (armedIdleClip_ != nullptr) { return armedIdleClip_; }
         return findClipByHints({"idle", "hard stand", "stand", "aim"});
     case CharacterAnimationClip::Land:
+        if (landClip_ != nullptr) { return landClip_; }
+        [[fallthrough]];
     case CharacterAnimationClip::Crouch:
         return findClipByHints({"idle", "hard stand", "stand", "aim"});
     case CharacterAnimationClip::Walk:
@@ -577,10 +778,13 @@ PlayerSkeletalAnimator::findClipByHints(std::initializer_list<std::string_view> 
     return nullptr;
 }
 
-bool PlayerSkeletalAnimator::activateClip(const novacore::animation::AnimationClip& clip, float transitionSeconds) {
-    const auto validation = activeClip_ == nullptr ? runtime_.play(clip, novacore::animation::WrapMode::Loop)
+bool PlayerSkeletalAnimator::activateClip(const novacore::animation::AnimationClip& clip, float transitionSeconds,
+                                         float startTime) {
+    const auto wrap = &clip == landClip_ ? novacore::animation::WrapMode::Clamp
+                                        : novacore::animation::WrapMode::Loop;
+    const auto validation = activeClip_ == nullptr ? runtime_.play(clip, wrap, startTime)
                                                    : runtime_.crossFade(clip, std::max(0.0F, transitionSeconds),
-                                                                        novacore::animation::WrapMode::Loop);
+                                                                        wrap, startTime);
     if (!validation.valid()) {
         for (const auto& issue : validation.issues) {
             if (issue.severity == novacore::animation::ValidationSeverity::Error) {
@@ -588,6 +792,16 @@ bool PlayerSkeletalAnimator::activateClip(const novacore::animation::AnimationCl
             }
         }
         return false;
+    }
+    if (&clip == landClip_ || &clip == gloveCarryClip_) {
+        novacore::animation::Mat4 grip;
+        if (runtime_.socketTransform("socket_hand_r", grip)) {
+            equippedGripAnchor_ = novacore::animation::matrixTranslation(grip) - equippedGripDisplacement_;
+        }
+        gripFadeRemaining_ = 0.0F;
+    } else if (equippedGripAnchor_) {
+        gripFadeRemaining_ = transitionSeconds;
+        equippedGripAnchor_.reset();
     }
     activeClip_ = &clip;
     return true;

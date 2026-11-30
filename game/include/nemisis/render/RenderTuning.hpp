@@ -38,6 +38,13 @@ struct DevRenderTuning final {
     bool showWorldDebugLines = false;
     novacore::render::RenderDirectionalShadows directionalShadows{};
     bool materialTexturesEnabled = false;
+    bool facilitySkyReflections = false;
+    bool facilityDirectionalShadows = false;
+    float bloomStrength = 0.0F;
+    float bloomThreshold = 0.7F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    novacore::render::RenderHeightFog facilityHeightFog{};
+#endif
 };
 
 [[nodiscard]] DevRenderTuning devRenderTuningFromConfig(

@@ -37,6 +37,11 @@ float damageAtDistance(const WeaponDefinition& weapon, float distanceMeters, boo
     return std::max(0.0F, damage);
 }
 
+float damageAtDistance(const WeaponDefinition& weapon, float distanceMeters, player::DamageZone zone) {
+    const float damage = damageAtDistance(weapon, distanceMeters, zone == player::DamageZone::Head);
+    return zone == player::DamageZone::Legs ? damage * player::DamageRequest{}.legMultiplier : damage;
+}
+
 std::uint32_t shotsToEliminate(
     const WeaponDefinition& weapon,
     float targetHealth,

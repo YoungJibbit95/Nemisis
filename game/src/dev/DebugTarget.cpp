@@ -97,14 +97,14 @@ DebugTargetHitResult applyShotToDebugTarget(
         return result;
     }
 
-    target.health = std::max(0.0F, target.health - shot.damage);
+    result.damageApplied = std::clamp(shot.damage, 0.0F, target.health);
+    target.health -= result.damageApplied;
     ++target.hitsTaken;
     target.eliminated = target.health <= 0.0F;
 
     result.hit = true;
     result.eliminated = target.eliminated;
     result.distanceMeters = trace.distanceMeters;
-    result.damageApplied = shot.damage;
     result.healthRemaining = target.health;
     return result;
 }

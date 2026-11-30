@@ -1,8 +1,10 @@
 #include "nemisis/net/FacilityMatch.hpp"
+#include "nemisis/net/LoreProfile.hpp"
 
 #include <charconv>
 #include <exception>
 #include <iostream>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -38,8 +40,9 @@ std::optional<MatchRules> parseRound(std::string_view value) {
         if (separator != std::string_view::npos) value.remove_prefix(separator + 1);
     }
     MatchRules rules;
-    if (fields[0] == "dev-range") rules.map = nemisis::net::MatchMap::DevRange;
-    else if (fields[0] != "outer-facility") return {};
+    const auto map = parseMatchMap(fields[0]);
+    if (!map) return {};
+    rules.map = *map;
     if (fields[1] == "tdm") rules.mode = nemisis::net::MatchMode::TeamDeathmatch;
     else if (fields[1] != "duel") return {};
     std::uint32_t seconds = 0, size = 0;
@@ -56,6 +59,8 @@ std::optional<MatchRules> parseRound(std::string_view value) {
 std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, std::string& joinHost,
                                        std::uint16_t& joinPort) {
     bool singleRound = false;
+    bool combatClient = false;
+    auto runProbe = runFacilityMatchProbe;
     std::optional<std::uint16_t> serverPort;
     std::optional<Endpoint> probe;
     std::optional<std::string_view> bindAddress;
@@ -80,8 +85,8 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
             rotation.push_back(*rules);
         } else if (argument.starts_with("--bind=")) {
             bindAddress = argument.substr(7);
-        } else if (argument.starts_with("--match-probe=") || argument.starts_with("--join-local=") ||
-                   argument.starts_with("--join=")) {
+        } else if (argument.starts_with("--match-probe=") || argument.starts_with("--match-profile-bot=") ||
+                   argument.starts_with("--match-combat-bot=") || argument.starts_with("--join-local=") || argument.starts_with("--join=")) {
             const auto value = argument.substr(argument.find('=') + 1);
             const auto endpoint = parseRemote(value, joinHost);
             if (!endpoint || probe || serverPort || joinPort ||
@@ -89,16 +94,26 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
                 std::cerr << "Expected one match destination, e.g. --join=192.168.1.20:27015\n";
                 return 2;
             }
-            if (argument.starts_with("--match-probe=")) probe = *endpoint;
+            if (argument.starts_with("--match-profile-bot=") || argument.starts_with("--match-combat-bot=")) {
+                if (!dedicated) return 2;
+                runProbe = argument.starts_with("--match-combat-bot=") ? runLoreCombatBot : runLoreProfileBot;
+                probe = *endpoint;
+            } else if (argument.starts_with("--match-probe=")) probe = *endpoint;
             else if (dedicated) return 2;
             else {
                 joinPort = endpoint->port;
             }
+        } else if (!dedicated && (argument == "--match-combat-check" || argument == "--match-respawn-check")) {
+            combatClient = true;
         } else if (dedicated || argument.starts_with("--match-") || argument.starts_with("--round") ||
                    argument.starts_with("--join") || argument.starts_with("--bind")) {
             std::cerr << "Unknown match option " << argument << '\n';
             return 2;
         }
+    }
+    if (combatClient && !joinPort) {
+        std::cerr << "Match combat checks require a graphical client with --join\n";
+        return 2;
     }
     if (dedicated && !serverPort && !probe) serverPort = 27015;
     if (!serverPort && (bindAddress || !rotation.empty())) {
@@ -118,7 +133,10 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
             }
             return nemisis::net::runFacilityMatchServer(*bind, rotation, singleRound);
         }
-        if (probe) return nemisis::net::runFacilityMatchProbe(*probe);
+        if (probe) return runProbe(*probe);
+    } catch (const std::invalid_argument& error) {
+        std::cerr << error.what() << '\n';
+        return 2;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

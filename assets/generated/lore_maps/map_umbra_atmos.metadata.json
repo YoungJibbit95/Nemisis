@@ -1,0 +1,34 @@
+{
+  "id": "map_umbra_atmos",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_umbra_atmos.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local flight origin",
+  "collision": "none",
+  "lods": [
+    "map_umbra_atmos"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 840,
+    "material_batches": 5,
+    "embedded_images": 6,
+    "min": [
+      -7.554999828338623,
+      -0.800000011920929,
+      -3.340399980545044
+    ],
+    "max": [
+      5.900000095367432,
+      1.7300000190734863,
+      2.6500000953674316
+    ]
+  }
+}

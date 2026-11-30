@@ -1,0 +1,34 @@
+{
+  "id": "map_khepra_field_near",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_khepra_field_near.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local base",
+  "collision": "none",
+  "lods": [
+    "map_khepra_field_near"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 2296,
+    "material_batches": 3,
+    "embedded_images": 3,
+    "min": [
+      -0.8854137063026428,
+      0.0,
+      -0.7972094416618347
+    ],
+    "max": [
+      1.1676239967346191,
+      1.0800000429153442,
+      0.6804103851318359
+    ]
+  }
+}

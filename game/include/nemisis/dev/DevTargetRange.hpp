@@ -29,6 +29,7 @@ struct DevTargetLane final {
 struct DevTargetRangeState final {
     std::vector<DevTargetLane> lanes;
     std::size_t activeLaneIndex = 0;
+    bool useDefaultTargets = true;
 };
 
 struct DevTargetLanePressureSample final {
@@ -53,6 +54,7 @@ struct DevTargetRangeHitResult final {
 struct DevRangeShotContact final {
     float distanceMeters = 0.0F;
     std::optional<std::size_t> targetLane;
+    player::DamageZone zone = player::DamageZone::Body;
 };
 
 [[nodiscard]] DevRangeShotContact traceDevRangeShot(

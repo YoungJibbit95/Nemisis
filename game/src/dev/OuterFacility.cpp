@@ -27,8 +27,8 @@ GreyboxWorld createOuterFacilityWorld() {
     world.id = std::string(kOuterFacilityWorldId);
     world.boundsHalfExtents = {35.0F, 7.0F, 35.0F};
     world.playerSpawn = {0.0F, 0.0F, -26.0F};
-    constexpr std::array<float, 4> ground{0.22F, 0.27F, 0.25F, 1.0F};
-    constexpr std::array<float, 4> wall{0.36F, 0.42F, 0.43F, 1.0F};
+    constexpr std::array<float, 4> ground{0.18F, 0.22F, 0.24F, 1.0F};
+    constexpr std::array<float, 4> wall{0.25F, 0.31F, 0.33F, 1.0F};
     constexpr std::array<float, 4> roof{0.25F, 0.31F, 0.33F, 1.0F};
     constexpr std::array<float, 4> cover{0.48F, 0.49F, 0.43F, 1.0F};
     // One shared solid ground. Both buildings have doorway openings in their
@@ -71,6 +71,9 @@ GreyboxWorld createOuterFacilityWorld() {
     box(world,"east_back_right",GreyboxPrimitiveKind::Wall,{21.5F,1.5F,22},{2.5F,1.5F,0.20F},wall);
     box(world,"east_roof",GreyboxPrimitiveKind::Wall,{17,3.10F,14},{7.2F,0.10F,8.2F},roof);
     box(world,"east_console",GreyboxPrimitiveKind::Cover,{21,0.45F,14},{1.4F,0.45F,1},cover);
+    // Service plant gives both roof routes a distinct silhouette and solid cover.
+    box(world,"customs_vent_house",GreyboxPrimitiveKind::Cover,{-16,4.3F,8},{2.8F,1.1F,2.8F},wall);
+    box(world,"transit_plant_room",GreyboxPrimitiveKind::Cover,{20,4.85F,18},{2.7F,1.65F,2.5F},wall);
     box(world,"courtyard_west_cover",GreyboxPrimitiveKind::Cover,{-3,0.65F,10},{1.4F,0.65F,0.75F},cover);
     box(world,"courtyard_east_cover",GreyboxPrimitiveKind::Cover,{5,0.65F,5},{1.4F,0.65F,0.75F},cover);
     box(world,"south_east_cover",GreyboxPrimitiveKind::Cover,{12,0.65F,-13},{1.4F,0.65F,0.75F},cover);
