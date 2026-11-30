@@ -1,5 +1,9 @@
 # Recovery progress
 
+## Checkpoint 04 — unchanged-engine asset-publication control
+
+Validation only: original studio game code/assets/workflows and both original engine pins (`413f73997f6f498a6793fb999a104bd39f49c515`) unchanged from `0a268c8e7c55a5e9417900d1429fc85429efb5bd`. Compare all hosted CI with #74 (renderer B4). The only changed blob is this diagnostic note to trigger the existing workflows. Do not merge.
+
 ## Dev Range combat HUD, November 2026
 
 Hit confirmation now persists for 240 ms across fixed ticks. The Settings tab
