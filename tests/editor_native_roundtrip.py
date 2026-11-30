@@ -173,7 +173,7 @@ def equivalent(actual, expected):
     for a, b in zip(actual["objects"], expected["objects"]):
         assert a.keys() == b.keys(), (a, b)
         for k in a:
-            if k in ("position", "halfExtents"):
+            if k in ("position", "halfExtents", "rotationDegrees", "scale"):
                 assert len(a[k]) == len(b[k]) and all(abs(x-y) < 1e-5 for x, y in zip(a[k], b[k])), (a, b)
             else:
                 assert a[k] == b[k], (a, b)

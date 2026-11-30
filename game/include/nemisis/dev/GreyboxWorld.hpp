@@ -1,6 +1,7 @@
 #pragma once
 
 #include "novacore/math/Types.hpp"
+#include "nemisis/world/AuthoredMeshes.hpp"
 
 #include <array>
 #include <string>
@@ -98,6 +99,7 @@ struct GreyboxWorld final {
     std::array<float, 4> horizon{0.45F, 0.38F, 0.32F, 1.F};
     bool authored = false;
     std::string playerSpawnId;
+    nemisis::world::AuthoredMeshes authoredMeshes;
 };
 
 [[nodiscard]] GreyboxWorld loadPrototypeWorld(const PrototypeMap& map);

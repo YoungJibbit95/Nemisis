@@ -46,7 +46,8 @@ math::Vec3 rotate(math::Quat q, math::Vec3 p) {
 }
 }
 
-void DevRangeRigidBodies::setVisual(render::MeshResourceHandle handle, const assets::GltfMeshData& mesh) {
+void DevRangeRigidBodies::setVisual(novacore::render::MeshResourceHandle handle,
+                                    const novacore::assets::GltfMeshData& mesh) {
     const float limit = std::numeric_limits<float>::max();
     math::Vec3 lo{limit, limit, limit}, hi{-limit, -limit, -limit};
     for (const auto& primitive : mesh.primitives) {

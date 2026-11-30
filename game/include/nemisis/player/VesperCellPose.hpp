@@ -32,28 +32,27 @@ inline float vesperCellContactWeight(float time, float actionWeight) {
 // Sample the rigid part's actual authored node channels in that same space.
 inline std::optional<novacore::animation::Mat4> sampleVesperCellPose(
     const novacore::assets::GltfMeshData& mesh, float normalizedTime, float actionWeight) {
-    using namespace novacore;
-    const auto node=std::ranges::find(mesh.nodes,"VesperCell",&assets::GltfNodeData::name);
+    const auto node=std::ranges::find(mesh.nodes,"VesperCell",&novacore::assets::GltfNodeData::name);
     if (node==mesh.nodes.end()) return std::nullopt;
     if (!mesh.animationData) throw std::runtime_error("Vesper cell animation data missing");
     const auto& clips=mesh.animationData->animations;
-    const auto clip=std::ranges::find(clips,"vesper_field_cell_exchange",&assets::GltfAnimationClipData::name);
+    const auto clip=std::ranges::find(clips,"vesper_field_cell_exchange",&novacore::assets::GltfAnimationClipData::name);
     if (clip==clips.end() || clip->channels.size()!=2)
         throw std::runtime_error("Vesper cell exchange requires rigid translation and rotation channels");
     const float time=std::clamp(normalizedTime,0.F,1.F)*clip->durationSeconds;
     const float weight=std::clamp(actionWeight,0.F,1.F);
-    animation::Transform transform;
+    novacore::animation::Transform transform;
     for (const auto& channel:clip->channels) {
-        if (channel.targetNodeIndex!=node->nodeIndex || channel.interpolation!=assets::GltfAnimationInterpolation::Linear)
+        if (channel.targetNodeIndex!=node->nodeIndex || channel.interpolation!=novacore::assets::GltfAnimationInterpolation::Linear)
             throw std::runtime_error("Invalid Vesper cell track target or interpolation");
-        if (channel.targetPath==assets::GltfAnimationTargetPath::Translation) {
+        if (channel.targetPath==novacore::assets::GltfAnimationTargetPath::Translation) {
             transform.translation=sampleVesperKeys(channel.vectorKeyframes,time,
                 [](auto a,auto b,float f){return a+(b-a)*f;})*weight;
-        } else if (channel.targetPath==assets::GltfAnimationTargetPath::Rotation) {
-            transform.rotation=animation::slerp({},sampleVesperKeys(channel.rotationKeyframes,time,animation::slerp),weight);
+        } else if (channel.targetPath==novacore::assets::GltfAnimationTargetPath::Rotation) {
+            transform.rotation=novacore::animation::slerp({},sampleVesperKeys(channel.rotationKeyframes,time,novacore::animation::slerp),weight);
         } else throw std::runtime_error("Unexpected Vesper cell channel");
     }
-    return animation::matrixFromTransform(transform);
+    return novacore::animation::matrixFromTransform(transform);
 }
 
 } // namespace nemisis::player
