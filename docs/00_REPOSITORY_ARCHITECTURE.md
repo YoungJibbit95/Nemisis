@@ -20,6 +20,19 @@ Nemisis must not fork or copy NovaCore engine internals. Shared runtime improvem
 - Prefer clear component/data boundaries over inheritance-heavy actor code.
 - Do not put dedicated server runtime defaults in this repo.
 
+## Authored worlds and editor integration
+
+- `game/include/nemisis/world`, `game/src/world`: runtime adapter for authored
+  documents, game-owned catalog resolution, spawn and map validation.
+- `configs/maps`: game-owned world content.
+- `tests/world`: authored-world runtime contracts and build registration.
+- `tools/Launch-WorldEditor.ps1`: stable project entry point for the optional
+  NovaCore editor. Its build is isolated from the existing playable release.
+
+Editor UI, editing state, persistence format and renderer access live in NovaCore;
+Nemisis consumes only public engine APIs. The runtime never depends on an editor
+executable, and editor tooling never implements game collision or gameplay policy.
+
 ## Build Rules
 
 Nemisis resolves NovaCore in this order:
