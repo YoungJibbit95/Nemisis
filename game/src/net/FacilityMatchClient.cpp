@@ -27,7 +27,9 @@ struct FacilityMatchClient::Impl {
     std::uint64_t nextInput = 0, token = 0;
     bool received = false;
     bool ready = false;
+    bool lore = false;
     Clock::time_point lastSeen = Clock::now();
+    Clock::time_point lastPoll{};
     Clock::time_point lastRetry{};
     Clock::time_point challengeTime{};
 };
@@ -35,28 +37,41 @@ FacilityMatchClient::FacilityMatchClient(std::uint16_t port)
     : FacilityMatchClient(*novacore::net::DatagramEndpoint::parse("127.0.0.1", port)) {}
 FacilityMatchClient::FacilityMatchClient(novacore::net::DatagramEndpoint remote)
     : impl_(std::make_unique<Impl>(remote)) {}
-FacilityMatchClient::FacilityMatchClient(const MatchRules& rules) : local_(std::make_unique<PrivateMatch>(rules)) {}
-const dev::GreyboxWorld* FacilityMatchClient::negotiatedWorld() const {
-    if (local_) return &local_->world();
-    return impl_->received && impl_->arena ? &impl_->arena->world() : nullptr;
-}
+FacilityMatchClient::FacilityMatchClient(const MatchRules& localRules)
+    : local_(std::make_unique<PrivateMatch>(localRules)) {}
 FacilityMatchClient::~FacilityMatchClient() = default;
 unsigned FacilityMatchClient::slot() const { return local_ ? 0U : impl_->slot; }
 const MatchFrame &FacilityMatchClient::authoritative() const { return local_ ? local_->frame() : impl_->frame; }
 const Duelist &FacilityMatchClient::predicted() const { return local_ ? local_->frame().players[0] : impl_->predicted; }
+const dev::GreyboxWorld *FacilityMatchClient::negotiatedWorld() const {
+    if (local_) return &local_->world();
+    return impl_->received && impl_->arena ? &impl_->arena->world() : nullptr;
+}
 void FacilityMatchClient::confirmMapReady() {
     if (local_) { local_->ready(); return; }
     if (impl_->received && impl_->frame.phase == MatchPhase::Waiting)
         impl_->ready = true;
 }
-void FacilityMatchClient::tick(std::optional<Command> command) {
+void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std::uint32_t> presentedTick,
+        dev::GreyboxCollisionResult* predictedSweep) {
+    if (predictedSweep) *predictedSweep = {};
     if (local_) {
-        if (command) local_->tick(*command, local_->frame().tick);
+        if (command) local_->tick(*command, presentedTick.value_or(local_->frame().tick), predictedSweep);
         return;
     }
     auto &c = *impl_;
+    const auto pollTime = Clock::now();
+    // A synchronous first render can suspend lobby polling for longer than
+    // the challenge lifetime. Give the next join a chance to reach the host.
+    if (c.frame.phase == MatchPhase::Waiting && !c.received) {
+        if (c.lastPoll == Clock::time_point{})
+            c.lastSeen = pollTime;
+        else if (pollTime - c.lastPoll >= std::chrono::seconds(3))
+            c.lastSeen += pollTime - c.lastPoll;
+    }
+    c.lastPoll = pollTime;
     const bool wasPlaying = c.frame.phase == MatchPhase::Playing;
-    const auto observedTick = c.frame.tick;
+    const auto observedTick = std::min(presentedTick.value_or(c.frame.tick), c.frame.tick);
     if (c.frame.phase == MatchPhase::Finished)
         return;
     std::optional<MatchMessage> newest;
@@ -66,16 +81,20 @@ void FacilityMatchClient::tick(std::optional<Command> command) {
             break;
         if (!(packet->source == c.remote))
             continue;
-        if (auto challenge = decodeMatchChallenge(packet->bytes)) {
+        const auto classicChallenge = decodeMatchChallenge(packet->bytes);
+        const auto loreChallenge = decodeMatchChallenge(packet->bytes, true);
+        if (classicChallenge || loreChallenge) {
             if (!c.received) {
-                c.token = *challenge;
+                c.lore = loreChallenge.has_value();
+                c.token = c.lore ? *loreChallenge : *classicChallenge;
                 c.challengeTime = Clock::now();
-                c.socket.send(c.remote, encodeMatchAccept(c.token));
+                c.socket.send(c.remote, encodeMatchAccept(c.token, c.lore));
             }
             continue;
         }
         auto snapshot = decodeMatch(packet->bytes);
-        if (!snapshot || !c.token || snapshot->token != c.token)
+        if (!snapshot || !c.token || snapshot->token != c.token ||
+            (snapshot->frame.layoutFingerprint != 0) != c.lore)
             continue;
         if (c.received &&
             (snapshot->frame.tick < c.frame.tick ||
@@ -88,12 +107,16 @@ void FacilityMatchClient::tick(std::optional<Command> command) {
             newest = std::move(snapshot);
     }
     if (newest) {
-        c.lastSeen = Clock::now();
-        c.received = true;
-        c.slot = newest->slot;
         const auto map = newest->frame.rules.map;
         if (!c.arena || c.frame.rules.map != map)
             c.arena = std::make_unique<MatchArena>(map);
+        if (c.arena->layoutFingerprint() != newest->frame.layoutFingerprint)
+            throw std::runtime_error("Match layout mismatch: " + std::string(matchMapName(map)));
+        if (!c.arena->supports(newest->frame.rules))
+            throw std::runtime_error("Invalid match mode or team size: " + std::string(matchMapName(map)));
+        c.lastSeen = Clock::now();
+        c.received = true;
+        c.slot = newest->slot;
         c.frame = std::move(newest->frame);
         c.predicted = c.frame.players[c.slot];
         while (!c.pending.empty() && c.pending.front().command.tick <= c.predicted.acknowledged)
@@ -120,11 +143,13 @@ void FacilityMatchClient::tick(std::optional<Command> command) {
         const auto now = Clock::now();
         if (now - c.lastRetry >= std::chrono::milliseconds(250)) {
             if (c.token && (c.received || now - c.challengeTime < std::chrono::seconds(2)))
-                c.socket.send(c.remote, c.ready ? encodeMatchReady(c.token) : encodeMatchAccept(c.token));
+                c.socket.send(c.remote, c.ready ? encodeMatchReady(c.token, c.frame.layoutFingerprint)
+                                                : encodeMatchAccept(c.token, c.lore));
             else {
                 if (!c.received)
                     c.token = 0;
                 c.socket.send(c.remote, encodeMatchJoin());
+                c.socket.send(c.remote, encodeMatchJoin(true));
             }
             c.lastRetry = now;
         }
@@ -134,7 +159,8 @@ void FacilityMatchClient::tick(std::optional<Command> command) {
         command->tick = ++c.nextInput;
         sanitizeMatchCommand(*command);
         c.pending.push_back({*command, wasPlaying ? observedTick : c.frame.tick});
-        c.arena->simulate(c.predicted, *command);
+        // Only the new input step belongs to this presentation interval. Reconciled history may jump.
+        c.arena->simulate(c.predicted, *command, predictedSweep);
     }
     if (!c.pending.empty()) {
         // Carry the first gap as well as fresh inputs, even if the RTT exceeds eight ticks.
@@ -143,7 +169,7 @@ void FacilityMatchClient::tick(std::optional<Command> command) {
         inputs.reserve(1 + recent);
         inputs.push_back(c.pending.front());
         inputs.insert(inputs.end(), c.pending.end() - recent, c.pending.end());
-        c.socket.send(c.remote, encodeMatchCommands(c.slot, c.token, inputs));
+        c.socket.send(c.remote, encodeMatchCommands(c.slot, c.token, inputs, c.lore));
     }
 }
 } // namespace nemisis::net

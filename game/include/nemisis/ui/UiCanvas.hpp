@@ -122,6 +122,40 @@ private:
     std::vector<UiCommand> commands_;
 };
 
+// A presentation-only snapshot. All values come from the active match.
+struct MatchHudState final {
+    bool waiting = false;
+    bool finished = false;
+    bool interrupted = false;
+    bool eliminated = false;
+    bool teamMode = false;
+    bool reloading = false;
+    bool showHitMarkers = true;
+    bool reducedMotion = false;
+    unsigned ownScore = 0;
+    unsigned enemyScore = 0;
+    unsigned scoreLimit = 0;
+    unsigned teamSize = 1;
+    unsigned secondsRemaining = 0;
+    unsigned respawnSeconds = 0;
+    unsigned ammo = 0;
+    unsigned magazineSize = 0;
+    float health = 0;
+    float maxHealth = 0;
+    float reloadProgress = 0;
+    float hitRemaining = 0;
+    float eliminationRemaining = 0;
+    float physicalSightWeight = 0;
+    float safeArea = 0.96F;
+    std::string weaponId;
+    std::string weaponName;
+    std::string movement;
+};
+
+void drawMatchHud(UiCanvas& canvas, const MatchHudState& state);
+void drawCombatVitals(UiCanvas& canvas, const MatchHudState& state);
+void drawReflexSightDot(UiCanvas& canvas, std::string_view weaponId, float sightWeight);
+
 namespace palette {
 
 inline constexpr UiColor Panel{0.020F, 0.032F, 0.038F, 0.94F};

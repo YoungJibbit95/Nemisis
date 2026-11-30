@@ -31,6 +31,22 @@ nemisis::dev::GreyboxCollisionQuery queryAt(novacore::math::Vec3 position) {
     return query;
 }
 
+void testPrototypeInsertionPoints() {
+    for (const auto& map : nemisis::dev::kPrototypeMaps) {
+        const auto world = nemisis::dev::loadPrototypeWorld(map);
+        const auto collision = nemisis::dev::buildGreyboxPhysicsWorld(world);
+        const auto atSpawn = nemisis::dev::resolveGreyboxPlayerCollision(world, collision, queryAt(world.playerSpawn));
+        expect(atSpawn.grounded && (atSpawn.position - world.playerSpawn).lengthSquared() < 0.04F,
+            std::string(map.title) + " insertion is grounded and clear of architecture");
+        auto step = queryAt(atSpawn.position);
+        step.useSweep = true;
+        step.position.z += 0.5F;
+        const auto forward = nemisis::dev::resolveGreyboxPlayerCollision(world, collision, step);
+        expect(forward.position.z > atSpawn.position.z + 0.4F,
+            std::string(map.title) + " insertion allows forward movement");
+    }
+}
+
 void testBoundsClamp() {
     const auto world = nemisis::dev::createDevRangeGreyboxWorld();
     const auto result = nemisis::dev::resolveGreyboxPlayerCollision(
@@ -48,6 +64,47 @@ void testBoundsClamp() {
                 return contact.role == nemisis::dev::GreyboxContactRole::Bounds && contact.blocking;
             }),
         "bounds correction appears in greybox contact list");
+}
+
+void testNysaVaultApproach() {
+    using namespace nemisis;
+    const auto map = std::ranges::find(dev::kPrototypeMaps, "nysa", &dev::PrototypeMap::slug);
+    const auto world = dev::loadPrototypeWorld(*map);
+    const auto model = std::ranges::find(world.models, dev::kNysaSampleVaultAsset,
+                                         &dev::PrototypeModel::nearAsset);
+    const auto* cover = dev::findPrimitive(world, "nw_sample_freezer");
+    expect(model != world.models.end() && cover, "Nysa sample vault and cover are both present");
+    if (model == world.models.end() || !cover) return;
+    expect(model->geometryLodHeightMeters == cover->halfExtents.y * 2.0F,
+           "the screen-space LOD selector receives the vault's full height");
+    expect(model->yawDegrees == 180.0F, "the canonical cabinet doors face into the northwest lab");
+    const auto pivot = model->position;
+    expect((cover->center - pivot - novacore::math::Vec3{0, 1.25F, 0}).lengthSquared() < .00001F &&
+           (cover->halfExtents - novacore::math::Vec3{.95F, 1.25F, .50F}).lengthSquared() < .00001F,
+           "the sample vault floor pivot fits the existing cover");
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    const movement::MovementSystem motor;
+    player::PlayerInputCommand forward;
+    forward.move.y = 1;
+    // Both paths start in the lab facing the storage bay. One meets its door,
+    // the other clears its left side with an ordinary standing capsule.
+    for (const float offset : {0.F, -1.65F}) {
+        movement::PlayerMovementState state;
+        state.position = pivot + novacore::math::Vec3{offset, 0, -3.F};
+        for (int tick = 0; tick < 52; ++tick) {
+            const auto previous = state.position;
+            state = motor.simulate(state, forward, 1.F / 60.F);
+            auto query = queryAt(state.position);
+            query.previousPosition = previous;
+            query.useSweep = true;
+            const auto collision = dev::resolveGreyboxPlayerCollision(world, physics, query);
+            state.position = collision.position;
+            state.velocity = dev::clipGreyboxVelocity(state.velocity, collision, false);
+        }
+        const float stop = pivot.z - cover->halfExtents.z - dev::kPlayerCapsuleRadius;
+        expect(offset == 0.F ? std::abs(state.position.z - stop) < .025F : state.position.z > pivot.z + .5F,
+               "standing approach stops at the vault face and passes in the adjacent aisle");
+    }
 }
 
 void testCoverPushout() {
@@ -409,6 +466,50 @@ void testVerticalCapsuleSweepCatchesFastLanding() {
            "vertical capsule landing resolves to top surface without tunneling");
 }
 
+void testCrouchClearanceThroughLowPassage() {
+    using namespace nemisis;
+    dev::GreyboxWorld world;
+    world.primitives.push_back({"duct_roof", dev::GreyboxPrimitiveKind::Wall,
+        {0.0F, 1.50F, 0.0F}, {2.0F, 0.10F, 1.0F}, {}, true});
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    auto q = queryAt({0.0F, 0.0F, -0.5F});
+    q.previousPosition = {0.0F, 0.0F, -2.0F};
+    q.useSweep = true;
+    expect(dev::resolveGreyboxPlayerCollision(world, physics, q).position.z < -1.0F,
+           "standing capsule is stopped at a 1.40 m opening");
+    q.height = dev::playerCapsuleHeight(1.0F);
+    const auto inside = dev::resolveGreyboxPlayerCollision(world, physics, q);
+    expect(std::abs(inside.position.z + 0.5F) < 0.001F && std::abs(inside.position.y) < 0.01F,
+           "short capsule can enter the opening with its feet on the ground");
+    expect(!dev::canStandFromCrouch(physics, inside.position, 1.0F),
+           "releasing crouch cannot expand the capsule through the roof");
+    q.previousPosition = inside.position;
+    q.position.z = 2.0F;
+    const auto outside = dev::resolveGreyboxPlayerCollision(world, physics, q);
+    expect(outside.position.z > 1.99F && dev::canStandFromCrouch(physics, outside.position, 1.0F),
+           "the capsule can leave the opening and regain standing clearance");
+
+    movement::MovementSystem motor;
+    movement::PlayerMovementState stance;
+    stance.position = inside.position;
+    stance.crouchFraction = 1.0F;
+    stance.crouched = true;
+    for (int tick = 0; tick < 12; ++tick) {
+        player::PlayerInputCommand command;
+        command.crouchHeld = !dev::canStandFromCrouch(physics, stance.position, stance.crouchFraction);
+        stance = motor.simulate(stance, command, 1.0F / 60.0F);
+    }
+    expect(stance.crouchFraction == 1.0F && (stance.position - inside.position).lengthSquared() < 0.0001F,
+           "repeated stand attempts cause no drift or displacement under the roof");
+    stance.position = outside.position;
+    for (int tick = 0; tick < 12; ++tick) {
+        stance = motor.simulate(stance, {}, 1.0F / 60.0F);
+    }
+    expect(!stance.crouched && dev::playerCapsuleHeight(stance.crouchFraction) == dev::kPlayerStandingHeight &&
+           (stance.position - outside.position).lengthSquared() < 0.0001F,
+           "returning to standing in the clear keeps foot position continuous");
+}
+
 void testJumpUnderLowRoof(novacore::math::Vec2 move) {
     using namespace nemisis;
     dev::GreyboxWorld world;
@@ -510,6 +611,9 @@ void testGroundSnapDistanceAndSlopeLimit() {
 
 int main() {
     testBoundsClamp();
+    testPrototypeInsertionPoints();
+    testNysaVaultApproach();
+    testCrouchClearanceThroughLowPassage();
     testCoverPushout();
     testOpenLaneStaysFree();
     testRampSurfaceGroundsPlayer();

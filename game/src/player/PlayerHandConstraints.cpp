@@ -196,9 +196,11 @@ bool buildPlayerHandConstraintRig(const animation::Skeleton& skeleton, PlayerHan
 PlayerHandConstraintResult applyPlayerHandConstraints(
     const PlayerHandConstraintRig& rig, const animation::Skeleton& skeleton,
     const animation::LocalPose& baseLocal, const animation::GlobalPose& baseGlobal,
-    const PlayerHandTargets& targets, animation::LocalPose& outLocal, animation::GlobalPose& outGlobal) {
+    const PlayerHandTargets& targets, animation::LocalPose& outLocal, animation::GlobalPose& outGlobal,
+    const animation::GlobalPoseEvaluator* evaluator) {
     if (animation::findJoint(skeleton, "DEF-upper_arm.R")) {
-        return detail::applyProjectHandConstraints(rig, skeleton, baseLocal, baseGlobal, targets, outLocal, outGlobal);
+        return detail::applyProjectHandConstraints(rig, skeleton, baseLocal, baseGlobal, targets, outLocal, outGlobal,
+                                                   evaluator);
     }
     // The normal caller uses distinct reusable outputs. Preserve transactional
     // behavior for an explicitly in-place call as well.
@@ -217,7 +219,7 @@ PlayerHandConstraintResult applyPlayerHandConstraints(
         result.status = HandConstraintStatus::Invalid;
         return result;
     };
-    if (!rig.valid || !animation::validateSkeleton(skeleton).valid() || !animation::validatePose(skeleton, *local).valid() ||
+    if (!rig.valid || !detail::validateHandSkeleton(skeleton, evaluator) || !animation::validatePose(skeleton, *local).valid() ||
         global->joints.size() != skeleton.joints.size() || !validArm(rig.arms[0], skeleton) ||
         !validArm(rig.arms[1], skeleton) || !independentArms(rig, skeleton)) {
         return invalid();
@@ -250,6 +252,9 @@ PlayerHandConstraintResult applyPlayerHandConstraints(
             return invalid();
         }
         pole = animation::rotate(parent.rotation, pole);
+        if (targets.elbowPolesModel && !unit((*targets.elbowPolesModel)[side], pole)) {
+            return invalid();
+        }
         const auto desiredHand = animation::multiply(animation::multiply(animation::conjugate(armsWorld.rotation),
             grip.rotation), animation::conjugate(animation::normalize(socket.local.rotation)));
         const auto gripModel = animation::rotate(animation::conjugate(armsWorld.rotation), grip.position - armsWorld.position) *
@@ -309,9 +314,39 @@ PlayerHandConstraintResult applyPlayerHandConstraints(
         outLocal.joints[arm.elbow].rotation = animation::multiply(local->joints[arm.elbow].rotation, second);
         const auto correctedParent = animation::multiply(animation::multiply(parent.rotation,
             outLocal.joints[arm.shoulder].rotation), outLocal.joints[arm.elbow].rotation);
-        outLocal.joints[arm.wrist].rotation = animation::multiply(animation::conjugate(correctedParent), desiredHand);
+        auto wristLocal = animation::multiply(animation::conjugate(correctedParent), desiredHand);
+        if (targets.elbowPolesModel) {
+            // Roll the forearm about its own length. The hand keeps the final
+            // contact frame while the glove cuff shares the axial rotation.
+            math::Vec3 foreAxis;
+            if (!unit(outLocal.joints[arm.wrist].translation, foreAxis)) return invalid();
+            const auto delta = animation::multiply(wristLocal,
+                animation::conjugate(skeleton.joints[arm.wrist].bindLocal.rotation));
+            const float along = dot({delta.x, delta.y, delta.z}, foreAxis);
+            const math::Quat twist{along*foreAxis.x, along*foreAxis.y, along*foreAxis.z, delta.w};
+            if (animation::quaternionLengthSquared(twist) > kLengthEpsilon) {
+                // The two-bone solution defines the elbow's swing plane. Its
+                // distal roll follows the mounted palm, leaving a small amount
+                // at the wrist. A fraction of the shortest arc jumps when the
+                // left palm passes a half turn during the cell exchange. A
+                // periodic residual agrees on either side of that crossing
+                // and gives a direct pose seek the same result as playback.
+                const auto unitTwist = animation::normalize(twist);
+                const float sineHalf = dot({unitTwist.x, unitTwist.y, unitTwist.z}, foreAxis);
+                constexpr float maxWristRollRadians = .25F;
+                const float halfResidual = maxWristRollRadians * sineHalf * unitTwist.w;
+                const float sineResidual = std::sin(halfResidual);
+                const math::Quat wristRoll{foreAxis.x * sineResidual, foreAxis.y * sineResidual,
+                                           foreAxis.z * sineResidual, std::cos(halfResidual)};
+                const auto foreRoll = animation::multiply(unitTwist, animation::conjugate(wristRoll));
+                auto& elbowRotation = outLocal.joints[arm.elbow].rotation;
+                elbowRotation = animation::multiply(elbowRotation, foreRoll);
+                wristLocal = animation::multiply(animation::conjugate(foreRoll), wristLocal);
+            }
+        }
+        outLocal.joints[arm.wrist].rotation = wristLocal;
     }
-    if (!animation::evaluateGlobalPose(skeleton, outLocal, outGlobal)) {
+    if (!detail::evaluateHandPose(skeleton, evaluator, outLocal, outGlobal)) {
         return invalid();
     }
     for (std::size_t side = 0; side < rig.arms.size(); ++side) {

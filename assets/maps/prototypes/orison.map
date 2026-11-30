@@ -1,0 +1,160 @@
+bounds 40 52 40
+spawn 0 4 -27
+sky 0.21 0.14 0.26 0.96 0.62 0.45
+light -21 9.23 8.64 7.7 0.62 0.81 1 38
+light -21 9.23 16.16 7.1 0.62 0.81 1 34
+light -21 6.63 2.7 6.6 1 0.53 0.23 28
+light -21 6.63 21.3 6.6 0.62 0.81 1 28
+light 21 11.53 10.43 7.7 1 0.53 0.23 38
+light 21 11.53 18.42 7.1 0.62 0.81 1 34
+light 21 6.63 4.2 6.6 1 0.53 0.23 28
+light 21 6.63 23.8 6.6 0.62 0.81 1 28
+light 4 6.53 -18.27 7.7 1 0.53 0.23 37
+light 26 6.53 3.83 7.7 1 0.53 0.23 37
+model salvage -8 4 -30
+model salvage 9 4 -18
+prop -4 4 -23
+prop 4 4 -18
+prop -18 4 20.8
+prop 26 4 4.1
+prop 4.4 4 3
+box safety_field floor 0 -0.075 0 40 0.075 40 0.24 0.42 0.49 1
+box south floor 0 3.45 -21 12 0.55 11 0.63922 0.61569 0.55686 1
+box archive floor -21 3.45 12 9 0.55 11 0.63922 0.61569 0.55686 1
+box hangar floor 21 3.45 14 12 0.55 11 0.63922 0.61569 0.55686 1
+box coil floor 0 3.45 2 6 0.55 6.5 0.63922 0.61569 0.55686 1
+box spine floor 0 3.8 -7 2 0.2 4.5 0.87059 0.81961 0.71373 1
+box archive_link floor -9 3.8 4 3.5 0.2 2 0.87059 0.81961 0.71373 1
+box hangar_link floor 8 3.8 5.2 2.5 0.2 2 0.87059 0.81961 0.71373 1
+box rear_catwalk floor 0 3.8 16 12 0.2 2 0.87059 0.81961 0.71373 1
+box prototype_vault_side-1 wallrun -28 6.9 12 0.18 2.9 8 0.87059 0.81961 0.71373 1
+box prototype_vault_face-1_-1 wall -25.5 6.9 4 2.5 2.9 0.2 0.87059 0.81961 0.71373 1
+box prototype_vault_face-1_1 wall -16.5 6.9 4 2.5 2.9 0.2 0.87059 0.81961 0.71373 1
+box prototype_vault_header-1 wall -21 8.4 4 2 1.4 0.21 0.18 0.21 0.22 1
+box prototype_vault_side1 wall -14 6.9 12 0.18 2.9 8 0.87059 0.81961 0.71373 1
+box prototype_vault_face1_-1 wall -25.5 6.9 20 2.5 2.9 0.2 0.87059 0.81961 0.71373 1
+box prototype_vault_face1_1 wall -16.5 6.9 20 2.5 2.9 0.2 0.87059 0.81961 0.71373 1
+box prototype_vault_header1 wall -21 8.4 20 2 1.4 0.21 0.18 0.21 0.22 1
+box prototype_vault_roof floor -21 9.9 12 7.325 0.1 8.325 0.87059 0.81961 0.71373 1
+box prototype_vault_station0 cover -25.35 4.52 7.36 1.35 0.52 0.525 0.87059 0.81961 0.71373 1
+box prototype_vault_station0_seat cover -24.55 4.47 6.36 0.275 0.47 0.28 0.11 0.14 0.15 1
+box prototype_vault_station1 cover -16.65 4.52 12 1.35 0.52 0.525 0.87059 0.81961 0.71373 1
+box prototype_vault_station1_seat cover -15.85 4.47 11 0.275 0.47 0.28 0.11 0.14 0.15 1
+box prototype_vault_station2 cover -25.35 4.52 16.64 1.35 0.52 0.525 0.87059 0.81961 0.71373 1
+box prototype_vault_station2_seat cover -24.55 4.47 15.64 0.275 0.47 0.28 0.11 0.14 0.15 1
+box prototype_vault_vent cover -17.64 10.58 15.36 1.2 0.58 1.25 0.18 0.21 0.22 1
+box aegis_works_side-1 wallrun 12.5 8.05 14 0.18 4.05 8.5 0.87059 0.81961 0.71373 1
+box aegis_works_face-1_-1 wall 15.75 8.05 5.5 3.25 4.05 0.2 0.87059 0.81961 0.71373 1
+box aegis_works_face-1_1 wall 26.25 8.05 5.5 3.25 4.05 0.2 0.87059 0.81961 0.71373 1
+box aegis_works_header-1 wall 21 9.55 5.5 2 2.55 0.21 0.18 0.21 0.22 1
+box aegis_works_side1 wall 29.5 8.05 14 0.18 4.05 8.5 0.87059 0.81961 0.71373 1
+box aegis_works_face1_-1 wall 15.75 8.05 22.5 3.25 4.05 0.2 0.87059 0.81961 0.71373 1
+box aegis_works_face1_1 wall 26.25 8.05 22.5 3.25 4.05 0.2 0.87059 0.81961 0.71373 1
+box aegis_works_header1 wall 21 9.55 22.5 2 2.55 0.21 0.18 0.21 0.22 1
+box aegis_works_roof floor 21 12.2 14 8.825 0.1 8.825 0.87059 0.81961 0.71373 1
+box aegis_works_station0 cover 15.15 5.25 9.07 1.2 1.25 0.475 0.11 0.14 0.15 1
+box aegis_works_station1 cover 26.85 5.25 14 1.2 1.25 0.475 0.11 0.14 0.15 1
+box aegis_works_station2 cover 15.15 5.25 18.93 1.2 1.25 0.475 0.11 0.14 0.15 1
+box aegis_works_vent cover 25.08 12.88 17.57 1.2 0.58 1.25 0.18 0.21 0.22 1
+box recovery_south_0 ledge 0 0.125 -38.78125 2 0.125 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_1 ledge 0 0.25 -38.34375 2 0.25 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_2 ledge 0 0.375 -37.90625 2 0.375 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_3 ledge 0 0.5 -37.46875 2 0.5 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_4 ledge 0 0.625 -37.03125 2 0.625 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_5 ledge 0 0.75 -36.59375 2 0.75 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_6 ledge 0 0.875 -36.15625 2 0.875 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_7 ledge 0 1 -35.71875 2 1 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_8 ledge 0 1.125 -35.28125 2 1.125 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_9 ledge 0 1.25 -34.84375 2 1.25 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_10 ledge 0 1.375 -34.40625 2 1.375 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_11 ledge 0 1.5 -33.96875 2 1.5 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_12 ledge 0 1.625 -33.53125 2 1.625 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_13 ledge 0 1.75 -33.09375 2 1.75 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_14 ledge 0 1.875 -32.65625 2 1.875 0.21875 0.87059 0.81961 0.71373 1
+box recovery_south_15 ledge 0 2 -32.21875 2 2 0.21875 0.87059 0.81961 0.71373 1
+box recovery_east_0 ledge 33 0.125 29.75 1.7 0.125 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_1 ledge 33 0.25 29.25 1.7 0.25 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_2 ledge 33 0.375 28.75 1.7 0.375 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_3 ledge 33 0.5 28.25 1.7 0.5 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_4 ledge 33 0.625 27.75 1.7 0.625 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_5 ledge 33 0.75 27.25 1.7 0.75 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_6 ledge 33 0.875 26.75 1.7 0.875 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_7 ledge 33 1 26.25 1.7 1 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_8 ledge 33 1.125 25.75 1.7 1.125 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_9 ledge 33 1.25 25.25 1.7 1.25 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_10 ledge 33 1.375 24.75 1.7 1.375 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_11 ledge 33 1.5 24.25 1.7 1.5 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_12 ledge 33 1.625 23.75 1.7 1.625 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_13 ledge 33 1.75 23.25 1.7 1.75 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_14 ledge 33 1.875 22.75 1.7 1.875 0.25 0.87059 0.81961 0.71373 1
+box recovery_east_15 ledge 33 2 22.25 1.7 2 0.25 0.87059 0.81961 0.71373 1
+box rescue_landing floor 32 3.8 21.8 2.1 0.2 2.1 0.87059 0.81961 0.71373 1
+box calibration_-9 cover -9 4.59 -22 1.55 0.59 1 0.68235 0.29804 0.21569 1
+box calibration_9 cover 9 4.59 -22 1.55 0.59 1 0.68235 0.29804 0.21569 1
+box prototype_vault_rib_-1_0 wall -28.66 6.552 5 0.24 2.552 0.23 0.18 0.21 0.22 1
+box prototype_vault_rib_-1_1 wall -28.66 6.552 9.66667 0.24 2.552 0.23 0.18 0.21 0.22 1
+box prototype_vault_rib_-1_2 wall -28.66 6.552 14.33333 0.24 2.552 0.23 0.18 0.21 0.22 1
+box prototype_vault_rib_-1_3 wall -28.66 6.552 19 0.24 2.552 0.23 0.18 0.21 0.22 1
+box prototype_vault_rib_1_0 wall -13.34 6.552 5 0.24 2.552 0.23 0.18 0.21 0.22 1
+box prototype_vault_rib_1_1 wall -13.34 6.552 9.66667 0.24 2.552 0.23 0.18 0.21 0.22 1
+box prototype_vault_rib_1_2 wall -13.34 6.552 14.33333 0.24 2.552 0.23 0.18 0.21 0.22 1
+box prototype_vault_rib_1_3 wall -13.34 6.552 19 0.24 2.552 0.23 0.18 0.21 0.22 1
+box aegis_works_rib_-1_0 wall 11.84 7.564 6.5 0.24 3.564 0.23 0.18 0.21 0.22 1
+box aegis_works_rib_-1_1 wall 11.84 7.564 11.5 0.24 3.564 0.23 0.18 0.21 0.22 1
+box aegis_works_rib_-1_2 wall 11.84 7.564 16.5 0.24 3.564 0.23 0.18 0.21 0.22 1
+box aegis_works_rib_-1_3 wall 11.84 7.564 21.5 0.24 3.564 0.23 0.18 0.21 0.22 1
+box aegis_works_rib_1_0 wall 30.16 7.564 6.5 0.24 3.564 0.23 0.18 0.21 0.22 1
+box aegis_works_rib_1_1 wall 30.16 7.564 11.5 0.24 3.564 0.23 0.18 0.21 0.22 1
+box aegis_works_rib_1_2 wall 30.16 7.564 16.5 0.24 3.564 0.23 0.18 0.21 0.22 1
+box aegis_works_rib_1_3 wall 30.16 7.564 21.5 0.24 3.564 0.23 0.18 0.21 0.22 1
+box wind_shelter-1_upright0 wall -10.65 5.968 -15 0.09 1.968 0.115 0.18 0.21 0.22 1
+box wind_shelter-1_upright1 wall -9.48333 5.968 -15 0.09 1.968 0.115 0.18 0.21 0.22 1
+box wind_shelter-1_upright2 wall -8.31667 5.968 -15 0.09 1.968 0.115 0.18 0.21 0.22 1
+box wind_shelter-1_upright3 wall -7.15 5.968 -15 0.09 1.968 0.115 0.18 0.21 0.22 1
+box wind_shelter-1_roof ledge -8.9 8.12 -17 2 0.06 2.5 0.24 0.42 0.49 1
+box wind_shelter1_upright0 wall 7.15 5.968 -15 0.09 1.968 0.115 0.18 0.21 0.22 1
+box wind_shelter1_upright1 wall 8.31667 5.968 -15 0.09 1.968 0.115 0.18 0.21 0.22 1
+box wind_shelter1_upright2 wall 9.48333 5.968 -15 0.09 1.968 0.115 0.18 0.21 0.22 1
+box wind_shelter1_upright3 wall 10.65 5.968 -15 0.09 1.968 0.115 0.18 0.21 0.22 1
+box wind_shelter1_roof ledge 8.9 8.12 -17 2 0.06 2.5 0.24 0.42 0.49 1
+box arc_anchor_-8.2 cover -8.2 4.5 -25 1.25 0.5 1.25 0.6 0.64 0.63 1
+box arc_anchor_8.2 cover 8.2 4.5 -25 1.25 0.5 1.25 0.6 0.64 0.63 1
+box prototype_vault_vault0 ledge -15.19371 10.24139 12 0.07371 0.21139 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault1 ledge -15.48486 10.65358 12 0.21744 0.62358 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault2 ledge -16.05257 11.0345 12 0.35026 1.0045 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault3 ledge -16.86836 11.36506 12 0.46552 1.33506 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault4 ledge -17.89132 11.62866 12 0.55744 1.59866 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault5 ledge -19.07017 11.8121 12 0.62141 1.7821 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault6 ledge -20.34579 11.90618 12 0.65421 1.87618 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault7 ledge -21.65421 11.90618 12 0.65421 1.87618 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault8 ledge -22.92983 11.8121 12 0.62141 1.7821 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault9 ledge -24.10868 11.62866 12 0.55744 1.59866 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault10 ledge -25.13164 11.36506 12 0.46552 1.33506 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault11 ledge -25.94743 11.0345 12 0.35026 1.0045 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault12 ledge -26.51514 10.65358 12 0.21744 0.62358 5.6 0.87059 0.81961 0.71373 1
+box prototype_vault_vault13 ledge -26.80629 10.24139 12 0.07371 0.21139 5.6 0.87059 0.81961 0.71373 1
+box aegis_works_vault0 ledge 28.05049 12.54139 14 0.08951 0.21139 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault1 ledge 27.69695 12.95358 14 0.26403 0.62358 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault2 ledge 27.0076 13.3345 14 0.42532 1.0045 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault3 ledge 26.017 13.66506 14 0.56528 1.33506 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault4 ledge 24.77482 13.92866 14 0.67689 1.59866 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault5 ledge 23.34336 14.1121 14 0.75457 1.7821 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault6 ledge 21.7944 14.20618 14 0.7944 1.87618 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault7 ledge 20.2056 14.20618 14 0.7944 1.87618 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault8 ledge 18.65664 14.1121 14 0.75457 1.7821 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault9 ledge 17.22518 13.92866 14 0.67689 1.59866 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault10 ledge 15.983 13.66506 14 0.56528 1.33506 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault11 ledge 14.9924 13.3345 14 0.42532 1.0045 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault12 ledge 14.30305 12.95358 14 0.26403 0.62358 5.95 0.87059 0.81961 0.71373 1
+box aegis_works_vault13 ledge 13.94951 12.54139 14 0.08951 0.21139 5.95 0.87059 0.81961 0.71373 1
+box prototype_vault_stock cover -25.95 5.12 13.76 1.25 1.12 0.41 0.18 0.21 0.22 1
+box prototype_vault_bench cover -16.55 4.54 7.36 1.675 0.54 0.385 0.18 0.21 0.22 1
+box aegis_works_stock cover 14.55 5.12 15.87 1.25 1.12 0.41 0.18 0.21 0.22 1
+box aegis_works_bench cover 26.95 4.54 9.07 1.675 0.54 0.385 0.18 0.21 0.22 1
+box salvage_0 cover -8 5.26 -30 2.5 1.26 1.55 0.87059 0.81961 0.71373 1
+box salvage_1 cover 9 5.26 -18 2.5 1.26 1.55 0.87059 0.81961 0.71373 1
+box instrument_0 cover -4 5.05 -23 0.49 1.05 0.49 0.87059 0.81961 0.71373 1
+box instrument_1 cover 4 5.05 -18 0.49 1.05 0.49 0.87059 0.81961 0.71373 1
+box instrument_2 cover -18 5.05 20.8 0.49 1.05 0.49 0.87059 0.81961 0.71373 1
+box instrument_3 cover 26 5.05 4.1 0.49 1.05 0.49 0.87059 0.81961 0.71373 1
+box instrument_4 cover 4.4 5.05 3 0.49 1.05 0.49 0.87059 0.81961 0.71373 1

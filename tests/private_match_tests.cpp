@@ -63,7 +63,7 @@ void play(MatchMap map) {
     }
     const auto& f = session.authoritative();
     std::sort(costs.begin(), costs.end());
-    std::cout << (map == MatchMap::OuterFacility ? "outer-facility" : "dev-range") << " host_us_p50=" << costs[ticks / 2]
+    std::cout << matchMapName(map) << " host_us_p50=" << costs[ticks / 2]
               << " p99=" << costs[ticks * 99 / 100] << " scores=" << f.teamScores[0] << ':' << f.teamScores[1]
               << '\n';
     for (unsigned s = 0; s < 4; ++s)
@@ -83,7 +83,7 @@ void play(MatchMap map) {
 }
 void playerCanScore() {
     using namespace nemisis;
-    FacilityMatchClient session(MatchRules{MatchMap::OuterFacility, MatchMode::TeamDeathmatch, 2, 1000, 2700});
+    FacilityMatchClient session(MatchRules{MatchMap::Nysa, MatchMode::TeamDeathmatch, 2, 1000, 2700});
     session.confirmMapReady();
     for (unsigned tick = 0; tick < 2700 && !session.authoritative().players[0].score; ++tick) {
         const auto& frame = session.authoritative();
@@ -123,11 +123,11 @@ void playerCanScore() {
 } // namespace
 int main() {
     try {
-        play(MatchMap::OuterFacility);
-        play(MatchMap::DevRange);
+        play(MatchMap::Nysa);
+        play(MatchMap::Helion);
         playerCanScore();
         // Re-enter after both previous sessions and their collision/navigation state were released.
-        FacilityMatchClient fresh(MatchRules{MatchMap::OuterFacility, MatchMode::TeamDeathmatch, 2, 1, 60});
+        FacilityMatchClient fresh(MatchRules{MatchMap::Nysa, MatchMode::TeamDeathmatch, 2, 1, 60});
         require(fresh.authoritative().tick == 0 && fresh.authoritative().teamScores[1] == 0 &&
                     fresh.authoritative().players[0].spawnTick == 0,
                 "new match starts clean");

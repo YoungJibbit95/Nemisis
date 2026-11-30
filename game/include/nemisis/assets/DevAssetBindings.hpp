@@ -52,6 +52,7 @@ struct DevAssetBindingSummary final {
 
 [[nodiscard]] const RequiredDevAssetIds& requiredDevSandboxRenderableAssetIds();
 [[nodiscard]] std::span<const std::string_view> outerFacilityRenderableAssetIds();
+void selectFirstPersonArmPrimitives(novacore::assets::GltfMeshData& meshData);
 
 class DevAssetBindings final {
 public:

@@ -21,6 +21,7 @@
     "switch_weapon_smg": "5",
     "switch_weapon_sidearm": "6",
     "cycle_drill_variant": "V",
+    "toggle_prototype_time": "T",
     "look": "MouseDelta"
   },
   "controller": {

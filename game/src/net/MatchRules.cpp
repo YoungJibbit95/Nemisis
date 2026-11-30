@@ -8,44 +8,130 @@
 #include "nemisis/weapons/WeaponMetrics.hpp"
 #include "nemisis/weapons/WeaponSimulation.hpp"
 #include "nemisis/weapons/WeaponSystem.hpp"
+#include "novacore/net/BitStream.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <stdexcept>
+#include <utility>
 
 namespace nemisis::net {
 namespace {
 constexpr float stepSeconds = 1.0F / 60.0F;
+constexpr std::array<std::string_view, 4> mapSlugs{"outer-facility", "dev-range", "helion", "nysa"};
+
+dev::GreyboxWorld loadMatchWorld(MatchMap map) {
+    if (map == MatchMap::OuterFacility) return dev::createOuterFacilityWorld();
+    if (map == MatchMap::DevRange) return dev::createDevRangeGreyboxWorld();
+    if (const auto* prototype = matchPrototype(map)) return dev::loadPrototypeWorld(*prototype);
+    throw std::invalid_argument("Unknown match map");
 }
 
-bool validMatchRules(const MatchRules& rules) {
-    if (rules.map != MatchMap::OuterFacility && rules.map != MatchMap::DevRange) return false;
+std::uint64_t fingerprint(const dev::GreyboxWorld& world, const LoreMatchLayout& match) {
+    // Canonical little-endian values. Presentation assets and JSON formatting can change independently.
+    novacore::net::PacketWriter layout;
+    const auto writeVector = [&](novacore::math::Vec3 v) {
+        layout.writeFloat(v.x);
+        layout.writeFloat(v.y);
+        layout.writeFloat(v.z);
+    };
+    const auto writeId = [&](std::string_view id) {
+        layout.writeU32(static_cast<std::uint32_t>(id.size()));
+        layout.writeBytes(id);
+    };
+    writeId(world.id);
+    writeVector(world.boundsHalfExtents);
+    layout.writeU32(match.duelTeamSize);
+    layout.writeU32(match.tdmTeamSize);
+    for (const auto& spawn : match.spawns) {
+        writeVector(spawn.position);
+        layout.writeFloat(spawn.yawDegrees);
+    }
+    for (const auto& box : world.primitives) {
+        if (!box.blocksMovement) continue;
+        writeId(box.id);
+        layout.writeU8(static_cast<std::uint8_t>(box.kind));
+        writeVector(box.center);
+        writeVector(box.halfExtents);
+        layout.writeU8(static_cast<std::uint8_t>(box.rampDirection));
+        layout.writeFloat(box.stepOverrideHeight);
+    }
+    std::uint64_t hash = 14695981039346656037ULL;
+    for (const auto byte : layout.finish()) hash = (hash ^ byte) * 1099511628211ULL;
+    return hash ? hash : 1; // Zero identifies maps using the original wire format.
+}
+}
+
+std::string_view matchMapName(MatchMap map) {
+    const auto index = static_cast<std::size_t>(map);
+    return index < mapSlugs.size() ? mapSlugs[index] : std::string_view{};
+}
+
+std::optional<MatchMap> parseMatchMap(std::string_view slug) {
+    const auto found = std::ranges::find(mapSlugs, slug);
+    if (found == mapSlugs.end()) return {};
+    return static_cast<MatchMap>(found - mapSlugs.begin());
+}
+
+const dev::PrototypeMap* matchPrototype(MatchMap map) {
+    const auto found = std::ranges::find(dev::kPrototypeMaps, matchMapName(map), &dev::PrototypeMap::slug);
+    return found == dev::kPrototypeMaps.end() ? nullptr : &*found;
+}
+
+bool validMatchRules(const MatchRules& rules, const LoreMatchLayout* layout) {
+    if (matchMapName(rules.map).empty()) return false;
     if (!rules.scoreLimit || rules.scoreLimit > 10'000 || !rules.durationTicks || rules.durationTicks > 60 * 60 * 60)
         return false;
     switch (rules.mode) {
-    case MatchMode::Duel: return rules.teamSize == 1;
-    case MatchMode::TeamDeathmatch: return rules.teamSize >= 1 && rules.teamSize <= maxMatchPlayers / 2;
+    case MatchMode::Duel: return rules.teamSize == 1 && (!layout || rules.teamSize == layout->duelTeamSize);
+    case MatchMode::TeamDeathmatch: {
+        if (!matchPrototype(rules.map)) return rules.teamSize >= 1 && rules.teamSize <= maxMatchPlayers / 2;
+        return (rules.teamSize == 2 || (rules.map == MatchMap::Helion && rules.teamSize == 6)) &&
+            (!layout || rules.teamSize <= layout->tdmTeamSize);
+    }
     }
     return false;
 }
 
 MatchArena::MatchArena(MatchMap map)
-    : map_(map), world_(map == MatchMap::DevRange ? dev::createDevRangeGreyboxWorld() : dev::createOuterFacilityWorld()),
+    : map_(map), world_(loadMatchWorld(map)),
       collision_(dev::buildGreyboxPhysicsWorld(world_)) {
+    if (world_.prototype) {
+        loreLayout_ = loadLoreMatchLayout(*world_.prototype);
+        for (const auto& spawn : loreLayout_->spawns) {
+            dev::GreyboxCollisionQuery query;
+            query.position = query.previousPosition = spawn.position;
+            const auto contact = dev::resolveGreyboxPlayerCollision(world_, collision_, query);
+            if (!contact.grounded || contact.ceilingHit || (contact.position - spawn.position).lengthSquared() > 0.0001F)
+                throw std::runtime_error("Invalid team spawn in map collision: " + world_.id);
+        }
+        layoutFingerprint_ = fingerprint(world_, *loreLayout_);
+    }
     weapons::WeaponSystem registry;
     registry.registerPrototypeLoadout();
     rifle_ = *registry.findWeapon("ar_01");
     sidearm_ = *registry.findWeapon("sidearm_01");
 }
 
+bool MatchArena::supports(const MatchRules& rules) const {
+    return rules.map == map_ && validMatchRules(rules, loreLayout_ ? &*loreLayout_ : nullptr);
+}
+
 void MatchArena::spawn(Duelist& actor, unsigned slot) const {
     constexpr std::array<float, maxMatchPlayers / 2> lateralOffsets{0, -2, 2, -4, 4, 6};
     const unsigned team = slot % 2;
     actor.movement = {};
-    actor.movement.position = world_.playerSpawn;
-    actor.movement.position.x += lateralOffsets.at(slot / 2);
-    if (team == 1) actor.movement.position.z += map_ == MatchMap::DevRange ? 27.0F : 10.0F;
-    actor.view = {team == 1 ? 180.0F : 0.0F, -1.0F};
+    if (loreLayout_) {
+        const auto& spawn = loreLayout_->spawns.at(slot);
+        actor.movement.position = spawn.position;
+        actor.view = {spawn.yawDegrees, 0.0F};
+    } else {
+        actor.movement.position = world_.playerSpawn;
+        actor.movement.position.x += lateralOffsets.at(slot / 2);
+        if (team == 1) actor.movement.position.z += map_ == MatchMap::DevRange ? 27.0F : 10.0F;
+        actor.view = {team == 1 ? 180.0F : 0.0F, -1.0F};
+    }
     actor.weapon = {};
     actor.weapon.weaponId = rifle_.id;
     actor.weapon.ammoInMagazine = rifle_.magazineSize;
@@ -56,12 +142,17 @@ void MatchArena::spawn(Duelist& actor, unsigned slot) const {
     player::resetHealth(actor.health);
 }
 
-std::optional<weapons::ShotTraceResult> MatchArena::simulate(Duelist& actor, const player::PlayerInputCommand& input) const {
-    if (actor.health.eliminated) return {};
+std::optional<weapons::ShotTraceResult> MatchArena::simulate(Duelist& actor, const player::PlayerInputCommand& input,
+        dev::GreyboxCollisionResult* movementSweep) const {
+    if (actor.health.eliminated) {
+        if (movementSweep) *movementSweep = {};
+        return {};
+    }
     player::applyLook(actor.view, input.look);
     const auto forward = player::viewVectors(actor.view).forward;
-    movement::stepFacilityMotor(actor.movement, motor_, world_, collision_,
+    auto sweep = movement::stepFacilityMotor(actor.movement, motor_, world_, collision_,
         player::commandRelativeToView(input, actor.view), forward, stepSeconds);
+    if (movementSweep) *movementSweep = std::move(sweep);
     const auto& motion = actor.movement;
     const auto speed = std::hypot(motion.velocity.x, motion.velocity.z);
     const bool airborne = motion.mode == movement::MovementMode::Airborne;
@@ -80,6 +171,10 @@ std::optional<weapons::ShotTraceResult> MatchArena::simulate(Duelist& actor, con
         player::gameplayEyePosition(motion.position, motion.mode, motion.crouchFraction), forward,
         static_cast<std::uint32_t>(input.tick), fire.shotIndex, speed, fire.adsAlpha,
         fire.recoilPitchOffsetDegrees, fire.recoilYawOffsetDegrees, input.adsHeld, airborne, sprint});
+}
+
+void MatchArena::clearRewindHistory() {
+    for (auto& sample : history_) sample.recorded = false;
 }
 
 void MatchArena::record(const MatchFrame& frame) {

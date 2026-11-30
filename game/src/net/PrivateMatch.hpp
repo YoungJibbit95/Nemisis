@@ -13,7 +13,7 @@ class PrivateMatch final {
         return arena_.world();
     }
     void ready();
-    void tick(player::PlayerInputCommand input, std::uint32_t viewedTick);
+    void tick(player::PlayerInputCommand input, std::uint32_t viewedTick, dev::GreyboxCollisionResult* sweep);
 
   private:
     struct Navigation;
