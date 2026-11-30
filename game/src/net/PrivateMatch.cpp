@@ -134,10 +134,11 @@ struct PrivateMatch::Navigation {
 };
 
 PrivateMatch::PrivateMatch(const MatchRules& rules) : arena_(rules.map) {
-    if (!validMatchRules(rules))
+    if (!arena_.supports(rules))
         throw std::invalid_argument("Invalid private match roster or map");
     frame_.rules = rules;
     frame_.remaining = rules.durationTicks;
+    frame_.layoutFingerprint = arena_.layoutFingerprint();
     for (unsigned i = 0; i < 2 * rules.teamSize; ++i) {
         arena_.spawn(frame_.players[i], i);
         bots_[i].goal = 1 - i % 2;
@@ -227,7 +228,8 @@ player::PlayerInputCommand PrivateMatch::botInput(unsigned slot) {
                           (self.weapon.ammoInMagazine == 0 || (!engaged && self.weapon.ammoInMagazine < 8));
     return input;
 }
-void PrivateMatch::tick(player::PlayerInputCommand input, std::uint32_t viewedTick) {
+void PrivateMatch::tick(player::PlayerInputCommand input, std::uint32_t viewedTick,
+                        dev::GreyboxCollisionResult* sweep) {
     if (frame_.phase != MatchPhase::Playing)
         return;
     std::array<MatchInput, maxMatchPlayers> inputs{};
@@ -238,6 +240,6 @@ void PrivateMatch::tick(player::PlayerInputCommand input, std::uint32_t viewedTi
         command.tick = frame_.tick + 1;
         inputs[slot] = {command, slot == 0 ? viewedTick : frame_.tick};
     }
-    advanceMatch(arena_, frame_, std::span(inputs).first(count));
+    advanceMatch(arena_, frame_, std::span(inputs).first(count), sweep);
 }
 } // namespace nemisis::net

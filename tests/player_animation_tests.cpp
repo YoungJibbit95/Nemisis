@@ -1,5 +1,9 @@
 #include "nemisis/player/PlayerAnimation.hpp"
+#include "nemisis/net/RemotePoseCadence.hpp"
+#include "nemisis/net/RemoteMatchPlayback.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -20,6 +24,76 @@ void expect(bool condition, std::string_view message) {
 
 bool nearlyEqual(float lhs, float rhs, float epsilon = 0.0001F) {
     return std::abs(lhs - rhs) <= epsilon;
+}
+
+void testRemotePoseCadenceSpreadsElevenPeers() {
+    using namespace nemisis::net;
+    constexpr unsigned presentHz = 165;
+    constexpr unsigned seconds = 8;
+    for (const bool nearby : {false, true}) {
+        std::array<RemotePoseCadence, maxMatchPlayers - 1> schedules;
+        std::array<unsigned, schedules.size()> updates{}, lastFrame{};
+        for (unsigned slot = 0; slot < schedules.size(); ++slot) {
+            expect(schedules[slot].takeSample(0.0, slot, nearby, true), "spawn presents the first observer pose immediately");
+        }
+        unsigned peak = 0, maxGap = 0;
+        for (unsigned frame = 1; frame <= seconds * presentHz; ++frame) {
+            unsigned framePoses = 0;
+            for (unsigned slot = 0; slot < schedules.size(); ++slot) {
+                if (!schedules[slot].takeSample(static_cast<double>(frame) / presentHz, slot, nearby, false)) continue;
+                ++updates[slot];
+                ++framePoses;
+                maxGap = std::max(maxGap, frame - lastFrame[slot]);
+                lastFrame[slot] = frame;
+            }
+            peak = std::max(peak, framePoses);
+        }
+        for (const auto count : updates) {
+            expect(count == seconds * (nearby ? 30 : 15), "each remote retains its target refresh rate without phase drift");
+        }
+        expect(maxGap <= (nearby ? 6U : 12U) && peak <= (nearby ? 3U : 2U),
+               "eleven visible peers distribute regular updates across 165 Hz frames and keep bounded gaps");
+    }
+
+    RemotePoseCadence schedule;
+    expect(schedule.takeSample(0.01, 0, false, true), "first visible pose can bypass the far cadence");
+    expect(!schedule.takeSample(0.02, 0, false, false) && schedule.takeSample(0.02, 0, false, true),
+           "a shot or equip update can bypass an already sampled slot");
+    expect(!schedule.takeSample(0.04, 0, false, false) && schedule.takeSample(0.04, 0, true, false) &&
+           !schedule.takeSample(0.04, 0, false, false), "crossing the near/far threshold cannot duplicate a periodic pose");
+    expect(schedule.takeSample(0.5, 0, false, false) && !schedule.takeSample(0.5, 0, false, false),
+           "a stalled render coalesces missed animation updates into one visible pose");
+}
+
+void testRenderedMatchRootsFollowSharedHostTime() {
+    using namespace nemisis::net;
+    RemoteMatchPlayback playback;
+    expect(!playback.observedTick(), "headless / pre-render input has no displayed target tick");
+    MatchFrame frame{};
+    frame.tick = 100;
+    frame.players[0].view.yawDegrees = 179.0F;
+    playback.advance(frame, 0);
+    frame.tick = 104;
+    frame.players[0].movement.position.x = 4;
+    frame.players[0].view.yawDegrees = -179.0F;
+    frame.players[1].movement.position.z = 8;
+    playback.advance(frame, 2.0F / 60.0F);
+    expect(nearlyEqual(playback.sample(0).position.x, 2) && nearlyEqual(playback.sample(0).yaw, 180) &&
+           nearlyEqual(playback.sample(1).position.z, 4) && playback.observedTick() == 102,
+           "render both actors at the same intermediate host tick and turn across the shortest arc");
+    playback.advance(frame, 1);
+    expect(nearlyEqual(playback.sample(1).position.z, 8) && playback.observedTick() == 104,
+           "delayed or duplicate packets never extrapolate a player past the known pose");
+    frame.tick += 2;
+    ++frame.players[1].spawnTick;
+    frame.players[1].movement.position.z = -80;
+    playback.advance(frame, 0);
+    expect(nearlyEqual(playback.sample(1).position.z, -80), "respawn snaps without crossing the arena");
+    frame.tick += maxRewindTicks + 1;
+    frame.players[0].movement.position.x = 16;
+    playback.advance(frame, 0);
+    expect(nearlyEqual(playback.sample(0).position.x, 16) && playback.observedTick() == frame.tick,
+           "a large packet gap resets the render clock to a valid authoritative target");
 }
 
 nemisis::player::CharacterAnimationInput baseInput() {
@@ -143,6 +217,7 @@ void testReloadFireAndEnergyPlatformDriveUpperBody() {
     (void)evaluate(fireState, fireInput, 1);
     fireInput.weapon.shotIndex = 1;
     fireInput.weapon.timeSinceLastShotSeconds = 0.0F;
+    fireInput.weaponFired = true;
     const auto fireFrame = evaluate(fireState, fireInput, 1);
 
     nemisis::player::CharacterAnimationState jumpState{};
@@ -154,7 +229,7 @@ void testReloadFireAndEnergyPlatformDriveUpperBody() {
     expect(reloadFrame.upperBodyClip == nemisis::player::CharacterAnimationClip::Reload, "reload selects reload upper-body clip");
     expect(reloadFrame.reloadAlpha > 0.95F, "reload blends in quickly");
     expect(reloadFrame.firstPersonArmsOffset.y < -0.08F, "reload lowers support arms");
-    expect(fireFrame.upperBodyClip == nemisis::player::CharacterAnimationClip::Fire, "shot index selects fire upper-body clip");
+    expect(fireFrame.upperBodyClip == nemisis::player::CharacterAnimationClip::Fire, "the shot selects fire upper-body clip");
     expect(fireFrame.fireAlpha > 0.90F, "fire kick starts immediately on a new shot");
     expect(jumpFrame.locomotionClip == nemisis::player::CharacterAnimationClip::Airborne, "airborne clip selected during double jump cue");
     expect(jumpFrame.energyPlatformAlpha > 0.95F, "energy platform cue exposes double jump animation alpha");
@@ -166,6 +241,7 @@ void testResetClearsTransientAnimationState() {
     auto input = baseInput();
     input.weapon.shotIndex = 7;
     input.weapon.timeSinceLastShotSeconds = 0.0F;
+    input.weaponFired = true;
     const auto activeFrame = evaluate(state, input, 1);
     expect(activeFrame.fireAlpha > 0.0F, "fire frame is active before reset");
 
@@ -273,6 +349,7 @@ void testConcurrentUpperBodyAdditivesAndMarkers() {
     input.weapon.adsAlpha = 1.0F;
     input.weapon.shotIndex = 1U;
     input.weapon.timeSinceLastShotSeconds = 0.0F;
+    input.weaponFired = true;
     input.weapon.reloading = true;
     input.weapon.reloadProgress = 0.40F;
     const auto layered = evaluate(state, input, 1);
@@ -288,7 +365,7 @@ void testConcurrentUpperBodyAdditivesAndMarkers() {
         "reload additive layer has stable ordering");
     expect(nemisis::player::hasCharacterAnimationEvent(
         layered, nemisis::player::CharacterAnimationEvent::Fire),
-        "shot index change emits fire marker");
+        "simulation shot emits fire marker");
     expect(nemisis::player::hasCharacterAnimationEvent(
         layered, nemisis::player::CharacterAnimationEvent::ReloadStart),
         "reload edge emits reload-start marker");
@@ -296,6 +373,7 @@ void testConcurrentUpperBodyAdditivesAndMarkers() {
         layered, nemisis::player::CharacterAnimationEvent::AdsEnter),
         "ADS edge emits enter marker");
 
+    input.weaponFired = false;
     input.weapon.reloadProgress = 0.60F;
     const auto insert = evaluate(state, input, 1);
     expect(nemisis::player::hasCharacterAnimationEvent(
@@ -303,11 +381,86 @@ void testConcurrentUpperBodyAdditivesAndMarkers() {
         "reload midpoint emits insert marker once crossed");
 
     input.weapon.reloading = false;
+    input.weapon.reloadProgress = 1.0F;
     input.weapon.timeSinceLastShotSeconds = 1.0F;
     const auto completed = evaluate(state, input, 1);
     expect(nemisis::player::hasCharacterAnimationEvent(
         completed, nemisis::player::CharacterAnimationEvent::ReloadComplete),
         "reload falling edge emits completion marker");
+}
+
+void testWeaponSwapDoesNotFireFromHolsteredHistory() {
+    using namespace nemisis::player;
+    CharacterAnimationState state{};
+    auto input = baseInput();
+    input.weapon.shotIndex = 4U;
+    input.weaponFired = true;
+    expect(hasCharacterAnimationEvent(evaluate(state, input), CharacterAnimationEvent::Fire),
+           "the rifle fires before swapping");
+
+    input.weapon.weaponId = "sidearm_01";
+    input.weapon.shotIndex = 2U;
+    input.weapon.timeSinceLastShotSeconds = 0.0F;
+    input.weaponFired = false;
+    const auto equipped = evaluate(state, input);
+    expect(equipped.fireAlpha == 0.0F && !hasCharacterAnimationEvent(equipped, CharacterAnimationEvent::Fire),
+           "the saved sidearm shot index and previous rifle kick do not fire on equip");
+
+    input.weapon.weaponId = "ar_01";
+    input.weapon.shotIndex = 5U;
+    input.weaponFired = true;
+    expect(hasCharacterAnimationEvent(evaluate(state, input), CharacterAnimationEvent::Fire),
+           "a real shot on the same tick as a swap still fires");
+    input.weaponFired = false;
+    expect(!hasCharacterAnimationEvent(evaluate(state, input), CharacterAnimationEvent::Fire),
+           "another tick with the same weapon sample does not repeat the event");
+}
+
+void testProjectWeaponActionContinuity() {
+    using namespace nemisis::player;
+    using nemisis::weapons::WeaponClass;
+    CharacterAnimationState state{};
+    auto input = baseInput();
+    const auto spawned = evaluate(state, input);
+    expect(spawned.equipLowerAlpha == 0.0F, "spawn starts at the ready pose");
+
+    input.weapon.reloading = true;
+    input.weapon.reloadProgress = 0.50F;
+    const auto reload = evaluate(state, input, 9);
+    const auto rifle = evaluateProjectWeaponMotion(reload, input.weapon, WeaponClass::AssaultRifle, 0, 0);
+    const auto pistol = evaluateProjectWeaponMotion(reload, input.weapon, WeaponClass::Sidearm, 0, 0);
+    expect(rifle.position.y < -.04F && rifle.supportTravel.z < -.10F,
+        "rifle reload opens the firing silhouette and brings the support palm back");
+    expect(pistol.supportTravel.z > rifle.supportTravel.z + .06F && pistol.rollDegrees < rifle.rollDegrees,
+        "pistol reload follows the shorter support-hand path with its own cant");
+
+    input.weapon.reloading = false;
+    const auto interrupted = evaluate(state, input);
+    const auto recovering = evaluateProjectWeaponMotion(interrupted, input.weapon, WeaponClass::AssaultRifle, 0, 0);
+    expect(!hasCharacterAnimationEvent(interrupted, CharacterAnimationEvent::ReloadComplete) &&
+           recovering.supportTravel.z > rifle.supportTravel.z && recovering.supportTravel.z < 0,
+        "an interrupted reload releases the contact smoothly without emitting a completion");
+    expect(evaluateProjectWeaponMotion(evaluate(state, input, 10), input.weapon, WeaponClass::AssaultRifle, 0, 0)
+               .supportTravel.lengthSquared() == 0.0F,
+        "the support hand returns to its exact normal contact");
+
+    input.weapon.weaponId = "sidearm_01";
+    const auto switching = evaluate(state, input);
+    expect(switching.equipLowerAlpha == 1.0F,
+        "the incoming weapon starts low after a switch");
+    const auto raising = evaluate(state, input, 3);
+    expect(raising.equipLowerAlpha > 0 && raising.equipLowerAlpha < switching.equipLowerAlpha,
+        "the equip raise settles continuously over subsequent ticks");
+    input.weaponFired = true;
+    const auto shot = evaluate(state, input);
+    const auto sidearmKick = evaluateProjectWeaponMotion(shot, input.weapon, WeaponClass::Sidearm, 0, 0);
+    const auto shotgunKick = evaluateProjectWeaponMotion(shot, input.weapon, WeaponClass::Shotgun, 0, 0);
+    expect(shot.equipLowerAlpha == 0.0F && sidearmKick.pitchDegrees < -4.0F &&
+        shotgunKick.position.z < sidearmKick.position.z - .02F,
+        "a real shot cancels the incoming raise and yields the weapon class kick immediately");
+    const auto ads = evaluateProjectWeaponMotion(switching, input.weapon, WeaponClass::Sidearm, 1, 0);
+    expect(ads.position.lengthSquared() == 0 && ads.pitchDegrees == 0 && ads.rollDegrees == 0,
+        "settled ADS preserves the physical sight alignment through locomotion and equip offsets");
 }
 
 void testFootstepAndMovementTechMarkers() {
@@ -379,12 +532,16 @@ void testSkeletonPoseAndSocketsAreQueryable() {
 } // namespace
 
 int main() {
+    testRemotePoseCadenceSpreadsElevenPeers();
+    testRenderedMatchRootsFollowSharedHostTime();
     testIdleProducesBreathingViewmodelPose();
     testWalkAndSprintAdvanceGaitAndLowerWeapon();
     testAdsDampsFreeWeaponPose();
     testSlideWallRunAndMantleProduceDistinctPoses();
     testReloadFireAndEnergyPlatformDriveUpperBody();
     testResetClearsTransientAnimationState();
+    testWeaponSwapDoesNotFireFromHolsteredHistory();
+    testProjectWeaponActionContinuity();
     testDeterministicTransitionsAndNormalizedClipTime();
     testJumpFallLandStateAndEvents();
     testCrouchDirectionAndTurnLean();

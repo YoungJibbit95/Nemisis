@@ -1,14 +1,31 @@
 #include "nemisis/GameApp.hpp"
+#include "nemisis/dev/LoreCameraSurvey.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
 
 #include "novacore/core/Application.hpp"
 
 #include <charconv>
+#include <cstdlib>
 #include <cstdint>
 #include <string_view>
 #include <iostream>
 #include <exception>
 #include <memory>
+#include <chrono>
+#include <optional>
+#include <thread>
+#include <vector>
+
+namespace {
+
+bool parseBounded(
+    std::string_view value, std::uint32_t& result, std::uint32_t minimum, std::uint32_t maximum) {
+    const auto end = value.data() + value.size();
+    const auto parsed = std::from_chars(value.data(), end, result);
+    return parsed.ec == std::errc{} && parsed.ptr == end && result >= minimum && result <= maximum;
+}
+
+} // namespace
 
 int main(int argc, char** argv) {
     // Isolated local map profile. Other preview/network flags cannot override it.
@@ -55,7 +72,10 @@ int main(int argc, char** argv) {
     nemisis::game::GameAppOptions gameOptions{};
     gameOptions.fullGame = argc == 1;
     std::uint32_t measuredFrames = 60;
+    bool profileSizeExplicit = false;
     bool smokeTest = false;
+    bool stationaryReference = false;
+    std::optional<std::uint32_t> surveyCaptureFrame;
     if (const auto result = nemisis::net::runMatchCommandLine(argc, argv, false,
             gameOptions.matchHost, gameOptions.localMatchPort)) return *result;
     if (gameOptions.localMatchPort) {
@@ -72,6 +92,41 @@ int main(int argc, char** argv) {
             gameOptions.fullGame = true;
             gameOptions.runDeploymentSmoke = true;
             smokeTest = true;
+        } else if (argument == "--map-reference-run" || argument == "--map-reference-run=idle" ||
+                   argument == "--map-reference-run=survey" || argument == "--map-reference-run=colony") {
+            stationaryReference = argument == "--map-reference-run=idle";
+            gameOptions.prototypeColonySurvey = argument == "--map-reference-run=colony";
+            gameOptions.prototypeCameraSurvey = argument == "--map-reference-run=survey" ||
+                                                gameOptions.prototypeColonySurvey;
+            gameOptions.prototypeReferenceRun = true;
+            gameOptions.fullGame = true;
+            gameOptions.profileRange = true;
+        } else if (argument.starts_with("--survey-frame=")) {
+            constexpr std::string_view prefix = "--survey-frame=";
+            std::uint32_t index{};
+            if (!parseBounded(argument.substr(prefix.size()), index, 0, nemisis::dev::kColonySurveyFrames - 1)) {
+                std::cerr << "--survey-frame expects a zero-based frame within the survey route\n";
+                return 2;
+            }
+            surveyCaptureFrame = index;
+        } else if (argument.starts_with("--time=")) {
+            const auto time = argument.substr(7);
+            if (time != "day" && time != "night") {
+                std::cerr << "--time expects day or night\n";
+                return 2;
+            }
+            gameOptions.prototypeNight = time == "night";
+            gameOptions.fullGame = true;
+        } else if (argument.starts_with("--map=")) {
+            const auto slug = argument.substr(6);
+            for (const auto& map : nemisis::dev::kPrototypeMaps)
+                if (map.slug == slug) gameOptions.prototype = &map;
+            if (!gameOptions.prototype || gameOptions.prototype->slug != slug || gameOptions.localMatchPort) {
+                std::cerr << "--map expects a standalone prototype: helion, kairon, orison, nysa, khepra, boreas, umbra\n";
+                return 2;
+            }
+            gameOptions.fullGame = true;
+            gameOptions.startInFacility = true;
         } else if (argument == "--game" || argument == "--outer-facility") {
             gameOptions.fullGame = true;
             if (argument == "--outer-facility") { gameOptions.startInFacility = true; }
@@ -90,6 +145,21 @@ int main(int argc, char** argv) {
             else if (size == "1920x1080") { gameOptions.uiPreviewWidth = 1920; gameOptions.uiPreviewHeight = 1080; }
             else if (size == "2560x1440") { gameOptions.uiPreviewWidth = 2560; gameOptions.uiPreviewHeight = 1440; }
             else { std::cerr << "UI size must be 1280x720, 1920x1080 or 2560x1440\n"; return 2; }
+        } else if (argument == "--match-combat-check") {
+            gameOptions.matchCombatCheck = true;
+        } else if (argument == "--match-respawn-check") {
+            gameOptions.matchCombatCheck = true;
+            gameOptions.matchRespawnCheck = true;
+        } else if (argument == "--profile-match") {
+            gameOptions.profileMatch = true;
+        } else if (argument == "--cpu-skinning") {
+            gameOptions.forceCpuSkinning = true;
+        } else if (argument == "--profile-match-combat") {
+            gameOptions.profileMatchCombat = true;
+        } else if (argument == "--profile-no-frustum") {
+            gameOptions.profileNoFrustum = true;
+        } else if (argument == "--profile-no-ranges") {
+            gameOptions.profileNoRanges = true;
         } else if (argument == "--profile-range" || argument.starts_with("--profile-range=")) {
             if (argument.starts_with("--profile-range=")) {
                 const auto count = argument.substr(std::string_view("--profile-range=").size());
@@ -101,6 +171,28 @@ int main(int argc, char** argv) {
                 }
             }
             gameOptions.profileRange = true;
+        } else if (argument == "--profile-facility-ticks" || argument.starts_with("--profile-facility-ticks=")) {
+            constexpr std::string_view prefix = "--profile-facility-ticks=";
+            if (!argument.starts_with(prefix) ||
+                !parseBounded(argument.substr(prefix.size()), gameOptions.facilityProfileTicks, 1, 36000)) {
+                std::cerr << "--profile-facility-ticks expects 1 to 36000 ticks\n";
+                return 2;
+            }
+        } else if (argument == "--profile-size" || argument.starts_with("--profile-size=")) {
+            constexpr std::string_view prefix = "--profile-size=";
+            const auto size = argument.starts_with(prefix) ? argument.substr(prefix.size()) : std::string_view{};
+            const auto divider = size.find('x');
+            std::uint32_t width = 0;
+            std::uint32_t height = 0;
+            if (divider == std::string_view::npos ||
+                !parseBounded(size.substr(0, divider), width, 320, 3840) ||
+                !parseBounded(size.substr(divider + 1), height, 200, 2160)) {
+                std::cerr << "--profile-size expects WIDTHxHEIGHT within 320x200 and 3840x2160\n";
+                return 2;
+            }
+            gameOptions.profileWidth = static_cast<std::int32_t>(width);
+            gameOptions.profileHeight = static_cast<std::int32_t>(height);
+            profileSizeExplicit = true;
         } else if (argument == "--physics-props") {
             gameOptions.physicsProps = true;
         } else if (argument == "--directional-shadows") {
@@ -109,6 +201,14 @@ int main(int argc, char** argv) {
             gameOptions.materialTextures = true;
         } else if (argument == "--smoke-test") {
             smokeTest = true;
+        } else if (argument == "--a1-match-presentation" || argument == "--a1-field-kit") {
+#if defined(NEMISIS_ENABLE_HAND_IK)
+            gameOptions.a1MatchPresentation = true;
+            if (argument == "--a1-field-kit") gameOptions.fullGame = true;
+#else
+            std::cerr << "A1 match presentation requires hand IK support\n";
+            return 2;
+#endif
         } else if (argument == "--project-rifle-ready") {
 #if defined(NEMISIS_PROJECT_FPS_PREVIEW) && defined(NEMISIS_ENABLE_HAND_IK)
             gameOptions.projectRifleReady = true;
@@ -141,6 +241,42 @@ int main(int argc, char** argv) {
         } else if (argument == "--menu") {
             gameOptions.autoEnterDevRange = false;
             gameOptions.lockDevRange = false;
+        } else if (argument == "--a1-landing-check" || argument == "--a1-handling-check" || argument == "--a1-cell-interrupt-check" ||
+                   argument == "--m4-handling-check" || argument == "--a1-showcase-survey") {
+            if (argument == "--a1-cell-interrupt-check") {
+                const std::string_view phase = argc == 3 ? argv[2] : "";
+                if (phase == "entry") gameOptions.cellInterruptTick = 117;
+                else if (phase == "detached") gameOptions.cellInterruptTick = 161;
+                else if (phase == "return") gameOptions.cellInterruptTick = 199;
+                else {
+                    std::cerr << "--a1-cell-interrupt-check requires entry, detached or return\n";
+                    return 2;
+                }
+                ++i;
+            } else if (argc != 2) {
+                std::cerr << argument << " runs a standalone A1 capture\n";
+                return 2;
+            }
+            gameOptions.a1LandingCheck = argument == "--a1-landing-check";
+            gameOptions.a1HandlingCheck = argument == "--a1-handling-check" || argument == "--m4-handling-check" ||
+                gameOptions.cellInterruptTick != 0;
+            if (argument == "--m4-handling-check") {
+                gameOptions.projectFPSPreview = true;
+                gameOptions.projectRifleReady = true;
+                gameOptions.firstPersonHandIK = true;
+            }
+            gameOptions.a1ShowcaseSurvey = argument == "--a1-showcase-survey";
+            gameOptions.materialTextures = gameOptions.a1ShowcaseSurvey || gameOptions.a1HandlingCheck;
+            if (gameOptions.a1HandlingCheck) {
+                gameOptions.startInFacility = true;
+                gameOptions.profileWidth = 1920;
+                gameOptions.profileHeight = 1080;
+                for (const auto& map : nemisis::dev::kPrototypeMaps) {
+                    if (map.slug == "nysa") gameOptions.prototype = &map;
+                }
+            }
+            gameOptions.autoEnterDevRange = true;
+            gameOptions.lockDevRange = true;
         } else if (argument == "--sdl-debug" || argument == "--no-vulkan") {
             gameOptions.preferVulkanRenderer = false;
             gameOptions.requireVulkanRenderer = false;
@@ -180,6 +316,62 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (gameOptions.matchCombatCheck) {
+        if (!gameOptions.localMatchPort || !gameOptions.preferVulkanRenderer || gameOptions.profileMatch ||
+            gameOptions.profileRange || gameOptions.facilityProfileTicks || gameOptions.prototypeReferenceRun ||
+            gameOptions.uiShowcase || smokeTest || gameOptions.profileNoFrustum ||
+            gameOptions.profileNoRanges) {
+            std::cerr << "--match-combat-check requires --join and the normal Vulkan match route\n";
+            return 2;
+        }
+        gameOptions.requireVulkanRenderer = true;
+    }
+    if (gameOptions.profileMatchCombat && !gameOptions.profileMatch) {
+        std::cerr << "--profile-match-combat requires --profile-match\n";
+        return 2;
+    }
+    if (gameOptions.profileMatch) {
+        if (!gameOptions.localMatchPort || gameOptions.profileRange || gameOptions.facilityProfileTicks ||
+            gameOptions.prototypeReferenceRun || gameOptions.uiShowcase || smokeTest || profileSizeExplicit ||
+            gameOptions.profileNoFrustum || gameOptions.profileNoRanges || !gameOptions.preferVulkanRenderer) {
+            std::cerr << "--profile-match requires --join with the normal Vulkan match route and no other profile\n";
+            return 2;
+        }
+        gameOptions.profileWidth = 1920;
+        gameOptions.profileHeight = 1080;
+        gameOptions.requireVulkanRenderer = true;
+        // Standalone measurements default to uncapped presentation. The runner
+        // may also request the automatic policy used by the normal game.
+        if (!std::getenv("NOVACORE_PRESENT_MODE")) {
+#ifdef _WIN32
+            _putenv_s("NOVACORE_PRESENT_MODE", "immediate");
+#else
+            setenv("NOVACORE_PRESENT_MODE", "immediate", 0);
+#endif
+        }
+    }
+    if (gameOptions.facilityProfileTicks != 0) {
+        if (gameOptions.profileRange || gameOptions.projectFPSLookDown) {
+            std::cerr << "--profile-facility-ticks uses a fixed route and cannot be combined with --profile-range or --project-fps-look-down\n";
+            return 2;
+        }
+        gameOptions.fullGame = true;
+        gameOptions.startInFacility = true;
+        gameOptions.profileRange = true;
+    }
+    if ((gameOptions.profileNoFrustum || gameOptions.profileNoRanges) &&
+        !(gameOptions.facilityProfileTicks || gameOptions.prototypeReferenceRun)) {
+        std::cerr << "--profile-no-frustum and --profile-no-ranges require a timed Facility or prototype reference run\n";
+        return 2;
+    }
+    if (profileSizeExplicit && !gameOptions.profileRange && !gameOptions.matchCombatCheck && !gameOptions.runPrivateMatchSmoke) {
+        std::cerr << "--profile-size requires a profiling mode or graphical combat check\n";
+        return 2;
+    }
+    if (gameOptions.prototype && gameOptions.localMatchPort) {
+        std::cerr << "Prototype maps are available in standalone exploration mode\n";
+        return 2;
+    }
     if (gameOptions.fullGame) {
         gameOptions.materialTextures = true;
         gameOptions.physicsProps = !gameOptions.localMatchPort && novacore::physics::RigidBodyWorld::backendAvailable();
@@ -218,21 +410,27 @@ int main(int argc, char** argv) {
     }
     if (gameOptions.profileRange) {
         if (gameOptions.uiShowcase || smokeTest || gameOptions.localMatchPort) {
-            std::cerr << "--profile-range requires a dedicated Dev Range run\n";
+            std::cerr << "Profiling requires a standalone Vulkan run\n";
             return 2;
         }
         gameOptions.requireVulkanRenderer = true;
         gameOptions.preferVulkanRenderer = true;
         gameOptions.autoEnterDevRange = true;
         gameOptions.lockDevRange = true;
-        desc.maxFrames = nemisis::game::kRangeProfileWarmupFrames + measuredFrames;
+        if (gameOptions.facilityProfileTicks == 0) {
+            desc.maxFrames = nemisis::game::kRangeProfileWarmupFrames + measuredFrames;
+        }
     }
 
     if (gameOptions.projectFPSLookDown && !gameOptions.projectFPSPreview) {
         std::cerr << "--project-fps-look-down requires --project-fps-preview\n";
         return 2;
     }
-    if (gameOptions.fullGame) {
+    if (gameOptions.a1MatchPresentation && !gameOptions.localMatchPort && !profileSizeExplicit) {
+        gameOptions.profileWidth = 1920;
+        gameOptions.profileHeight = 1080;
+    }
+    if (gameOptions.fullGame || gameOptions.a1HandlingCheck) {
         gameOptions.autoEnterDevRange = gameOptions.profileRange && !gameOptions.startInFacility;
         gameOptions.lockDevRange = false;
     }
@@ -242,10 +440,65 @@ int main(int argc, char** argv) {
         return 2;
     }
 
+    if (gameOptions.prototypeReferenceRun && !gameOptions.prototype) {
+        std::cerr << "--map-reference-run requires --map=<slug>\n";
+        return 2;
+    }
+    if (stationaryReference) gameOptions.profileRange = false; // Use the normal stationary input path.
+    if (surveyCaptureFrame && !gameOptions.prototypeCameraSurvey) {
+        std::cerr << "--survey-frame requires --map-reference-run=survey or =colony\n";
+        return 2;
+    }
+    if (surveyCaptureFrame && !gameOptions.prototypeColonySurvey &&
+        *surveyCaptureFrame >= nemisis::dev::kSurveyFrames) {
+        std::cerr << "--survey-frame is outside the survey route\n";
+        return 2;
+    }
+    if (gameOptions.prototypeCameraSurvey &&
+        !nemisis::dev::loreSurveyCamera(gameOptions.prototype->slug, 0, gameOptions.prototypeColonySurvey)) {
+        std::cerr << "The camera survey requires --map=helion or --map=nysa; colony requires nysa\n";
+        return 2;
+    }
     try {
-        auto game=std::make_unique<nemisis::game::GameApp>(gameOptions);
+        auto game = std::make_unique<nemisis::game::GameApp>(gameOptions);
         novacore::core::Application app(desc);
-        app.run(*game);
+        if (gameOptions.scriptedReference()) {
+            // Fixed capture cadence makes the world, camera, animation and sky
+            // phase identical when comparing a map's day and night rendering.
+            game->onStartup();
+            const auto surveyFrames = gameOptions.prototypeColonySurvey
+                ? nemisis::dev::kColonySurveyFrames : nemisis::dev::kSurveyFrames;
+            std::uint64_t frameCount = stationaryReference ? 360 : 120;
+            if (gameOptions.prototypeCameraSurvey) frameCount = surveyCaptureFrame.value_or(surveyFrames - 1) + 1;
+            if (gameOptions.a1ShowcaseSurvey) frameCount = 128;
+            if (gameOptions.a1LandingCheck) frameCount = 200;
+            if (gameOptions.a1HandlingCheck) frameCount = 270;
+            std::vector<double> handlingFrameMs;
+            if (gameOptions.a1HandlingCheck) handlingFrameMs.reserve(frameCount);
+            auto lastPresent = std::chrono::steady_clock::now();
+            for (std::uint64_t index = 0; index < frameCount; ++index) {
+                const novacore::core::FrameContext frame{index, index, 1./60., 1./60., 0};
+                game->onFixedTick(frame);
+                game->onFrame(frame);
+                if (gameOptions.a1HandlingCheck) {
+                    const auto now = std::chrono::steady_clock::now();
+                    handlingFrameMs.push_back(std::chrono::duration<double, std::milli>(now - lastPresent).count());
+                    lastPresent = now;
+                }
+                if (game->shouldQuit()) throw std::runtime_error("Reference run interrupted");
+            }
+            for (std::size_t i = 0; i < handlingFrameMs.size(); ++i) {
+                std::cout << "a1_present_ms," << i << ',' << handlingFrameMs[i] << '\n';
+            }
+            if (surveyCaptureFrame) {
+                // Leave the exact requested present on screen for an external capture.
+                std::cout << "survey_capture_ready," << *surveyCaptureFrame << std::endl;
+                std::this_thread::sleep_for(std::chrono::seconds(4));
+            }
+            game->onShutdown();
+        } else {
+            app.run(*game);
+        }
     } catch (const std::exception& error) {
         std::cerr << "Nemisis startup/runtime failed: " << error.what() << '\n';
         return 1;

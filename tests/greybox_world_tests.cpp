@@ -1,4 +1,5 @@
 #include "nemisis/dev/GreyboxWorld.hpp"
+#include "nemisis/dev/LoreCameraSurvey.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -36,10 +37,65 @@ void testDevRangeGreyboxComposition() {
     expect(world.playerSpawn.z < 0.0F, "player spawn starts near shooting lane entrance");
 }
 
+void testLoreCameraSurvey() {
+    using namespace nemisis::dev;
+    expect(!loreSurveyCamera("orison", 0) && !loreSurveyCamera("helion", kSurveyFrames),
+        "only authored maps and in-range ticks produce a camera");
+    expect(!loreSurveyCamera("helion", 0, true) && !loreSurveyCamera("nysa", kColonySurveyFrames, true),
+        "the expanded colony survey accepts only Nysa and its authored frame range");
+    for (const auto& map : kPrototypeMaps) {
+        if (map.slug != "helion" && map.slug != "nysa") continue;
+        const auto world = loadPrototypeWorld(map);
+        const auto& shots = map.slug == "helion" ? kHelionSurvey : kNysaSurvey;
+        const auto lodModel = std::find_if(world.models.begin(), world.models.end(), [&](const auto& model) {
+            const auto delta = model.position - shots.back().interest;
+            return std::abs(delta.x) < .1F && std::abs(delta.z) < .1F;
+        });
+        expect(lodModel != world.models.end(), "LOD subject is present at the surveyed authored placement");
+        bool insideSolid = false;
+        for (std::uint64_t tick = 0; tick < kSurveyFrames; ++tick) {
+            const auto view = loreSurveyCamera(map.slug, tick).value();
+            expect(view.station == shots[tick / kSurveyShotTicks].name &&
+                std::isfinite(view.yawDegrees) && std::isfinite(view.pitchDegrees),
+                "every survey tick produces the named finite camera pose");
+            for (const auto& primitive : world.primitives) {
+                const auto distance = view.eye - primitive.center;
+                const auto& e = primitive.halfExtents;
+                insideSolid |= primitive.blocksMovement && std::abs(distance.x) < e.x &&
+                    std::abs(distance.y) < e.y && std::abs(distance.z) < e.z;
+            }
+        }
+        expect(!insideSolid, "no authored camera position intersects solid map collision");
+        if (map.slug == "nysa") {
+            bool colonyInsideSolid = false;
+            for (std::uint64_t tick = 0; tick < kColonySurveyFrames; ++tick) {
+                const auto camera = loreSurveyCamera(map.slug, tick, true).value();
+                expect(camera.station == kNysaColonySurvey[tick / kSurveyShotTicks].name &&
+                    std::isfinite(camera.yawDegrees) && std::isfinite(camera.pitchDegrees),
+                    "the opt-in colony survey emits finite poses at each named station");
+                for (const auto& primitive : world.primitives) {
+                    const auto delta = camera.eye - primitive.center;
+                    const auto& e = primitive.halfExtents;
+                    colonyInsideSolid |= primitive.blocksMovement && std::abs(delta.x) < e.x &&
+                        std::abs(delta.y) < e.y && std::abs(delta.z) < e.z;
+                }
+            }
+            expect(!colonyInsideSolid, "the opt-in colony survey keeps its camera outside collision");
+        }
+        if (lodModel != world.models.end()) {
+            const auto start = loreSurveyCamera(map.slug, kSurveyFrames - kSurveyShotTicks)->eye;
+            const auto end = loreSurveyCamera(map.slug, kSurveyFrames - 1)->eye;
+            expect((start - lodModel->position).lengthSquared() > 22.F*22.F &&
+                (end - lodModel->position).lengthSquared() < 22.F*22.F,
+                "the final dolly crosses the authored model LOD boundary");
+        }
+    }
+}
 } // namespace
 
 int main() {
     testDevRangeGreyboxComposition();
+    testLoreCameraSurvey();
 
     if (failures > 0) {
         std::cerr << failures << " greybox world test(s) failed\n";

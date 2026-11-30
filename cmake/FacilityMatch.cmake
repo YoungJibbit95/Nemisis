@@ -14,8 +14,10 @@ add_library(nemisis_match STATIC
     game/src/weapons/WeaponSimulation.cpp
     game/src/weapons/WeaponSystem.cpp
     game/src/net/MatchRules.cpp
-    game/src/net/PrivateMatch.cpp
     game/src/net/MatchSimulation.cpp
+    game/src/net/PrivateMatch.cpp
+    game/src/net/LoreMatchLayout.cpp
+    game/src/net/LoreProfile.cpp
     game/src/net/MatchCommandLine.cpp
     game/src/net/CommandMessages.cpp
     game/src/net/PredictionHistory.cpp
@@ -33,7 +35,18 @@ add_executable(nemisis_match_server game/src/net/MatchServerMain.cpp)
 target_link_libraries(nemisis_match_server PRIVATE nemisis_match)
 nemisis_copy_mingw_runtime(nemisis_match_server)
 
-foreach(suite IN ITEMS match_rules match_codec private_match)
+# CLion/CTest may use the build directory as their working directory.
+# Ship only the four gameplay files needed by these two dedicated-server maps.
+foreach(map IN ITEMS helion nysa)
+    foreach(path IN ITEMS "assets/maps/prototypes/${map}.map" "assets/maps/multiplayer/${map}.match")
+        configure_file("${CMAKE_CURRENT_SOURCE_DIR}/${path}" "${CMAKE_CURRENT_BINARY_DIR}/${path}" COPYONLY)
+        foreach(config IN LISTS CMAKE_CONFIGURATION_TYPES)
+            configure_file("${CMAKE_CURRENT_SOURCE_DIR}/${path}" "${CMAKE_CURRENT_BINARY_DIR}/${config}/${path}" COPYONLY)
+        endforeach()
+    endforeach()
+endforeach()
+
+foreach(suite IN ITEMS match_rules match_codec match_lobby_timeout private_match)
     add_executable(nemisis_${suite}_tests tests/${suite}_tests.cpp)
     target_link_libraries(nemisis_${suite}_tests PRIVATE nemisis_match)
     nemisis_copy_mingw_runtime(nemisis_${suite}_tests)
@@ -48,6 +61,6 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(nemisis_local_facility_duel PROPERTIES TIMEOUT 40)
     add_test(NAME nemisis_hosted_match
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_match.py"
-            "$<TARGET_FILE:nemisis_match_server>")
+            "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE_DIR:nemisis_match_server>")
     set_tests_properties(nemisis_hosted_match PROPERTIES TIMEOUT 65)
 endif()

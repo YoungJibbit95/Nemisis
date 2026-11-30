@@ -1,7 +1,10 @@
 #pragma once
 
+#include "nemisis/weapons/WeaponTypes.hpp"
+
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace nemisis::player {
 
@@ -19,6 +22,7 @@ struct LocalPlayerComponent final {
 
 struct PlayerLoadoutComponent final {
     std::string activeWeaponId;
+    std::vector<weapons::WeaponRuntimeState> holsteredWeapons;
 };
 
 struct PlayerViewComponent final {

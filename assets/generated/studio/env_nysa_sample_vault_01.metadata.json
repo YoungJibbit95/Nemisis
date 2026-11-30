@@ -1,0 +1,37 @@
+{
+  "id": "env_nysa_sample_vault_01",
+  "category": "environment",
+  "source": "assets/source/blender/environments/env_nysa_sample_vault_01.blend",
+  "export": "assets/generated/studio/env_nysa_sample_vault_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Floor centre on the existing Nysa sample_freezer cover.",
+  "dimensions_m": [
+    1.9,
+    2.5,
+    1.0
+  ],
+  "target_dimensions_m": [
+    1.9,
+    2.5,
+    1.0
+  ],
+  "collision": "Nysa uses the original 1.90 x 2.50 x 1.00 m northwest sample_freezer cover collider.",
+  "sockets": [],
+  "lods": [
+    "env_nysa_sample_vault_01_lod0"
+  ],
+  "snap_width_m": 1.9,
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/blender/make_nysa_sample_vault.py",
+  "sha256": "25cc1da1cf1b23536defeefeb56004902ee74e1a8d97ef7206b8c6c55294d7a1",
+  "index_lods": {
+    "medium_triangles": 5174,
+    "far_triangles": 2068,
+    "selection": "NovaCore projected height, one 2.5 m instance"
+  }
+}

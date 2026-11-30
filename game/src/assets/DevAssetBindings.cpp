@@ -107,6 +107,18 @@ void appendErrors(
 
 } // namespace
 
+void selectFirstPersonArmPrimitives(novacore::assets::GltfMeshData& meshData) {
+    // Older exports include two tooling meshes. Keep their node indices intact
+    // because the skin and socket hierarchy still uses the source indices.
+    std::erase_if(meshData.primitives, [&meshData](const auto& primitive) {
+        const auto node = std::ranges::find_if(meshData.nodes, [&](const auto& value) {
+            return primitive.nodeIndex >= 0 && value.nodeIndex == static_cast<std::size_t>(primitive.nodeIndex);
+        });
+        return node != meshData.nodes.end() &&
+            (node->name.ends_with("lod0_weapon_alignment_bar") || node->name.ends_with("lod1_blockout"));
+    });
+}
+
 const RequiredDevAssetIds& requiredDevSandboxRenderableAssetIds() {
     return kRequiredDevAssets;
 }
@@ -201,28 +213,21 @@ DevAssetBindingSummary DevAssetBindings::bindAssets(
             continue;
         }
 
-        if (assetId == "env_test_arena_kit_01") {
+        if (assetId == "env_test_arena_kit_01" || assetId == "chr_a1_stylized_operator_01") {
             // Collision proxies are authored in this GLB for tooling. The
             // playable greybox supplies its own collision; never render these.
-            std::erase_if(meshData.primitives, [&meshData](const auto& primitive) {
-                const auto node = std::ranges::find_if(meshData.nodes, [&](const auto& value) {
-                    return primitive.nodeIndex >= 0 && value.nodeIndex == static_cast<std::size_t>(primitive.nodeIndex);
-                });
-                return node != meshData.nodes.end() && node->name.starts_with("col_");
-            });
-        }
-
-        if (assetId == "chr_a1_fp_arms_01") {
-            // These two authored nodes are a placement guide and an alternate
-            // blockout LOD, not part of the visible skinned arms. Keep their
-            // source nodes/metadata intact; select presentation primitives here.
-            std::erase_if(meshData.primitives, [&meshData](const auto& primitive) {
+            const bool operatorGuides = assetId == "chr_a1_stylized_operator_01";
+            std::erase_if(meshData.primitives, [&meshData, operatorGuides](const auto& primitive) {
                 const auto node = std::ranges::find_if(meshData.nodes, [&](const auto& value) {
                     return primitive.nodeIndex >= 0 && value.nodeIndex == static_cast<std::size_t>(primitive.nodeIndex);
                 });
                 return node != meshData.nodes.end() &&
-                    (node->name == "lod0_weapon_alignment_bar" || node->name == "lod1_blockout");
+                    (node->name.starts_with("col_") || (operatorGuides && node->name.starts_with("hitbox_")));
             });
+        }
+
+        if (assetId == "chr_a1_fp_arms_01") {
+            selectFirstPersonArmPrimitives(meshData);
         }
 
         const auto meshCount = meshData.sceneInfo.meshCount;

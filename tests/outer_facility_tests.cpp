@@ -86,7 +86,11 @@ void testRoutesAndFire() {
     shot.origin = {5,0.8F,0}; shot.direction = {0,0,1};
     const auto blocked = traceDevRangeShot(targets, shot, world.primitives);
     expect(!blocked.targetLane && blocked.distanceMeters < 5.0F, "visible cover blocks shots");
-    expect(world.primitives.size() == 59, "35 scene boxes and 24 tree collision boxes are present");
+    for (const auto p : {novacore::math::Vec3{-16,3.5F,8}, {20,3.5F,18}}) {
+        expect(resolveGreyboxPlayerCollision(world, physics, queryAt(p)).blocked,
+               "both visible rooftop service housings provide solid cover");
+    }
+    expect(world.primitives.size() == 61, "37 scene boxes and 24 tree collision boxes are present");
 }
 void testAllThreeTargetsCanBeClearedFromThePlayableRoutes() {
     using namespace nemisis::dev;

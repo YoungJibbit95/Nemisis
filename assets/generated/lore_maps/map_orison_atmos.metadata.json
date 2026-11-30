@@ -1,0 +1,34 @@
+{
+  "id": "map_orison_atmos",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_orison_atmos.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local flight origin",
+  "collision": "none",
+  "lods": [
+    "map_orison_atmos"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 760,
+    "material_batches": 5,
+    "embedded_images": 9,
+    "min": [
+      -6.400000095367432,
+      -0.949999988079071,
+      -4.599999904632568
+    ],
+    "max": [
+      6.400000095367432,
+      1.908406376838684,
+      4.599999904632568
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "env_nysa_lab_portal_01",
+  "category": "environment",
+  "source": "assets/source/blender/environments/env_nysa_lab_portal_01.blend",
+  "export": "assets/generated/studio/env_nysa_lab_portal_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Floor threshold centre at existing wall centreline.",
+  "target_dimensions_m": [
+    5.4,
+    3.88,
+    0.23
+  ],
+  "dimensions_m": [
+    5.4,
+    3.88,
+    0.228
+  ],
+  "collision": "Existing Nysa sample lab jamb and header. Clear 4 m wide by 3 m high aperture.",
+  "sockets": [],
+  "lods": [
+    "env_nysa_lab_portal_01_lod0"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/blender/make_nysa_lab_portal.py",
+  "sha256": "0bf8e1bf5a9cafb37be6cd6d0c40272dfb2f8143d6f12734d043565ebd5f424e",
+  "index_lods": {
+    "near_triangles": 13230,
+    "medium_triangles": 3968,
+    "far_triangles": 1586,
+    "selection": "NovaCore projected height, one 3.88 m instance"
+  }
+}

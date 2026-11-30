@@ -13,11 +13,15 @@ from pathlib import Path
 import struct
 
 from asset_readiness_check import gltf_node_local_matrix, mat4_multiply, mat4_transform_origin
+from cook_operator_lods import append_observer_lods
+from cook_project_fps_candidate import runtime_player_frame
 
 ROOT = Path(__file__).resolve().parents[2]
 POSE = ROOT / "assets/metadata/project_rifle_ready_pose.json"
 ARMED_IDLE_POSE = ROOT / "assets/metadata/project_m4_armed_idle_pose.json"
+GLOCK_GRIP_POSE = ROOT / "assets/metadata/project_glock_grip_pose.json"
 WEAPON = "wpn_project_rifle_m4a1_ready_preview"
+OBSERVER = "chr_project_male1_observer"
 
 
 def require(value, message):
@@ -178,8 +182,56 @@ def append_clip(doc, binary, pose, name, animated_mount=False, duration=1.):
             clip["samplers"].append({"input": time, "output": output, "interpolation": "LINEAR"})
 
 
-def append_ready(doc, binary, pose, armed_idle):
+def multiply(a, b):
+    x, y, z, w = a
+    i, j, k, r = b
+    return [w*i+x*r+y*k-z*j, w*j-x*k+y*r+z*i,
+            w*k+x*j-y*i+z*r, w*r-x*i-y*j-z*k]
+
+
+def axis_angle(axis, degrees):
+    angle = math.radians(degrees) * 0.5
+    return [component * math.sin(angle) for component in axis] + [math.cos(angle)]
+
+
+def append_glock_grip(doc, binary, source_hinges, glock):
+    nodes = {n["name"]: n for n in doc["nodes"] if "name" in n}
+    keys = {}
+    require(glock["fingers"].keys() == source_hinges.keys(), "Glock pose must include both complete hands")
+    for identity, angles in glock["fingers"].items():
+        side, finger = identity.split("/")
+        axes = source_hinges[identity]
+        require(len(angles) == 5 and all(0 <= v <= limit for v, limit in zip(angles, (110, 110, 85))) and
+                abs(angles[3]) <= (60 if finger == "thumb" else 20) and
+                abs(angles[4]) <= (60 if finger == "thumb" else 0), f"Invalid Glock finger angles: {identity}")
+        for i, axis in enumerate(axes["gltf_hinge_axes_local"]):
+            delta = axis_angle(axis, angles[i])
+            if i == 0:
+                delta = multiply(axis_angle(axes["gltf_mcp_abduction_axis_local"], angles[3]), delta)
+                delta = multiply(axis_angle(axes["gltf_thumb_opposition_axis_local"], angles[4]), delta)
+            joint = f"DEF-{finger}.{i+1:02}.{side}"
+            rest = nodes[joint].get("rotation", [0, 0, 0, 1])
+            rotation = multiply(rest, delta)
+            length = math.hypot(*rotation)
+            keys[joint] = {"rotation_xyzw": [component / length for component in rotation]}
+    append_clip(doc, binary, {"joint_pose": keys}, glock["clip_name"])
+
+
+def append_ready(doc, binary, pose, armed_idle, glock):
     names = {n.get("name"): i for i, n in enumerate(doc["nodes"])}
+    append_glock_grip(doc, binary, armed_idle["finger_surface_goals"], glock)
+    # Measured on the native support-hand skin against the displaced removable
+    # mesh. Store bind-relative MCP adjustments in an ordinary glTF action.
+    key = {}
+    for digit, (x,y,z) in {
+        "f_index": (10,1.5,4), "f_middle": (-20,0,10), "f_ring": (-30,0,0),
+        "f_pinky": (6,-15.5,-4), "thumb": (-24,-10,1.5)
+    }.items():
+        joint = "DEF-" + digit + ".01.L"
+        bind = doc["nodes"][names[joint]].get("rotation", [0,0,0,1])
+        delta = multiply(axis_angle((0,0,1),z), multiply(axis_angle((0,1,0),y),axis_angle((1,0,0),x)))
+        key[joint] = {"rotation_xyzw": multiply(bind,delta)}
+    append_clip(doc,binary,{"joint_pose":key},"Project M4 Exchange Grip")
     append_clip(doc, binary, pose, "Developer Rifle Ready Idle")
     for side in ("R", "L"):
         marker(doc, "socket_palm_" + side.lower(), pose["palms"][side]["matrix"], names["DEF-hand." + side])
@@ -208,6 +260,7 @@ def append_ready(doc, binary, pose, armed_idle):
 def cook(candidate):
     pose = json.loads(POSE.read_text(encoding="utf-8"))
     armed_idle = json.loads(ARMED_IDLE_POSE.read_text(encoding="utf-8"))
+    glock = json.loads(GLOCK_GRIP_POSE.read_text(encoding="utf-8"))
     require(
         all(pose["weapon_model_transform"][r][c] == float(r == c) for r in range(3) for c in range(3)),
         "Ready mount currently requires authored identity rotation",
@@ -229,7 +282,7 @@ def cook(candidate):
             "Stale/modified runtime candidate",
         )
         doc, binary = read(candidate / (name + "_runtime.glb"))
-        append_ready(doc, binary, pose, armed_idle)
+        append_ready(doc, binary, pose, armed_idle, glock)
         outputs[name + "_ready.glb"] = encode(doc, binary)
         asset_id = f"chr_project_male1_fp_{name}_preview"
         asset = next(a for a in manifest["assets"] if a["id"] == asset_id)
@@ -240,12 +293,48 @@ def cook(candidate):
         )
         metadata["sockets"] += ["socket_palm_r", "socket_palm_l", "socket_rifle_ready"]
         outputs[name + "_ready.metadata.json"] = (json.dumps(metadata, indent=2) + "\n").encode()
+    # The full observer mesh retains head, hair and all weights. Use the same
+    # offline world frame, anatomical palms and held clips as the FPS subsets.
+    original, _ = read(character)
+    observer_bytes, _ = runtime_player_frame(original, character.read_bytes())
+    size = struct.unpack_from("<I", observer_bytes, 12)[0]
+    observer = json.loads(observer_bytes[20:20 + size])
+    observer_binary = bytearray(observer_bytes[28 + size:])
+    append_ready(observer, observer_binary, pose, armed_idle, glock)
+    append_observer_lods(observer, observer_binary, character)
+    outputs["observer_ready.glb"] = encode(observer, observer_binary)
+    cooked_observer = "project-fps-candidate/observer_ready.glb"
+    manifest["assets"].append({
+        "id": OBSERVER, "kind": "mesh", "source": report["source"]["path"],
+        "cooked": cooked_observer, "streamable": False,
+    })
+    observer_metadata = json.loads((candidate / "body_runtime.metadata.json").read_text())
+    observer_metadata.update(id=OBSERVER, export=cooked_observer,
+                             status="Full observer character with shared anatomical weapon contacts")
+    observer_metadata["sockets"] += ["socket_palm_r", "socket_palm_l", "socket_rifle_ready"]
+    outputs["observer_ready.metadata.json"] = (json.dumps(observer_metadata, indent=2) + "\n").encode()
+
     doc, binary = read(weapon)
+    # Only the ready variant wears the Helion service finish. Preserve the
+    # original geometry, UVs, sockets and authored roughness/edge-wear texture.
+    finish = ROOT / "assets/generated/helion_rifle"
+    for image_name, filename, mime in (("M4A1_Height", "rifle_normal.png", "image/png"),
+                                       ("M4A1_Base_Color", "rifle_graphite.jpg", "image/jpeg")):
+        image = next(entry for entry in doc["images"] if entry["name"] == image_name)
+        pixels = (finish / filename).read_bytes()
+        binary.extend(b"\0" * (-len(binary) % 4))
+        image.update(name=Path(filename).stem, mimeType=mime, bufferView=len(doc["bufferViews"]))
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(pixels)})
+        binary.extend(pixels)
+    doc["materials"][0]["pbrMetallicRoughness"]["metallicFactor"] = 0.32
     for side in ("R", "L"):
         # Correct the physical R contact orientation/heel in the existing marker.
         # Developer fallback clips also use this frame and are not visually
         # accepted; no duplicate runtime grip owner or per-clip marker API.
         marker(doc, "socket_palm_contact_" + side.lower(), armed_idle["weapon_contact_frames"][side]["matrix"])
+    # Measured underside of the modeled removable pack. Rotate the supporting
+    # palm across its long axis as it moves from fore-end to the pack.
+    marker(doc, "socket_reload_l", [[1,0,0,.0005],[0,1,0,-.10770815],[0,0,1,.124],[0,0,0,1]])
     append_ads_sight(doc, armed_idle["ads_sight"])
     outputs["rifle_ready.glb"] = encode(doc, binary)
     cooked = "project-fps-candidate/rifle_ready.glb"
@@ -266,7 +355,7 @@ def cook(candidate):
         "scale_meters": True,
         "runtime_up_axis": "Y",
         "gameplay_forward_axis": "+Z",
-        "sockets": ["socket_muzzle", "socket_palm_contact_r", "socket_palm_contact_l", "socket_ads_sight"],
+        "sockets": ["socket_muzzle", "socket_palm_contact_r", "socket_palm_contact_l", "socket_ads_sight", "socket_reload_l"],
         "collision": "none",
         "license": "original_project_asset",
         "generated_by": "tools/assets/cook_project_rifle_ready.py",
