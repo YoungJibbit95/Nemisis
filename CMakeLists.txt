@@ -88,6 +88,8 @@ add_executable(nemisis_game
     game/src/weapons/WeaponAttachments.cpp
 )
 
+include(game/src/world/CMakeLists.txt)
+
 target_include_directories(nemisis_game
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/game/include
@@ -600,6 +602,8 @@ target_include_directories(nemisis_greybox_collision_tests
 target_link_libraries(nemisis_greybox_collision_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_greybox_collision_tests COMMAND nemisis_greybox_collision_tests)
 
+include(tests/world/CMakeLists.txt)
+
 add_executable(nemisis_dev_range_rigid_bodies_tests
     game/src/dev/DevRangeRigidBodies.cpp
     game/src/dev/GreyboxCollision.cpp
@@ -797,6 +801,7 @@ foreach(nemisis_runtime_target IN ITEMS
     nemisis_dev_sandbox_tests
     nemisis_greybox_world_tests
     nemisis_greybox_collision_tests
+    nemisis_authored_world_tests
     nemisis_weapon_shot_tests
     nemisis_weapon_metrics_tests
     nemisis_weapon_attachments_tests
