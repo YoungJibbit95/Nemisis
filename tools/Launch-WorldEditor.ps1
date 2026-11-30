@@ -6,6 +6,8 @@ param(
     [string]$Map = "configs/maps/editor-room.world.json",
     [string]$SaveAs = "",
     [string]$Keymap = "",
+    [switch]$StudioUi,
+    [string]$StudioLayout = "",
     [string]$CandidateRef = "",
     [switch]$ValidateOnly,
     [switch]$BuildOnly
@@ -88,6 +90,15 @@ if ($Keymap) {
     }
 }
 
+$studioLayoutPath = ""
+if ($StudioLayout) {
+    if (-not $StudioUi) { throw "StudioLayout requires StudioUi." }
+    $studioLayoutPath = Resolve-ProjectPath $gameRoot $StudioLayout
+    if ([IO.Path]::GetExtension($studioLayoutPath) -cne ".ini" -or
+        -not (Test-Path -LiteralPath (Split-Path -Parent $studioLayoutPath) -PathType Container)) {
+        throw "StudioLayout requires an explicit .ini file in an existing directory."
+    }
+}
 $localRoot = Join-Path $gameRoot "build/world-editor-local"
 $engineRoot = ""
 if ($EngineCheckout) {
@@ -133,12 +144,15 @@ Write-Host "NovaCore: $pin (reachable from $remoteRef)"
 Write-Host "Engine checkout: $engineRoot"
 Write-Host "Map: $mapPath"
 if ($keymapPath) { Write-Host "Editor keymap: $keymapPath" }
+if ($StudioUi) { Write-Host "Studio UI: opt-in docking candidate" }
+if ($studioLayoutPath) { Write-Host "Studio layout: $studioLayoutPath" }
 if ($ValidateOnly) { return }
 
 $null = Get-Command cmake -ErrorAction Stop
 # Short directory keys avoid unnecessary Windows path-length pressure;
 # the identity file prevents accidental reuse even if short keys collide.
 $buildRoot = Join-Path $localRoot ("g" + $gameRevision.Substring(0,12) + "-e" + $pin.Substring(0,12))
+if ($StudioUi) { $buildRoot += "-studio" }
 $identityPath = Join-Path $buildRoot "world-editor-revisions.txt"
 if (Test-Path -LiteralPath $buildRoot) {
     if (-not (Test-Path -LiteralPath $identityPath -PathType Leaf)) {
@@ -153,9 +167,10 @@ if (Test-Path -LiteralPath $buildRoot) {
     Set-Content -LiteralPath $identityPath -Value @($gameRevision,$pin) -Encoding ascii
 }
 # This independent CMake build never replaces existing playable Release output.
+$imgui = if ($StudioUi) { "ON" } else { "OFF" }
 Invoke-Checked cmake @("-S", $gameRoot, "-B", $buildRoot, "-G", "Visual Studio 17 2022", "-A", "x64",
     "-DNOVACORE_ENGINE_ROOT=$engineRoot", "-DNOVACORE_ENABLE_SDL3=ON", "-DNOVACORE_ENABLE_VULKAN=ON",
-    "-DNOVACORE_BUILD_WORLD_EDITOR=ON", "-DNOVACORE_REQUIRE_EDITOR_NATIVE=ON", "-DNEMISIS_COPY_RUNTIME_DATA=OFF")
+    "-DNOVACORE_BUILD_WORLD_EDITOR=ON", "-DNOVACORE_REQUIRE_EDITOR_NATIVE=ON", "-DNEMISIS_COPY_RUNTIME_DATA=OFF", "-DNOVACORE_EDITOR_IMGUI=$imgui")
 Invoke-Checked cmake @("--build", $buildRoot, "--config", "Debug", "--target", "nemisis_game", "novacore_world_editor")
 $gameExe = Join-Path $buildRoot "Debug/nemisis_game.exe"
 $editorExe = Join-Path $buildRoot "Novacore-Engine/Debug/novacore_world_editor.exe"
@@ -171,6 +186,8 @@ if ($BuildOnly) { return }
 $launchArguments = @("--map", $mapPath, "--game", $gameExe)
 if ($savePath) { $launchArguments += @("--save-as", $savePath) }
 if ($keymapPath) { $launchArguments += @("--keymap", $keymapPath) }
+if ($StudioUi) { $launchArguments += "--studio-ui" }
+if ($studioLayoutPath) { $launchArguments += @("--studio-layout", $studioLayoutPath) }
 Push-Location -LiteralPath $gameRoot
 try {
     Invoke-Checked $editorExe $launchArguments
