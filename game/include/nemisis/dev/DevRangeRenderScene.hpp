@@ -80,6 +80,7 @@ struct DevRangePlayerRenderState final {
     // Sampled anatomical chest mount, read before arm constraints; never a
     // render-time animation evaluation or feedback from the constrained hands.
     std::optional<novacore::animation::Mat4> rifleReadyMount;
+    float rifleIdleCarryWeight = 0.0F;
     float projectStanceOffsetY = 0.0F;
 };
 

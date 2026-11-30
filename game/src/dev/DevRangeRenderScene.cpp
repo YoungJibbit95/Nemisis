@@ -1468,7 +1468,9 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         // firing wrist only 20 cm in front of the same-side shoulder folds a
         // human forearm sharply even with a perfectly pinned palm surface.
         const auto carry = player::firstPersonAttachmentMatrix({
-            .position={.022F,-.025F,.043F}, .yawDegrees=3.F, .pitchDegrees=2.F});
+            .position=novacore::math::Vec3{.022F,-.025F,.043F} +
+                novacore::math::Vec3{-.027F,-.001F,.012F} * desc.player.rifleIdleCarryWeight,
+            .yawDegrees=3.F, .pitchDegrees=2.F});
         const auto authoredMount = novacore::animation::multiply(chestMount,carry);
         const auto sight = cookedMarkerWorld(desc, kProjectReadyWeaponAssetId, "socket_ads_sight", {});
         if (!sight) {

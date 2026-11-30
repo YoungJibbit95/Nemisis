@@ -2764,6 +2764,7 @@ dev::DevRangePlayerRenderState GameApp::currentPlayerRenderState() const {
                 throw std::runtime_error("Sampled Project Rifle Ready chest mount is unavailable");
             }
             state.rifleReadyMount = mount;
+            state.rifleIdleCarryWeight = skeletalArmsAnimator_.rifleIdleCarryWeight();
         }
     }
     if (const auto* weapon = world_.getComponent<weapons::WeaponRuntimeState>(localPlayerEntity_);

@@ -429,7 +429,10 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
         if (visual.fireTick != 0 && input.weapon.timeSinceLastShotSeconds < 0.115F) {
             state.shotFeedback = dev::FirstPersonShotFeedback{input.weapon.weaponId, input.weapon.shotIndex};
         }
-        if (rifle) state.rifleReadyMount = mount;
+        if (rifle) {
+            state.rifleReadyMount = mount;
+            state.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
+        }
         state.cameraPosition = novacore::animation::transformPoint(
             player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(state)),
             novacore::animation::matrixTranslation(eye));
