@@ -73,6 +73,27 @@ int main(int argc, char** argv) {
     WorldDocument decoded;
     require(!deserializeWorldJson(encoded,decoded) && !nemisis::world::buildAuthoredWorld(decoded,catalog,world),"reopen modified map without code changes");
     require(world.id=="test" && world.primitives.size()==2 && world.primitives[1].id=="wall", "modified authored IDs");
+    // Exact dimensions of the first Studio construction fixture: from
+    // (-1,0,1) to (3,0,1), height 3, thickness .25. Same authored runtime
+    // adapter, render extraction and actual character sweep.
+    auto construction=doc;
+    construction.objects[1].position={-3,0,-3};
+    construction.objects.push_back({"constructed-wall","Wall",{1,1.5F,1},WorldBox{{2,1.5F,0.125F},true}});
+    GreyboxWorld built;
+    require(!nemisis::world::buildAuthoredWorld(construction,catalog,built),"construction wall runtime");
+    const auto builtPhysics=buildGreyboxPhysicsWorld(built);
+    const auto* builtWall=builtPhysics.findStaticCollider("constructed-wall");
+    require(builtWall&&same(builtWall->center,{1,1.5F,1})&&same(builtWall->halfExtents,{2,1.5F,0.125F}),
+        "construction collision dimensions");
+    GreyboxCollisionQuery wallQuery;
+    wallQuery.useSweep=true; wallQuery.enableStepUp=false;
+    wallQuery.previousPosition={1,0,-1}; wallQuery.position={1,0,3};
+    const auto wallHit=resolveGreyboxPlayerCollision(built,builtPhysics,wallQuery);
+    require(wallHit.sweepHit&&wallHit.sweepPrimitiveId=="constructed-wall"&&wallHit.position.z<0.875F,
+        "constructed wall blocks actual character sweep");
+    wallQuery.previousPosition={-2.5F,0,-1}; wallQuery.position={-2.5F,0,3};
+    const auto clear=resolveGreyboxPlayerCollision(built,builtPhysics,wallQuery);
+    require(clear.position.z>2.8F,"space beside constructed wall remains walkable");
     auto invalid=doc; invalid.objects.pop_back();
     require(nemisis::world::buildAuthoredWorld(invalid,catalog,world).has_value() && world.primitives.size()==2, "missing spawn fails transactionally");
     invalid=doc; invalid.objects[0].data=WorldBox{{4,0.1F,4},false};
