@@ -174,6 +174,14 @@ def native_drag(editor, source, out):
                 wait_for(lambda: saved.is_file() and saved.stat().st_mtime_ns!=previous)
                 return read(saved)
 
+            # Moving a pointer out of InputText does not relinquish its
+            # keyboard focus. Verify the existing text-editing protection
+            # first, then explicitly select the real asset row before saving.
+            assert not saved.exists(), "Unexpected initial output"
+            target(640,400)
+            shortcut("s","Control_L")
+            assert not saved.exists(), "Save shortcut escaped asset-search focus"
+            press_widget(wid,log,"asset.map_cover_crate_01")
             equivalent(save_fresh(),original)
             # Invalid release onto the asset browser must not create anything.
             try:
