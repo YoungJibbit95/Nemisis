@@ -7,6 +7,7 @@ import copy
 import ctypes as C
 import hashlib
 import json
+import math
 import pathlib
 import re
 import subprocess
@@ -103,6 +104,64 @@ def click(wid, x, y):
     time.sleep(0.35)
 
 
+def shortcut(key, modifier=None):
+    # Real key-down/up events, not calls to the editor command implementation.
+    if modifier:
+        xdo("keydown", modifier)
+    try:
+        xdo("keydown", key)
+        time.sleep(0.35)
+        xdo("keyup", key)
+    finally:
+        if modifier:
+            xdo("keyup", modifier)
+    time.sleep(0.35)
+
+
+def camera_events(diagnostics):
+    pattern = (r"^NOVACORE_EDITOR_CAMERA (BEGIN|END) x=(\S+) y=(\S+) z=(\S+)"
+               r" yaw=(\S+) pitch=(\S+)$")
+    return [(match[0], tuple(map(float, match[1:])))
+            for match in re.findall(pattern, diagnostics.read_text(errors="replace"), re.M)]
+
+
+def exercise_camera(wid, diagnostics, activation):
+    before = len(camera_events(diagnostics))
+    xdo("mousemove", "--window", wid, 640, 400)
+    time.sleep(0.35)
+    xdo("keydown", activation)
+    try:
+        def captured():
+            events = camera_events(diagnostics)
+            return len(events) == before+1 and events[-1][0] == "BEGIN"
+        wait_for(captured)
+        xdo("keydown", "w")
+        try:
+            xdo("mousemove_relative", "--", 36, 12)
+            time.sleep(0.65)
+        finally:
+            xdo("keyup", "w")
+    finally:
+        xdo("keyup", activation)
+    def released():
+        events = camera_events(diagnostics)
+        return len(events) == before+2 and events[-1][0] == "END"
+    wait_for(released)
+    start, end = [event[1] for event in camera_events(diagnostics)[before:]]
+    assert math.dist(start[:3],end[:3]) > 0.05, (start,end)
+    assert abs(start[3]-end[3])+abs(start[4]-end[4]) > 0.1, (start,end)
+    print(f"Native camera hold {activation}: moved and looked, released cleanly", flush=True)
+
+
+def save_count(path, count):
+    shortcut("s","Control_L")
+    def saved():
+        if not path.is_file():
+            return False
+        return len(read(path)["objects"]) == count
+    wait_for(saved)
+
+
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -120,10 +179,13 @@ def equivalent(actual, expected):
                 assert a[k] == b[k], (a, b)
 
 
-def run_editor(editor, game, source, output, diagnostics, edit, launch):
+def run_editor(editor, game, source, output, diagnostics, edit, launch, keymap=None):
     with diagnostics.open("w", encoding="utf-8") as log:
-        proc = subprocess.Popen([str(editor), "--map", str(source), "--save-as",
-                                 str(output), "--game", str(game)], stdout=log, stderr=subprocess.STDOUT)
+        arguments = [str(editor), "--map", str(source), "--save-as",
+                     str(output), "--game", str(game)]
+        if keymap is not None:
+            arguments += ["--keymap", str(keymap)]
+        proc = subprocess.Popen(arguments, stdout=log, stderr=subprocess.STDOUT)
         try:
             def find_editor():
                 if proc.poll() is not None:
@@ -148,16 +210,51 @@ def run_editor(editor, game, source, output, diagnostics, edit, launch):
                         return line
                 return None
             print(wait_for(renderer_ready), flush=True)
-            if edit:
-                click(wid, 90, 143)       # second hierarchy row: door-left
-                click(wid, 1250, 185)     # inspector X + 0.25 m
-            click(wid, 175, 49)           # Save
-            wait_for(output.is_file)
+            # Exercise default Space and a real custom binding on reopen.
+            exercise_camera(wid, diagnostics, "space" if keymap is None else "v")
             expected = read(source)
+            # Camera navigation and a keyboard Save must preserve all data.
+            save_count(output,len(expected["objects"]))
+            equivalent(read(output),expected)
             if edit:
+                # The modal shortcut guide must consume editing shortcuts.
+                shortcut("F1")
+                shortcut("b")
+                shortcut("Escape")
+                shortcut("s","Control_L")
+                equivalent(read(output),expected)
+                click(wid, 90, 143)       # second hierarchy row: door-left
+                click(wid, 1080, 185)     # numeric X field
+                prior = len(camera_events(diagnostics))
+                xdo("mousemove", "--window", wid, 640, 400)
+                shortcut("space")         # must not steal numeric focus
+                assert len(camera_events(diagnostics)) == prior, "Camera captured during numeric edit"
+                shortcut("Escape")
+                click(wid, 1250, 185)     # original inspector X + 0.25 m
                 expected = copy.deepcopy(expected)
                 assert expected["objects"][1]["id"] == "door-left"
                 expected["objects"][1]["position"][0] += 0.25
+                count = len(expected["objects"])
+                shortcut("d","Control_L")
+                save_count(output,count+1)
+                duplicated = read(output)
+                equivalent({"schemaVersion":duplicated["schemaVersion"],"id":duplicated["id"],
+                            "objects":duplicated["objects"][:-1]},expected)
+                new = duplicated["objects"][-1]
+                assert new["id"] not in {obj["id"] for obj in expected["objects"]}
+                assert abs(new["position"][0] - (expected["objects"][1]["position"][0]+0.25)) < 1e-5
+                shortcut("Delete")
+                save_count(output,count)
+                equivalent(read(output),expected)
+                shortcut("z","Control_L")
+                save_count(output,count+1)
+                equivalent(read(output),duplicated)
+                shortcut("y","Control_L")
+                save_count(output,count)
+                equivalent(read(output),expected)
+                print("Native duplicate/delete/undo/redo and numeric-focus contracts passed",flush=True)
+            click(wid, 175, 49)           # retain original Save-button contract
+            wait_for(output.is_file)
             equivalent(read(output), expected)
             print(f"Saved and verified {output.name} ({len(expected['objects'])} stable objects)", flush=True)
             if launch:
@@ -217,7 +314,10 @@ def main():
     for path in (modified, reopened):
         assert not path.exists(), f"Refusing to overwrite an existing test artifact: {path}"
     run_editor(editor, game, source, modified, out / "editor-save.log", edit=True, launch=True)
-    run_editor(editor, game, modified, reopened, out / "editor-reopen.log", edit=False, launch=False)
+    personal_keymap = out / "personal.keymap"
+    personal_keymap.write_text("camera=V\n", encoding="utf-8")
+    run_editor(editor, game, modified, reopened, out / "editor-reopen.log",
+               edit=False, launch=False, keymap=personal_keymap)
     equivalent(read(modified), read(reopened))
     for label, path in (("original", source), ("modified", reopened)):
         subprocess.run([str(game), "--map", str(path), "--check-map"], check=True, timeout=30)
