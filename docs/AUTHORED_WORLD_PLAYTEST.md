@@ -5,13 +5,13 @@
 <sub>[Repository home](../README.md) · [Documentation](./)</sub>
 
 Both engine pins now target the actual integrated NovaCore main revision
-6290d0baed15fb5e26f4eb8bd808a5572dfc5fcb. The integration PR is not yet merged; exact-head consumer CI,
+cac2d00b112a4585019ba2595d2dd692829d30fd (merged NovaCore #63). The integration PR is not yet merged; exact-head consumer CI,
 independent review and applicable physical-GPU acceptance remain required.
 
-Supported: one v1 document, one spawn marker, up to 4096 objects, axis-aligned
-solid boxes and nonblocking visible boxes. IDs are preserved. The actual
-catalog resolves IDs for diagnostics, but asset mesh instances are explicitly
-unsupported until editor/game asset and collision parity is implemented.
+Supported: schema-1 and schema-2 documents, one spawn marker, up to 4096
+objects, axis-aligned solid boxes and nonblocking visible boxes. IDs are
+preserved. Schema 2 additionally supports render-only static mesh instances
+resolved through the actual project catalog; mesh collision is not supported.
 Unknown content and unsafe spawn clearance are errors. Existing greybox
 rendering and collision consume the same box list; no hardcoded range targets,
 props or synthetic boundary collisions. Local profile excludes network and
@@ -95,9 +95,9 @@ Debug build for both executables. It never resets, stashes, or overwrites your
 existing release. It launches from the project root so the asset catalog and
 cooked data resolve. It opens the example map without authorizing overwrite.
 
-While Phase A remains an unmerged candidate, explicitly opt in:
+For an integrated engine pin, launch the docked Studio without CandidateRef:
 
-    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef main
+    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -StudioUi
 
 Use -EngineRepository to locate a different original engine repository,
 -EngineCheckout to use an already clean exact pinned engine worktree,
@@ -170,7 +170,7 @@ is not physical-GPU acceptance. No independent review is claimed.
 
 ## Schema 2 static meshes (candidate)
 
-Both temporary engine pins target 5d848068adeac455b394e0974b6dde4da928fe47 (NovaCore #63).
+Both engine pins target integrated NovaCore main cac2d00b112a4585019ba2595d2dd692829d30fd (merged #63; tree identical to candidate 5d848068adeac455b394e0974b6dde4da928fe47).
 Static GLBs resolve through the actual project catalog and the same bounded
 engine loader as Studio. Two instances of the same asset share one CPU import
 and one static renderer resource. The common WorldMeshDraw helper supplies
@@ -178,10 +178,25 @@ exact position, pitch/yaw/roll and scale. Mesh instances are nonblocking;
 explicit authored box collision remains unchanged. Missing/skinned/invalid
 assets are errors, not fallback geometry. Existing schema-1 maps and game
 modes remain supported. Current-head CI and native placement validation required;
-repin to actual integrated engine main before merging this branch.
+validate the exact integrated engine pin before merging this branch.
 
 The additional native placement test exercises real catalog selection, grid
 click, numeric yaw/scale, duplicate, undo/redo, exact saved/reopened map,
 shared resource count, CPU map loading and actual game Vulkan smoke without
 rebuilding. The original schema-1, Studio and preview tests are retained.
 The new native test is pending CI; no manual or physical GPU claim.
+
+## Studio integration recovery
+
+Nemisis #78's prior native workflow 46406864655 failed during compilation:
+`DevRangeRigidBodies::setVisual` resolved `assets::GltfMeshData` to the game
+namespace after the authored-world adapter exposed it. The definition now
+explicitly names the engine types, matching the header; physics behavior is
+unchanged. #76 passed four hosted workflows at e3787423. The aggregate
+preserves #73's native regression tests and launcher checks, plus #76/#78's
+preview and placement coverage. Fresh CI and independent physical-GPU/manual
+acceptance are outstanding.
+
+Historical #73 regression: job 141785482878 exposed the unsupported ImGui
+InputScalar option. The existing InputText fix and native cancel/commit
+regression remain in place.

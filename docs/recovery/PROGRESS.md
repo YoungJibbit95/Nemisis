@@ -1,5 +1,10 @@
 # Recovery progress
 
+## 2026-11-30 Studio P0 integration recovery
+
+- Reverified NovaCore main `cac2d00b112a4585019ba2595d2dd692829d30fd` (merged #63, identical tree to its candidate) and Nemisis main `45bc31abbbbde4147e2de2dce8ba4e39b1f3e467`. Both existing game main pins were `b46eb7e589469374a6a2fe4a40467c202d59c679`. #76 exact head `e3787423c9c70e950bd9dc0123f260223818a07f` passed four workflows but diverged from main; #78 exact head `5f47f5a83b8cbe7d0ff542676ad6a2e48a9deeff` failed three workflows, native job 141807363822 confirms namespace shadowing in `DevRangeRigidBodies.cpp`.
+- Reconcile #76/#78 with actual main in one aggregate, retaining existing #73 test blobs and launcher behavior plus the new preview/placement tests. Explicitly qualify NovaCore mesh types in the definition; no physics behavior change. Both candidate pins now use the integrated engine revision above. No production main changes or completed CI claimed. No independent review, local build, physical GPU or manual acceptance in this environment. Account allowance unavailable. Next: inspect aggregate current-head CI, fix failures, independently review and validate, then merge only when eligible; verify main before P1 direct placement/picking.
+
 ## 2026-11-30 Studio integration onto real main pin
 
 - NovaCore #55/#62 integrated, main 6290d0baed15fb5e26f4eb8bd808a5572dfc5fcb. Nemisis #73 all 8 CI passed; #76 native Studio round-trip and real crate preview passed at c911b61cebc18a32a2bea54901b573fea3925875 (job 141794795069). Preserve both packages in one reviewable integration onto actual game main c27059d792fecdf50bc364803326d79460336085; update both pins to 6290d0baed15fb5e26f4eb8bd808a5572dfc5fcb. Fresh exact-head CI required. No independent review or physical-GPU acceptance from this session. Prior release and parallel validation branches untouched.
