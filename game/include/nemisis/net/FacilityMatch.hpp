@@ -25,6 +25,7 @@ struct Duelist {
 };
 struct MatchFrame {
     MatchRules rules{};
+    std::uint64_t layoutFingerprint = 0;
     std::array<Duelist, maxMatchPlayers> players{};
     std::array<std::uint32_t, 2> teamScores{};
     std::uint32_t tick = 0;
@@ -32,6 +33,7 @@ struct MatchFrame {
     MatchPhase phase = MatchPhase::Waiting;
     bool interrupted = false;
 };
+void printMatchResult(const MatchFrame& frame);
 class PrivateMatch;
 class FacilityMatchClient final {
 public:
@@ -40,13 +42,14 @@ public:
     explicit FacilityMatchClient(novacore::net::DatagramEndpoint remote);
     ~FacilityMatchClient();
     // An empty input polls snapshots and resends pending commands without predicting a new tick.
-    void tick(std::optional<player::PlayerInputCommand> command);
+    void tick(std::optional<player::PlayerInputCommand> command,
+              std::optional<std::uint32_t> presentedTick = {}, dev::GreyboxCollisionResult* predictedSweep = nullptr);
     void confirmMapReady();
     [[nodiscard]] bool isPrivateMatch() const { return static_cast<bool>(local_); }
-    [[nodiscard]] const dev::GreyboxWorld* negotiatedWorld() const;
     [[nodiscard]] unsigned slot() const;
     [[nodiscard]] const MatchFrame& authoritative() const;
     [[nodiscard]] const Duelist& predicted() const;
+    [[nodiscard]] const dev::GreyboxWorld* negotiatedWorld() const;
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

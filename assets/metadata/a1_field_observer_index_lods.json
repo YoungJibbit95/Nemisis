@@ -1,0 +1,168 @@
+{
+  "source_sha256": "06af077d782d6f7c2fbc11a1de3507b12d2f9301bc2595c0177da1750d516cce",
+  "payload_sha256": "ac3db3c031490bb8554152bfa306965ea7313d364ecc1e985eda8a5720192191",
+  "simplifier": "meshoptimizer 1.1",
+  "primitives": [
+    {
+      "mesh": 4,
+      "primitive": 0,
+      "material": "A1 field kit | binding",
+      "vertices": 980,
+      "original_indices": 2082,
+      "levels": [
+        {
+          "offset": 0,
+          "indices": 1494,
+          "weighted_error": 0.0013768,
+          "max_weighted_error": 0.005,
+          "bind_extent": 0.9596241
+        },
+        {
+          "offset": 2988,
+          "indices": 1164,
+          "weighted_error": 0.001708,
+          "max_weighted_error": 0.008,
+          "bind_extent": 0.9596241
+        }
+      ]
+    },
+    {
+      "mesh": 5,
+      "primitive": 0,
+      "material": "Nysa field operator | ceramic shell",
+      "vertices": 2839,
+      "original_indices": 8898,
+      "levels": [
+        {
+          "offset": 5316,
+          "indices": 6384,
+          "weighted_error": 0.0018236,
+          "max_weighted_error": 0.005,
+          "bind_extent": 0.8880001
+        },
+        {
+          "offset": 18084,
+          "indices": 4956,
+          "weighted_error": 0.002996,
+          "max_weighted_error": 0.008,
+          "bind_extent": 0.8880001
+        }
+      ]
+    },
+    {
+      "mesh": 6,
+      "primitive": 0,
+      "material": "A1 field kit | leather",
+      "vertices": 3217,
+      "original_indices": 10188,
+      "levels": [
+        {
+          "offset": 27996,
+          "indices": 7332,
+          "weighted_error": 0.0015762,
+          "max_weighted_error": 0.005,
+          "bind_extent": 1.4219015
+        },
+        {
+          "offset": 42660,
+          "indices": 5700,
+          "weighted_error": 0.002123,
+          "max_weighted_error": 0.008,
+          "bind_extent": 1.4219015
+        }
+      ]
+    },
+    {
+      "mesh": 7,
+      "primitive": 0,
+      "material": "Nysa field operator | smoked blue visor",
+      "vertices": 998,
+      "original_indices": 1752,
+      "levels": [
+        {
+          "offset": 54060,
+          "indices": 1260,
+          "weighted_error": 0.0030858,
+          "max_weighted_error": 0.005,
+          "bind_extent": 0.8654181
+        },
+        {
+          "offset": 56580,
+          "indices": 978,
+          "weighted_error": 0.0035873,
+          "max_weighted_error": 0.008,
+          "bind_extent": 0.8654181
+        }
+      ]
+    },
+    {
+      "mesh": 8,
+      "primitive": 0,
+      "material": "Nysa field operator | coated basalt",
+      "vertices": 10444,
+      "original_indices": 23016,
+      "levels": [
+        {
+          "offset": 58536,
+          "indices": 16566,
+          "weighted_error": 0.0010042,
+          "max_weighted_error": 0.005,
+          "bind_extent": 1.6759313
+        },
+        {
+          "offset": 91668,
+          "indices": 12876,
+          "weighted_error": 0.0016543,
+          "max_weighted_error": 0.008,
+          "bind_extent": 1.6759313
+        }
+      ]
+    },
+    {
+      "mesh": 9,
+      "primitive": 0,
+      "material": "A1 field kit | rubber",
+      "vertices": 8801,
+      "original_indices": 21750,
+      "levels": [
+        {
+          "offset": 117420,
+          "indices": 15660,
+          "weighted_error": 0.0009816,
+          "max_weighted_error": 0.005,
+          "bind_extent": 1.701279
+        },
+        {
+          "offset": 148740,
+          "indices": 12180,
+          "weighted_error": 0.0013147,
+          "max_weighted_error": 0.008,
+          "bind_extent": 1.701279
+        }
+      ]
+    },
+    {
+      "mesh": 10,
+      "primitive": 0,
+      "material": "A1 field kit | twill",
+      "vertices": 3898,
+      "original_indices": 13068,
+      "levels": [
+        {
+          "offset": 173100,
+          "indices": 9408,
+          "weighted_error": 0.0017247,
+          "max_weighted_error": 0.005,
+          "bind_extent": 1.347
+        },
+        {
+          "offset": 191916,
+          "indices": 7314,
+          "weighted_error": 0.0024294,
+          "max_weighted_error": 0.008,
+          "bind_extent": 1.347
+        }
+      ]
+    }
+  ]
+}

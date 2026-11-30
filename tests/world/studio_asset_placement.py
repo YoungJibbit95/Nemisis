@@ -339,6 +339,128 @@ def native_surface(editor, out, pivot_height):
     return reopened
 
 
+def native_gizmos(editor, out):
+    """Drive the real projected handles, not test commands or inspector fields."""
+    source=out/"gizmo.source.world.json"
+    saved=out/"gizmo.world.json"
+    log=out/"gizmo.log"
+    initial={"schemaVersion":2,"id":"gizmo","objects":[
+        {"id":"floor","name":"Floor","kind":"box","position":[0,-0.15,0],
+         "halfExtents":[5,0.15,5],"blocksMovement":True},
+        {"id":"crate","name":"Crate","kind":"mesh","assetId":"map_cover_crate_01",
+         "position":[0,1,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},
+        {"id":"spawn","name":"Spawn","kind":"marker","position":[-4,0,-4],"markerType":"spawn"}]}
+    source.write_text(json.dumps(initial),encoding="utf-8")
+    # Independent projection of the documented initial camera. All screen
+    # coordinates are in the same 1280x800 framebuffer used by the renderer.
+    yaw,pitch=map(math.radians,(-36,-25))
+    forward=(math.sin(yaw)*math.cos(pitch),math.sin(pitch),math.cos(yaw)*math.cos(pitch))
+    right=(-math.cos(yaw),0,math.sin(yaw))
+    up=(-math.sin(yaw)*math.sin(pitch),math.cos(pitch),-math.cos(yaw)*math.sin(pitch))
+    eye=(8,7,-11)
+    vertical=math.tan(math.radians(65/2))
+    horizontal=vertical*1280/800
+    def dot(a,b): return sum(x*y for x,y in zip(a,b))
+    def sub(a,b): return tuple(x-y for x,y in zip(a,b))
+    def add(a,b,k=1): return tuple(x+k*y for x,y in zip(a,b))
+    def project(p):
+        d=sub(p,eye); z=dot(d,forward)
+        return (640*(1+dot(d,right)/(z*horizontal)),400*(1-dot(d,up)/(z*vertical)))
+    def radius(p): return max(0.2,min(50,dot(sub(p,eye),forward)*vertical*150/800))
+    def mesh(doc): return next(o for o in doc["objects"] if o["id"]=="crate")
+    with log.open("w",encoding="utf-8") as stream:
+        proc=launch(editor,source,saved,stream)
+        try:
+            wid=find_editor(proc,log)
+            wait_meshes(log,1,1)
+            press_widget(wid,log,"object.crate")
+            wait_for(lambda:"transform.0.crate" in latest_widgets(log))
+            before_camera=len(camera_events(log))
+            def move(p):
+                xdo("mousemove","--window",wid,round(p[0]),round(p[1]))
+                time.sleep(0.35)
+            def fresh():
+                previous=saved.stat().st_mtime_ns if saved.is_file() else None
+                shortcut("s","Control_L")
+                wait_for(lambda:saved.is_file() and saved.stat().st_mtime_ns!=previous)
+                return read(saved)
+            def drag(start,end,cancel=False):
+                move(start)
+                xdo("mousedown",1)
+                try:
+                    time.sleep(0.35)
+                    move(end)
+                    if cancel:
+                        previous=saved.stat().st_mtime_ns
+                        shortcut("s","Control_L")
+                        assert saved.stat().st_mtime_ns==previous,"Save escaped gizmo capture"
+                        shortcut("space")
+                        assert len(camera_events(log))==before_camera
+                        shortcut("Escape")
+                finally:
+                    xdo("mouseup",1)
+                time.sleep(0.35)
+            equivalent(fresh(),initial)
+            shortcut("w")
+            center=project((0,1,0))
+            end=project((radius((0,1,0)),1,0))
+            target=add(end,sub(end,center),0.6)
+            drag(end,target,True)
+            equivalent(fresh(),initial)
+            drag(end,target)
+            moved=fresh()
+            assert mesh(moved)["position"]==[1,1,0],mesh(moved)
+            assert mesh(moved)["rotationDegrees"]==[0,0,0]
+            shortcut("z","Control_L")
+            equivalent(fresh(),initial)
+            shortcut("y","Control_L")
+            equivalent(fresh(),moved)
+            snapshot(wid,out/"gizmo-translate.png")
+            shortcut("e")
+            p=(1,1,0); r=radius(p)
+            def yaw_point(degrees):
+                a=math.radians(degrees)
+                return project((p[0]+r*math.sin(a),p[1],p[2]+r*math.cos(a)))
+            # 330 degrees is separated from the other two projected rings;
+            # a signed +45 degree ray-plane sweep crosses 0 cleanly.
+            drag(yaw_point(330),yaw_point(375))
+            rotated=fresh()
+            assert all(abs(a-b)<1e-4 for a,b in zip(mesh(rotated)["rotationDegrees"],[0,45,0])),mesh(rotated)
+            assert mesh(rotated)["position"]==[1,1,0]
+            shortcut("z","Control_L")
+            equivalent(fresh(),moved)
+            shortcut("y","Control_L")
+            equivalent(fresh(),rotated)
+            snapshot(wid,out/"gizmo-rotate.png")
+            shortcut("r")
+            center=project(p)
+            drag(center,add(center,(35,-35)))
+            scaled=fresh()
+            assert all(abs(v-1.5)<1e-4 for v in mesh(scaled)["scale"]),mesh(scaled)
+            assert mesh(scaled)["id"]=="crate"
+            assert all(abs(a-b)<1e-4 for a,b in zip(mesh(scaled)["rotationDegrees"],[0,45,0]))
+            shortcut("z","Control_L")
+            equivalent(fresh(),rotated)
+            shortcut("y","Control_L")
+            equivalent(fresh(),scaled)
+            assert len(camera_events(log))==before_camera
+            snapshot(wid,out/"gizmo-scale.png")
+            request_close(wid)
+            assert proc.wait(timeout=20)==0
+        except Exception:
+            print(log.read_text(errors="replace")[-20000:],flush=True)
+            raise
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try: proc.wait(timeout=5)
+                except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
+    reopened=out/"gizmo-reopened.world.json"
+    reopen(editor,saved,reopened,out/"gizmo-reopen.log",count=1)
+    print("Real native transform gizmos: translate, yaw, uniform scale, capture, Escape, one-step history and reopen passed",flush=True)
+    return reopened
+
+
 def native_picking(editor, out):
     # Known initial Studio camera and the actual crate core (bottom-centred,
     # 1.2 x 1.2 x 1.0 m). Its interior centre lies on the framebuffer ray.
@@ -428,6 +550,10 @@ def main():
     native_picking(editor,out)
     dragged=native_drag(editor,original,out)
     surface=native_surface(editor,out,mesh_objects(read(dragged))[0]["position"][1])
+    transformed=native_gizmos(editor,out)
+    result=subprocess.run([str(game),"--map",str(transformed),"--check-map"],check=True,
+                          capture_output=True,text=True,timeout=30)
+    assert "meshes=1 mesh_assets=1" in result.stdout,result.stdout
     result=subprocess.run([str(game),"--map",str(surface),"--check-map"],check=True,
                           capture_output=True,text=True,timeout=30)
     assert "meshes=1 mesh_assets=1" in result.stdout,result.stdout

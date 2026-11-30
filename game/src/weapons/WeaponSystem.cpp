@@ -42,7 +42,7 @@ void WeaponSystem::registerWeapon(WeaponDefinition definition) {
 void WeaponSystem::registerPrototypeLoadout() {
     registerWeapon(WeaponDefinition{
         "ar_01",
-        "Prototype AR",
+        "M4 Service Rifle",
         WeaponClass::AssaultRifle,
         30,
         720,
@@ -69,7 +69,7 @@ void WeaponSystem::registerPrototypeLoadout() {
 
     registerWeapon(WeaponDefinition{
         "smg_01",
-        "Prototype SMG",
+        "FR-17 SMG",
         WeaponClass::Smg,
         32,
         900,
@@ -96,7 +96,7 @@ void WeaponSystem::registerPrototypeLoadout() {
 
     registerWeapon(WeaponDefinition{
         "shotgun_01",
-        "Prototype Shotgun",
+        "NCAR Breach Rifle",
         WeaponClass::Shotgun,
         6,
         80,
@@ -123,7 +123,7 @@ void WeaponSystem::registerPrototypeLoadout() {
 
     registerWeapon(WeaponDefinition{
         "sidearm_01",
-        "Prototype Sidearm",
+        "Service Sidearm",
         WeaponClass::Sidearm,
         15,
         420,

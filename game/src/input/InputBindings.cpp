@@ -99,8 +99,10 @@ novacore::platform::InputActionMap createDefaultActionMap() {
     bindButton(actionMap, actions::MenuConfirm, keyboard(key_codes::Enter));
     bindButton(actionMap, actions::MenuBack, keyboard(key_codes::Escape));
     bindButton(actionMap, actions::MenuPointerPrimary, mouse(mouse_codes::Left));
+    bindButton(actionMap, actions::TogglePrototypeTime, keyboard(key_codes::T));
     bindButton(actionMap, actions::ToggleDebug, keyboard(key_codes::F1));
-    bindButton(actionMap, actions::DevConsole, keyboard('O'));
+    bindButton(actionMap, actions::DevConsole, keyboard(key_codes::F2));
+    bindButton(actionMap, actions::DevConsole, keyboard('`'));
     bindButton(actionMap, actions::DebugNextPage, keyboard(key_codes::Tab));
     bindButton(actionMap, actions::SelectDevRange, keyboard(key_codes::Digit1));
     bindButton(actionMap, actions::SelectTdm, keyboard(key_codes::Digit2));

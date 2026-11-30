@@ -3,7 +3,7 @@
     {
       "id": "ar_01",
       "class": "assault_rifle",
-      "display_name": "Prototype AR",
+      "display_name": "M4 Service Rifle",
       "magazine_size": 30,
       "fire_rate_rpm": 720,
       "damage": {
@@ -39,7 +39,7 @@
     {
       "id": "smg_01",
       "class": "smg",
-      "display_name": "Prototype SMG",
+      "display_name": "FR-17 SMG",
       "magazine_size": 32,
       "fire_rate_rpm": 900,
       "damage": {
@@ -75,7 +75,7 @@
     {
       "id": "shotgun_01",
       "class": "shotgun",
-      "display_name": "Prototype Shotgun",
+      "display_name": "NCAR Breach Rifle",
       "magazine_size": 6,
       "fire_rate_rpm": 80,
       "pellets": 10,
@@ -107,7 +107,7 @@
     {
       "id": "sidearm_01",
       "class": "sidearm",
-      "display_name": "Prototype Sidearm",
+      "display_name": "Service Sidearm",
       "magazine_size": 15,
       "fire_rate_rpm": 420,
       "damage": {

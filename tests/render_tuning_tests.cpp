@@ -171,6 +171,11 @@ void testDevRangeProfileSunIsVisibleAtLevelPitch() {
     novacore::core::ConfigDocument document;
     expect(novacore::core::parseJsonConfig(text, document).ok(), "actual Dev Range profile parses");
     const auto tuning = nemisis::render::devRenderTuningFromConfig(document);
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(tuning.facilityHeightFog.density > 0.0F && tuning.facilityHeightFog.startDistance == 8.0F,
+        "shipped Facility atmosphere leaves the first eight metres clear");
+    expect(tuning.lighting.heightFog.density == 0.0F, "Dev Range keeps its separate clear air");
+#endif
     const auto sun = tuning.lighting.sunDirection;
     const float elevation = std::atan2(sun.y, std::sqrt(sun.x * sun.x + sun.z * sun.z));
     constexpr float radians = 3.14159265358979323846F / 180.F;
@@ -185,6 +190,11 @@ void testDevRangeProfileSunIsVisibleAtLevelPitch() {
 
 void testDirectionalShadowQualityBounds() {
     novacore::core::ConfigDocument document;
+    document.set("facility.sky_reflections", "true");
+    document.set("facility.directional_shadows", "true");
+    const auto facility = nemisis::render::devRenderTuningFromConfig(document);
+    expect(facility.facilitySkyReflections && facility.facilityDirectionalShadows,
+        "facility can enable sky reflections and shadows independently of the test range");
     expect(!nemisis::render::devRenderTuningFromConfig(document).directionalShadows.enabled,
         "unvalidated shadow preview stays off by default");
     document.set("directional_shadows.enabled", "true");
@@ -206,10 +216,41 @@ void testDirectionalShadowQualityBounds() {
         "invalid resolution/nonfinite bias falls back and finite values stay in engine limits");
 }
 
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+void testAtmosphereBounds() {
+    novacore::core::ConfigDocument document;
+    document.set("facility.height_fog.density_per_m", "-1");
+    document.set("facility.height_fog.radiance.x", "8");
+    document.set("facility.height_fog.radiance.y", "-1");
+    document.set("facility.height_fog.start_distance_m", "-2");
+    document.set("facility.height_fog.height_falloff_per_m", "10");
+    document.set("facility.height_fog.anisotropy", "4");
+    document.set("lighting.height_fog.density_per_m", "0.025");
+    const auto tuning = nemisis::render::devRenderTuningFromConfig(document);
+    const auto& facility = tuning.facilityHeightFog;
+    expect(facility.density == 0.0F && facility.radiance.x == 4.0F && facility.radiance.y == 0.0F &&
+        facility.startDistance == 0.0F && facility.heightFalloff == 1.0F && facility.anisotropy == 0.8F,
+        "Facility height fog config remains inside finite load and scattering bounds");
+    expect(tuning.lighting.heightFog.density == 0.025F, "general scene fog can be authored independently");
+}
+#endif
+
 } // namespace
 
 int main() {
+    {
+        novacore::core::ConfigDocument post;
+        post.set("post.bloom_strength", "2");
+        post.set("post.bloom_threshold", "-1");
+        const auto tuning = nemisis::render::devRenderTuningFromConfig(post);
+        expect(tuning.bloomStrength == 1.0F && tuning.bloomThreshold == 0.0F,
+               "post-process controls stay within their shader domain");
+        expect(nemisis::render::DevRenderTuning{}.bloomStrength == 0.0F, "default profile avoids the bloom pass");
+    }
     testDirectionalShadowQualityBounds();
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    testAtmosphereBounds();
+#endif
     testRenderTuningLoadsLightingAndCamera();
     testRenderTuningClampsUnsafeValues();
     testRenderTuningPreservesFallbacksWhenMissing();

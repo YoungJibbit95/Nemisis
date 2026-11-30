@@ -1,9 +1,11 @@
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "novacore/render/WorldMeshDraw.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
+#include "nemisis/dev/PrototypeAtmosphere.hpp"
 
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "nemisis/player/VesperCellPose.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -38,6 +40,7 @@ struct StaticMeshPlacement final {
     std::array<float, 4> color;
     float pitchDegrees = 0.0F;
     float rollDegrees = 0.0F;
+    float geometryHeight = 0.0F;
 };
 
 struct WeaponPickupPlacement final {
@@ -253,17 +256,31 @@ struct FirstPersonCookedArmsRig final {
     return result;
 }
 
-[[nodiscard]] float firstPersonShotAmount(const weapons::WeaponRuntimeState& weapon, float duration) {
-    return weapon.shotIndex == 0U
+[[nodiscard]] float firstPersonShotAmount(const DevRangePlayerRenderState& player, float duration) {
+    const auto& weapon = player.weapon;
+    const auto& shot = player.shotFeedback;
+    return !shot || shot->weaponId != weapon.weaponId || shot->shotIndex != weapon.shotIndex
         ? 0.0F : std::clamp(1.0F - (weapon.timeSinceLastShotSeconds / duration), 0.0F, 1.0F);
 }
 
-[[nodiscard]] player::FirstPersonRigAttachment projectRifleAimMount(
+[[nodiscard]] player::FirstPersonRigAttachment blendWeaponMount(
+    const player::FirstPersonRigAttachment& source, const novacore::animation::Mat4& target, float weight) {
+    auto blended = player::firstPersonAttachmentMatrix(source);
+    for (std::size_t row = 0; row < 3; ++row) {
+        for (std::size_t column = 0; column < 4; ++column) {
+            blended.at(row, column) = std::lerp(blended.at(row, column), target.at(row, column), weight);
+        }
+    }
+    return rigidChestAttachment(blended);
+}
+
+[[nodiscard]] player::FirstPersonRigAttachment projectWeaponAimMount(
     const player::FirstPersonRigAttachment& hip,
     const novacore::animation::Mat4& sightLocal,
     const DevRangePlayerRenderState& state,
     novacore::math::Vec3 eye,
-    player::PlayerViewComponent view) {
+    player::PlayerViewComponent view,
+    float eyeReliefMeters = 0.14F) {
     const float ads = player::projectRifleAimWeight(state.adsAlpha);
     if (ads == 0.0F) {
         return hip;
@@ -282,7 +299,6 @@ struct FirstPersonCookedArmsRig final {
     weaponFromSight.at(0, 3) = offset.x;
     weaponFromSight.at(1, 3) = offset.y;
     weaponFromSight.at(2, 3) = offset.z;
-    constexpr float eyeReliefMeters = 0.14F;
     const player::FirstPersonRigAttachment sightWorld{
         .position = eye + player::viewVectors(view).forward * eyeReliefMeters,
         .yawDegrees = view.yawDegrees,
@@ -290,36 +306,128 @@ struct FirstPersonCookedArmsRig final {
         .rollDegrees = -state.cameraRollDegrees,
     };
     const auto target = multiply(player::firstPersonAttachmentMatrix(sightWorld), weaponFromSight);
-    auto blended = player::firstPersonAttachmentMatrix(hip);
-    for (std::size_t row = 0; row < 3; ++row) {
-        for (std::size_t column = 0; column < 4; ++column) {
-            blended.at(row, column) = std::lerp(blended.at(row, column), target.at(row, column), ads);
-        }
-    }
-    return rigidChestAttachment(blended);
+    return blendWeaponMount(hip, target, ads);
 }
 
-[[nodiscard]] player::FirstPersonRigAttachment projectRifleActionAttachment(
+[[nodiscard]] player::FirstPersonRigAttachment projectWeaponActionAttachment(
     const player::FirstPersonRigAttachment& base,
-    const weapons::WeaponRuntimeState& weapon) {
-    const float kick = firstPersonShotAmount(weapon, 0.115F);
-    const float recoil = kick * kick * (1.0F - 0.30F * weapon.adsAlpha);
-    const float reloadProgress = weapon.reloading ? weapon.reloadProgress : 0.0F;
-    const float reloadRamp = std::clamp(std::min(reloadProgress / 0.22F, (1.0F - reloadProgress) / 0.36F), 0.0F, 1.0F);
-    const float reload = reloadRamp * reloadRamp * (3.0F - 2.0F * reloadRamp);
-    if (recoil == 0.0F && reload == 0.0F) {
+    const player::ProjectWeaponMotion& motion) {
+    if (motion.position.lengthSquared() == 0.0F && motion.yawDegrees == 0.0F &&
+        motion.pitchDegrees == 0.0F && motion.rollDegrees == 0.0F) {
         return base;
     }
 
-    // Compose on the rigid authored mount before evaluating the hands or FX.
-    // Reload remains a two-handed dip driven by the actual simulation timer.
     const player::FirstPersonRigAttachment action{
-        .position = {0.0F, -0.040F * reload, -0.024F * recoil - 0.018F * reload},
-        .pitchDegrees = -3.0F * recoil + 7.0F * reload,
-        .rollDegrees = -5.0F * reload,
+        .position = motion.position,
+        .yawDegrees = motion.yawDegrees,
+        .pitchDegrees = motion.pitchDegrees,
+        .rollDegrees = motion.rollDegrees,
     };
     return rigidChestAttachment(novacore::animation::multiply(
         player::firstPersonAttachmentMatrix(base), player::firstPersonAttachmentMatrix(action)));
+}
+
+void applyProjectSupportTravel(const DevRangeRenderSceneDesc& desc, const player::ProjectWeaponMotion& motion,
+                               FirstPersonPresentation& presentation) {
+    if (presentation.weaponAssetId == kProjectReadyWeaponAssetId)
+        presentation.projectSupportRelease = motion.supportReloadAlpha;
+    if (presentation.weaponAssetId==kVesperAssetId && desc.meshCatalog) {
+        const auto* resource=desc.meshCatalog->findByAssetId(kVesperAssetId);
+        const auto& weapon=desc.player.weapon;
+        const float time=weapon.reloading ? weapon.reloadProgress : desc.player.animation.reloadActionTime;
+        const float weight=weapon.reloading ? 1.F : desc.player.animation.reloadAlpha;
+        if (resource && resource->meshData) {
+            const auto cell=player::sampleVesperCellPose(*resource->meshData,time,weight);
+            if (cell) {
+                presentation.fieldCellWorld=novacore::animation::multiply(presentation.weaponWorld,*cell);
+                const auto reach=cookedMarkerWorld(desc,kVesperAssetId,"socket_reload_l",*presentation.fieldCellWorld);
+                if (!reach || !presentation.leftGripWorld) throw std::runtime_error("Vesper cell contact missing");
+                const float contact=player::vesperCellContactWeight(time,weight);
+                auto& palm=*presentation.leftGripWorld;
+                palm=player::firstPersonAttachmentMatrix(blendWeaponMount(rigidChestAttachment(palm),*reach,contact));
+                // Pass the open hand around the exterior as it changes contact.
+                const auto clear=novacore::animation::transformDirection(presentation.weaponWorld,
+                    {.092F*4.F*contact*(1.F-contact),0,0});
+                palm.at(0,3)+=clear.x; palm.at(1,3)+=clear.y; palm.at(2,3)+=clear.z;
+                return;
+            }
+        }
+    }
+    if (!presentation.leftGripWorld || motion.supportReloadAlpha <= 0.0F) {
+        return;
+    }
+    auto& contact = *presentation.leftGripWorld;
+    const auto rest = novacore::animation::matrixTranslation(contact);
+    auto reach = cookedMarkerWorld(desc, presentation.weaponAssetId, "socket_reload_l", presentation.weaponWorld);
+    if (reach && (presentation.weaponAssetId == kVesperAssetId || presentation.weaponAssetId == kProjectReadyWeaponAssetId)) {
+        const auto travel = presentation.magazineWorldOffset;
+        reach->at(0,3) += travel.x;
+        reach->at(1,3) += travel.y;
+        reach->at(2,3) += travel.z;
+        contact = player::firstPersonAttachmentMatrix(blendWeaponMount(rigidChestAttachment(contact),*reach,motion.supportReloadAlpha));
+        return;
+    }
+    const auto offset = reach ? (novacore::animation::matrixTranslation(*reach) - rest) * motion.supportReloadAlpha
+                             : novacore::animation::transformDirection(presentation.weaponWorld, motion.supportTravel);
+    contact.at(0, 3) += offset.x;
+    contact.at(1, 3) += offset.y;
+    contact.at(2, 3) += offset.z;
+}
+
+[[nodiscard]] FirstPersonPresentation projectSocketMountedWeapon(
+    const DevRangeRenderSceneDesc& desc, player::FirstPersonRigFrame rig,
+    std::string_view assetId, novacore::math::Vec3 eye, player::PlayerViewComponent view,
+    const player::ProjectWeaponMotion& motion) {
+    using namespace novacore::animation;
+    const auto& state = desc.player;
+    const bool pistol = state.activeWeaponClass == weapons::WeaponClass::Sidearm;
+    const bool breach = state.activeWeaponClass == weapons::WeaponClass::Shotgun;
+    const auto camera = player::firstPersonAttachmentMatrix({
+        .position = eye, .yawDegrees = view.yawDegrees, .pitchDegrees = -view.pitchDegrees,
+        .rollDegrees = -state.cameraRollDegrees});
+    const player::FirstPersonRigAttachment mount{
+        .position = {pistol ? -0.105F : -0.16F, pistol ? -0.24F : -0.22F,
+                     breach ? 0.15F : pistol ? 0.34F : 0.24F},
+        .pitchDegrees = 3.0F,
+        .rollDegrees = -3.0F,
+    };
+    rig.arms = projectFPSPlayerAttachment(state);
+    const auto base = rigidChestAttachment(multiply(camera, player::firstPersonAttachmentMatrix(mount)));
+    const auto sight = cookedMarkerWorld(desc, assetId, "socket_ads_sight", {});
+    if (!sight) throw std::runtime_error("Missing Project sight marker: " + std::string(assetId));
+    const float eyeReliefMeters = breach ? 0.32F : pistol ? 0.3291F : 0.394F;
+    const auto aimed = projectWeaponAimMount(base, *sight, state, eye, view, eyeReliefMeters);
+    rig.weapon = projectWeaponActionAttachment(aimed, motion);
+    FirstPersonPresentation result{};
+    result.rig = rig;
+    result.weaponAssetId = assetId;
+    result.armsAssetId = kProjectFPSArmsAssetId;
+    result.weaponColor = {0.97F, 0.98F, 1.0F, 1.0F};
+    result.armsColor = {1.0F, 1.0F, 1.0F, 1.0F};
+    result.weaponWorld = player::firstPersonAttachmentMatrix(rig.weapon);
+    result.rightGripWorld = cookedMarkerWorld(desc, assetId, "socket_palm_contact_r", result.weaponWorld);
+    result.leftGripWorld = cookedMarkerWorld(desc, assetId, "socket_palm_contact_l", result.weaponWorld);
+    if (!result.rightGripWorld || !result.leftGripWorld) {
+        const auto rightGrip = cookedMarkerWorld(desc, assetId, "socket_grip_r", result.weaponWorld);
+        const auto leftGrip = cookedMarkerWorld(desc, assetId, "socket_grip_l", result.weaponWorld);
+        // Legacy FR-17 marker frames still use the neutral grip basis.
+        if (rightGrip && leftGrip) {
+            const player::FirstPersonRigAttachment firingPalm{
+                .position = {-0.008F, -0.012F, -0.014F}, .rollDegrees = 90.0F};
+            const player::FirstPersonRigAttachment supportPalm{
+                .position = pistol ? novacore::math::Vec3{0.013F, -0.017F, -0.016F}
+                                   : novacore::math::Vec3{-0.004F, 0.003F, 0.0F},
+                .yawDegrees = pistol ? 0.0F : -90.0F,
+                .rollDegrees = pistol ? -85.0F : 0.0F,
+            };
+            result.rightGripWorld = multiply(*rightGrip, player::firstPersonAttachmentMatrix(firingPalm));
+            result.leftGripWorld = multiply(*leftGrip, player::firstPersonAttachmentMatrix(supportPalm));
+        }
+    }
+    result.muzzleWorld = cookedMarkerWorld(desc, assetId, "socket_muzzle", result.weaponWorld);
+    result.ejectionWorld = cookedMarkerWorld(desc, assetId, "socket_eject", result.weaponWorld);
+    applyProjectSupportTravel(desc, motion, result);
+    return result;
 }
 
 [[nodiscard]] FirstPersonCookedArmsRig cookedArmsSocketRig(const DevRangeRenderSceneDesc& desc,
@@ -531,11 +639,6 @@ std::size_t bindFirstPersonArmsMeshToRigSockets(
     return boundSockets;
 }
 
-[[nodiscard]] float easeOut01(float value) {
-    value = clamp01(value);
-    return 1.0F - ((1.0F - value) * (1.0F - value));
-}
-
 [[nodiscard]] std::array<float, 4> contactColor(GreyboxContactRole role) {
     switch (role) {
     case GreyboxContactRole::Ground:
@@ -606,7 +709,12 @@ std::size_t bindFirstPersonArmsMeshToRigSockets(
     return desc.player.hasCameraRig ? desc.player.cameraView : desc.player.view;
 }
 
-[[nodiscard]] const FirstPersonWeaponMount& firstPersonWeaponMount(std::string_view weaponId) {
+[[nodiscard]] const FirstPersonWeaponMount& firstPersonWeaponMount(std::string_view weaponId, bool fieldPrimary = false) {
+    // Both Vesper contacts and the muzzle are read from its cooked markers.
+    static constexpr FirstPersonWeaponMount fieldKit{
+        kVesperAssetId, kVesperAssetId, {0.15F, -0.255F, 0.445F}, {0.0F, -0.336F, 0.453F},
+        {1, 1, 1}, 0.46F, 0.34F, 9.5F, 9.0F, {1, 1, 1, 1}, {}};
+    if (fieldPrimary) return fieldKit;
     static constexpr FirstPersonWeaponMount kPrimary{
         "wpn_project_rifle_m4a1",
         "wpn_a2_modular_rifle_01",
@@ -751,14 +859,15 @@ std::size_t bindFirstPersonArmsMeshToRigSockets(
             {-8.0F, 0.0F, 9.5F},
             {1.0F, 1.0F, 1.0F},
             135.0F,
-            {0.30F, 0.55F, 0.62F, 1.0F},
+            {1.0F, 1.0F, 1.0F, 1.0F},
         },
         StaticMeshPlacement{
             "wpn_a1_modern_rifle_01",
             {8.0F, 0.85F, 9.5F},
             {0.82F, 0.82F, 0.82F},
             -35.0F,
-            {0.16F, 0.20F, 0.19F, 1.0F},
+            {1.0F, 1.0F, 1.0F, 1.0F},
+            0.0F, 0.0F, 0.60145F,
         },
         StaticMeshPlacement{
             "chr_proto_humanoid_01",
@@ -1027,56 +1136,90 @@ void appendFirstPersonRigPrimitives(
     ++stats.firstPersonBodyPrimitiveCount;
 }
 
+void appendImpactSparks(novacore::render::RenderFrameInfo& frame, const DevRangeRenderSceneDesc& desc,
+    DevRangeRenderSceneStats& stats) {
+    const auto& shot = desc.player.shotFeedback;
+    const float remaining = firstPersonShotAmount(desc.player, 0.14F);
+    if (!shot || !shot->hit || remaining <= 0.0F) return;
+
+    const auto view = renderView(desc);
+    const auto right = rotateY({1, 0, 0}, view.yawDegrees);
+    const auto up = rotateY(rotateX({0, 1, 0}, view.pitchDegrees), view.yawDegrees);
+    const auto towardEye = rotateY(rotateX({0, 0, -1}, view.pitchDegrees), view.yawDegrees);
+    const auto center = shot->traceEnd + towardEye * 0.025F;
+    constexpr std::array<novacore::math::Vec2, 6> rays{{
+        {0.76F, 0.65F}, {-0.58F, 0.81F}, {-0.79F, -0.61F}, {0.65F, -0.76F}, {0.98F, -0.17F}, {-0.98F, 0.17F}
+    }};
+    const float size = shot->eliminated ? 0.34F : 0.23F;
+    const float radius = size * (1.0F - 0.58F * remaining);
+    const float streak = size * (0.10F + 0.36F * remaining);
+    // The depth-tested world line pass is opaque. Dim RGB and shorten the
+    // streaks as the pulse spreads, leaving the impact center readable.
+    const float light = 0.2F + 0.8F * remaining;
+    const std::array<float, 4> color = shot->eliminated
+        ? std::array<float, 4>{light, 0.48F * light, 0.08F * light, 1.0F}
+        : std::array<float, 4>{0.36F * light, 0.92F * light, light, 1.0F};
+    const std::size_t count = shot->eliminated ? rays.size() : 4U;
+    for (std::size_t i = 0; i < count; ++i) {
+        const auto direction = right * rays[i].x + up * rays[i].y;
+        frame.worldLines.push_back({center + direction * radius, center + direction * (radius + streak), color});
+    }
+    stats.worldLineCount += count;
+}
+
 void appendWeaponFeedbackPrimitives(
     novacore::render::RenderFrameInfo& frame,
     const DevRangeRenderSceneDesc& desc,
     const FirstPersonPresentation& presentation,
+    novacore::render::RenderMeshLayer layer,
     DevRangeRenderSceneStats& stats) {
+    appendImpactSparks(frame, desc, stats);
+    const float tracedFlash = firstPersonShotAmount(desc.player, 0.075F);
     const auto& weapon = desc.player.weapon;
-    const float flash = firstPersonShotAmount(weapon, 0.075F);
+    const auto& predictedShot = desc.player.predictedShot;
+    const float predictedFlash = predictedShot && predictedShot->first == weapon.weaponId &&
+        predictedShot->second == weapon.shotIndex && weapon.weaponId == desc.player.activeWeaponId
+        ? clamp01(1.0F - weapon.timeSinceLastShotSeconds / 0.075F) : 0.0F;
+    const float flash = std::max(tracedFlash, predictedFlash);
     if (flash <= 0.0F) {
         return;
     }
 
     const auto& rig = presentation.rig;
-    const auto& muzzle = player::firstPersonRigSocket(rig, player::FirstPersonRigSocket::Muzzle);
     const auto& ejection = player::firstPersonRigSocket(rig, player::FirstPersonRigSocket::EjectionPort);
-    const auto muzzlePosition = presentation.muzzleWorld
-        ? novacore::animation::matrixTranslation(*presentation.muzzleWorld)
-        : muzzle.valid ? muzzle.worldPosition : rig.muzzle.position;
-    const auto flashTip = presentation.muzzleWorld
-        ? novacore::animation::transformPoint(*presentation.muzzleWorld, {0.0F, 0.0F, 0.075F})
-        : muzzlePosition + rotateY(rotateX({0.0F, 0.0F, 0.075F}, muzzle.pitchDegrees), muzzle.yawDegrees);
-    appendBox(
-        frame,
-        muzzlePosition,
-        {0.046F + (0.020F * flash), 0.041F, 0.082F + (0.038F * flash)},
-        {1.0F, 0.72F, 0.18F, 0.88F * flash},
-        stats);
-    ++stats.firstPersonFeedbackPrimitiveCount;
-    appendBox(
-        frame,
-        flashTip,
-        {0.025F, 0.021F, 0.075F},
-        {1.0F, 0.94F, 0.52F, 0.74F * flash},
-        stats);
-    ++stats.firstPersonFeedbackPrimitiveCount;
-    if (presentation.ejectionWorld || (!desc.projectRifleReady && ejection.valid)) {
-        appendBox(
-            frame,
-            presentation.ejectionWorld ? novacore::animation::matrixTranslation(*presentation.ejectionWorld)
-                                       : ejection.worldPosition,
-            {0.026F, 0.012F, 0.010F},
-            {0.98F, 0.78F, 0.32F, 0.92F * flash},
-            stats);
-        ++stats.firstPersonFeedbackPrimitiveCount;
+    const auto muzzle = presentation.muzzleWorld ? rigidChestAttachment(*presentation.muzzleWorld) : rig.muzzle;
+    const auto muzzlePosition = muzzle.position + desc.cameraTravelOffset;
+    constexpr float plumeSeconds = .050F;
+    const float plume = clamp01(1.0F - weapon.timeSinceLastShotSeconds / plumeSeconds);
+    const float apertureScale = 1.0F - .32F * clamp01(desc.player.adsAlpha);
+    if (plume > 0.0F) {
+        const float energy = plume * plume;
+        const float size = apertureScale * (0.63F + 0.37F * plume);
+        const auto appendImpulse = [&](novacore::math::Vec3 center, novacore::math::Vec2 halfExtents,
+                                       std::array<float, 4> emission) {
+            frame.lightImpulses.push_back({center, halfExtents, emission, layer});
+            ++stats.firstPersonFeedbackPrimitiveCount;
+        };
+        const auto forward = rotateY(rotateX({0.0F, 0.0F, 1.0F}, muzzle.pitchDegrees), muzzle.yawDegrees);
+        appendImpulse(muzzlePosition + forward * 0.015F, {0.018F * size, 0.016F * size},
+                      {1.0F, 0.57F, 0.22F, 0.64F * energy});
+        appendImpulse(muzzlePosition + forward * 0.038F, {0.013F * size, 0.013F * size},
+                      {1.0F, 0.86F, 0.59F, 0.50F * energy});
+        if (presentation.ejectionWorld || (!desc.projectRifleReady && ejection.valid)) {
+            const auto eject = presentation.ejectionWorld ? rigidChestAttachment(*presentation.ejectionWorld)
+                : player::FirstPersonRigAttachment{.position = ejection.worldPosition, .yawDegrees = ejection.yawDegrees,
+                      .pitchDegrees = ejection.pitchDegrees, .rollDegrees = ejection.rollDegrees};
+            const auto localToWorld = player::firstPersonAttachmentMatrix(eject);
+            const auto side = novacore::animation::transformDirection(localToWorld, {-1.0F, 0.45F, -0.18F});
+            const auto center = eject.position + desc.cameraTravelOffset + side * (0.008F + 0.035F * (1.0F - plume));
+            appendImpulse(center, {0.009F, 0.007F}, {1.0F, 0.69F, 0.35F, 0.30F * energy});
+        }
     }
 
-    const auto& shot = desc.player.shotFeedback;
-    if (!shot || shot->weaponId != weapon.weaponId || shot->shotIndex != weapon.shotIndex) {
+    if (tracedFlash <= 0.0F) {
         return;
     }
-
+    const auto& shot = desc.player.shotFeedback;
     const auto lineColor = shot->hit
         ? std::array<float, 4>{1.0F, 0.28F, 0.18F, 0.92F}
         : std::array<float, 4>{1.0F, 0.78F, 0.22F, 0.58F};
@@ -1088,19 +1231,6 @@ void appendWeaponFeedbackPrimitives(
     ++stats.worldLineCount;
     ++stats.hitFeedbackLineCount;
 
-    if (shot->hit) {
-        appendBox(
-            frame,
-            shot->traceEnd,
-            shot->eliminated
-                ? novacore::math::Vec3{0.22F, 0.22F, 0.22F}
-                : novacore::math::Vec3{0.14F, 0.14F, 0.14F},
-            shot->eliminated
-                ? std::array<float, 4>{1.0F, 0.36F, 0.18F, 0.96F}
-                : std::array<float, 4>{1.0F, 0.84F, 0.24F, 0.90F},
-            stats);
-        ++stats.firstPersonFeedbackPrimitiveCount;
-    }
 }
 
 void appendLanePressureVisuals(
@@ -1176,9 +1306,38 @@ void appendWeaponPickupPads(
 
 } // namespace
 
+std::optional<DetachableEquipmentGeometry> splitEquipmentAttachment(
+    const novacore::assets::GltfMeshData& equipment, std::string_view attachmentNode) {
+    const auto node = std::ranges::find(equipment.nodes, attachmentNode, &novacore::assets::GltfNodeData::name);
+    if (node == equipment.nodes.end() || node->meshIndex < 0 ||
+        std::ranges::count(equipment.nodes, attachmentNode, &novacore::assets::GltfNodeData::name) != 1) {
+        return std::nullopt;
+    }
+    const int index = static_cast<int>(node->nodeIndex);
+    const auto& primitives = equipment.primitives;
+    const auto part = std::ranges::find(primitives, index, &novacore::assets::GltfPrimitiveData::nodeIndex);
+    if (primitives.size() < 2 || part == primitives.end() || !part->nodeTransformBaked || part->skinIndex >= 0 ||
+        std::ranges::count(primitives, index, &novacore::assets::GltfPrimitiveData::nodeIndex) != 1) {
+        return std::nullopt;
+    }
+    DetachableEquipmentGeometry result;
+    result.receiver = equipment;
+    result.attachment.path = equipment.path;
+    result.attachment.sceneInfo = equipment.sceneInfo;
+    result.attachment.materials = equipment.materials;
+    result.attachment.images = equipment.images;
+    result.attachment.textures = equipment.textures;
+    result.attachment.samplers = equipment.samplers;
+    auto selected = result.receiver.primitives.begin() + (part - primitives.begin());
+    result.attachment.primitives.push_back(std::move(*selected));
+    result.receiver.primitives.erase(selected);
+    return result;
+}
+
 player::FirstPersonRigAttachment projectFPSPlayerAttachment(const DevRangePlayerRenderState& state) {
     player::FirstPersonRigAttachment attachment{};
     attachment.position = state.position + (state.hasAnimationFrame ? state.animation.thirdPersonBodyOffset : novacore::math::Vec3{});
+    attachment.position.y += state.projectStanceOffsetY;
     attachment.scale = {1, 1, 1};
     attachment.yawDegrees = state.view.yawDegrees;
     attachment.pitchDegrees = state.hasAnimationFrame ? state.animation.thirdPersonBodyPitchDegrees : 0.0F;
@@ -1188,11 +1347,29 @@ player::FirstPersonRigAttachment projectFPSPlayerAttachment(const DevRangePlayer
     return attachment;
 }
 
+FirstPersonPresentation evaluateA1ObserverEquipment(const DevRangeRenderSceneDesc& desc,
+    const novacore::animation::Mat4& chestMount, bool sidearm) {
+    FirstPersonPresentation result{};
+    result.armsAssetId = kA1ObserverAssetId;
+    result.weaponAssetId = sidearm ? firstPersonWeaponMount("sidearm_01").assetId : kVesperAssetId;
+    const auto motion = player::evaluateProjectWeaponMotion(desc.player.animation, desc.player.weapon,
+        desc.player.activeWeaponClass, desc.player.adsAlpha, firstPersonShotAmount(desc.player, 0.115F));
+    auto mount = rigidChestAttachment(chestMount);
+    mount.pitchDegrees -= desc.player.view.pitchDegrees;
+    result.rig.weapon = projectWeaponActionAttachment(mount, motion);
+    result.weaponColor = {1, 1, 1, 1};
+    result.weaponWorld = player::firstPersonAttachmentMatrix(result.rig.weapon);
+    result.rightGripWorld = cookedMarkerWorld(desc, result.weaponAssetId, "socket_grip_r", result.weaponWorld);
+    result.leftGripWorld = cookedMarkerWorld(desc, result.weaponAssetId, "socket_grip_l", result.weaponWorld);
+    if (!sidearm) applyProjectSupportTravel(desc, motion, result);
+    return result;
+}
+
 FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderSceneDesc& desc) {
     FirstPersonPresentation result{};
     const auto view = renderView(desc);
     const auto eye = playerEyePosition(desc);
-    const auto& mount = firstPersonWeaponMount(desc.player.activeWeaponId);
+    const auto& mount = firstPersonWeaponMount(desc.player.activeWeaponId, desc.a1MatchPrimary);
     const auto& bodyMount = firstPersonBodyMount();
     // Identity placeholder: Project arms are attached to the same animated
     // player root as the body below, never floated in front of the camera.
@@ -1234,12 +1411,30 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
     rigInput.weaponSwayOffset = desc.player.weaponSwayOffset;
     rigInput.weaponMount = toRigMount(mount);
     rigInput.armsMount = toRigMount(armsMount);
+    const bool a1Rifle = desc.useHandConstraints && !desc.projectFPSPreview &&
+        (mount.assetId == "wpn_project_rifle_m4a1" || desc.a1MatchPrimary) && desc.meshResources &&
+        desc.meshResources->contains(std::string(mount.assetId));
     if (desc.useHandConstraints && !desc.projectFPSPreview) {
-        // One artistic A1 mount with reach margin for the real M4 grips.
-        // Same uniform scale throughout ADS; no whole-mesh socket correction.
-        rigInput.armsMount.hipOffset = {0.28F, -0.15F, 1.00F};
-        rigInput.armsMount.adsOffset = {0.055F, -0.015F, 0.82F};
-        rigInput.armsMount.scale = {0.90F, 0.90F, 0.90F};
+        // A close, centered two-handed posture for the pistol. Both hand
+        // constraints target cooked contacts on its grip.
+        if (a1Rifle) {
+            // Normalized M4 origin is its firing grip. In ADS the sight crown
+            // sits 151 mm above it. Keep both A1 shoulders within arm's reach.
+            if (!desc.a1MatchPrimary) {
+                rigInput.weaponMount.hipOffset = {0.13F, -0.22F, 0.40F};
+                rigInput.weaponMount.adsOffset = {0.0F, -0.146F, 0.34F};
+            }
+            rigInput.armsMount.hipOffset = {0.04F, -0.02F, 0.24F};
+            rigInput.armsMount.adsOffset = {0.0F, -0.02F, 0.24F};
+        } else if (desc.player.activeWeaponClass == weapons::WeaponClass::Sidearm) {
+            rigInput.armsMount.hipOffset = {0.15F, -0.20F, 0.84F};
+            rigInput.armsMount.adsOffset = {0.025F, -0.11F, 0.78F};
+        } else {
+            rigInput.armsMount.hipOffset = {0.28F, -0.15F, 1.00F};
+            rigInput.armsMount.adsOffset = {0.055F, -0.015F, 0.82F};
+        }
+        const float scale = a1Rifle ? 1.0F : 0.90F;
+        rigInput.armsMount.scale = {scale, scale, scale};
     }
     rigInput.bodyMount = toRigMount(bodyMount);
     rigInput.weaponSockets = mount.sockets;
@@ -1251,6 +1446,16 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
     rigInput.hasAnimationFrame = desc.player.hasAnimationFrame;
     const auto rig = player::evaluateFirstPersonRig(rigInput);
 
+    const auto motion = player::evaluateProjectWeaponMotion(
+        animation, desc.player.weapon, desc.player.activeWeaponClass, desc.player.adsAlpha,
+        firstPersonShotAmount(desc.player, 0.115F));
+    if (desc.projectFPSPreview && !desc.projectRifleReady && desc.useHandConstraints &&
+        (desc.player.activeWeaponClass == weapons::WeaponClass::Sidearm ||
+         desc.player.activeWeaponClass == weapons::WeaponClass::Smg ||
+         desc.player.activeWeaponClass == weapons::WeaponClass::Shotgun)) {
+        return projectSocketMountedWeapon(desc, rig, mount.assetId, eye, view, motion);
+    }
+
     if (desc.projectRifleReady) {
         result.rig = rig;
         result.rig.arms = projectFPSPlayerAttachment(desc.player);
@@ -1258,17 +1463,34 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         if (!desc.player.rifleReadyMount) {
             throw std::runtime_error("Sampled Project Rifle Ready chest mount is missing");
         }
-        const auto authoredMount = novacore::animation::multiply(playerWorld, *desc.player.rifleReadyMount);
+        const auto chestMount = novacore::animation::multiply(playerWorld, *desc.player.rifleReadyMount);
+        // Bring the weapon across the chest in free carry. Keeping the
+        // firing wrist only 20 cm in front of the same-side shoulder folds a
+        // human forearm sharply even with a perfectly pinned palm surface.
+        const auto carry = player::firstPersonAttachmentMatrix({
+            .position=novacore::math::Vec3{.022F,-.025F,.043F} +
+                novacore::math::Vec3{-.027F,-.001F,.012F} * desc.player.rifleIdleCarryWeight,
+            .yawDegrees=3.F, .pitchDegrees=2.F});
+        const auto authoredMount = novacore::animation::multiply(chestMount,carry);
         const auto sight = cookedMarkerWorld(desc, kProjectReadyWeaponAssetId, "socket_ads_sight", {});
         if (!sight) {
             throw std::runtime_error("Authored Project M4 sight marker is missing");
         }
-        const auto aimedMount = projectRifleAimMount(rigidChestAttachment(authoredMount), *sight, desc.player, eye, view);
-        result.rig.weapon = projectRifleActionAttachment(aimedMount, desc.player.weapon);
+        auto aimedMount = projectWeaponAimMount(rigidChestAttachment(authoredMount), *sight, desc.player, eye, view);
+        if (animation.reloadAlpha > 0.0F) {
+            // Keep the exchange in the sampled shoulder frame. A camera-relative
+            // mount pulled the wrist past its reach as the eye turned or pitched.
+            const auto exchange = player::firstPersonAttachmentMatrix({
+                .position={.09F,-.01F,.11F}, .yawDegrees=43.F, .pitchDegrees=-15.F, .rollDegrees=9.F});
+            const float w = animation.reloadAlpha;
+            aimedMount = blendWeaponMount(aimedMount,
+                novacore::animation::multiply(chestMount,exchange),w*w*(3.F-2.F*w));
+        }
+        result.rig.weapon = projectWeaponActionAttachment(aimedMount, motion);
         result.weaponWorld = player::firstPersonAttachmentMatrix(result.rig.weapon);
         result.weaponAssetId = kProjectReadyWeaponAssetId;
         result.armsAssetId = kProjectFPSArmsAssetId;
-        result.weaponColor = mount.color;
+        result.weaponColor = {0.97F, 0.98F, 1.0F, 1.0F};
         result.armsColor = armsMount.color;
         result.muzzleWorld = cookedMarkerWorld(desc, result.weaponAssetId, "socket_muzzle", result.weaponWorld);
         result.ejectionWorld = cookedMarkerWorld(desc, result.weaponAssetId, "socket_eject", result.weaponWorld);
@@ -1279,6 +1501,14 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         if (!result.muzzleWorld || !result.rightGripWorld || !result.leftGripWorld) {
             throw std::runtime_error("Authored Project M4 contact/muzzle markers are missing");
         }
+        if (motion.magazineExtractionAlpha > 0.0F) {
+            if (const auto marker = cookedMarkerWorld(desc, result.weaponAssetId, "Magazine", result.weaponWorld)) {
+                // The named GLB part's authored +X points out of its socket.
+                result.magazineWorldOffset = novacore::animation::transformDirection(
+                    *marker, {.082F * motion.magazineExtractionAlpha, 0, 0});
+            }
+        }
+        applyProjectSupportTravel(desc, motion, result);
         const auto cooked = cookedSocketRig(desc, result.weaponAssetId);
         result.cookedSocketCount = cooked.socketCount;
         result.gripBoundCount = bindFirstPersonRigToCookedWeaponSockets(
@@ -1287,11 +1517,44 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         return result;
     }
 
-    const auto& weaponSocket = player::firstPersonRigSocket(rig, player::FirstPersonRigSocket::WeaponRoot);
-    auto weaponPosition = weaponSocket.valid ? weaponSocket.worldPosition : rig.weapon.position;
-    const auto weaponYaw = weaponSocket.valid ? weaponSocket.yawDegrees : rig.weapon.yawDegrees;
-    const auto weaponPitch = weaponSocket.valid ? weaponSocket.pitchDegrees : rig.weapon.pitchDegrees;
-    const auto weaponRoll = weaponSocket.valid ? weaponSocket.rollDegrees : rig.weapon.rollDegrees;
+    auto weapon = rig.weapon;
+    const auto& rootSocket = player::firstPersonRigSocket(rig, player::FirstPersonRigSocket::WeaponRoot);
+    if (rootSocket.valid) {
+        weapon.position = rootSocket.worldPosition;
+        weapon.yawDegrees = rootSocket.yawDegrees;
+        weapon.pitchDegrees = rootSocket.pitchDegrees;
+        weapon.rollDegrees = rootSocket.rollDegrees;
+    }
+    if (desc.a1MatchPrimary) {
+        const auto sight = cookedMarkerWorld(desc, kVesperAssetId, "socket_ads_sight", {});
+        if (!sight) throw std::runtime_error("Vesper field optical reference missing");
+        weapon = projectWeaponAimMount(weapon, *sight, desc.player, eye, view, 0.52F);
+        const auto camera = player::firstPersonAttachmentMatrix({
+            .position=eye, .yawDegrees=view.yawDegrees, .pitchDegrees=-view.pitchDegrees,
+            .rollDegrees=-desc.player.cameraRollDegrees});
+        const auto sprint=animation.sprintCarryAlpha*(1.F-desc.player.adsAlpha)*(1.F-animation.reloadAlpha);
+        if (sprint>0.F) {
+            if (const auto carry=cookedMarkerWorld(desc,kVesperAssetId,"socket_field_sprint",camera)) {
+                weapon=blendWeaponMount(weapon,*carry,sprint*sprint*(3.F-2.F*sprint));
+            }
+        }
+        if (animation.reloadAlpha > 0.0F) {
+            // The Vesper cell sits below the high carry loop. Bring the right
+            // grip across the chest and turn the working side into view before
+            // solving either arm, retaining the same weapon and hand contacts.
+            const auto originalExchange = player::firstPersonAttachmentMatrix({
+                .position={-0.27F,-.09F,.55F},
+                .yawDegrees=52.0F, .pitchDegrees=5.0F, .rollDegrees=20.0F});
+            const auto exchange=cookedMarkerWorld(desc,kVesperAssetId,"socket_field_exchange",camera)
+                .value_or(novacore::animation::multiply(camera,originalExchange));
+            const float w = animation.reloadAlpha;
+            weapon = blendWeaponMount(weapon,exchange,w*w*(3.0F-2.0F*w));
+        }
+    }
+    auto weaponPosition = weapon.position;
+    const auto weaponYaw = weapon.yawDegrees;
+    const auto weaponPitch = weapon.pitchDegrees;
+    const auto weaponRoll = weapon.rollDegrees;
     const auto primary = desc.meshResources != nullptr ? desc.meshResources->find(std::string(mount.assetId))
                                                        : MeshResourceLookup::const_iterator{};
     const bool hasPrimary =
@@ -1300,13 +1563,13 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
     result.skippedWeaponMeshCount = hasPrimary ? 0U : 1U;
     const auto cookedRig = cookedSocketRig(desc, selectedWeaponAssetId);
     result.cookedSocketCount += cookedRig.socketCount;
-    if (cookedRig.muzzle.has_value()) {
+    if (!a1Rifle && cookedRig.muzzle.has_value()) {
         const auto& muzzleSocket = player::firstPersonRigSocket(rig, player::FirstPersonRigSocket::Muzzle);
         if (muzzleSocket.valid) {
             weaponPosition = alignMeshPositionToSocket(
                 muzzleSocket.worldPosition,
                 *cookedRig.muzzle,
-                rig.weapon.scale,
+                weapon.scale,
                 weaponYaw,
                 weaponPitch,
                 weaponRoll);
@@ -1319,7 +1582,7 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         presentedRig,
         cookedRig,
         weaponPosition,
-        rig.weapon.scale,
+        weapon.scale,
         weaponYaw,
         weaponPitch,
         weaponRoll);
@@ -1341,6 +1604,7 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
     result.ejectionWorld = cookedMarkerWorld(desc, selectedWeaponAssetId, "socket_eject", result.weaponWorld);
     result.rightGripWorld = cookedMarkerWorld(desc, selectedWeaponAssetId, "socket_grip_r", result.weaponWorld);
     result.leftGripWorld = cookedMarkerWorld(desc, selectedWeaponAssetId, "socket_grip_l", result.weaponWorld);
+    if (desc.a1MatchPrimary) applyProjectSupportTravel(desc, motion, result);
     return result;
 }
 
@@ -1355,8 +1619,92 @@ DevRangeRenderSceneStats DevRangeRenderSceneBuilder::append(
     frame.sky = desc.sky;
     stats.skyPassEnabled = desc.sky.enabled;
     frame.lighting = desc.lighting;
+    if (desc.greyboxWorld->id == kOuterFacilityWorldId) {
+        // Blue orbital twilight, warm dust at the horizon, key across the customs facade.
+        frame.sky.zenithColor = {0.028F, 0.105F, 0.245F, 1.0F};
+        frame.sky.horizonColor = {0.58F, 0.34F, 0.19F, 1.0F};
+        frame.sky.gradientPower = 0.65F;
+        frame.sky.horizonHeight = 0.42F;
+        frame.sky.hazeStrength = 0.16F;
+        frame.sky.cloudStrength = 0.075F;
+        frame.lighting.sunDirection = {-0.64F, 0.45F, 0.75F};
+        frame.lighting.fillDirection = {0.66F, 0.40F, 0.64F};
+        frame.lighting.ambientIntensity = 0.49F;
+    }
+    if (const auto* map = desc.greyboxWorld->prototype) {
+        frame.sky.enabled = true;
+        stats.skyPassEnabled = true;
+        frame.sky.hazeStrength = map->haze;
+        frame.sky.cloudStrength = map->clouds;
+        frame.sky.sunIntensity = map->sun;
+        frame.sky.horizonHeight = 0.47F;
+        frame.sky.gradientPower = 0.75F;
+        const auto& world = *desc.greyboxWorld;
+        const auto angles = world.night ? map->nightAzimuthElevation : map->dayAzimuthElevation;
+        constexpr float radians = 0.01745329252F;
+        const float azimuth = angles[0] * radians, elevation = angles[1] * radians;
+        const novacore::math::Vec3 key{std::sin(azimuth) * std::cos(elevation), std::sin(elevation),
+                                       std::cos(azimuth) * std::cos(elevation)};
+        frame.lighting.sunDirection = key;
+        frame.lighting.fillDirection = {-key.x, 0.35F, -key.z};
+        frame.lighting.fillIntensity = 0.18F;
+        frame.lighting.contrast = 1.13F;
+        frame.lighting.saturation = 1.13F;
+        frame.sky.zenithColor = desc.greyboxWorld->zenith;
+        frame.sky.horizonColor = desc.greyboxWorld->horizon;
+        frame.lighting.ambientIntensity = map->ambient;
+        if (world.night) {
+            frame.sky.zenithColor = {0.006F,0.014F,0.046F,1};
+            frame.sky.horizonColor = {world.horizon[0] * 0.085F, world.horizon[1] * 0.115F,
+                                      world.horizon[2] * 0.23F, 1};
+            frame.sky.groundColor = {0.006F,0.012F,0.022F,1};
+            frame.sky.sunIntensity = 0.08F;
+            frame.sky.hazeStrength *= 0.65F;
+            frame.lighting.ambientIntensity = 0.18F;
+            frame.lighting.fillIntensity = 0.12F;
+        }
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+        const auto horizon = world.horizon;
+        const auto& scattering = frame.sky.horizonColor;
+        frame.lighting.heightFog = {{scattering[0],scattering[1],scattering[2]},
+            map->fogDensity * (world.night ? 0.82F : 1.F), world.playerSpawn.y + 1.5F,
+            0.065F, 7.0F, 0.40F};
+        const bool orbital = map->slug == "helion" || map->slug == "kairon" || map->slug == "umbra";
+        frame.sky.panoramaSeconds = desc.atmosphereSeconds;
+        frame.sky.panoramaFlow = orbital ? 0.06F : 0.86F;
+        frame.sky.panoramaScintillation = orbital ? 0.80F : world.night ? 0.2F : 0.F;
+        frame.lighting.keyRadiance = world.night ? novacore::math::Vec3{0.22F,0.39F,0.70F}
+            : novacore::math::Vec3{0.90F + horizon[0] * 1.10F, 0.90F + horizon[1] * 0.80F, 0.90F + horizon[2] * 0.55F};
+        frame.lighting.fillRadiance = world.night ? novacore::math::Vec3{0.26F,0.40F,0.65F}
+            : novacore::math::Vec3{0.78F,0.90F,1.05F};
+        frame.lighting.ambientRadiance = world.night ? novacore::math::Vec3{0.17F,0.27F,0.43F}
+            : novacore::math::Vec3{0.85F,0.92F,1.0F};
+        if (map->slug == "nysa") {
+            const auto mist = world.night ? novacore::math::Vec3{.045F,.087F,.11F}
+                                          : novacore::math::Vec3{.22F,.30F,.24F};
+            frame.lighting.heightFog = {mist, map->fogDensity, 1.3F, .18F, 11.5F, .24F};
+            frame.lighting.keyRadiance = world.night ? novacore::math::Vec3{.32F,.46F,.69F}
+                                                     : novacore::math::Vec3{1.58F,1.29F,.93F};
+            frame.lighting.fillRadiance = world.night ? novacore::math::Vec3{.30F,.46F,.56F}
+                                                      : novacore::math::Vec3{.72F,.89F,.92F};
+            frame.sky.panoramaFlow = .63F;
+        }
+        const auto eye = playerEyePosition(desc);
+        std::array<PrototypeLight, 8> nearest{};
+        const auto end = std::partial_sort_copy(world.lights.begin(), world.lights.end(), nearest.begin(), nearest.end(),
+            [eye](const auto& a, const auto& b) {
+                return (a.position - eye).lengthSquared() < (b.position - eye).lengthSquared();
+            });
+        frame.lighting.pointLightCount = static_cast<std::uint32_t>(end - nearest.begin());
+        for (std::size_t i = 0; i < frame.lighting.pointLightCount; ++i) {
+            const auto& source = nearest[i];
+            frame.lighting.pointLights[i] = {source.position, source.radius, source.color,
+                                            source.intensity * (world.night ? 1.F : 0.30F)};
+        }
+#endif
+    }
     frame.camera3D.enabled = true;
-    frame.camera3D.position = playerEyePosition(desc);
+    frame.camera3D.position = playerEyePosition(desc) + desc.cameraTravelOffset;
     const auto view = renderView(desc);
     frame.camera3D.yawDegrees = view.yawDegrees;
     frame.camera3D.pitchDegrees = view.pitchDegrees;
@@ -1365,14 +1713,13 @@ DevRangeRenderSceneStats DevRangeRenderSceneBuilder::append(
         ? desc.player.verticalFovDegrees
         : desc.verticalFovDegrees;
     frame.camera3D.nearPlane = desc.nearPlane;
-    frame.camera3D.farPlane = desc.farPlane;
+    frame.camera3D.farPlane = desc.greyboxWorld->prototype ? std::max(desc.farPlane, 240.F) : desc.farPlane;
 
     const auto targetLaneCount = desc.targetRange == nullptr ? 0U : desc.targetRange->lanes.size();
     frame.worldBoxes.reserve(frame.worldBoxes.size() + desc.greyboxWorld->primitives.size() + (targetLaneCount * 3U) + 29U);
     frame.worldMeshes.reserve(frame.worldMeshes.size() + 13U + (targetLaneCount * 2U));
     frame.contactShadows.reserve(frame.contactShadows.size() + 12U + targetLaneCount);
 
-    appendSkyboxMesh(frame, desc, stats);
     appendWorldGeometry(frame, desc, stats);
     if (!desc.greyboxWorld->authored) {
         appendStaticShowcaseMeshes(frame, desc, stats);
@@ -1380,6 +1727,8 @@ DevRangeRenderSceneStats DevRangeRenderSceneBuilder::append(
     }
     stats.firstPersonViewmodelActive = desc.player.hasCameraRig;
     appendLocalPlayerBodyMesh(frame, desc, stats);
+    // Let terrain, structures and props reject covered panorama pixels through depth.
+    appendSkyboxMesh(frame, desc, stats);
     if (stats.firstPersonViewmodelActive) {
         appendFirstPersonMeshes(frame, desc, stats);
     }
@@ -1486,6 +1835,86 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
         return;
     }
 
+    if (const auto* map = desc.greyboxWorld->prototype) {
+        const bool coreReady = appendMesh(frame, desc, map->core, {}, {1,1,1}, 0, {1,1,1,1}, stats,
+            0, 0, novacore::render::RenderMeshLayer::World, false);
+        if (coreReady) {
+            if (desc.greyboxWorld->night && findMesh(desc, map->nightFixtures).isValid())
+                (void)appendMesh(frame, desc, map->nightFixtures, {}, {1,1,1}, 0, {1,1,1,1}, stats,
+                    0, 0, novacore::render::RenderMeshLayer::World, false);
+            const auto eye = playerEyePosition(desc);
+            for (const auto& base : desc.greyboxWorld->propPositions) {
+                const auto asset = (base - eye).lengthSquared() < 16.F * 16.F ? map->propNear : map->propFar;
+                (void)appendMesh(frame, desc, asset, base, {1,1,1}, 0, {1,1,1,1}, stats,
+                    0, 0, novacore::render::RenderMeshLayer::World, false);
+            }
+            for (const auto& model : desc.greyboxWorld->models) {
+                const bool close = (model.position - eye).lengthSquared() < 22.F * 22.F;
+                const auto asset = close ? model.nearAsset : model.farAsset;
+                if (!appendMesh(frame, desc, asset, model.position, {1,1,1}, model.yawDegrees, {1,1,1,1}, stats,
+                    0, 0, novacore::render::RenderMeshLayer::World, false)) {
+                    continue;
+                }
+#if defined(NOVACORE_RENDER_HAS_GEOMETRY_LODS)
+                frame.worldMeshes.back().geometryLodHeightMeters = model.geometryLodHeightMeters;
+#endif
+            }
+            if (findMesh(desc, map->atmosphere).isValid()) {
+                const auto pose = prototypeAtmosphere(map->slug, desc.atmosphereSeconds);
+                if (appendMesh(frame, desc, map->atmosphere, pose.position, {1,1,1}, pose.yaw, {1,1,1,1}, stats,
+                        pose.pitch, pose.roll, novacore::render::RenderMeshLayer::World, false)) {
+                    frame.worldMeshes.back().castsShadow = false;
+                }
+            }
+            if (map->slug == "nysa") {
+                const float time = desc.atmosphereSeconds;
+                const auto corvette = prototypeAtmosphere(map->slug, time);
+                for (unsigned i = 0; i < 2; ++i) {
+                    const auto escort = nysaEscort(time, i);
+                    if (!appendMesh(frame, desc, kNysaInterceptorAsset, escort.position, {1,1,1}, escort.yaw,
+                            {1,1,1,1}, stats, escort.pitch, escort.roll, novacore::render::RenderMeshLayer::World, false))
+                        continue;
+                    frame.worldMeshes.back().castsShadow = false;
+                    const float heading = escort.yaw * .01745329252F;
+                    const auto wash = escort.position - novacore::math::Vec3{std::sin(heading)*2.25F,0,std::cos(heading)*2.25F};
+                    frame.lightImpulses.push_back({wash, {.42F,.23F}, {.31F,.72F,1.F,.75F},
+                                                   novacore::render::RenderMeshLayer::World});
+                    const float beat = std::fmod(time + 1.78F * i, 4.36F);
+                    if (beat < .96F) {
+                        const float pulse = std::fmod(beat, .32F) / .32F;
+                        const auto start = i == 0 ? escort.position : corvette.position;
+                        const auto delta = i == 0 ? corvette.position - start : escort.position - start;
+                        const auto tip = start + delta * pulse;
+                        const auto tail = start + delta * std::max(0.F, pulse - .14F);
+                        const std::array<float,4> plasma = i == 0 ? std::array<float,4>{.29F,.84F,1,.87F}
+                                                                  : std::array<float,4>{1,.59F,.26F,.9F};
+                        frame.worldLines.push_back({tail, tip, plasma});
+                        ++stats.worldLineCount;
+                        frame.lightImpulses.push_back({tip, {.22F,.22F}, plasma, novacore::render::RenderMeshLayer::World});
+                    }
+                }
+                // Flare within the exposed engine sectors; wet terrain confines the fire to the housing.
+                constexpr novacore::math::Vec3 throat{43.05F,1.39F,27.57F};
+                if ((eye - throat).lengthSquared() < 64.F * 64.F) {
+                    for (int i = 0; i < 4; ++i) {
+                        const float p = std::fmod(time * (.83F + .18F * i) + .23F*i, 1.F);
+                        const auto pos = throat + novacore::math::Vec3{.24F * std::sin(i * 1.8F + 5.F * p),
+                            p * (.52F + .13F*i), -.15F * p};
+                        frame.lightImpulses.push_back({pos, {.14F*(1.F-.6F*p),.20F*(1.F-.45F*p)},
+                            {1.F,.26F + .24F*(1.F-p),.045F,.83F*(1.F-p)}, novacore::render::RenderMeshLayer::World});
+                    }
+                }
+            }
+            const float radius = std::max(desc.greyboxWorld->boundsHalfExtents.x, desc.greyboxWorld->boundsHalfExtents.z) + 3.F;
+            const auto bounds = desc.greyboxWorld->boundsHalfExtents;
+            const bool inside = map->slug == "nysa" ? std::abs(eye.x) < bounds.x + 3.F && std::abs(eye.z) < bounds.z + 3.F
+                                                    : eye.x * eye.x + eye.z * eye.z < radius * radius;
+            if (inside)
+                (void)appendMesh(frame, desc, map->detail, {}, {1,1,1}, 0, {1,1,1,1}, stats,
+                    0, 0, novacore::render::RenderMeshLayer::World, false);
+            return;
+        }
+    }
     for (const auto& primitive : desc.greyboxWorld->primitives) {
         if (!desc.greyboxWorld->authored && desc.greyboxWorld->id == kOuterFacilityWorldId && primitive.id.starts_with("grove_trunk_") &&
             findMesh(desc, "map_facility_grove_01").isValid()) {
@@ -1515,11 +1944,23 @@ void DevRangeRenderSceneBuilder::appendSkyboxMesh(
     novacore::render::RenderFrameInfo& frame,
     const DevRangeRenderSceneDesc& desc,
     DevRangeRenderSceneStats& stats) const {
-    if (desc.sky.enabled) {
+    const auto eye = playerEyePosition(desc);
+    if (const auto* map = desc.greyboxWorld->prototype) {
+        const float radius = frame.camera3D.farPlane * 0.97F;
+        const auto asset = desc.greyboxWorld->night ? map->nightSky : map->sky;
+        const auto skyYaw = prototypeAtmosphere(map->slug, desc.atmosphereSeconds).skyYaw;
+        if (findMesh(desc, asset).isValid() &&
+            appendMesh(frame, desc, asset, eye, {radius,radius,radius}, skyYaw, {1,1,1,1}, stats,
+                0, 0, novacore::render::RenderMeshLayer::World, false)) {
+            frame.worldMeshes.back().castsShadow = false;
+            frame.worldMeshes.back().receivesShadow = false;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+            frame.worldMeshes.back().skyPanorama = true;
+#endif
+        }
         return;
     }
-
-    const auto eye = playerEyePosition(desc);
+    if (frame.sky.enabled) return;
     constexpr float kSkyboxScale = 0.16F;
     if (appendMesh(
         frame,
@@ -1540,9 +1981,10 @@ void DevRangeRenderSceneBuilder::appendStaticShowcaseMeshes(
     novacore::render::RenderFrameInfo& frame,
     const DevRangeRenderSceneDesc& desc,
     DevRangeRenderSceneStats& stats) const {
+    if (desc.greyboxWorld && desc.greyboxWorld->prototype) return;
     if (desc.greyboxWorld && desc.greyboxWorld->id == kOuterFacilityWorldId) {
-        // Four single-primitive clusters and one textured trim mesh; none casts
-        // a dynamic shadow or supplies collision. All cover comes from the world.
+        // Four undergrowth clusters, their matching groves, and the batched cargo yard.
+        // Collision comes from the greybox. The broken ring is beyond its north boundary.
         constexpr std::array positions{
             novacore::math::Vec3{-8.0F, 0.0F, -20.0F},
             novacore::math::Vec3{8.0F, 0.0F, -20.0F},
@@ -1574,7 +2016,7 @@ void DevRangeRenderSceneBuilder::appendStaticShowcaseMeshes(
                 0.0F, {1,1,1,1}, stats, 0.0F, 0.0F,
                 novacore::render::RenderMeshLayer::World, false)) {
             frame.worldMeshes.back().castsShadow = false;
-            frame.worldMeshes.back().receivesShadow = false;
+            frame.worldMeshes.back().receivesShadow = true;
         }
         return;
     }
@@ -1595,7 +2037,7 @@ void DevRangeRenderSceneBuilder::appendStaticShowcaseMeshes(
     appendAssetStageGuides(frame, stats);
     appendWeaponPickupPads(frame, stats);
     for (const auto& placement : staticShowcaseMeshes()) {
-        (void)appendMesh(
+        const bool drawn = appendMesh(
             frame,
             desc,
             placement.assetId,
@@ -1606,6 +2048,11 @@ void DevRangeRenderSceneBuilder::appendStaticShowcaseMeshes(
             stats,
             placement.pitchDegrees,
             placement.rollDegrees);
+#if defined(NOVACORE_RENDER_HAS_GEOMETRY_LODS)
+        if (drawn) frame.worldMeshes.back().geometryLodHeightMeters = placement.geometryHeight * placement.scale.y;
+#else
+        (void)drawn;
+#endif
     }
 }
 
@@ -1698,7 +2145,7 @@ void DevRangeRenderSceneBuilder::appendLocalPlayerBodyMesh(
     // This cooked character has a metre-scale, feet-at-zero pivot. Keep its
     // local animated resource separate from static targets/showcases.
     const bool appended = appendMesh(
-        frame, desc, fpsBody ? kProjectFPSBodyAssetId : kLocalPlayerBodyAssetId, bodyRoot.position,
+        frame, desc, fpsBody ? kProjectFPSBodyAssetId : kLocalPlayerBodyAssetId, bodyRoot.position + desc.cameraTravelOffset,
         bodyRoot.scale, bodyRoot.yawDegrees, {1.0F, 1.0F, 1.0F, 1.0F}, stats,
         bodyRoot.pitchDegrees, bodyRoot.rollDegrees,
         novacore::render::RenderMeshLayer::World, true, bodyResource);
@@ -1734,25 +2181,54 @@ void DevRangeRenderSceneBuilder::appendFirstPersonMeshes(
             ++stats.firstPersonSocketCount;
         }
     }
-    appendWeaponFeedbackPrimitives(frame, desc, presentation, stats);
-
+    using novacore::render::RenderMeshLayer;
+    const auto weaponLayer = desc.projectFPSPreview && desc.useHandConstraints
+        ? RenderMeshLayer::World : RenderMeshLayer::ViewModel;
+    // The asset handle still draws the complete prop for remote players and for legacy cooks.
+    const auto receiver = presentation.weaponAssetId == kVesperAssetId
+        ? findMesh(desc, kVesperReceiverResourceId) : novacore::render::MeshResourceHandle{};
     const bool weaponMeshAppended = appendMesh(
         frame, desc, presentation.weaponAssetId,
-        presentedRig.weapon.position, presentedRig.weapon.scale,
+        presentedRig.weapon.position + desc.cameraTravelOffset, presentedRig.weapon.scale,
         presentedRig.weapon.yawDegrees,
         withAlpha(presentation.weaponColor, presentedRig.weapon.alpha), stats,
         presentedRig.weapon.pitchDegrees, presentedRig.weapon.rollDegrees,
-        desc.projectRifleReady ? novacore::render::RenderMeshLayer::World : novacore::render::RenderMeshLayer::ViewModel,
-        desc.projectRifleReady);
+        weaponLayer, desc.projectRifleReady, receiver);
+    appendWeaponFeedbackPrimitives(frame, desc, presentation,
+        weaponMeshAppended ? weaponLayer : RenderMeshLayer::World, stats);
     if (weaponMeshAppended) {
         ++stats.firstPersonMeshCount;
+    }
+    if (receiver.isValid()) {
+        const auto cell = findMesh(desc, kVesperCellResourceId);
+        if (!cell.isValid() || !presentation.fieldCellWorld) {
+            throw std::runtime_error("Detachable Vesper is missing its cell resource or evaluated pose");
+        }
+        const auto attachment = rigidChestAttachment(*presentation.fieldCellWorld);
+        if (appendMesh(frame, desc, presentation.weaponAssetId, attachment.position + desc.cameraTravelOffset,
+                rig.weapon.scale, attachment.yawDegrees, withAlpha(presentation.weaponColor, rig.weapon.alpha),
+                stats, attachment.pitchDegrees, attachment.rollDegrees, weaponLayer, false, cell)) {
+            ++stats.firstPersonMeshCount;
+        }
+    }
+    if (desc.projectRifleReady) {
+        const auto magazine = findMesh(desc, kProjectReadyMagazineResourceId);
+        if (magazine.isValid() && appendMesh(
+                frame, desc, presentation.weaponAssetId,
+                presentedRig.weapon.position + desc.cameraTravelOffset + presentation.magazineWorldOffset,
+                presentedRig.weapon.scale, presentedRig.weapon.yawDegrees,
+                withAlpha(presentation.weaponColor, presentedRig.weapon.alpha), stats,
+                presentedRig.weapon.pitchDegrees, presentedRig.weapon.rollDegrees,
+                novacore::render::RenderMeshLayer::World, false, magazine)) {
+            ++stats.firstPersonMeshCount;
+        }
     }
 
     bool armsMeshAppended = appendMesh(
         frame,
         desc,
         presentation.armsAssetId,
-        presentedRig.arms.position,
+        presentedRig.arms.position + desc.cameraTravelOffset,
         presentedRig.arms.scale,
         presentedRig.arms.yawDegrees,
         withAlpha(presentation.armsColor, presentedRig.arms.alpha),
@@ -1767,7 +2243,7 @@ void DevRangeRenderSceneBuilder::appendFirstPersonMeshes(
             frame,
             desc,
             "chr_a1_fp_arms_01",
-            rig.arms.position,
+            rig.arms.position + desc.cameraTravelOffset,
             rig.arms.scale * 0.74F,
             rig.arms.yawDegrees,
             kArmsTint,

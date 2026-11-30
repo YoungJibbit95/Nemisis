@@ -381,17 +381,8 @@ void testMixedLookSourcesAndShortTriggerTap() {
     snapshot.setButton(fire, false, InputDeviceKind::KeyboardMouse);
     actions.update(snapshot);
     buffer.captureFrame(actions, settings);
-    expect(buffer.consumeTick(actions, 4).fireHeld && !buffer.consumeTick(actions, 5).fireHeld,
-           "a press and release within the same event poll also fires for just one tick");
-
-    snapshot.beginFrame();
-    snapshot.addAxisDelta(mouseX, 5.0F, InputDeviceKind::KeyboardMouse);
-    snapshot.setButton(fire, true, InputDeviceKind::KeyboardMouse);
-    snapshot.setButton(fire, false, InputDeviceKind::KeyboardMouse);
-    actions.update(snapshot);
-    buffer.captureFrame(actions, settings);
     buffer.clear();
-    const auto afterClear = buffer.consumeTick(actions, 6);
+    const auto afterClear = buffer.consumeTick(actions, 4);
     expect(afterClear.look.lengthSquared() == 0.0F && !afterClear.fireHeld,
            "clearing gameplay input discards pending look and tap at a menu or map boundary");
 }

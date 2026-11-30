@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -39,6 +40,28 @@ void testDefaultRangeHasMultipleLanes() {
     expect(nemisis::dev::eliminatedTargetCount(range) == 0U, "default range starts with no eliminated lanes");
     expect(nemisis::dev::activeTargetLane(range) != nullptr, "default range exposes an active lane");
     expect(nemisis::dev::activeTarget(range) != nullptr, "default range exposes an active target");
+}
+
+void testHumanoidZonesReachTheSelectedContact() {
+    using namespace nemisis;
+    dev::DevTargetRangeState range;
+    range.lanes.resize(1);
+    auto& target = range.lanes[0].target;
+    target.humanoidHitZones = true;
+    target.position = {0, 1.65F, 10};
+    weapons::ShotTraceResult shot;
+    shot.rangeMeters = 50.0F;
+    shot.direction = {0, 0, 1};
+    for (const auto& [height, expected] : {std::pair{0.4F, player::DamageZone::Legs},
+             {1.1F, player::DamageZone::Body}, {1.55F, player::DamageZone::Head}}) {
+        shot.origin = {0.13F, height, 0.0F};
+        const auto contact = dev::traceDevRangeShot(range, shot, {});
+        expect(contact.targetLane == 0 && contact.zone == expected && contact.distanceMeters > 9.0F,
+               "nearest visible humanoid surface retains its zone and contact distance");
+    }
+    target.humanoidHitZones = false;
+    expect(dev::traceDevRangeShot(range, shot, {}).zone == player::DamageZone::Body,
+           "spherical drill targets use body damage");
 }
 
 void testShotSelectsAimedLane() {
@@ -153,6 +176,7 @@ void testVisibleShootingLanesAndCover() {
 
 int main() {
     testDefaultRangeHasMultipleLanes();
+    testHumanoidZonesReachTheSelectedContact();
     testShotSelectsAimedLane();
     testLaneEliminatesAndRespawnsIndependently();
     testResetRestoresAllLanes();
