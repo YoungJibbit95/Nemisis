@@ -74,6 +74,11 @@ try {
     $null = Commit $game "game fixture"
 
     Launch-Check @() $true "NovaCore: $mainPin"
+    Launch-Check @("-Keymap","absent.keymap") $false "Editor keymap does not exist"
+    $personal = Join-Path $fixture "personal.keymap"
+    Set-Content -LiteralPath $personal -Value "camera=V" -Encoding ascii
+    Launch-Check @("-Keymap",$personal) $true "Editor keymap: $personal"
+    Assert ((Get-Content -LiteralPath $personal -Raw).Trim() -ceq "camera=V") "Personal keymap overwritten"
     $pinnedMain = Join-Path $game ("build/world-editor-local/e" + $mainPin.Substring(0,12))
     Assert ((Git @("-C",$pinnedMain,"rev-parse","HEAD")) -ceq $mainPin) "Incorrect main worktree pin"
     Assert ((Git @("-C",$engine,"status","--porcelain")) -ceq $engineStatus) "Original engine modified"

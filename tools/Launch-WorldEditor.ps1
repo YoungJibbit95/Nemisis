@@ -5,6 +5,7 @@ param(
     [string]$EngineCheckout = "",
     [string]$Map = "configs/maps/editor-room.world.json",
     [string]$SaveAs = "",
+    [string]$Keymap = "",
     [string]$CandidateRef = "",
     [switch]$ValidateOnly,
     [switch]$BuildOnly
@@ -79,6 +80,14 @@ if ($SaveAs) {
     }
 }
 
+$keymapPath = ""
+if ($Keymap) {
+    $keymapPath = Resolve-ProjectPath $gameRoot $Keymap
+    if (-not (Test-Path -LiteralPath $keymapPath -PathType Leaf)) {
+        throw "Editor keymap does not exist: $keymapPath"
+    }
+}
+
 $localRoot = Join-Path $gameRoot "build/world-editor-local"
 $engineRoot = ""
 if ($EngineCheckout) {
@@ -123,6 +132,7 @@ Write-Host "Nemisis: $gameRevision"
 Write-Host "NovaCore: $pin (reachable from $remoteRef)"
 Write-Host "Engine checkout: $engineRoot"
 Write-Host "Map: $mapPath"
+if ($keymapPath) { Write-Host "Editor keymap: $keymapPath" }
 if ($ValidateOnly) { return }
 
 $null = Get-Command cmake -ErrorAction Stop
@@ -160,6 +170,7 @@ if ($BuildOnly) { return }
 # the example does not implicitly authorize writing back to it.
 $launchArguments = @("--map", $mapPath, "--game", $gameExe)
 if ($savePath) { $launchArguments += @("--save-as", $savePath) }
+if ($keymapPath) { $launchArguments += @("--keymap", $keymapPath) }
 Push-Location -LiteralPath $gameRoot
 try {
     Invoke-Checked $editorExe $launchArguments
