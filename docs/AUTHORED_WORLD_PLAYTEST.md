@@ -1,8 +1,8 @@
 # Authored world playtest candidate (Phase A)
 
 This validation-only candidate reuses the existing local-main-integration
-branch and pins both engine files to 8c08b3e60e79e03329d1c809e7b50f7f77f0724f,
-the input/keybind candidate in NovaCore PR #48, stacked on #44. Do not merge this pin:
+branch and pins both engine files to aa6b80e146386ba378a0910d6cd0b85a2ff336e8,
+the opt-in Studio docking candidate in NovaCore PR #55. Do not merge this pin:
 after that engine PR is independently reviewed and integrated, use the actual
 main-reachable revision and repeat the consumer gates.
 
@@ -42,7 +42,7 @@ screenshots. Do not overwrite the shipped release.
 
 ## Same-engine modular candidate
 
-Use the pinned engine branch editor/phase-b-input-controls for both the
+Use the pinned engine branch editor/studio-docking-shell for both the
 editor and game. In the Nemisis worktree:
 
     cmake --preset windows-msvc-debug -DNOVACORE_ENGINE_ROOT=<absolute-pinned-engine-worktree> -DNOVACORE_BUILD_WORLD_EDITOR=ON -DNOVACORE_REQUIRE_EDITOR_NATIVE=ON
@@ -95,7 +95,7 @@ cooked data resolve. It opens the example map without authorizing overwrite.
 
 While Phase A remains an unmerged candidate, explicitly opt in:
 
-    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef editor/phase-b-input-controls
+    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef editor/studio-docking-shell
 
 Use -EngineRepository to locate a different original engine repository,
 -EngineCheckout to use an already clean exact pinned engine worktree,
@@ -149,3 +149,18 @@ camera=V keymap on the reopened document. The Windows launcher accepts
 No runtime gameplay keymap changed. Prior #66 passed 8/8 exact checks;
 this branch requires fresh consumer CI and the actual integrated engine pin
 before merging. Physical GPU and independent review are separate gates.
+
+
+## Studio UI candidate
+
+    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef editor/studio-docking-shell -StudioUi
+
+The optional -StudioLayout parameter names a personal .ini layout file in an
+existing directory. The separate -studio build suffix preserves the previous
+editor build. The default launcher still uses the legacy bitmap shell.
+The actual renderer, project files, game and input commands are shared.
+The new native test retains the original round-trip and also drives real
+search, inspector and Play Map widgets using actual submitted bounds,
+captures a native screenshot, and validates saved/reopened geometry with
+the unchanged game executable. All new gates remain pending until CI passes;
+physical GPU and independent review are separate requirements.
