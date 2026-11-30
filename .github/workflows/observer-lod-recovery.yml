@@ -1,0 +1,44 @@
+name: Recover exact authored observer LOD payload
+
+on:
+  pull_request:
+    paths:
+      - 'tools/assets/recover_observer_lod_payload.py'
+      - '.github/workflows/observer-lod-recovery.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          path: Nemisis
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: zeux/meshoptimizer
+          ref: 6daea4695c48338363b08022d2fb15deaef6ac09
+          path: meshoptimizer
+          persist-credentials: false
+      - name: Verify simplifier and build existing cooker dependency
+        run: |
+          test "$(git -C meshoptimizer rev-parse HEAD)" = 6daea4695c48338363b08022d2fb15deaef6ac09
+          g++ -std=c++17 -O2 -shared -fPIC meshoptimizer/src/simplifier.cpp meshoptimizer/src/allocator.cpp -o "$RUNNER_TEMP/libmeshoptimizer.so"
+      - name: Recover and validate exact authored payload
+        working-directory: Nemisis
+        run: |
+          python3 tools/assets/recover_observer_lod_payload.py --meshoptimizer-library "$RUNNER_TEMP/libmeshoptimizer.so"
+          sha256sum assets/metadata/project_observer_index_lods.bin.zlib
+          git diff --exit-code -- assets/metadata/project_observer_index_lods.json assets/processed/normalized/project_assets/chr_project_male1.glb
+      - name: Publish verified payload for asset owner review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-observer-lod-payload
+          path: Nemisis/assets/metadata/project_observer_index_lods.bin.zlib
+          if-no-files-found: error
+          retention-days: 14

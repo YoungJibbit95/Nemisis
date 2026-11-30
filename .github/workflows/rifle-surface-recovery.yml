@@ -1,0 +1,83 @@
+name: Recover authored rifle surface outputs
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/rifle-surface-recovery.yml'
+      - 'assets/generated/helion_rifle/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the existing baker's pinned authoring dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/rifle-bake"
+          "$RUNNER_TEMP/rifle-bake/bin/python" -m pip install numpy==2.2.6 Pillow==11.3.0
+      - name: Reproduce original recipe twice and verify actual source identity
+        run: |
+          set -euo pipefail
+          source=assets/processed/normalized/project_assets/wpn_project_rifle_m4a1.glb
+          test "$(git hash-object "$source")" = 0cccde5bc5fe17eeec25bf99a12d648c0999c84b
+          sha256sum "$source" tools/assets/bake_helion_rifle_surfaces.py
+          python="$RUNNER_TEMP/rifle-bake/bin/python"
+          "$python" -c 'import PIL,numpy; print("Pillow",PIL.__version__,"NumPy",numpy.__version__)'
+          dir=assets/generated/helion_rifle
+          # Work only in this clean validation checkout. Preserve any committed
+          # originals outside the bake output; compare if they are present.
+          mkdir -p "$RUNNER_TEMP/rifle-originals" "$RUNNER_TEMP/rifle-first"
+          for f in rifle_normal.png rifle_graphite.jpg; do
+            if test -f "$dir/$f"; then cp "$dir/$f" "$RUNNER_TEMP/rifle-originals/$f"; fi
+          done
+          "$python" tools/assets/bake_helion_rifle_surfaces.py
+          cp "$dir/"rifle_normal.png "$dir/"rifle_graphite.jpg "$RUNNER_TEMP/rifle-first/"
+          "$python" tools/assets/bake_helion_rifle_surfaces.py
+          for f in rifle_normal.png rifle_graphite.jpg; do
+            cmp "$dir/$f" "$RUNNER_TEMP/rifle-first/$f"
+            if test -f "$RUNNER_TEMP/rifle-originals/$f"; then cmp "$dir/$f" "$RUNNER_TEMP/rifle-originals/$f"; fi
+          done
+          "$python" - <<'PY'
+          import hashlib, json, struct
+          from pathlib import Path
+          from PIL import Image
+          root = Path("assets/generated/helion_rifle")
+          source = Path("assets/processed/normalized/project_assets/wpn_project_rifle_m4a1.glb")
+          data = source.read_bytes()
+          size = struct.unpack_from("<I", data, 12)[0]
+          doc = json.loads(data[20:20+size])
+          body = memoryview(data)[28+size:]
+          import io
+          original = next(e for e in doc["images"] if e["name"] == "M4A1_Base_Color")
+          view = doc["bufferViews"][original["bufferView"]]
+          start = view.get("byteOffset", 0)
+          with Image.open(io.BytesIO(body[start:start+view["byteLength"]])) as im:
+              expected_size = im.size
+          for name, fmt, dimensions in (
+              ("rifle_normal.png", "PNG", (1024, 1024)),
+              ("rifle_graphite.jpg", "JPEG", expected_size),
+          ):
+              path = root / name
+              with Image.open(path) as image:
+                  assert image.format == fmt and image.mode == "RGB" and image.size == dimensions
+                  image.load()
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              print("RIFLE_RECOVERY", name, path.stat().st_size, digest, dimensions, flush=True)
+          PY
+          git diff --exit-code -- "$source" tools/assets/bake_helion_rifle_surfaces.py
+      - name: Upload genuine authored-recipe output for consumer and asset-owner review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: recovered-rifle-surfaces
+          path: |
+            assets/generated/helion_rifle/rifle_normal.png
+            assets/generated/helion_rifle/rifle_graphite.jpg
+          if-no-files-found: error
+          retention-days: 14
