@@ -1,5 +1,9 @@
 # Nemisis UI design system
 
+<p align="center"><img src="../branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../../README.md) · [Documentation](../)</sub>
+
 ## UI-0 technology decision
 
 Use **RmlUi 6.1 + FreeType 2.13.3**, both pinned to immutable revisions in

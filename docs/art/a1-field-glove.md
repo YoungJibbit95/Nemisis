@@ -1,5 +1,9 @@
 # A1 field glove and grip poses
 
+<p align="center"><img src="../branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../../README.md) · [Documentation](../)</sub>
+
 This editable field glove has 37 deform joints, eight mesh batches and seven animation roles. The field grip actions articulate the right index and middle fingers and the left thumb and ring finger in their individual bend planes. The palm and finger surface uses the project's own human hand mesh as a fitted leather last. The side panels and sleeves belong to this glove. The source metadata records the geometry reference and its hash.
 
 ## Recreate the delivered GLB
