@@ -84,6 +84,20 @@ try {
     Launch-Check @("-StudioUi","-StudioLayout",(Join-Path $fixture "studio.txt")) $false "explicit .ini file"
     Launch-Check @("-StudioUi","-StudioLayout",$layout) $true "Studio UI: opt-in docking candidate"
     Assert (-not (Test-Path -LiteralPath $layout)) "ValidateOnly wrote Studio layout"
+    # Integrated Studio needs no candidate reference and must preserve personal
+    # layout data. The catalog is mandatory for the real Asset Browser.
+    Set-Content -LiteralPath $layout -Value "[Window][Personal]" -Encoding ascii
+    Launch-Check @("-StudioUi","-StudioLayout",$layout) $true "NovaCore: $mainPin (reachable from refs/heads/main)"
+    Assert ((Get-Content -LiteralPath $layout -Raw).Trim() -ceq "[Window][Personal]") "Personal layout overwritten"
+    Launch-Check @("-StudioUi","-CandidateRef","main") $false "CandidateRef must be an explicit editor/"
+    $catalogPath = Join-Path $game "configs/assets/nemisis_assets.json"
+    $catalogBackup = "$catalogPath.bak"
+    Move-Item -LiteralPath $catalogPath -Destination $catalogBackup
+    try {
+        Launch-Check @("-StudioUi") $false "Nemisis asset catalog is missing"
+    } finally {
+        Move-Item -LiteralPath $catalogBackup -Destination $catalogPath
+    }
     $pinnedMain = Join-Path $game ("build/world-editor-local/e" + $mainPin.Substring(0,12))
     Assert ((Git @("-C",$pinnedMain,"rev-parse","HEAD")) -ceq $mainPin) "Incorrect main worktree pin"
     Assert ((Git @("-C",$engine,"status","--porcelain")) -ceq $engineStatus) "Original engine modified"

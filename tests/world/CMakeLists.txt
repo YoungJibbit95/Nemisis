@@ -1,6 +1,7 @@
 # Included from the game root to preserve executable and CTest identities.
 add_executable(nemisis_authored_world_tests
     game/src/world/AuthoredWorld.cpp
+    game/src/world/AuthoredMeshes.cpp
     game/src/dev/OuterFacility.cpp
     game/src/dev/GreyboxWorld.cpp
     game/src/dev/GreyboxCollision.cpp

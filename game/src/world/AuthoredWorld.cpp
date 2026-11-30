@@ -28,7 +28,8 @@ bool spawnInsideSolid(Vec3 p, const GreyboxPrimitive& box) {
 }
 std::optional<std::string> buildAuthoredWorld(
     const novacore::world::WorldDocument& doc,
-    const assets::GameAssetCatalog& catalog, GreyboxWorld& out) {
+    const assets::GameAssetCatalog& catalog, GreyboxWorld& out,
+    const std::filesystem::path& projectRoot) {
     if (auto error = validateWorldDocument(doc)) return error;
     if (doc.objects.size() > kAuthoredPlaytestObjectLimit) return "Playtest object limit exceeded (4096)";
     GreyboxWorld candidate;
@@ -49,6 +50,14 @@ std::optional<std::string> buildAuthoredWorld(
             if (!candidate.playerSpawnId.empty()) return "Exactly one player spawn is supported; duplicate spawn: " + object.id;
             candidate.playerSpawnId = object.id;
             candidate.playerSpawn = object.position;
+        } else if (std::holds_alternative<WorldMeshInstance>(object.data)) {
+            if (auto error=addAuthoredMesh(candidate.authoredMeshes,object,catalog,projectRoot)) return error;
+            // Decorative instances never insert an invisible collider.
+            // Include their origins in the out-of-world respawn envelope.
+            auto& bounds=candidate.boundsHalfExtents;
+            bounds.x=std::max(bounds.x,std::abs(object.position.x)+2);
+            bounds.y=std::max(bounds.y,std::abs(object.position.y)+2);
+            bounds.z=std::max(bounds.z,std::abs(object.position.z)+2);
         } else if (const auto* asset = std::get_if<WorldAssetReference>(&object.data)) {
             if (!catalog.contains(asset->assetId)) return "Unknown catalog asset '" + asset->assetId + "' on " + object.id;
             return "Catalog asset '" + asset->assetId + "' on " + object.id +
@@ -81,7 +90,8 @@ std::optional<std::string> buildAuthoredWorld(
     return std::nullopt;
 }
 std::optional<std::string> loadAuthoredWorld(const std::filesystem::path& path,
-    const assets::GameAssetCatalog& catalog, GreyboxWorld& out) {
+    const assets::GameAssetCatalog& catalog, GreyboxWorld& out,
+    const std::filesystem::path& projectRoot) {
     std::ifstream file(path, std::ios::binary);
     if (!file) return "Cannot open world file: " + path.string();
     std::string bytes;
@@ -95,6 +105,6 @@ std::optional<std::string> loadAuthoredWorld(const std::filesystem::path& path,
     if (!file.eof() || file.bad()) return "Cannot read world file: " + path.string();
     novacore::world::WorldDocument doc;
     if (auto error = novacore::world::deserializeWorldJson(bytes, doc)) return error;
-    return buildAuthoredWorld(doc, catalog, out);
+    return buildAuthoredWorld(doc, catalog, out,projectRoot);
 }
 } // namespace nemisis::world

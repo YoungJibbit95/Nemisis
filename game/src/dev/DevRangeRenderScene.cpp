@@ -1,4 +1,5 @@
 #include "nemisis/dev/DevRangeRenderScene.hpp"
+#include "novacore/render/WorldMeshDraw.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
 
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
@@ -1498,6 +1499,15 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
             color = {0.10F, 0.10F, 0.10F, 1.0F};
         }
         appendBox(frame, primitive.center, primitive.halfExtents, color, stats);
+    }
+    // Schema 2 uses exactly the same authored TRS conversion as Studio.
+    for (const auto& object:desc.greyboxWorld->authoredMeshes.instances) {
+        const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
+        const auto handle=findMesh(desc,nemisis::world::authoredMeshResourceId(mesh.assetId));
+        if (auto draw=novacore::render::worldMeshDraw(object,handle)) {
+            frame.worldMeshes.push_back(std::move(*draw));
+            ++stats.meshInstanceCount;
+        } else ++stats.skippedMeshInstanceCount;
     }
 }
 

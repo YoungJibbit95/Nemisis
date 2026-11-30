@@ -1,6 +1,7 @@
 #pragma once
 
 #include "novacore/math/Types.hpp"
+#include "nemisis/world/AuthoredMeshes.hpp"
 
 #include <array>
 #include <string>
@@ -46,6 +47,7 @@ struct GreyboxWorld final {
     std::vector<GreyboxPrimitive> primitives;
     bool authored = false;
     std::string playerSpawnId;
+    nemisis::world::AuthoredMeshes authoredMeshes;
 };
 
 [[nodiscard]] GreyboxWorld createDevRangeGreyboxWorld();
