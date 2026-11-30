@@ -1,0 +1,24 @@
+# Included from the game root to preserve executable and CTest identities.
+add_executable(nemisis_authored_world_tests
+    game/src/world/AuthoredWorld.cpp
+    game/src/dev/OuterFacility.cpp
+    game/src/dev/GreyboxWorld.cpp
+    game/src/dev/GreyboxCollision.cpp
+    game/src/dev/DevRangeRenderScene.cpp
+    game/src/dev/DevTargetRange.cpp
+    game/src/dev/DebugTarget.cpp
+    game/src/assets/GameAssetCatalog.cpp
+    game/src/movement/MovementSystem.cpp
+    game/src/player/PlayerAnimation.cpp
+    game/src/player/PlayerFirstPersonRig.cpp
+    game/src/player/PlayerView.cpp
+    tests/world/authored_world_tests.cpp
+)
+target_include_directories(nemisis_authored_world_tests PRIVATE game/include)
+target_link_libraries(nemisis_authored_world_tests PRIVATE Novacore::Engine)
+add_test(NAME nemisis_authored_world_tests COMMAND nemisis_authored_world_tests
+    "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/editor-room.world.json"
+    "${CMAKE_CURRENT_SOURCE_DIR}/configs/assets/nemisis_assets.json")
+add_test(NAME nemisis_authored_map_check COMMAND nemisis_game
+    --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/editor-room.world.json" --check-map)
+set_tests_properties(nemisis_authored_map_check PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)
