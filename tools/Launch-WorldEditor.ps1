@@ -186,7 +186,7 @@ if ($BuildOnly) { return }
 $launchArguments = @("--map", $mapPath, "--game", $gameExe)
 if ($savePath) { $launchArguments += @("--save-as", $savePath) }
 if ($keymapPath) { $launchArguments += @("--keymap", $keymapPath) }
-if ($StudioUi) { $launchArguments += "--studio-ui" }
+if ($StudioUi) { $launchArguments += @("--studio-ui", "--project-root", $gameRoot, "--asset-manifest", $catalog) }
 if ($studioLayoutPath) { $launchArguments += @("--studio-layout", $studioLayoutPath) }
 Push-Location -LiteralPath $gameRoot
 try {

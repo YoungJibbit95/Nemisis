@@ -171,3 +171,12 @@ when opening the selected inspector. The engine fix uses validated InputText
 instead of the unsupported scalar flag. The native test now also types a
 value and cancels it before saving, checks the unchanged document, and then
 commits the intended value. Both pins updated to the exact fix; full CI reruns.
+
+## Studio asset preview candidate
+
+Both pins for this validation branch point to dc1bb70526bc5c36ca25da360901d40a3309c6bb (NovaCore #62).
+The opt-in Studio launcher now passes the actual project manifest and root.
+The native test selects map_cover_crate_01, imports the existing cooked GLB,
+waits for its resident mesh resource and submitted frame, captures the actual
+window, returns to the map and verifies unchanged authored data. This is
+preview only, not runtime asset placement. Preserve all prior round-trip tests.
