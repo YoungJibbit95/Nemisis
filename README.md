@@ -1,8 +1,10 @@
-<h1 align="center">
+<p align="center">
   <img src="docs/branding/hero.svg" alt="Project Nemisis — Movement. Precision. Teamplay." width="1200">
-</h1>
+</p>
 
-<p align="center"><strong>A competitive arena FPS built from the ground up on NovaCore Engine.</strong></p>
+<h1 align="center">Project Nemisis</h1>
+
+<h3 align="center">A competitive arena FPS built from the ground up on NovaCore Engine.</h3>
 <p align="center">
   Fast movement · Precise gunplay · Skill-based team combat
 </p>
@@ -19,6 +21,20 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/YoungJibbit95/Nemisis/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/YoungJibbit95/Nemisis?style=flat-square&amp;color=0891b2"></a>
+  <a href="https://github.com/YoungJibbit95/Nemisis/forks"><img alt="Forks" src="https://img.shields.io/github/forks/YoungJibbit95/Nemisis?style=flat-square&amp;color=0891b2"></a>
+  <a href="https://github.com/YoungJibbit95/Nemisis/pulls"><img alt="Open pull requests" src="https://img.shields.io/github/issues-pr/YoungJibbit95/Nemisis?style=flat-square&amp;color=0e7490"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/YoungJibbit95/Nemisis/actions/workflows/ci.yml"><img alt="Headless CI" src="https://github.com/YoungJibbit95/Nemisis/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/YoungJibbit95/Nemisis/actions/workflows/physics.yml"><img alt="Dev Range physics workflow" src="https://github.com/YoungJibbit95/Nemisis/actions/workflows/physics.yml/badge.svg"></a>
+  <br><sub>Live workflow results · headless status does not certify GPU or visual acceptance</sub>
+</p>
+
+<br>
+
+<p align="center">
   <a href="#the-game">Game</a> ·
   <a href="#development-preview">Preview</a> ·
   <a href="#getting-started">Playtest</a> ·
@@ -26,7 +42,25 @@
   <a href="https://github.com/YoungJibbit95/Novacore-Engine">NovaCore Engine ↗</a>
 </p>
 
----
+
+<br>
+
+<p align="center"><img src="docs/branding/focus.svg" alt="Design pillars: movement, gunplay, worlds and teamplay" width="1040"></p>
+
+## Explore the project
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><h3>🚀 <a href="#getting-started">Build &amp; play</a></h3><p>Set up the pinned engine and launch the dev playtest.</p></td>
+    <td width="50%" valign="top"><h3>🧱 <a href="docs/recovery/OUTER_FACILITY.md">Outer Facility</a></h3><p>Explore the relay yard and map validation notes.</p></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><h3>📘 <a href="docs/">Developer documentation</a></h3><p>Browse game systems, art and implementation guides.</p></td>
+    <td width="50%" valign="top"><h3>🧭 <a href="docs/recovery/ROADMAP.md">Active roadmap</a></h3><p>Milestones and acceptance criteria.</p></td>
+  </tr>
+</table>
+
+<br>
 
 ## The game
 
@@ -43,10 +77,15 @@
 > [!IMPORTANT]
 > Nemisis is a development project, not a released competitive game. The immediate milestone is a verified, complete server-authoritative **two-player match**. The full 6v6 format and broader feature set are long-term targets. See the [active roadmap](docs/recovery/ROADMAP.md) and [recovery progress](docs/recovery/PROGRESS.md).
 
+
+<br>
+
 ## Development preview
 
+<sub>ARCHIVED DEVELOPMENT CAPTURES · Not release visuals</sub>
+
 <p align="center">
-  <img src="docs/recovery/visual/private-match/menu.png" alt="Early Nemisis prototype menu with Outer Facility, Firing Range and Loadout options" width="800">
+  <img src="docs/recovery/visual/private-match/menu.png" alt="Early Nemisis prototype menu with Outer Facility, Firing Range and Loadout options" width="1040">
   <br><sub>Archived development capture · prototype UI, not final artwork</sub>
 </p>
 
@@ -57,7 +96,7 @@ The current developer sandbox includes the Firing Range, the Outer Facility trai
 
 <br>
 <p align="center">
-  <img src="docs/recovery/visual/private-match/outer-facility.png" alt="Archived early Outer Facility greybox match capture with prototype geometry and HUD" width="800">
+  <img src="docs/recovery/visual/private-match/outer-facility.png" alt="Archived early Outer Facility greybox match capture with prototype geometry and HUD" width="1040">
   <br><sub>Development evidence · greybox world and match HUD, not a release screenshot</sub>
 </p>
 
@@ -78,6 +117,9 @@ The current developer sandbox includes the Firing Range, the Outer Facility trai
 These records describe specific development checkpoints and may require runtime integration beyond the current main branch. They are not final-game feature claims.
 
 </details>
+
+
+<br>
 
 ## Getting started
 
@@ -178,6 +220,9 @@ Both profiles record after 12 warm-up frames and exit. The facility profile exer
 
 The [match hosting guide](docs/HOSTING.md) documents server startup, map rotations, team sizes and the client join command. Follow the [two-player acceptance criteria](docs/recovery/ROADMAP.md#two-player-match-acceptance) for the current milestone rather than assuming full multiplayer release readiness.
 
+
+<br>
+
 ## Validation
 
 Use the pinned NovaCore revision and matching `ci-headless-linux`, `ci-headless-windows` or local `ci-headless` configure/build/test presets. For example:
@@ -211,6 +256,9 @@ A headless run is not GPU validation. Successful builds alone do not certify vis
 
 </details>
 
+
+<br>
+
 ## Project structure
 
 | Location | Purpose |
@@ -221,6 +269,9 @@ A headless run is not GPU validation. Successful builds alone do not certify vis
 | [`tools/blender/`](tools/blender) · [`tools/assets/`](tools/assets) | Authoring, cooking and asset validation |
 | [`tests/`](tests) | Gameplay and integration validation |
 | [`docs/`](docs) | Game design, development and acceptance records |
+
+
+<br>
 
 ## Documentation
 
@@ -233,6 +284,9 @@ A headless run is not GPU validation. Successful builds alone do not certify vis
 | [Developer sandbox](docs/15_PLAYABLE_DEV_SANDBOX.md) | [Outer Facility](docs/recovery/OUTER_FACILITY.md) |
 | [Asset production](docs/16_ASSET_PRODUCTION_PLAN.md) | [IDE and Blender runbook](docs/17_IDE_TOOLCHAIN_AND_BLENDER_RUNBOOK.md) |
 | [Match hosting](docs/HOSTING.md) | [Game lore](docs/22_NEMISIS_LORE.md) |
+
+
+<br>
 
 ## Project ecosystem
 
@@ -251,7 +305,7 @@ A headless run is not GPU validation. Successful builds alone do not certify vis
   </tr>
 </table>
 
-<sub>Public repository; no repository-level license is currently published. Third-party license notices are retained in <a href="third_party/licenses">third_party/licenses</a> and their respective source directories.</sub>
+**Licensing:** [Project rights and third-party notices](LICENSE.md). Nemisis is public for development transparency; no additional open-source license is granted for original game content, code or branding.
 
 ---
 

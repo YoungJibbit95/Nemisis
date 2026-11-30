@@ -1,5 +1,11 @@
 # Hosting a Nemisis match
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
+<p align="center"><img src="branding/diagrams/multiplayer.svg" alt="Conceptual multiplayer flow; see the detailed technical text below" width="1040"></p>
+
 Select **Play → Private Match with Bots** for a five-minute, 20-point 2v2 match
 on Outer Facility. You and one bot face two opponents. The in-process host uses
 the same movement, damage, scoring and respawn rules as the dedicated server.

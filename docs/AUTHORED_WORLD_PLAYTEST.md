@@ -1,10 +1,12 @@
 # Authored world playtest candidate (Phase A)
 
-This validation-only candidate reuses the existing local-main-integration
-branch and pins both engine files to b46eb7e589469374a6a2fe4a40467c202d59c679,
-the opt-in Studio docking candidate in NovaCore PR #55. Do not merge this pin:
-after that engine PR is independently reviewed and integrated, use the actual
-main-reachable revision and repeat the consumer gates.
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
+Both engine pins now target the actual integrated NovaCore main revision
+6290d0baed15fb5e26f4eb8bd808a5572dfc5fcb. The integration PR is not yet merged; exact-head consumer CI,
+independent review and applicable physical-GPU acceptance remain required.
 
 Supported: one v1 document, one spawn marker, up to 4096 objects, axis-aligned
 solid boxes and nonblocking visible boxes. IDs are preserved. The actual
@@ -42,7 +44,7 @@ screenshots. Do not overwrite the shipped release.
 
 ## Same-engine modular candidate
 
-Use the pinned engine branch editor/studio-docking-shell for both the
+Use the pinned engine branch main for both the
 editor and game. In the Nemisis worktree:
 
     cmake --preset windows-msvc-debug -DNOVACORE_ENGINE_ROOT=<absolute-pinned-engine-worktree> -DNOVACORE_BUILD_WORLD_EDITOR=ON -DNOVACORE_REQUIRE_EDITOR_NATIVE=ON
@@ -95,7 +97,7 @@ cooked data resolve. It opens the example map without authorizing overwrite.
 
 While Phase A remains an unmerged candidate, explicitly opt in:
 
-    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef editor/studio-docking-shell
+    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef main
 
 Use -EngineRepository to locate a different original engine repository,
 -EngineCheckout to use an already clean exact pinned engine worktree,
@@ -150,33 +152,18 @@ No runtime gameplay keymap changed. Prior #66 passed 8/8 exact checks;
 this branch requires fresh consumer CI and the actual integrated engine pin
 before merging. Physical GPU and independent review are separate gates.
 
+## Integrated Studio UI and asset preview
 
-## Studio UI candidate
+NovaCore #55 and #62 are merged into main. Prior exact Nemisis #73
+1058ecf6bbe34d1dd326aa8df6a1fa22a36f7c32 passed all eight checks.
+Nemisis #76 c911b61cebc18a32a2bea54901b573fea3925875 passed native Studio search, inspector, save/reopen,
+Play Map and actual project crate GLB preview (job 141794795069). This
+aggregate retains the existing native tests and launcher changes once, atop
+current game main c27059d792fecdf50bc364803326d79460336085. It now revalidates against integrated engine
+6290d0baed15fb5e26f4eb8bd808a5572dfc5fcb, including its renderer changes. No temporary assembly pin.
 
-    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -CandidateRef editor/studio-docking-shell -StudioUi
+    powershell -NoProfile -File .\tools\Launch-WorldEditor.ps1 -StudioUi
 
-The optional -StudioLayout parameter names a personal .ini layout file in an
-existing directory. The separate -studio build suffix preserves the previous
-editor build. The default launcher still uses the legacy bitmap shell.
-The actual renderer, project files, game and input commands are shared.
-The new native test retains the original round-trip and also drives real
-search, inspector and Play Map widgets using actual submitted bounds,
-captures a native screenshot, and validates saved/reopened geometry with
-the unchanged game executable. All new gates remain pending until CI passes;
-physical GPU and independent review are separate requirements.
-
-Studio regression evidence: first #73 round-trip (job 141785482878) passed
-legacy editor/input/playtest, then hit the pinned ImGui InputScalar assertion
-when opening the selected inspector. The engine fix uses validated InputText
-instead of the unsupported scalar flag. The native test now also types a
-value and cancels it before saving, checks the unchanged document, and then
-commits the intended value. Both pins updated to the exact fix; full CI reruns.
-
-## Studio asset preview candidate
-
-Both pins for this validation branch point to dc1bb70526bc5c36ca25da360901d40a3309c6bb (NovaCore #62).
-The opt-in Studio launcher now passes the actual project manifest and root.
-The native test selects map_cover_crate_01, imports the existing cooked GLB,
-waits for its resident mesh resource and submitted frame, captures the actual
-window, returns to the map and verifies unchanged authored data. This is
-preview only, not runtime asset placement. Preserve all prior round-trip tests.
+The launcher uses the real project manifest and optional personal Studio
+layout/keymap. Static mesh preview is not asset placement yet. Software Vulkan
+is not physical-GPU acceptance. No independent review is claimed.

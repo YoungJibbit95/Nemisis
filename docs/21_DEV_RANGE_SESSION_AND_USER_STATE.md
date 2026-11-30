@@ -1,5 +1,9 @@
 # 21 Dev Range Session And User State
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
 ## Goal
 
 The Dev Shooting Range must be a stable playable loop while the engine backbone is still growing. It should let us test camera feel, weapon tuning, attachment behavior, player HUD, target feedback, and later prediction/reconciliation without waiting for a full match mode.

@@ -1,5 +1,9 @@
 # 15 Playable Dev Sandbox
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
 ## Purpose
 
 The playable dev sandbox is the first runtime loop for testing Nemisis features while the deeper engine backbone is still being built.

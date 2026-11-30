@@ -1,5 +1,11 @@
 # 01 Gameplay Architecture
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
+<p align="center"><img src="branding/diagrams/gameplay.svg" alt="Conceptual gameplay flow; see the detailed technical text below" width="1040"></p>
+
 Nemisis game code is split by gameplay responsibility and consumes NovaCore through public `novacore/...` headers only.
 
 ## Architecture Goal

@@ -1,5 +1,10 @@
 # Recovery progress
 
+## 2026-11-30 Studio integration onto real main pin
+
+- NovaCore #55/#62 integrated, main 6290d0baed15fb5e26f4eb8bd808a5572dfc5fcb. Nemisis #73 all 8 CI passed; #76 native Studio round-trip and real crate preview passed at c911b61cebc18a32a2bea54901b573fea3925875 (job 141794795069). Preserve both packages in one reviewable integration onto actual game main c27059d792fecdf50bc364803326d79460336085; update both pins to 6290d0baed15fb5e26f4eb8bd808a5572dfc5fcb. Fresh exact-head CI required. No independent review or physical-GPU acceptance from this session. Prior release and parallel validation branches untouched.
+
+
 ## 2026-11-30 Modular World Editor consumer candidate
 
 - Nemisis main `46be595ea37f61154eccb38cecf7786b6e87be66` had not yet received the authored-world runtime and launcher. The existing local integration `60980b6e4cbb377b5a0e734ec83963de40444f2f` is reused without modifying that branch or recreating completed work. Both draft pins target NovaCore #44 `79a63a40a382a24db8027de93ba4b3bd3bc8384a` for exact consumer testing; no production pin changed.

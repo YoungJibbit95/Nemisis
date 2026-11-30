@@ -1,5 +1,9 @@
 # 11 UI Menus Settings
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
 ## UI Goal
 
 The game UI should feel modern, smooth, and custom. It should support rounded edges, blur, glow, smooth text, animated focus, and controller navigation. ImGui is used for debug tools only.
