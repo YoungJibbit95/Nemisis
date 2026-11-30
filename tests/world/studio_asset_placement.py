@@ -14,8 +14,8 @@ import sys
 import time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from editor_native_roundtrip import wait_for, window, xdo, click, shortcut, read, equivalent, request_close
-from studio_native_roundtrip import latest_widgets, press_widget, snapshot
+from editor_native_roundtrip import wait_for, window, xdo, click, shortcut, read, equivalent, request_close, camera_events
+from studio_native_roundtrip import latest_widgets, widget, press_widget, snapshot
 
 
 def wait_meshes(log, instances, resources):
@@ -119,13 +119,13 @@ def edit(editor, source, saved, log, screenshot):
                 except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
 
 
-def reopen(editor, source, output, log):
+def reopen(editor, source, output, log, count=2):
     with log.open("w",encoding="utf-8") as stream:
         proc=launch(editor,source,output,stream)
         try:
             wid=find_editor(proc,log)
-            wait_meshes(log,2,1)
-            save(wid,output,lambda d:len(mesh_objects(d))==2)
+            wait_meshes(log,count,1)
+            save(wid,output,lambda d:len(mesh_objects(d))==count)
             equivalent(read(output),read(source))
             request_close(wid)
             assert proc.wait(timeout=20)==0
@@ -134,6 +134,114 @@ def reopen(editor, source, output, log):
                 proc.terminate()
                 try: proc.wait(timeout=5)
                 except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
+
+
+def native_drag(editor, source, out):
+    """Real left-button gestures against the central dock, never test commands."""
+    saved = out/"grid-drag.world.json"
+    log = out/"grid-drag.log"
+    original = read(source)
+    with log.open("w",encoding="utf-8") as stream:
+        proc=launch(editor,source,saved,stream)
+        try:
+            wid=find_editor(proc,log)
+            press_widget(wid,log,"asset-browser")
+            press_widget(wid,log,"asset-search",field=True)
+            xdo("type","--delay",70,"map_cover_crate_01")
+            widget(log,"asset.map_cover_crate_01")
+            before_camera=len(camera_events(log))
+
+            def start_drag():
+                x,y,w,h=widget(log,"asset.map_cover_crate_01")
+                assert w>40 and h>0 and 0<=x<1280 and 0<=y<800
+                px,py=round(x+w/2),round(y+h/2)
+                xdo("mousemove","--window",wid,px,py)
+                time.sleep(0.35)
+                xdo("mousedown",1)
+                time.sleep(0.35)
+                # Cross ImGui's drag threshold while still on the actual row.
+                xdo("mousemove","--window",wid,px+16,py)
+                time.sleep(0.35)
+
+            def target(x,y):
+                xdo("mousemove","--window",wid,x,y)
+                time.sleep(0.65)
+
+            def save_fresh():
+                previous=saved.stat().st_mtime_ns if saved.is_file() else None
+                target(640,400)
+                shortcut("s","Control_L")
+                wait_for(lambda: saved.is_file() and saved.stat().st_mtime_ns!=previous)
+                return read(saved)
+
+            equivalent(save_fresh(),original)
+            # Invalid release onto the asset browser must not create anything.
+            try:
+                start_drag()
+                x,y,w,h=widget(log,"asset-search")
+                target(round(x+w/2),round(y+h/2))
+            finally:
+                xdo("mouseup",1)
+            equivalent(save_fresh(),original)
+
+            # Escape while the button is held must stay cancelled even when
+            # the pointer returns to the same valid grid point.
+            try:
+                start_drag()
+                target(640,400)
+                shortcut("Escape")
+                target(650,410)
+                target(640,400)
+            finally:
+                xdo("mouseup",1)
+            equivalent(save_fresh(),original)
+
+            # Successful native drag. Capture held preview as visual evidence;
+            # assert the serialized document only changes after release.
+            try:
+                start_drag()
+                target(640,400)
+                snapshot(wid,out/"grid-drag-held-preview.png")
+                previous=saved.stat().st_mtime_ns
+                shortcut("s","Control_L")
+                assert saved.stat().st_mtime_ns==previous,"Save shortcut escaped active drag"
+                # Camera activation must not steal this pointer gesture.
+                xdo("keydown","space")
+                time.sleep(0.35)
+                assert len(camera_events(log))==before_camera
+            finally:
+                xdo("mouseup",1)
+                xdo("keyup","space")
+            wait_meshes(log,1,1)
+            placed=save_fresh()
+            assert placed["schemaVersion"]==2 and len(mesh_objects(placed))==1
+            instance=mesh_objects(placed)[0]
+            assert instance["assetId"]=="map_cover_crate_01"
+            assert instance["rotationDegrees"]==[0,0,0] and instance["scale"]==[1,1,1]
+            assert all(abs(v*4-round(v*4))<1e-5 for v in (instance["position"][0],instance["position"][2]))
+            equivalent({"schemaVersion":original["schemaVersion"],"id":placed["id"],
+                        "objects":[o for o in placed["objects"] if o["kind"]!="mesh"]},original)
+            # One drag == one undo; redo restores the exact identity and TRS.
+            shortcut("z","Control_L")
+            equivalent(save_fresh(),original)
+            shortcut("y","Control_L")
+            equivalent(save_fresh(),placed)
+            assert len(camera_events(log))==before_camera
+            snapshot(wid,out/"grid-drag-committed.png")
+            request_close(wid)
+            assert proc.wait(timeout=20)==0
+        except Exception:
+            print(log.read_text(errors="replace")[-20000:],flush=True)
+            raise
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try: proc.wait(timeout=5)
+                except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
+    reopened=out/"grid-drag-reopened.world.json"
+    reopen(editor,saved,reopened,out/"grid-drag-reopen.log",count=1)
+    print("Native drag, invalid release, Escape, shortcut isolation and one-step undo/redo passed",flush=True)
+    return reopened
 
 
 def native_picking(editor, out):
@@ -223,6 +331,10 @@ def main():
     edit(editor,original,saved,out/"placement.log",screenshot)
     reopen(editor,saved,reopened,out/"reopen.log")
     native_picking(editor,out)
+    dragged=native_drag(editor,original,out)
+    result=subprocess.run([str(game),"--map",str(dragged),"--check-map"],check=True,
+                          capture_output=True,text=True,timeout=30)
+    assert "meshes=1 mesh_assets=1" in result.stdout,result.stdout
     result=subprocess.run([str(game),"--map",str(reopened),"--check-map"],check=True,
                           capture_output=True,text=True,timeout=30)
     assert "meshes=2 mesh_assets=1" in result.stdout,result.stdout
