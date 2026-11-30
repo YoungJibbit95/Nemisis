@@ -72,6 +72,24 @@ jobs:
               print("RIFLE_RECOVERY", name, path.stat().st_size, digest, dimensions, flush=True)
           PY
           git diff --exit-code -- "$source" tools/assets/bake_helion_rifle_surfaces.py
+      - name: Transport verified recovery candidates for repository restoration
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib
+          from pathlib import Path
+          expected = {
+              "rifle_normal.png": "1c0918d2e6e00bcf6a30f39771b4218e1d1037fa114c9e17146a53f03b3d31fe",
+              "rifle_graphite.jpg": "28a423039a405233ca8ed6d552518c6f64cf517cce86b71139d309cda9c33351",
+          }
+          for name, digest in expected.items():
+              data = (Path("assets/generated/helion_rifle") / name).read_bytes()
+              assert hashlib.sha256(data).hexdigest() == digest
+              encoded = base64.b64encode(data).decode("ascii")
+              chunks = [encoded[i:i+2048] for i in range(0,len(encoded),2048)]
+              print("RIFLE_PAYLOAD_BEGIN", name, len(data), len(chunks), digest)
+              for i, chunk in enumerate(chunks):
+                  print("RIFLE_PAYLOAD_PART", name, i, chunk)
+          PY
       - name: Upload genuine authored-recipe output for consumer and asset-owner review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
