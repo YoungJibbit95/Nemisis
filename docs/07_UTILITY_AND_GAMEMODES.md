@@ -1,5 +1,9 @@
 # 07 Utility and Gamemodes
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
 ## Utility Goal
 
 Utility is sandbox-oriented, not hero-kit-oriented. It should give players tools that interact with movement, space, and timing without making the first game a hero shooter.

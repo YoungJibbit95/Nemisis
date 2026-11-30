@@ -1,5 +1,9 @@
 # NEMISIS — Story & Lore Bible v0.1
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
 ## 1. Grundprämisse
 
 Das Spiel spielt im Jahr **2220**. Die Menschheit hat die Grenzen des Sonnensystems längst verlassen. Durch die Entdeckung stabiler Warpantriebe konnte die Milchstraße kolonialisiert werden. Was einst als goldenes Zeitalter der Expansion begann, wurde zu einem Zeitalter industrieller Ausbeutung, geopolitischer Kontrolle und verdeckter Kriege.

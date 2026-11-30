@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
 <h1 align="center">Project Nemisis · Developer Hub</h1>
 <p align="center"><strong>Gameplay · Worlds · Art · Multiplayer · Playtesting</strong></p>
 <p align="center">
@@ -24,7 +26,11 @@
 > [!IMPORTANT]
 > Nemisis is under active development. The public development guides and archived captures are not release documentation. The current recovery roadmap and progress record take precedence over older plans. Confirm the exact engine revision in [cmake/novacore-revision.txt](../cmake/novacore-revision.txt) before testing.
 
+<br>
+
 ## Engine and game
+
+<p align="center"><img src="branding/diagrams/gameplay.svg" alt="Input, simulation, game state, presentation" width="1040"></p>
 
 ```mermaid
 flowchart LR
@@ -48,7 +54,11 @@ NovaCore owns reusable technology. Nemisis owns player behavior, weapons, game r
 | Interface | [UI, menus and settings](11_UI_MENUS_SETTINGS.md) · [UI design system](ui/UI_DESIGN_SYSTEM.md) |
 | Structure | [Gameplay architecture](01_GAMEPLAY_ARCHITECTURE.md) · [Game lore](22_NEMISIS_LORE.md) |
 
+<br>
+
 ## Worlds and assets
+
+[Authored World / Editor playtest candidate](AUTHORED_WORLD_PLAYTEST.md)
 
 <p align="center">
   <img src="recovery/visual/private-match/outer-facility.png" alt="Archived Outer Facility greybox match capture" width="800">

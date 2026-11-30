@@ -1,5 +1,11 @@
 # 16 Asset Production Plan
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
+<p align="center"><img src="branding/diagrams/production.svg" alt="Conceptual production flow; see the detailed technical text below" width="1040"></p>
+
 ## Goal
 
 This document turns Nemisis asset work into small, agent-ready Blender tasks. It defines what must be made, how it must be exported, and how each asset is accepted before it enters runtime testing.

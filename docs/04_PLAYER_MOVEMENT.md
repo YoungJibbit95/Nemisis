@@ -1,5 +1,11 @@
 # 04 Player Movement
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
+<p align="center"><img src="branding/diagrams/gameplay.svg" alt="Conceptual gameplay flow; see the detailed technical text below" width="1040"></p>
+
 ## Movement Goal
 
 Movement is a core identity system. It should feel fast, fluid, and highly expressive, blending the best of Titanfall, Apex Legends, and Black Ops mechanics, while remaining server-validatable for competitive play.

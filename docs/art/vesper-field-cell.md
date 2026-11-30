@@ -1,5 +1,9 @@
 # Vesper field cell
 
+<p align="center"><img src="../branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../../README.md) · [Documentation](../)</sub>
+
 The Vesper is an original fictional field prop for Nemisis. Its editable Blender scene contains 107 mesh objects. Twelve form the amber cell assembly under the animated exchange control. Three packed images provide the material atlas. The exported GLB uses two rigid batches, each with a near, medium and far index stream.
 
 | Mesh | Near triangles | Medium | Far |

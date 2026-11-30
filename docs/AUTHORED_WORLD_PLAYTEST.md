@@ -1,5 +1,9 @@
 # Authored world playtest candidate (Phase A)
 
+<p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
+
+<sub>[Repository home](../README.md) · [Documentation](./)</sub>
+
 This validation-only candidate reuses the existing local-main-integration
 branch and pins both engine files to 8c08b3e60e79e03329d1c809e7b50f7f77f0724f,
 the input/keybind candidate in NovaCore PR #48, stacked on #44. Do not merge this pin:
