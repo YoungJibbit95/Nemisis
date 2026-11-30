@@ -74,6 +74,8 @@ void DevRangeRigidBodies::reset(const GreyboxWorld& greybox) {
     sensorEnterCount_ = sensorExitCount_ = 0;
     bodies_.shutdown();
     statics_ = buildGreyboxPhysicsWorld(greybox);
+    playerProxy_ = {};
+    if (greybox.prototype) return;
     std::string error;
     physics::RigidBodyWorldConfig config;
     config.maxContactEvents = 256;
@@ -118,6 +120,7 @@ void DevRangeRigidBodies::reset(const GreyboxWorld& greybox) {
 }
 
 void DevRangeRigidBodies::tick(math::Vec3 feet) {
+    if (!playerProxy_.valid()) return;
     if (!bodies_.moveKinematic(playerProxy_, feet + math::Vec3{0, kPlayerHeight * .5F, 0}, {})) {
         throw std::runtime_error("Invalid Dev Range player proxy target");
     }
@@ -165,6 +168,7 @@ bool DevRangeRigidBodies::impact(math::Vec3 origin, math::Vec3 displacement) {
 }
 
 void DevRangeRigidBodies::append(render::RenderFrameInfo& frame, bool showDebug) const {
+    if (!playerProxy_.valid()) return;
     if (!visual_.isValid()) { throw std::runtime_error("Dev Range physics crate visual not registered"); }
     for (const auto& body : bodies_.bodies()) {
         if (body.motion != physics::RigidBodyMotion::Dynamic) { continue; }

@@ -46,6 +46,7 @@ GameSettings gameSettingsFromConfig(
     fallback.video.hudScale = numberOr(document, "video.hud_scale", fallback.video.hudScale);
     fallback.video.menuSafeArea = numberOr(document, "video.menu_safe_area", fallback.video.menuSafeArea);
     fallback.video.showDebugWorldLines = boolOr(document, "video.show_debug_world_lines", fallback.video.showDebugWorldLines);
+    fallback.video.bloomEnabled = boolOr(document, "video.bloom_enabled", fallback.video.bloomEnabled);
 
     fallback.mouse.sensitivityX = clamped(fallback.mouse.sensitivityX, 0.05F, 8.0F);
     fallback.mouse.sensitivityY = clamped(fallback.mouse.sensitivityY, 0.05F, 8.0F);

@@ -19,7 +19,7 @@ public:
               bool mainMenu, bool canInspectActors) const;
 
 private:
-    enum Row { HitZones, Textures, ShadowMap, Contact, Reset, Count };
+    enum Row { HitZones, Shader, Textures, ShadowMap, Lights, Fog, Bloom, Timings, Reset, Count };
     std::array<int, Count> values_{};
     int selected_ = 0;
     bool open_ = false;

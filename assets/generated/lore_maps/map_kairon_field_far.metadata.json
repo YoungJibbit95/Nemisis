@@ -1,0 +1,34 @@
+{
+  "id": "map_kairon_field_far",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_kairon_field_far.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local base",
+  "collision": "none",
+  "lods": [
+    "map_kairon_field_far"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 56,
+    "material_batches": 1,
+    "embedded_images": 3,
+    "min": [
+      -0.8410707712173462,
+      0.0,
+      -0.8027107119560242
+    ],
+    "max": [
+      1.0193579196929932,
+      1.25,
+      0.613196849822998
+    ]
+  }
+}

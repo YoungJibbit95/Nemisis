@@ -1,0 +1,34 @@
+{
+  "id": "map_nysa_interceptor",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_nysa_interceptor.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local flight origin",
+  "collision": "none",
+  "lods": [
+    "map_nysa_interceptor"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 596,
+    "material_batches": 5,
+    "embedded_images": 9,
+    "min": [
+      -2.1500000953674316,
+      -0.3700000047683716,
+      -2.424999952316284
+    ],
+    "max": [
+      2.1500000953674316,
+      0.7950299382209778,
+      2.424999952316284
+    ]
+  }
+}

@@ -56,6 +56,13 @@ void testRangeBandsAndDamage() {
     expect(nemisis::weapons::damageBandForDistance(weapon, 80.0F) == nemisis::weapons::DamageRangeBand::Long, "long band");
     expect(nemisis::weapons::damageAtDistance(weapon, 10.0F) == 28.0F, "close damage");
     expect(near(nemisis::weapons::damageAtDistance(weapon, 10.0F, true), 37.8F), "headshot damage");
+    using nemisis::player::DamageZone;
+    expect(near(nemisis::weapons::damageAtDistance(weapon, 50.0F, DamageZone::Head), 24.0F * 1.35F),
+           "a head contact uses both the measured range band and the weapon's critical multiplier");
+    expect(near(nemisis::weapons::damageAtDistance(weapon, 80.0F, DamageZone::Legs), 19.0F * 0.85F),
+           "a leg contact at long range uses the shared limb multiplier");
+    expect(near(nemisis::weapons::damageAtDistance(weapon, 50.0F, DamageZone::Body), 24.0F),
+           "a body contact at middle range uses the configured base damage");
 }
 
 void testArTtkUsesShotCountAndFireRate() {

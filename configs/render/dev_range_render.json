@@ -1,5 +1,21 @@
 {
   "profile": "dev_range_cool_dusk",
+  "post": {
+    "bloom_strength": 0.16,
+    "bloom_threshold": 0.76
+  },
+  "facility": {
+    "sky_reflections": true,
+    "directional_shadows": true,
+    "height_fog": {
+      "radiance": {"x": 0.42, "y": 0.29, "z": 0.19},
+      "density_per_m": 0.006,
+      "reference_height_m": 0.0,
+      "height_falloff_per_m": 0.065,
+      "start_distance_m": 8.0,
+      "anisotropy": 0.26
+    }
+  },
   "sky": {
     "enabled": true,
     "zenith_color": {

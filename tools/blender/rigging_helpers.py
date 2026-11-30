@@ -173,6 +173,78 @@ def _new_action(
     return action
 
 
+def a1_landing_frames(armature):
+    """Key the A1 landing in armature space. Both grips travel together, the camera stays put."""
+    offsets = [(0, 0), (-.008, .007), (-.041, -.032), (-.058, -.047),
+               (-.030, -.021), (-.005, .004), (0, 0)]
+    return a1_paired_grip_keys(armature, [(f, (0, fore, lift)) for f, (fore, lift) in enumerate(offsets)])
+
+
+def a1_paired_grip_keys(armature, keys):
+    """Solve both wrists to the same authored displacement without stretching either arm."""
+    from mathutils import Quaternion, Vector
+    from math import sqrt
+    frames = []
+    for frame, displacement in keys:
+        transforms = {}
+        for side in ("R", "L"):
+            upper, lower, hand = [armature.data.bones[f"{part}.{side}"]
+                                  for part in ("upper_arm", "lower_arm", "hand")]
+            shoulder, elbow, wrist = upper.head_local, lower.head_local, hand.head_local
+            target = wrist + Vector(displacement)
+            reach = target - shoulder
+            axis = reach.normalized()
+            bend = (elbow - shoulder) - axis * (elbow - shoulder).dot(axis)
+            a, b, d = (elbow - shoulder).length, (wrist - elbow).length, reach.length
+            if not abs(a - b) < d < a + b or bend.length < 1e-6:
+                raise ValueError(f"A1 paired grip exceeds {side} arm reach at frame {frame}")
+            along = (a*a - b*b + d*d) / (2*d)
+            hinge = shoulder + axis * along + bend.normalized() * sqrt(max(0, a*a - along*along))
+            upper_turn = (elbow - shoulder).rotation_difference(hinge - shoulder)
+            lower_turn = (wrist - elbow).rotation_difference(target - hinge)
+            # Desired absolute directions become local deltas. The hand cancels
+            # inherited rotation so an attached prop retains its contact frame.
+            parent_turn = Quaternion()
+            for bone, turn in ((upper, upper_turn), (lower, lower_turn), (hand, Quaternion())):
+                basis = bone.matrix_local.to_quaternion()
+                local = basis.inverted() @ parent_turn.inverted() @ turn @ basis
+                transforms[bone.name] = {"rotation": tuple(local.to_euler("XYZ"))}
+                parent_turn = turn
+        frames.append((frame, transforms))
+    return frames
+
+
+def author_glove_actions(asset_id, armature):
+    """Bake the carry loop and the support hand's release, grasp and reseat on the fitted glove."""
+    from mathutils import Quaternion
+
+    # Two alternating footfalls. The first and final grip frames coincide.
+    carry = [(0, (0, -.030, -.025)), (2, (.013, -.045, -.038)),
+             (5, (.021, -.022, -.013)), (7, (.009, -.015, -.009)),
+             (10, (0, -.030, -.025)), (12, (-.013, -.045, -.038)),
+             (15, (-.021, -.022, -.013)), (17, (-.009, -.015, -.009)),
+             (20, (0, -.030, -.025))]
+    _new_action(asset_id, armature, "sprint", a1_paired_grip_keys(armature, carry))
+    # Relax each knuckle in its actual bend plane toward the preceding phalanx.
+    # The authored palm and wrist remain available to the equipment attachment solver.
+    relaxation = {}
+    for digit in ("thumb", "index", "middle", "ring", "little"):
+        for segment in (2, 3):
+            bone = armature.data.bones[f"{digit}.{segment:02}.L"]
+            direction = (bone.tail_local - bone.head_local).normalized()
+            previous = (bone.parent.tail_local - bone.parent.head_local).normalized()
+            rest = bone.matrix_local.to_quaternion()
+            relaxation[bone.name] = rest.inverted() @ direction.rotation_difference(previous) @ rest
+    reload_keys = []
+    for frame, openness in ((0, 0), (3, .08), (6, .82), (9, .26), (13, .20),
+                            (16, .72), (20, .45), (23, .06), (24, 0)):
+        changes = {name: {"rotation": tuple(Quaternion().slerp(turn, openness).to_euler("XYZ"))}
+                   for name, turn in relaxation.items()}
+        reload_keys.append((frame, changes))
+    _new_action(asset_id, armature, "reload", reload_keys)
+    _reset_pose(armature)
+
+
 def create_character_actions(asset_id: str, armature: bpy.types.Object, *, first_person: bool) -> list[str]:
     """Author small, loopable validation clips that export as independent glTF animations."""
 
@@ -196,6 +268,8 @@ def create_character_actions(asset_id: str, armature: bpy.types.Object, *, first
         (16, {}),
     ]
     clips = [_new_action(asset_id, armature, "idle", idle), _new_action(asset_id, armature, "aim", aim)]
+    if first_person and asset_id == "chr_a1_fp_arms_01":
+        clips.append(_new_action(asset_id, armature, "land", a1_landing_frames(armature)))
 
     if not first_person and "thigh.R" in armature.pose.bones:
         walk = [

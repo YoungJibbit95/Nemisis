@@ -1,46 +1,47 @@
 {
   "id": "wpn_a1_modern_rifle_01",
+  "category": "weapon",
   "source": "assets/source/blender/weapons/wpn_a1_modern_rifle_01.blend",
   "export": "assets/export/gltf/weapons/wpn_a1_modern_rifle_01.glb",
-  "category": "weapon",
   "scale_meters": true,
   "runtime_up_axis": "Y",
   "gameplay_forward_axis": "+Z",
   "blender_up_axis": "+Z",
   "blender_forward_axis": "-Y",
   "dimensions_m": [
-    0.185,
-    1.4525,
-    0.645
+    0.18199999630451202,
+    1.4520699977874756,
+    0.6014492511749268
   ],
   "target_dimensions_m": [
     0.19,
     1.45,
-    0.57
+    0.6
   ],
-  "origin": "Root origin is socket_grip_r; Blender forward axis is -Y.",
+  "origin": "Right-hand attachment at world origin.",
+  "collision": "none",
   "sockets": [
-    "socket_muzzle",
-    "socket_grip_r",
-    "socket_grip_l",
     "socket_eject",
+    "socket_grip_l",
+    "socket_grip_r",
+    "socket_muzzle",
     "socket_vfx"
   ],
-  "collision": "none",
   "lods": [
-    "wpn_a1_modern_rifle_01_lod0",
-    "wpn_a1_modern_rifle_01_lod1"
+    "wpn_a1_modern_rifle_01_lod0"
   ],
   "license": "original_project_asset",
   "external_assets": false,
-  "visual_reference_note": "Original procedural blockout inspired by broad sci-fi shooter silhouettes; no protected marks, copied geometry, or real functional implementation details.",
-  "generated_by": "tools/blender/make_a1_prototype_pack.py",
-  "generated_at_utc": "2026-07-10T14:40:50+00:00",
+  "generated_by": "tools/blender/make_a1_vesper.py",
+  "bytes": 2483248,
   "stats": {
-    "mesh_objects": 15,
-    "vertices": 184,
-    "polygons": 122,
-    "triangles_estimate": 308
+    "editable_parts": 96,
+    "triangles_estimate": 8284,
+    "material_batches": 1
   },
-  "bytes": 32600
+  "index_lods": {
+    "near_triangles": 8284,
+    "medium_triangles": 4142,
+    "far_triangles": 2816
+  }
 }

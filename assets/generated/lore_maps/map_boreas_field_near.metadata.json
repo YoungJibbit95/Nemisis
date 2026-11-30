@@ -1,0 +1,34 @@
+{
+  "id": "map_boreas_field_near",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_boreas_field_near.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local base",
+  "collision": "none",
+  "lods": [
+    "map_boreas_field_near"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 2296,
+    "material_batches": 2,
+    "embedded_images": 3,
+    "min": [
+      -0.8678517937660217,
+      0.0,
+      -0.7878923416137695
+    ],
+    "max": [
+      1.0608618259429932,
+      1.3600000143051147,
+      0.6571043729782104
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "id": "map_nysa_core",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_nysa_core.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "world origin",
+  "collision": "none",
+  "lods": [
+    "map_nysa_core"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 236131,
+    "material_batches": 25,
+    "embedded_images": 46,
+    "min": [
+      -137.7786407470703,
+      -3.5,
+      -119.0
+    ],
+    "max": [
+      142.82095336914062,
+      35.547584533691406,
+      119.0
+    ]
+  }
+}

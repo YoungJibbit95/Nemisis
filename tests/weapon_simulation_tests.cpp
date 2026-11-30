@@ -51,6 +51,40 @@ void testFireConsumesAmmoAndStartsCooldown() {
     expect(state.fireCooldownRemaining > 0.09F, "fire starts cooldown from rpm");
 }
 
+void testWeaponSwitchKeepsEachMagazineAndTimers() {
+    using namespace nemisis::weapons;
+    const auto rifle = testWeapon();
+    auto sidearm = rifle;
+    sidearm.id = "test_sidearm";
+    sidearm.magazineSize = 5;
+    WeaponRuntimeState active;
+    std::vector<WeaponRuntimeState> holstered;
+    equipWeapon(active, holstered, rifle);
+    FireRequest fire;
+    fire.triggerHeld = true;
+    expect(simulateWeaponTick(rifle, active, fire).fired, "fresh primary fires");
+    const float cooldown = active.fireCooldownRemaining;
+    equipWeapon(active, holstered, sidearm);
+    expect(active.ammoInMagazine == 5 && holstered.size() == 1, "sidearm gets its initial magazine once");
+    expect(simulateWeaponTick(sidearm, active, fire).fired, "sidearm fires from its own magazine");
+    equipWeapon(active, holstered, rifle);
+    expect(active.ammoInMagazine == 2 && active.shotIndex == 1 && active.fireCooldownRemaining == cooldown,
+        "switching back keeps the primary magazine, shot sequence and remaining cooldown");
+    expect(!simulateWeaponTick(rifle, active, fire).fired, "a switch cannot bypass cooldown");
+    FireRequest reload;
+    reload.reloadPressed = true;
+    expect(simulateWeaponTick(rifle, active, reload).startedReload, "primary starts a partial reload");
+    const float timeLeft = active.reloadTimeRemaining;
+    equipWeapon(active, holstered, sidearm);
+    expect(active.ammoInMagazine == 4 && !active.reloading, "primary reload never fills the sidearm");
+    equipWeapon(active, holstered, rifle);
+    expect(active.reloading && active.ammoInMagazine == 2 && active.reloadTimeRemaining == timeLeft,
+        "a holstered reload resumes with its original remaining time");
+    equipWeapon(active, holstered, rifle);
+    expect(holstered.size() == 1 && active.reloadTimeRemaining == timeLeft,
+        "re-equipping the active weapon is idempotent");
+}
+
 void testCooldownBlocksImmediateSecondShot() {
     const auto definition = testWeapon();
     nemisis::weapons::WeaponRuntimeState state{};
@@ -154,6 +188,7 @@ void testMovementSpreadTelemetry() {
 
 int main() {
     testFireConsumesAmmoAndStartsCooldown();
+    testWeaponSwitchKeepsEachMagazineAndTimers();
     testCooldownBlocksImmediateSecondShot();
     testReloadCompletesAfterReloadTime();
     testDryFireWhenEmpty();

@@ -54,6 +54,13 @@ void testCookedCharacterImportsAndAnimates() {
     }
 
     nemisis::player::PlayerSkeletalAnimator animator;
+    auto bindMesh = std::make_shared<const novacore::assets::GltfMeshData>(mesh);
+    nemisis::player::PlayerSkeletalAnimator observer;
+    expect(observer.initializeShared(bindMesh, nemisis::player::SkinningOutput::JointPalettes) &&
+        &observer.bindMesh(nemisis::player::PlayerMeshPart::Primary) == bindMesh.get() &&
+        !observer.jointPalette(nemisis::player::PlayerMeshPart::Primary).empty() &&
+        observer.skinnedMesh() == nullptr && observer.ensureCpuVertices() && observer.skinnedMesh(),
+        "shared operator has a usable loading pose on both GPU and CPU paths");
     expect(animator.initialize(mesh), "cooked character skeletal animator initializes");
     const auto initialStats = animator.stats();
     expect(initialStats.jointCount > 10U, "cooked character exposes a real joint hierarchy");
@@ -80,6 +87,17 @@ void testCookedCharacterImportsAndAnimates() {
     expect(positionsDiffer(idleMesh, *animator.skinnedMesh()), "walk clip deforms character vertices away from idle pose");
 
     expect(animator.stats().evaluatedFrameCount >= 8U, "skeletal runtime tracks evaluated frames");
+
+    using namespace nemisis::player;
+    expect(animator.samplePose(walk, 1.0F / 60.0F), "sample a pose for palette deformation");
+    expect(animator.skinPose(nullptr, SkinningOutput::JointPalettes), "produce the GPU palette for the current pose");
+    expect(animator.skinnedMesh() == nullptr && !animator.jointPalette(PlayerMeshPart::Primary).empty(),
+           "a palette-only pose never exposes stale CPU vertices");
+    const auto poses = animator.stats().sampledFrameCount;
+    expect(animator.ensureCpuVertices() && animator.skinnedMesh() != nullptr,
+           "a rejected palette can fall back to CPU deformation");
+    expect(poses == animator.stats().sampledFrameCount && animator.ensureCpuVertices(),
+           "fallback reuses the same solved pose on repeated submissions");
 
     auto layered = walk;
     layered.upperBodyClip = nemisis::player::CharacterAnimationClip::Ads;
@@ -167,11 +185,111 @@ void testSelectedCharacterAndArmsKeepAuthoredBindHierarchy() {
     }
 }
 
+void testFirstPersonLanding(const std::filesystem::path& path) {
+    using namespace nemisis::player;
+    using namespace novacore;
+    assets::GltfMeshData mesh;
+    const auto load = assets::loadGltfMeshData(path, mesh);
+    expect(load.ok() && mesh.animationData != nullptr, "A1 landing rig imports");
+    if (!load.ok() || !mesh.animationData) return;
+
+    PlayerSkeletalAnimator animator;
+    if (!animator.initialize(mesh)) {
+        expect(false, "A1 landing animator initializes");
+        return;
+    }
+    auto position = [&](std::string_view name) {
+        animation::Mat4 transform;
+        expect(animator.socketTransform(name, transform), "A1 attachment resolves on the evaluated pose");
+        return animation::matrixTranslation(transform);
+    };
+    const auto rightAtRest = position("socket_hand_r");
+    const auto handSeparation = position("socket_hand_l") - rightAtRest;
+    const auto cameraAtRest = position("socket_camera");
+    float maxTravel = 0.0F;
+    math::Vec3 atEnd{};
+    CharacterAnimationFrame frame;
+    frame.locomotionClip = CharacterAnimationClip::Land;
+    constexpr float dt = 1.0F / 60.0F;
+    for (int tick = 1; tick <= 26; ++tick) {
+        frame.locomotionNormalizedTime = std::min(1.0F, tick * dt / 0.24F);
+        expect(animator.update(frame, dt), "A1 landing sample evaluates");
+        expect(animator.stats().currentClip == "chr_a1_fp_arms_01_land", "authored landing selected");
+        const auto right = position("socket_hand_r");
+        const auto left = position("socket_hand_l");
+        maxTravel = std::max(maxTravel, std::sqrt((right - rightAtRest).lengthSquared()));
+        expect((right - animator.equippedGripDisplacement() - rightAtRest).lengthSquared() < 1e-8F,
+               "weapon-led A1 mount cancels the measured firing-hand travel");
+        expect((position("socket_camera") - cameraAtRest).lengthSquared() < 1e-6F,
+               "the authored arm impulse leaves the camera socket at rest");
+        expect((left - right - handSeparation).lengthSquared() < 2.5e-5F,
+               "hands stay within five millimetres of their relative hold");
+        if (tick == 17) atEnd = right;
+        if (tick > 17) expect((right - atEnd).lengthSquared() < 1e-8F, "landing holds its last pose");
+    }
+    expect(maxTravel > 0.025F, "landing compresses the visible arms before recovery");
+    frame.locomotionClip = CharacterAnimationClip::Ads;
+    for (int tick = 0; tick < 12; ++tick) expect(animator.update(frame, dt), "landing recovers into ADS");
+    expect(animator.stats().currentClip == "chr_a1_fp_arms_01_aim", "ADS regains the authored aim pose");
+    expect(animator.equippedGripDisplacement().lengthSquared() < 1e-8F, "completed exit restores the existing mount");
+
+    // Interrupt near peak compression. The correction fades with the outgoing pose.
+    expect(animator.initialize(mesh), "A1 interruption fixture initializes");
+    frame.locomotionClip = CharacterAnimationClip::Land;
+    for (int tick = 1; tick <= 7; ++tick) {
+        frame.locomotionNormalizedTime = tick * dt / 0.24F;
+        expect(animator.update(frame, dt), "landing enters compression");
+    }
+    float lastCorrection = animator.equippedGripDisplacement().lengthSquared();
+    expect(lastCorrection > 0.001F, "interruption begins with displaced hands");
+    frame.locomotionClip = CharacterAnimationClip::Ads;
+    for (int tick = 0; tick < 12; ++tick) {
+        expect(animator.update(frame, dt), "ADS interrupts the compressed arms");
+        const float correction = animator.equippedGripDisplacement().lengthSquared();
+        expect(correction <= lastCorrection + 1e-8F, "interrupted grip correction recedes monotonically");
+        lastCorrection = correction;
+    }
+    expect(lastCorrection < 1e-8F, "interrupted exit reaches the original ADS mount");
+
+    expect(animator.initialize(mesh), "A1 glove handling fixture initializes");
+    frame = {};
+    frame.locomotionClip = CharacterAnimationClip::Idle;
+    frame.upperBodyClip = CharacterAnimationClip::Reload;
+    frame.upperBodyAlpha = 1.0F;
+    auto reloadAt = [&](float progress) {
+        frame.reloadActionTime = progress;
+        expect(animator.update(frame, 0.0F), "A1 glove samples the weapon's reload clock");
+        expect(animator.stats().upperBodyClip == "chr_a1_fp_arms_01_reload", "A1 reload selects the finger layer");
+        return *animator.skinnedMesh();
+    };
+    const auto seated = reloadAt(0.0F);
+    const auto wristBeforeRelease = position("socket_hand_l");
+    const auto released = reloadAt(0.25F);
+    expect(positionsDiffer(seated, released), "support fingers release on the authoritative reload clock");
+    expect((position("socket_hand_l") - wristBeforeRelease).lengthSquared() < 1e-8F,
+           "releasing the support fingers leaves the IK wrist attachment in place");
+    frame.upperBodyNormalizedTime = 0.80F;
+    expect(!positionsDiffer(released, reloadAt(0.25F)), "generic upper-body phase cannot advance the reload");
+    expect(!positionsDiffer(seated, reloadAt(1.0F)), "support fingers reseat at reload completion");
+
+    auto legacy = std::make_shared<assets::GltfAnimationData>(*mesh.animationData);
+    std::erase_if(legacy->animations, [](const auto& clip) { return clip.name == "chr_a1_fp_arms_01_land"; });
+    mesh.animationData = legacy;
+    expect(animator.initialize(mesh), "A1 rig without the new clip initializes");
+    frame.locomotionClip = CharacterAnimationClip::Land;
+    expect(animator.update(frame, dt) && animator.stats().currentClip == "chr_a1_fp_arms_01_idle",
+           "older A1 cook preserves its idle landing fallback");
+    std::cout << "A1 landing max hand travel (m): " << maxTravel << '\n';
+}
+
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
     testCookedCharacterImportsAndAnimates();
     testSelectedCharacterAndArmsKeepAuthoredBindHierarchy();
+    const auto arms = argc == 2 ? std::filesystem::path(argv[1]) :
+        std::filesystem::path(NEMISIS_SOURCE_ROOT) / "assets/export/gltf/characters/chr_a1_fp_arms_01.glb";
+    testFirstPersonLanding(arms);
     if (failures != 0) {
         std::cerr << failures << " player skeletal animator test(s) failed\n";
         return 1;

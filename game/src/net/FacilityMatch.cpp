@@ -11,18 +11,7 @@
 #include <thread>
 
 namespace nemisis::net {
-namespace {
-using Clock = std::chrono::steady_clock;
-using Endpoint = novacore::net::DatagramEndpoint;
-using Socket = novacore::net::DatagramSocket;
-using namespace std::chrono_literals;
-constexpr auto stepTime = std::chrono::nanoseconds(1'000'000'000 / 60);
-constexpr unsigned inputWindow = 120;
-
-const char* mapName(MatchMap map) { return map == MatchMap::OuterFacility ? "outer-facility" : "dev-range"; }
-const char* modeName(MatchMode mode) { return mode == MatchMode::Duel ? "duel" : "tdm"; }
-
-void printResult(const MatchFrame& frame) {
+void printMatchResult(const MatchFrame& frame) {
     std::cout << "MATCH_RESULT " << frame.tick << ' ' << frame.remaining;
     const auto players = std::span(frame.players).first(2 * frame.rules.teamSize);
     for (const auto& p : players)
@@ -33,6 +22,16 @@ void printResult(const MatchFrame& frame) {
         std::cout << ' ' << p.weapon.weaponId << ' ' << p.holstered.ammoInMagazine;
     std::cout << std::endl;
 }
+
+namespace {
+using Clock = std::chrono::steady_clock;
+using Endpoint = novacore::net::DatagramEndpoint;
+using Socket = novacore::net::DatagramSocket;
+using namespace std::chrono_literals;
+constexpr auto stepTime = std::chrono::nanoseconds(1'000'000'000 / 60);
+constexpr unsigned inputWindow = 120;
+
+const char* modeName(MatchMode mode) { return mode == MatchMode::Duel ? "duel" : "tdm"; }
 
 struct Challenge {
     Endpoint endpoint{};
@@ -46,6 +45,8 @@ struct Peer {
     Clock::time_point lastSeen{};
     std::map<std::uint64_t, MatchInput> inputs;
     unsigned firstAckSamples = 0;
+    unsigned shotsFired = 0;
+    unsigned profileShots = 0, profileHits = 0;
     bool ready = false;
 };
 
@@ -83,15 +84,17 @@ struct RoundStats {
 
 class HostedRound {
 public:
-    HostedRound(Socket& socket, const MatchRules& rules, bool diagnostic)
-        : socket_(socket), arena_(rules.map), peers_(rules.teamSize * 2), diagnostic_(diagnostic) {
+    HostedRound(Socket& socket, MatchArena& arena, const MatchRules& rules, bool diagnostic)
+        : socket_(socket), arena_(arena), peers_(rules.teamSize * 2), diagnostic_(diagnostic) {
+        arena_.clearRewindHistory();
         frame_.rules = rules;
+        frame_.layoutFingerprint = arena_.layoutFingerprint();
         frame_.remaining = rules.durationTicks;
         for (unsigned i = 0; i < peers_.size(); ++i) arena_.spawn(frame_.players[i], i);
     }
 
     void run() {
-        std::cout << "MATCH_ROUND " << mapName(frame_.rules.map) << ' ' << modeName(frame_.rules.mode)
+        std::cout << "MATCH_ROUND " << matchMapName(frame_.rules.map) << ' ' << modeName(frame_.rules.mode)
             << ' ' << frame_.rules.teamSize << std::endl;
         auto next = Clock::now();
         unsigned pulses = 0, terminalTicks = 0;
@@ -112,8 +115,11 @@ public:
                 }
             }
             if (frame_.phase == MatchPhase::Waiting &&
-                std::ranges::all_of(peers_, [](const Peer& peer) { return peer.token != 0 && peer.ready; }))
+                std::ranges::all_of(peers_, [](const Peer& peer) { return peer.token != 0 && peer.ready; })) {
                 frame_.phase = MatchPhase::Playing;
+                if (diagnostic_) std::cout << "MATCH_ROSTER team0=" << peers_.size() / 2 << " team1=" << peers_.size() / 2
+                    << " ready=" << peers_.size() << std::endl;
+            }
 
             const bool simulated = frame_.phase == MatchPhase::Playing;
             if (simulated) simulate();
@@ -128,7 +134,15 @@ public:
             if (next < start - stepTime * 4) next = start;
             std::this_thread::sleep_until(next);
         }
-        printResult(frame_);
+        printMatchResult(frame_);
+        if (diagnostic_) {
+            for (unsigned slot = 0; slot < peers_.size(); ++slot)
+                std::cout << "MATCH_COMBAT_SLOT slot=" << slot << " shots=" << peers_[slot].shotsFired
+                          << " hits=" << frame_.players[slot].hits << '\n';
+            for (unsigned slot = 0; slot < peers_.size(); ++slot)
+                std::cout << "MATCH_WINDOW_COMBAT slot=" << slot << " shots=" << peers_[slot].profileShots
+                          << " hits=" << peers_[slot].profileHits << '\n';
+        }
         stats_.print();
     }
 
@@ -140,15 +154,15 @@ private:
             return;
         }
         if (frame_.phase == MatchPhase::Waiting) {
-            if (decodeMatchReady(bytes) == peer->token) {
+            if (decodeMatchReady(bytes, frame_.layoutFingerprint) == peer->token) {
                 peer->lastSeen = now;
                 peer->ready = true;
-            } else if (decodeMatchAccept(bytes) == peer->token) peer->lastSeen = now;
-            else if (isMatchJoin(bytes)) socket_.send(source, encodeMatchChallenge(peer->token));
+            } else if (decodeMatchAccept(bytes, frame_.layoutFingerprint != 0) == peer->token) peer->lastSeen = now;
+            else if (isMatchJoin(bytes, frame_.layoutFingerprint != 0)) socket_.send(source, encodeMatchChallenge(peer->token, frame_.layoutFingerprint != 0));
             return;
         }
         if (frame_.phase != MatchPhase::Playing) return;
-        const auto packet = decodeMatchCommands(bytes);
+        const auto packet = decodeMatchCommands(bytes, frame_.layoutFingerprint != 0);
         const auto slot = static_cast<unsigned>(peer - peers_.begin());
         if (!packet || packet->slot != slot || packet->token != peer->token) return;
         peer->lastSeen = now;
@@ -163,18 +177,18 @@ private:
 
     void handshake(Endpoint source, const std::vector<std::uint8_t>& bytes, Clock::time_point now) {
         auto challenge = std::ranges::find(challenges_, source, &Challenge::endpoint);
-        if (isMatchJoin(bytes)) {
+        if (isMatchJoin(bytes, frame_.layoutFingerprint != 0)) {
             if (challenge == challenges_.end() || challenge->expires <= now) {
                 challenge = std::ranges::find_if(challenges_, [now](const Challenge& c) { return c.expires <= now; });
                 if (challenge == challenges_.end()) return;
                 const auto token = (std::uint64_t{entropy_()} << 32) | entropy_();
                 *challenge = {source, token ? token : 1, now + 3s};
             }
-            socket_.send(source, encodeMatchChallenge(challenge->token));
+            socket_.send(source, encodeMatchChallenge(challenge->token, frame_.layoutFingerprint != 0));
             return;
         }
         if (challenge == challenges_.end() || challenge->expires <= now ||
-            decodeMatchAccept(bytes) != challenge->token) return;
+            decodeMatchAccept(bytes, frame_.layoutFingerprint != 0) != challenge->token) return;
         const auto vacant = std::ranges::find(peers_, std::uint64_t{0}, &Peer::token);
         if (vacant == peers_.end()) return;
         vacant->endpoint = source;
@@ -192,13 +206,23 @@ private:
                 queue.erase(queue.begin());
             }
         }
-        advanceMatch(arena_, frame_, std::span(inputs).first(peers_.size()));
+        const auto events = advanceMatch(arena_, frame_, std::span(inputs).first(peers_.size()));
         if (!diagnostic_) return;
         for (unsigned i = 0; i < peers_.size(); ++i) {
             const auto& actor = frame_.players[i];
+            if (peers_.size() == 2 && events.respawned[i])
+                std::cout << "MATCH_LIFE actor=" << i << " tick=" << frame_.tick << " dead=0\n";
+            if (peers_.size() == 2 && events.scored[i])
+                std::cout << "MATCH_LIFE actor=" << 1 - i << " tick=" << frame_.tick << " dead=1\n";
             if (actor.acknowledged == 1 && peers_[i].firstAckSamples < 8) {
                 ++peers_[i].firstAckSamples;
                 std::cout << "MATCH_AUTH slot=" << i << " ack=1 z=" << actor.movement.position.z << " server=" << frame_.tick << std::endl;
+            }
+            if (!events.fired[i]) continue;
+            ++peers_[i].shotsFired;
+            if (frame_.tick >= 120 && frame_.tick < 480) {
+                ++peers_[i].profileShots;
+                peers_[i].profileHits += events.hits[i];
             }
         }
     }
@@ -217,7 +241,7 @@ private:
     }
 
     Socket& socket_;
-    MatchArena arena_;
+    MatchArena& arena_;
     std::vector<Peer> peers_;
     MatchFrame frame_;
     std::array<Challenge, 64> challenges_{};
@@ -228,13 +252,19 @@ private:
 }
 
 int runFacilityMatchServer(Endpoint bind, std::span<const MatchRules> rotation, bool singleRound) {
-    if (rotation.empty() || !std::ranges::all_of(rotation, validMatchRules))
-        throw std::invalid_argument("Invalid match rotation");
+    if (rotation.empty()) throw std::invalid_argument("Empty match rotation");
+    std::map<MatchMap, MatchArena> arenas;
+    for (const auto& rules : rotation) {
+        if (!validMatchRules(rules)) throw std::invalid_argument("Invalid match rules");
+        const auto entry = arenas.try_emplace(rules.map, rules.map).first;
+        if (!entry->second.supports(rules))
+            throw std::invalid_argument("Unsupported mode or team size for " + std::string(matchMapName(rules.map)));
+    }
     Socket socket(bind);
     std::cout << "MATCH_LISTEN " << socket.port() << std::endl;
     do {
         for (const auto& rules : rotation) {
-            HostedRound(socket, rules, singleRound).run();
+            HostedRound(socket, arenas.at(rules.map), rules, singleRound).run();
             if (singleRound) return 0;
         }
     } while (true);
@@ -268,7 +298,7 @@ int runFacilityMatchProbe(Endpoint remote) {
         const auto& frame = client.authoritative();
         if (frame.phase == MatchPhase::Waiting) client.confirmMapReady();
         if (frame.phase != MatchPhase::Waiting && !tracedPrediction) {
-            std::cout << "MATCH_RULES " << mapName(frame.rules.map) << ' ' << modeName(frame.rules.mode)
+            std::cout << "MATCH_RULES " << matchMapName(frame.rules.map) << ' ' << modeName(frame.rules.mode)
                 << ' ' << frame.rules.teamSize << "\nMATCH_SLOT " << client.slot()
                 << "\nMATCH_PREDICT slot=" << client.slot() << " input=1 z=" << client.predicted().movement.position.z << std::endl;
             tracedPrediction = true;
@@ -284,7 +314,7 @@ int runFacilityMatchProbe(Endpoint remote) {
             tracedAck = true;
         }
         if (frame.phase == MatchPhase::Finished) {
-            printResult(frame);
+            printMatchResult(frame);
             return tracedPrediction && self.acknowledged ? 0 : 3;
         }
         next += stepTime;

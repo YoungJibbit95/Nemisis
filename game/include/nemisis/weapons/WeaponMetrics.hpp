@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nemisis/weapons/WeaponTypes.hpp"
+#include "nemisis/player/PlayerHealth.hpp"
 
 #include <cstdint>
 
@@ -20,6 +21,7 @@ struct TtkEstimate final {
 
 [[nodiscard]] DamageRangeBand damageBandForDistance(const WeaponDefinition& weapon, float distanceMeters);
 [[nodiscard]] float damageAtDistance(const WeaponDefinition& weapon, float distanceMeters, bool headshot = false);
+[[nodiscard]] float damageAtDistance(const WeaponDefinition& weapon, float distanceMeters, player::DamageZone zone);
 [[nodiscard]] std::uint32_t shotsToEliminate(
     const WeaponDefinition& weapon,
     float targetHealth,

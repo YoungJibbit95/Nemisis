@@ -5,6 +5,1251 @@
   },
   "assets": [
     {
+      "id": "env_nysa_spectrometer_01",
+      "kind": "mesh",
+      "source": "assets/source/blender/environments/env_nysa_spectrometer_01.blend",
+      "cooked": "assets/generated/studio/env_nysa_spectrometer_01.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 4617576,
+      "tags": ["environment", "nysa", "laboratory"]
+    },
+    {
+      "id": "env_nysa_lab_portal_01",
+      "kind": "mesh",
+      "source": "assets/source/blender/environments/env_nysa_lab_portal_01.blend",
+      "cooked": "assets/generated/studio/env_nysa_lab_portal_01.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 3162432,
+      "tags": ["environment", "nysa", "laboratory"]
+    },
+    {
+      "id": "env_nysa_sample_vault_01",
+      "kind": "mesh",
+      "source": "assets/source/blender/environments/env_nysa_sample_vault_01.blend",
+      "cooked": "assets/generated/studio/env_nysa_sample_vault_01.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 3668592,
+      "tags": ["environment", "nysa", "laboratory"]
+    },
+    {
+      "id": "map_nysa_interceptor",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_interceptor.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 72276,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "interceptor"
+      ]
+    },
+    {
+      "id": "map_boreas_atmos",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_atmos.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1054812,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "atmos"
+      ]
+    },
+    {
+      "id": "map_boreas_field_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_field_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 22300,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "field_far"
+      ]
+    },
+    {
+      "id": "map_boreas_field_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_field_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1235528,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "field_near"
+      ]
+    },
+    {
+      "id": "map_boreas_salvage_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_salvage_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 60992,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "salvage_far"
+      ]
+    },
+    {
+      "id": "map_boreas_salvage_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_salvage_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1047452,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "salvage_near"
+      ]
+    },
+    {
+      "id": "map_helion_atmos",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_atmos.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1361620,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "atmos"
+      ]
+    },
+    {
+      "id": "map_helion_field_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_field_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 62328,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "field_far"
+      ]
+    },
+    {
+      "id": "map_helion_field_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_field_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 3567468,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "field_near"
+      ]
+    },
+    {
+      "id": "map_helion_salvage_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_salvage_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 68316,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "salvage_far"
+      ]
+    },
+    {
+      "id": "map_helion_salvage_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_salvage_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1424484,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "salvage_near"
+      ]
+    },
+    {
+      "id": "map_kairon_atmos",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_atmos.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1290340,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "atmos"
+      ]
+    },
+    {
+      "id": "map_kairon_field_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_field_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 20712,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "field_far"
+      ]
+    },
+    {
+      "id": "map_kairon_field_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_field_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1677516,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "field_near"
+      ]
+    },
+    {
+      "id": "map_kairon_salvage_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_salvage_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 45080,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "salvage_far"
+      ]
+    },
+    {
+      "id": "map_kairon_salvage_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_salvage_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 994984,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "salvage_near"
+      ]
+    },
+    {
+      "id": "map_khepra_atmos",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_atmos.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1286256,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "atmos"
+      ]
+    },
+    {
+      "id": "map_khepra_field_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_field_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 22224,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "field_far"
+      ]
+    },
+    {
+      "id": "map_khepra_field_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_field_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1670660,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "field_near"
+      ]
+    },
+    {
+      "id": "map_khepra_salvage_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_salvage_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 59168,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "salvage_far"
+      ]
+    },
+    {
+      "id": "map_khepra_salvage_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_salvage_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1301468,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "salvage_near"
+      ]
+    },
+    {
+      "id": "map_nysa_atmos",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_atmos.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 104496,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "atmos"
+      ]
+    },
+    {
+      "id": "map_nysa_field_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_field_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 279408,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "field_far"
+      ]
+    },
+    {
+      "id": "map_nysa_field_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_field_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 3726548,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "field_near"
+      ]
+    },
+    {
+      "id": "map_nysa_salvage_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_salvage_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 117524,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "salvage_far"
+      ]
+    },
+    {
+      "id": "map_nysa_salvage_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_salvage_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 2609668,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "salvage_near"
+      ]
+    },
+    {
+      "id": "map_orison_atmos",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_atmos.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1293344,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "atmos"
+      ]
+    },
+    {
+      "id": "map_orison_salvage_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_salvage_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 50748,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "salvage_far"
+      ]
+    },
+    {
+      "id": "map_orison_salvage_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_salvage_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1389560,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "salvage_near"
+      ]
+    },
+    {
+      "id": "map_umbra_atmos",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_atmos.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 932448,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "atmos"
+      ]
+    },
+    {
+      "id": "map_umbra_salvage_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_salvage_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 62896,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "salvage_far"
+      ]
+    },
+    {
+      "id": "map_umbra_salvage_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_salvage_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1437952,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "salvage_near"
+      ]
+    },
+    {
+      "id": "map_boreas_night_lights",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_night_lights.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 10732,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "night_lights"
+      ]
+    },
+    {
+      "id": "map_boreas_sky_night",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_sky_night.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 704256,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "sky_night"
+      ]
+    },
+    {
+      "id": "map_helion_night_lights",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_night_lights.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 10740,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "night_lights"
+      ]
+    },
+    {
+      "id": "map_helion_sky_night",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_sky_night.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 596800,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "sky_night"
+      ]
+    },
+    {
+      "id": "map_kairon_night_lights",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_night_lights.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 10736,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "night_lights"
+      ]
+    },
+    {
+      "id": "map_kairon_sky_night",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_sky_night.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 625604,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "sky_night"
+      ]
+    },
+    {
+      "id": "map_khepra_night_lights",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_night_lights.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 10736,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "night_lights"
+      ]
+    },
+    {
+      "id": "map_khepra_sky_night",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_sky_night.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 756740,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "sky_night"
+      ]
+    },
+    {
+      "id": "map_nysa_night_lights",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_night_lights.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 20820,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "night_lights"
+      ]
+    },
+    {
+      "id": "map_nysa_sky_night",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_sky_night.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 685100,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "sky_night"
+      ]
+    },
+    {
+      "id": "map_orison_night_lights",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_night_lights.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 10736,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "night_lights"
+      ]
+    },
+    {
+      "id": "map_orison_sky_night",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_sky_night.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 665068,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "sky_night"
+      ]
+    },
+    {
+      "id": "map_umbra_night_lights",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_night_lights.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 10740,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "night_lights"
+      ]
+    },
+    {
+      "id": "map_umbra_sky_night",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_sky_night.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 351924,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "sky_night"
+      ]
+    },
+    {
+      "id": "map_boreas_sky",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_sky.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 644800,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "sky"
+      ]
+    },
+    {
+      "id": "map_helion_sky",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_sky.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 528672,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "sky"
+      ]
+    },
+    {
+      "id": "map_kairon_sky",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_sky.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 588648,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "sky"
+      ]
+    },
+    {
+      "id": "map_khepra_sky",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_sky.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 592704,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "sky"
+      ]
+    },
+    {
+      "id": "map_nysa_sky",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_sky.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 696628,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "sky"
+      ]
+    },
+    {
+      "id": "map_orison_sky",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_sky.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 693624,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "sky"
+      ]
+    },
+    {
+      "id": "map_umbra_sky",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_sky.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 465840,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "sky"
+      ]
+    },
+    {
+      "id": "map_boreas_prop_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_prop_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 43652,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "prop_far"
+      ]
+    },
+    {
+      "id": "map_boreas_prop_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_prop_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1274320,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "prop_near"
+      ]
+    },
+    {
+      "id": "map_helion_prop_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_prop_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 41132,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "prop_far"
+      ]
+    },
+    {
+      "id": "map_helion_prop_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_prop_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1344268,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "prop_near"
+      ]
+    },
+    {
+      "id": "map_kairon_prop_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_prop_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 41900,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "prop_far"
+      ]
+    },
+    {
+      "id": "map_kairon_prop_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_prop_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1324124,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "prop_near"
+      ]
+    },
+    {
+      "id": "map_khepra_prop_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_prop_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 79308,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "prop_far"
+      ]
+    },
+    {
+      "id": "map_khepra_prop_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_prop_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1268888,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "prop_near"
+      ]
+    },
+    {
+      "id": "map_nysa_prop_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_prop_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 43060,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "prop_far"
+      ]
+    },
+    {
+      "id": "map_nysa_prop_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_prop_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1211652,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "prop_near"
+      ]
+    },
+    {
+      "id": "map_orison_prop_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_prop_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 50408,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "prop_far"
+      ]
+    },
+    {
+      "id": "map_orison_prop_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_prop_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1474880,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "prop_near"
+      ]
+    },
+    {
+      "id": "map_umbra_prop_far",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_prop_far.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 51268,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "prop_far"
+      ]
+    },
+    {
+      "id": "map_umbra_prop_near",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_prop_near.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 1568892,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "prop_near"
+      ]
+    },
+    {
+      "id": "map_boreas_core",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_core.glb",
+      "streamable": true,
+      "priority": 51,
+      "estimated_bytes": 5282548,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "core"
+      ]
+    },
+    {
+      "id": "map_boreas_detail",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_boreas_detail.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 266592,
+      "tags": [
+        "environment",
+        "lore_map",
+        "boreas",
+        "detail"
+      ]
+    },
+    {
+      "id": "map_helion_core",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_core.glb",
+      "streamable": true,
+      "priority": 51,
+      "estimated_bytes": 8974304,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "core"
+      ]
+    },
+    {
+      "id": "map_helion_detail",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_helion_detail.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 320556,
+      "tags": [
+        "environment",
+        "lore_map",
+        "helion",
+        "detail"
+      ]
+    },
+    {
+      "id": "map_kairon_core",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_core.glb",
+      "streamable": true,
+      "priority": 51,
+      "estimated_bytes": 7372668,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "core"
+      ]
+    },
+    {
+      "id": "map_kairon_detail",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_kairon_detail.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 267716,
+      "tags": [
+        "environment",
+        "lore_map",
+        "kairon",
+        "detail"
+      ]
+    },
+    {
+      "id": "map_khepra_core",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_core.glb",
+      "streamable": true,
+      "priority": 51,
+      "estimated_bytes": 6642500,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "core"
+      ]
+    },
+    {
+      "id": "map_khepra_detail",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_khepra_detail.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 219480,
+      "tags": [
+        "environment",
+        "lore_map",
+        "khepra",
+        "detail"
+      ]
+    },
+    {
+      "id": "map_nysa_core",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_core.glb",
+      "streamable": true,
+      "priority": 51,
+      "estimated_bytes": 34269676,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "core"
+      ]
+    },
+    {
+      "id": "map_nysa_detail",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_nysa_detail.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 12531936,
+      "tags": [
+        "environment",
+        "lore_map",
+        "nysa",
+        "detail"
+      ]
+    },
+    {
+      "id": "map_orison_core",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_core.glb",
+      "streamable": true,
+      "priority": 51,
+      "estimated_bytes": 6288240,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "core"
+      ]
+    },
+    {
+      "id": "map_orison_detail",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_orison_detail.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 258072,
+      "tags": [
+        "environment",
+        "lore_map",
+        "orison",
+        "detail"
+      ]
+    },
+    {
+      "id": "map_umbra_core",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_core.glb",
+      "streamable": true,
+      "priority": 51,
+      "estimated_bytes": 5142084,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "core"
+      ]
+    },
+    {
+      "id": "map_umbra_detail",
+      "kind": "mesh",
+      "source": "tools/assets/cook_lore_maps.py",
+      "cooked": "assets/generated/lore_maps/map_umbra_detail.glb",
+      "streamable": true,
+      "priority": 48,
+      "estimated_bytes": 262992,
+      "tags": [
+        "environment",
+        "lore_map",
+        "umbra",
+        "detail"
+      ]
+    },
+    {
       "id": "mat_wpn_ar_polymer_dark",
       "kind": "material",
       "source": "assets/materials/weapons/mat_wpn_ar_polymer_dark.json",
@@ -33,9 +1278,8 @@
       "cooked": "assets/generated/outer_facility/map_facility_trim_01.glb",
       "streamable": true,
       "priority": 50,
-      "estimated_bytes": 9720,
-      "tags": ["environment", "facility", "dev_sandbox"],
-      "dependencies": ["mat_env_movement_accent"]
+      "estimated_bytes": 284636,
+      "tags": ["environment", "facility", "helion", "dev_sandbox"]
     },
     {
       "id": "prop_range_foliage_01",
@@ -217,7 +1461,7 @@
       "cooked": "assets/export/gltf/weapons/wpn_a1_modern_rifle_01.glb",
       "streamable": true,
       "priority": 75,
-      "estimated_bytes": 32644,
+      "estimated_bytes": 2483248,
       "tags": ["weapon", "rifle", "assault_rifle", "a1_prototype_pack", "first_person", "world_model", "visual_blockout", "dev_sandbox"]
     },
     {
@@ -231,13 +1475,33 @@
       "tags": ["weapon", "sidearm", "a1_prototype_pack", "first_person", "world_model", "visual_blockout", "dev_sandbox"]
     },
     {
+      "id": "wpn_a1_vesper_field_01",
+      "kind": "mesh",
+      "source": "assets/source/blender/weapons/wpn_a1_vesper_field_01.blend",
+      "cooked": "assets/generated/studio/wpn_a1_vesper_field_01.glb",
+      "streamable": true,
+      "priority": 73,
+      "estimated_bytes": 2537664,
+      "tags": ["weapon", "first_person", "third_person", "a1_field", "candidate"]
+    },
+    {
+      "id": "chr_a1_field_observer_01",
+      "kind": "mesh",
+      "source": "assets/source/blender/characters/chr_a1_stylized_operator_01.blend",
+      "cooked": "assets/generated/studio/chr_a1_field_observer_01.glb",
+      "streamable": true,
+      "priority": 73,
+      "estimated_bytes": 2059504,
+      "tags": ["character", "third_person", "multiplayer", "a1_field", "candidate"]
+    },
+    {
       "id": "chr_a1_stylized_operator_01",
       "kind": "mesh",
       "source": "assets/source/blender/characters/chr_a1_stylized_operator_01.blend",
       "cooked": "assets/export/gltf/characters/chr_a1_stylized_operator_01.glb",
       "streamable": true,
       "priority": 73,
-      "estimated_bytes": 127772,
+      "estimated_bytes": 1851348,
       "tags": ["character", "third_person", "operator", "a1_prototype_pack", "hitbox_test", "visual_blockout", "dev_sandbox"]
     },
     {
@@ -247,7 +1511,7 @@
       "cooked": "assets/export/gltf/characters/chr_a1_fp_arms_01.glb",
       "streamable": true,
       "priority": 69,
-      "estimated_bytes": 29076,
+      "estimated_bytes": 745692,
       "tags": ["character", "first_person_arms", "a1_prototype_pack", "animation_test", "visual_blockout", "dev_sandbox"]
     },
     {
@@ -367,7 +1631,7 @@
       "cooked": "assets/processed/normalized/project_assets/wpn_project_rifle_ncar.glb",
       "streamable": true,
       "priority": 88,
-      "estimated_bytes": 66314916,
+      "estimated_bytes": 66298624,
       "tags": ["weapon", "rifle", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
     },
     {
@@ -377,7 +1641,7 @@
       "cooked": "assets/processed/normalized/project_assets/wpn_project_smg_fr17.glb",
       "streamable": true,
       "priority": 87,
-      "estimated_bytes": 33297484,
+      "estimated_bytes": 25113776,
       "tags": ["weapon", "smg", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
     },
     {
@@ -387,7 +1651,7 @@
       "cooked": "assets/processed/normalized/project_assets/wpn_project_sidearm_glock19.glb",
       "streamable": true,
       "priority": 86,
-      "estimated_bytes": 4404852,
+      "estimated_bytes": 4405864,
       "tags": ["weapon", "sidearm", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
     },
     {

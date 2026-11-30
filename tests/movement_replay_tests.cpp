@@ -1,7 +1,6 @@
 #include "nemisis/movement/MovementSystem.hpp"
 #include "nemisis/input/GameplayInputBuffer.hpp"
 #include "nemisis/input/InputBindings.hpp"
-#include "nemisis/input/InputCommandBuilder.hpp"
 #include "nemisis/player/PlayerView.hpp"
 #include "nemisis/movement/MovementConfig.hpp"
 
@@ -433,7 +432,7 @@ void testSprintSlideJumpAcrossFrameRates() {
             clock.advance(1.0 / hz);
             while (clock.shouldStep() && path.size() < 100) {
                 const auto tick = clock.consumedSteps();
-                auto command = edges.consumeTick(actions, tick);
+                const auto command = edges.consumeTick(actions, tick);
                 launches += command.jumpPressed;
                 state = movement.simulate(state, player::commandRelativeToView(command, {}), dt);
                 path.push_back(state);

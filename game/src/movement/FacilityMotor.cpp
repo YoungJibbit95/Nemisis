@@ -1,4 +1,5 @@
 #include "nemisis/movement/FacilityMotor.hpp"
+#include "LandingImpact.hpp"
 
 namespace nemisis::movement {
 namespace {
@@ -51,7 +52,7 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         movementCommand.crouchHeld = true;
     }
     state = motor.simulate(state, movementCommand,
-        dt, viewForward);
+        dt, viewForward, !world.authored);
     dev::GreyboxCollisionQuery collisionQuery{};
     collisionQuery.position = state.position;
     collisionQuery.previousPosition = previousMovementPosition;
@@ -101,6 +102,12 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         state.mode == movement::MovementMode::Mantling &&
         state.mantleTimeRemaining > 0.0F;
     const bool stableGroundContact = acceptsStableGroundContact(state, movementCommand, collisionSample);
+    // The swept controller can acquire support before the analytic floor.
+    // Sample downward speed while it still contains this tick's gravity.
+    if (stableGroundContact && state.mode == MovementMode::Airborne &&
+        state.velocity.y < 0.0F && state.jumpBufferRemaining <= 0.0F) {
+        recordLandingImpact(state, -state.velocity.y, motor.tuning());
+    }
     if (!activeMantleInterpolation) {
         state.position = collisionSample.position;
         state = motor.applyWallRunContact(

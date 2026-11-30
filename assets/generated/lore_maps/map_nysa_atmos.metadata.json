@@ -1,0 +1,34 @@
+{
+  "id": "map_nysa_atmos",
+  "source": "tools/assets/cook_lore_maps.py",
+  "export": "assets/generated/lore_maps/map_nysa_atmos.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local flight origin",
+  "collision": "none",
+  "lods": [
+    "map_nysa_atmos"
+  ],
+  "license": "original_project_asset",
+  "external_assets": false,
+  "generated_by": "tools/assets/cook_lore_maps.py",
+  "sockets": [],
+  "stats": {
+    "mesh_objects": 1,
+    "triangles_estimate": 1028,
+    "material_batches": 6,
+    "embedded_images": 9,
+    "min": [
+      -2.7300000190734863,
+      -0.9800000190734863,
+      -6.25
+    ],
+    "max": [
+      2.7300000190734863,
+      2.0751490592956543,
+      6.25
+    ]
+  }
+}

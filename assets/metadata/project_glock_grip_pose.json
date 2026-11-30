@@ -1,0 +1,16 @@
+{
+  "clip_name": "Project Glock Grip",
+  "joint_axes": "Project deform finger hinges measured in the source character",
+  "fingers": {
+    "R/f_index": [30, 75, 45, 0, 0],
+    "R/f_middle": [30, 70, 40, -5, 0],
+    "R/f_ring": [35, 65, 45, -5, 0],
+    "R/f_pinky": [50, 65, 35, -5, 0],
+    "R/thumb": [7, 12, 8, 14, -25],
+    "L/f_index": [20, 85, 45, 10, 0],
+    "L/f_middle": [20, 85, 50, 10, 0],
+    "L/f_ring": [20, 85, 50, 10, 0],
+    "L/f_pinky": [50, 70, 45, -5, 0],
+    "L/thumb": [8, 14, 12, -14, -30]
+  }
+}

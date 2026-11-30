@@ -23,6 +23,7 @@
     "socket_muzzle",
     "socket_grip_r",
     "socket_grip_l",
+    "socket_ads_sight",
     "socket_eject",
     "socket_vfx"
   ],
