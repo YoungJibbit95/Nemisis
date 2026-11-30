@@ -1,67 +1,111 @@
-# Nemisis
+<h1 align="center">
+  <img src="docs/branding/hero.svg" alt="Project Nemisis — Movement. Precision. Teamplay." width="1200">
+</h1>
 
-A 6v6 competitive arena shooter built on the **NovaCore Engine**. Fast-paced gameplay with advanced movement mechanics, precise gunplay, and skill-based combat.
-
+<p align="center"><strong>A competitive arena FPS built from the ground up on NovaCore Engine.</strong></p>
 <p align="center">
-  <img src="https://img.shields.io/github/last-commit/YoungJibbit95/Nemisis?style=for-the-badge&color=8b5cf6" />
-  <img src="https://img.shields.io/github/repo-size/YoungJibbit95/Nemisis?style=for-the-badge&color=6366f1" />
-  <img src="https://img.shields.io/github/issues/YoungJibbit95/Nemisis?style=for-the-badge&color=ec4899" />
-  <img src="https://komarev.com/ghpvc/?username=YoungJibbit95-Nemisis&label=repo%20views&color=8b5cf6&style=for-the-badge" />
+  Fast movement · Precise gunplay · Skill-based team combat
 </p>
 
-## Overview
+<p align="center">
+  <a href="docs/01_GAMEPLAY_ARCHITECTURE.md"><img alt="Game: Arena FPS" src="https://img.shields.io/badge/Game-Arena%20FPS-0891b2?style=flat-square"></a>
+  <a href="docs/00_MASTER_ROADMAP.md"><img alt="Target format: 6v6" src="https://img.shields.io/badge/Target-6v6-0e7490?style=flat-square"></a>
+  <a href="https://github.com/YoungJibbit95/Novacore-Engine"><img alt="Powered by NovaCore" src="https://img.shields.io/badge/Engine-NovaCore-475569?style=flat-square"></a>
+  <a href="docs/recovery/PROGRESS.md"><img alt="Development status: pre-release" src="https://img.shields.io/badge/Status-Pre--release-0891b2?style=flat-square"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/YoungJibbit95/Nemisis/commits/main/"><img alt="Last commit" src="https://img.shields.io/github/last-commit/YoungJibbit95/Nemisis/main?style=flat-square&amp;color=0891b2"></a>
+  <a href="https://github.com/YoungJibbit95/Nemisis/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/YoungJibbit95/Nemisis?style=flat-square&amp;color=0e7490"></a>
+</p>
 
-Nemisis is a ground-up game project targeting a commercial-ready competitive FPS experience with:
+<p align="center">
+  <a href="#the-game">Game</a> ·
+  <a href="#development-preview">Preview</a> ·
+  <a href="#getting-started">Playtest</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="https://github.com/YoungJibbit95/Novacore-Engine">NovaCore Engine ↗</a>
+</p>
 
-- 6v6 team-based gameplay
-- Advanced movement system blending Titanfall, Apex-style flow, and BO-like TTK
-- Precise gunplay and weapon balance
-- Multiple game modes
-- Custom networking architecture
-- Cross-platform support (Windows/Linux first)
+---
 
-For server startup, map rotations, team sizes and the client join command, see
-the [match hosting guide](docs/HOSTING.md).
+## The game
 
-## Project Structure
+**Project Nemisis** aims to deliver a fast, readable, competitive FPS where fluid movement, aim and team decisions matter. The long-term format is **6v6 arena combat**, with an advanced movement system, carefully tuned weapons and a server-authoritative multiplayer foundation. Windows and Linux are the first target platforms.
 
-- `game/include/nemisis/` - Game-layer headers
-- `game/src/` - Game implementation and executable entrypoint
-- `configs/` - Game configuration files (modes, weapons, movement, input)
-- `assets/` - Game assets (models, textures, animations)
-- `tools/blender/` - Blender/Codex asset-agent automation
-- `docs/` - Game design and implementation documentation
+| Design pillar | Vision |
+| :--- | :--- |
+| 🏃 **Movement** | Responsive acceleration, air control, sprinting, sliding and traversal that reward mastery |
+| 🎯 **Gunplay** | Precise input response, readable recoil, predictable feedback and carefully balanced time-to-kill |
+| 🤝 **Teamplay** | Competitive arena layouts, coordinated routes, meaningful engagements and clear match objectives |
+| 🎨 **Presentation** | Cohesive environments, expressive first- and third-person animation, responsive UI and strong visual readability |
+| 🌐 **Multiplayer** | Fixed-tick gameplay and authoritative combat, using NovaCore's networking foundation |
 
-## Build Requirements
+> [!IMPORTANT]
+> Nemisis is a development project, not a released competitive game. The immediate milestone is a verified, complete server-authoritative **two-player match**. The full 6v6 format and broader feature set are long-term targets. See the [active roadmap](docs/recovery/ROADMAP.md) and [recovery progress](docs/recovery/PROGRESS.md).
 
-- NovaCore Engine (separate repository)
-- C++23 compatible compiler
-- CMake 3.27+
-- Ninja
+## Development preview
 
-Visual Studio 2022 preset support is also available for no-dependency local bootstrapping.
+<p align="center">
+  <img src="docs/recovery/visual/private-match/menu.png" alt="Early Nemisis prototype menu with Outer Facility, Firing Range and Loadout options" width="800">
+  <br><sub>Archived development capture · prototype UI, not final artwork</sub>
+</p>
 
-## Build Instructions
+The current developer sandbox includes the Firing Range, the Outer Facility training map, fixed-step player movement, weapon and shot telemetry, local gameplay UI, and asset loading through NovaCore. The integrated weapon/arms animation and rendering paths remain subject to visual acceptance.
 
-The game resolves NovaCore from `NOVACORE_ENGINE_ROOT`, then `../Novacore-Engine`, then an installed `Novacore` CMake package.
+<details>
+<summary><strong>View archived Outer Facility prototype</strong></summary>
 
-### With full support:
+<br>
+<p align="center">
+  <img src="docs/recovery/visual/private-match/outer-facility.png" alt="Archived early Outer Facility greybox match capture with prototype geometry and HUD" width="800">
+  <br><sub>Development evidence · greybox world and match HUD, not a release screenshot</sub>
+</p>
 
-```powershell
-cmake --preset windows-msvc-debug
-cmake --build --preset windows-msvc-debug
+[Outer Facility design and validation notes](docs/recovery/OUTER_FACILITY.md)
+
+</details>
+
+<details>
+<summary><strong>Art, rigging and animation development</strong></summary>
+
+<br>
+
+| Asset development | Evidence |
+| :--- | :--- |
+| A1 field glove and grip poses | [Asset / rig documentation](docs/art/a1-field-glove.md) · [Reload surfaces](docs/art/a1-field-glove/native-reload-surfaces.jpg) |
+| Vesper field cell | [Asset documentation](docs/art/vesper-field-cell.md) · [Camera-state reference](docs/art/vesper-field-cell/four-states.jpg) |
+
+These records describe specific development checkpoints and may require runtime integration beyond the current main branch. They are not final-game feature claims.
+
+</details>
+
+## Getting started
+
+### 1 · Prepare the workspace
+
+Nemisis uses NovaCore as a separate dependency. For a fresh local checkout, keep both repositories side by side:
+
+```text
+workspace/
+├── Novacore-Engine/
+└── Nemisis/
 ```
 
-`windows-msvc-debug` uses the Visual Studio generator and does not require Ninja or `VCPKG_ROOT`.
+```powershell
+git clone https://github.com/YoungJibbit95/Novacore-Engine.git
+git clone https://github.com/YoungJibbit95/Nemisis.git
+cd Nemisis
+git -C ../Novacore-Engine checkout --detach (Get-Content cmake/novacore-revision.txt).Trim()
+```
 
-### Play Nemisis in CLion
+> [!NOTE]
+> Use the exact engine revision in [`cmake/novacore-revision.txt`](cmake/novacore-revision.txt) for reproducibility. The checkout command above is intended for a fresh engine checkout; preserve any existing local work. CMake resolves the engine from `NOVACORE_ENGINE_ROOT`, then `../Novacore-Engine`, then an installed `Novacore` package.
 
-Use the NovaCore revision in `cmake/novacore-revision.txt` in the sibling
-`Novacore-Engine` checkout. The Ninja playtest preset builds an optimized game
-with the Project rifle, hand IK, native UI and Jolt. On Windows run the game
-with the **Nemisis - Latest Dev (Vulkan)** run configuration. Enable the `playtest-vulkan` Release profile in **Settings → Build, Execution, Deployment → CMake** and apply the change. The configuration builds the preset-specific `nemisis_latest_dev` target and runs `nemisis_game`. It opens the main menu. Choose **Play → Outer Facility** to enter the relay yard and clear its three targets. **Firing Range** opens the training drills. Escape returns to the menu, where Settings and Loadout are available between runs.
+**Requirements:** NovaCore, C++23 compiler, CMake 3.27+, and Ninja for the Ninja presets. Visual Studio 2022 presets are also available. A graphical playtest requires the appropriate Vulkan/SDL3 dependencies and a usable GPU.
 
-The same launch from a terminal is
+### 2 · Launch the developer playtest (Windows)
+
+The optimized Vulkan playtest preset includes the Project rifle, hand IK, native UI and Jolt.
 
 ```powershell
 cmake --preset playtest-vulkan
@@ -70,93 +114,151 @@ cd build/playtest-vulkan
 ./nemisis_game.exe --game
 ```
 
-Use `--game --outer-facility --profile-range=600` to profile the relay yard, or `--vulkan --dev-range --project-rifle-ready --material-textures --physics-props --profile-range=600` for the original firing range. Both record after 12 warm-up frames and exit. The facility profile runs a repeatable sprint, slide, jump and aimed burst sequence from the south gate. It reports distance traveled, shots and hits at shutdown.
-Each `range_frame` CSV row contains the frame index, fixed ticks since the last
-frame, total frame time, time before the frame callback, scene preparation time
-and time spent in the renderer calls. Timings use wall-clock milliseconds and
-include any waits.
+| In the main menu | What to try |
+| :--- | :--- |
+| **Play → Outer Facility** | Explore the relay yard and clear its three targets |
+| **Firing Range** | Training drills and weapon feedback |
+| **Settings / Loadout** | Inspect available configuration between runs |
 
-### Full vcpkg/Ninja support:
+Escape returns to the menu.
+
+<details>
+<summary><strong>CLion · recommended developer run configuration</strong></summary>
+
+<br>
+
+Enable the `playtest-vulkan` Release profile in **Settings → Build, Execution, Deployment → CMake** and apply the change. Select **Nemisis - Latest Dev (Vulkan)**. This builds the preset-specific `nemisis_latest_dev` target and launches `nemisis_game`.
+
+See the [IDE and Blender runbook](docs/17_IDE_TOOLCHAIN_AND_BLENDER_RUNBOOK.md) for toolchain setup.
+
+</details>
+
+<details>
+<summary><strong>Alternative build presets · Visual Studio, vcpkg, Linux and headless</strong></summary>
+
+<br>
+
+| Environment | Configure / build preset |
+| :--- | :--- |
+| Visual Studio 2022 | `windows-msvc-debug` |
+| Ninja + vcpkg | `windows-ninja-vcpkg-debug` |
+| Visual Studio + vcpkg | `windows-msvc-vcpkg-debug` |
+| Visual Studio, no dependencies | `windows-vs2022-no-deps` |
+| Local Ninja, no dependencies | `local-debug-no-deps` |
+| Linux / Clang | `linux-clang-debug` |
+| Linux / Clang + vcpkg | `linux-clang-vcpkg-debug` |
 
 ```powershell
-cmake --preset windows-ninja-vcpkg-debug
-cmake --build --preset windows-ninja-vcpkg-debug
+cmake --preset windows-msvc-debug
+cmake --build --preset windows-msvc-debug
 ```
 
-### Full vcpkg support without Ninja:
+`windows-msvc-debug` uses the Visual Studio generator without Ninja or `VCPKG_ROOT`. Replace the preset name in both commands to select another configuration. See [CMakePresets.json](CMakePresets.json).
+
+</details>
+
+<details>
+<summary><strong>Profiling and smoke-test commands</strong></summary>
+
+<br>
+
+Append `--outer-facility --profile-range=600` to the normal `--game` launch for the repeatable relay-yard profile. The original range profiling flags are:
 
 ```powershell
-cmake --preset windows-msvc-vcpkg-debug
-cmake --build --preset windows-msvc-vcpkg-debug
+./nemisis_game.exe --vulkan --dev-range --project-rifle-ready --material-textures --physics-props --profile-range=600
 ```
 
-### Sibling checkout fallback:
+Both profiles record after 12 warm-up frames and exit. The facility profile exercises sprint, slide, jump and aimed bursts and reports distance, shots and hits. Each `range_frame` CSV row includes the frame index, fixed ticks, frame time, pre-callback time, scene preparation and renderer call time. Wall-clock timings include waits.
 
-The reproducible recovery baseline uses `ci-headless-linux` (Ubuntu/Clang),
-`ci-headless-windows` (Windows/MSVC), or `ci-headless` (local Ninja): configure,
-build and run CTest with the same preset name. CI checks out the full NovaCore
-commit in `cmake/novacore-revision.txt`; use that revision locally to reproduce it.
-These presets validate from the source checkout without staging authoring assets.
+`nemisis_game --smoke-test` performs a short runtime check and is registered in CTest as `nemisis_game_smoke`.
 
-The headless CTest presets explicitly exclude the `gpu` label. All three graphics
-smokes remain registered and require an active Vulkan backend, loaded runtime data
-and a successful process exit. With a graphical build and usable GPU run:
+</details>
+
+### Hosting & multiplayer
+
+The [match hosting guide](docs/HOSTING.md) documents server startup, map rotations, team sizes and the client join command. Follow the [two-player acceptance criteria](docs/recovery/ROADMAP.md#two-player-match-acceptance) for the current milestone rather than assuming full multiplayer release readiness.
+
+## Validation
+
+Use the pinned NovaCore revision and matching `ci-headless-linux`, `ci-headless-windows` or local `ci-headless` configure/build/test presets. For example:
+
+```bash
+cmake --preset ci-headless-linux
+cmake --build --preset ci-headless-linux
+ctest --preset ci-headless-linux
+```
+
+The headless presets exclude the explicit `gpu` label and validate from the source checkout without staging authoring assets.
+
+<details>
+<summary><strong>Graphical acceptance and legacy no-dependency tests</strong></summary>
+
+<br>
+
+Run registered GPU smokes on a graphical Windows build with a usable Vulkan backend and loaded runtime data:
 
 ```text
 ctest --test-dir build/windows-msvc-debug -C Debug -L gpu --output-on-failure
 ```
 
-For a legacy no-deps build, use:
+For a legacy local no-dependency build:
 
 ```text
 ctest --test-dir build/local-debug-no-deps -LE gpu --output-on-failure
 ```
 
-A headless run is not GPU validation. See
-[recovery progress](docs/recovery/PROGRESS.md) before continuing.
+A headless run is not GPU validation. Successful builds alone do not certify visual quality or multiplayer readiness.
 
-```powershell
-cmake --preset local-debug-no-deps
-cmake --build --preset local-debug-no-deps
-```
+</details>
 
-### Visual Studio no-deps fallback:
+## Project structure
 
-```powershell
-cmake --preset windows-vs2022-no-deps
-cmake --build --preset windows-vs2022-no-deps
-```
+| Location | Purpose |
+| :--- | :--- |
+| [`game/include/nemisis/`](game/include/nemisis) · [`game/src/`](game/src) | Game-layer API, implementation and executable |
+| [`configs/`](configs) | Game modes, weapons, movement, inputs and asset configuration |
+| [`assets/`](assets) | Game models, textures, rigs, animations and content |
+| [`tools/blender/`](tools/blender) · [`tools/assets/`](tools/assets) | Authoring, cooking and asset validation |
+| [`tests/`](tests) | Gameplay and integration validation |
+| [`docs/`](docs) | Game design, development and acceptance records |
 
 ## Documentation
 
-See `docs/` for game design, mechanics, and implementation guides.
+| Start here | Explore |
+| :--- | :--- |
+| [Recovery progress](docs/recovery/PROGRESS.md) | [Active recovery roadmap](docs/recovery/ROADMAP.md) |
+| [Project status / historical milestones](docs/PROJECT_STATUS.md) | [Gameplay architecture](docs/01_GAMEPLAY_ARCHITECTURE.md) |
+| [Player movement](docs/04_PLAYER_MOVEMENT.md) | [Gunplay and weapons](docs/06_GUNPLAY_WEAPONS.md) |
+| [Animation](docs/05_PLAYER_CHARACTER_ANIMATION.md) | [UI, menus and settings](docs/11_UI_MENUS_SETTINGS.md) |
+| [Developer sandbox](docs/15_PLAYABLE_DEV_SANDBOX.md) | [Outer Facility](docs/recovery/OUTER_FACILITY.md) |
+| [Asset production](docs/16_ASSET_PRODUCTION_PLAN.md) | [IDE and Blender runbook](docs/17_IDE_TOOLCHAIN_AND_BLENDER_RUNBOOK.md) |
+| [Match hosting](docs/HOSTING.md) | [Game lore](docs/22_NEMISIS_LORE.md) |
 
-Start with:
+## Project ecosystem
 
-- `docs/PROJECT_STATUS.md` for the current GitHub-visible progress log.
-- `docs/15_PLAYABLE_DEV_SANDBOX.md` for the first playable developer sandbox, controls, telemetry, and current runtime limits.
-- `docs/16_ASSET_PRODUCTION_PLAN.md` for Blender-to-glTF asset production and agent briefs.
-- `docs/17_IDE_TOOLCHAIN_AND_BLENDER_RUNBOOK.md` for IDE setup, local run commands, and Blender CLI setup.
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <h3>NovaCore Engine</h3>
+      <p>Reusable C++23/Vulkan engine technology.</p>
+      <a href="https://github.com/YoungJibbit95/Novacore-Engine"><strong>Explore the engine ↗</strong></a>
+    </td>
+    <td width="50%" align="center">
+      <h3>Project Nemisis</h3>
+      <p>Gameplay, maps, authored content and presentation.</p>
+      <strong>You are here</strong>
+    </td>
+  </tr>
+</table>
 
-## Current Dev Sandbox
+<sub>Public repository; no repository-level license is currently published. Third-party license notices are retained in <a href="third_party/licenses">third_party/licenses</a> and their respective source directories.</sub>
 
-The first playable dev loop is wired through `nemisis_game`: NovaCore window input snapshots update Nemisis actions, the main menu can load the dev shooting range, fixed ticks simulate the local player entity, and dev telemetry logs movement, weapon, command queue, and shot trace data.
+---
 
-At the moment, local configure still requires either Ninja plus a visible C++ compiler in PATH, or Visual Studio 2022 Build Tools for the VS preset.
-
-The game also loads `configs/assets/nemisis_assets.json` into a game asset catalog and queues dev-sandbox preload requests through NovaCore's asset streaming backbone.
-
-For quick runtime checks, `nemisis_game --smoke-test` exits after a few frames and is registered as `nemisis_game_smoke` in CTest.
-
-## Related Projects
-
-- **NovaCore Engine**: https://github.com/YoungJibbit95/Novacore-Engine
-
-## License
-
-See LICENSE file for details.
-
-
-
-
-
+<p align="center">
+  <strong>PROJECT NEMISIS</strong><br>
+  <sub>Movement. Precision. Teamplay.</sub><br><br>
+  <a href="https://github.com/YoungJibbit95/Nemisis/issues">Issues</a> ·
+  <a href="https://github.com/YoungJibbit95/Nemisis/pulls">Pull requests</a> ·
+  <a href="https://github.com/YoungJibbit95/Nemisis/commits/main/">Development activity</a>
+</p>
