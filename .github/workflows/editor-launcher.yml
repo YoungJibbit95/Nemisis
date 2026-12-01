@@ -4,12 +4,20 @@ on:
   pull_request:
     paths:
       - 'tools/Launch-WorldEditor.ps1'
+      - 'tools/Launch-NovaCoreStudio.ps1'
+      - 'tools/studio/**'
+      - 'cmake/novacore-revision.txt'
+      - 'cmake/novacore-ui-revision.txt'
       - 'tests/world_editor_launcher_test.ps1'
       - '.github/workflows/editor-launcher.yml'
   push:
     branches: [main]
     paths:
       - 'tools/Launch-WorldEditor.ps1'
+      - 'tools/Launch-NovaCoreStudio.ps1'
+      - 'tools/studio/**'
+      - 'cmake/novacore-revision.txt'
+      - 'cmake/novacore-ui-revision.txt'
       - 'tests/world_editor_launcher_test.ps1'
       - '.github/workflows/editor-launcher.yml'
   workflow_dispatch:

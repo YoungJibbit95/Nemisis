@@ -24,6 +24,8 @@ $engine = Join-Path $fixture "engine"
 $remote = Join-Path $fixture "origin.git"
 $game = Join-Path $fixture "game"
 $launcher = Join-Path $game "tools/Launch-WorldEditor.ps1"
+$canonical = Join-Path $game "tools/Launch-NovaCoreStudio.ps1"
+$gameRemote = Join-Path $fixture "game-origin.git"
 $shell = (Get-Process -Id $PID).Path
 
 function Launch-Check {
@@ -71,7 +73,34 @@ try {
     Set-Content -LiteralPath (Join-Path $game "configs/assets/nemisis_assets.json") -Value "{}" -Encoding ascii
     Set-Content -LiteralPath (Join-Path $game "cmake/novacore-revision.txt") -Value $mainPin -Encoding ascii
     Set-Content -LiteralPath (Join-Path $game "cmake/novacore-ui-revision.txt") -Value $mainPin -Encoding ascii
-    $null = Commit $game "game fixture"
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../tools/Launch-NovaCoreStudio.ps1") -Destination $canonical
+    $gamePin = Commit $game "game fixture"
+    $null = Git @("init","--bare","--initial-branch=main",$gameRemote)
+    $null = Git @("-C",$game,"remote","add","origin",$gameRemote)
+    $null = Git @("-C",$game,"push","origin","main")
+    Set-Content -LiteralPath (Join-Path $game "unpublished.txt") -Value "keep local" -Encoding ascii
+    $gameStatus = Git @("-C",$game,"status","--porcelain")
+    foreach ($offline in @($false,$true)) {
+        $extra = @()
+        if ($offline) { $extra += "-NoUpdate" }
+        $result = & $shell -NoProfile -File $canonical -EngineRepository $engine -ValidateOnly @extra
+        Assert ($LASTEXITCODE -eq 0) "Canonical launcher validation failed"
+        Assert (($result | Out-String).Contains("Nemisis: $gamePin")) "Incorrect selected game revision"
+    }
+    Assert ((Git @("-C",$game,"status","--porcelain")) -ceq $gameStatus) "Canonical launcher modified user game"
+    $gameWorktree = Join-Path $game ("build/studio-source/g" + $gamePin.Substring(0,12))
+    Assert ((Git @("-C",$gameWorktree,"rev-parse","HEAD")) -ceq $gamePin) "Incorrect isolated game"
+    Set-Content -LiteralPath (Join-Path $gameWorktree "local-dirty.txt") -Value "keep" -Encoding ascii
+    $savedPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        $rejected = & $shell -NoProfile -File $canonical -EngineRepository $engine -ValidateOnly -NoUpdate 2>&1
+        $code = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $savedPreference }
+    Assert ($code -ne 0 -and ($rejected | Out-String).Contains("cleanliness")) "Dirty isolated game not rejected"
+    Assert ((Get-Content -LiteralPath (Join-Path $gameWorktree "local-dirty.txt") -Raw).Trim() -ceq "keep") "Dirty game overwritten"
+    Remove-Item -LiteralPath (Join-Path $gameWorktree "local-dirty.txt")
+
 
     Launch-Check @() $true "NovaCore: $mainPin"
     Launch-Check @("-Keymap","absent.keymap") $false "Editor keymap does not exist"
