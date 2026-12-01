@@ -16,7 +16,7 @@ param(
     [switch]$NoUpdate,
     [switch]$TestOnly,
     [ValidateSet("None","Smoke","Full")][string]$ValidationTier = "None",
-    [ValidateSet("world","diagnostics")][string]$Workspace = "world"
+    [ValidateSet("world","diagnostics","character","animation")][string]$Workspace = "world"
 )
 
 $ErrorActionPreference = "Stop"
@@ -210,6 +210,9 @@ $targets = @("nemisis_game","novacore_world_editor")
 $required = @($gameExe,$editorExe)
 if ($ValidationTier -eq "Full") { $targets += "nemisis_authored_world_tests"; $required += $authoredTest }
 if ($TestOnly) {
+    if (Read-Git $gameRoot @("status","--porcelain","--untracked-files=normal")) {
+        throw "TestOnly requires a clean source checkout."
+    }
     if (-not (Test-Path -LiteralPath $stamp -PathType Leaf)) { throw "No successful build stamp; run BuildOnly first." }
     $identity = Get-Content -LiteralPath $stamp -Raw | ConvertFrom-Json
     if ($identity.game -cne $gameRevision -or $identity.engine -cne $pin -or $identity.configuration -cne "MSVC2022-x64-Debug") {
@@ -253,11 +256,11 @@ if ($ValidationTier -ne "None") {
     $runner = Join-Path $gameRoot "tools/studio/Run-StudioValidation.py"
     if (-not (Test-Path -LiteralPath $runner -PathType Leaf)) { throw "Selected game revision has no Studio validation runner." }
     $null = Get-Command python -ErrorAction Stop
-    $args = @($runner,"--tier",$ValidationTier.ToLowerInvariant(),"--editor",$editorExe,"--game",$gameExe,
+    $validationArgs = @($runner,"--tier",$ValidationTier.ToLowerInvariant(),"--editor",$editorExe,"--game",$gameExe,
         "--project-root",$gameRoot,"--map",$mapPath,"--game-sha",$gameRevision,"--engine-sha",$pin,
         "--configuration","MSVC2022-x64-Debug","--output",(Join-Path $buildRoot "studio-validation"))
-    if ($ValidationTier -eq "Full") { $args += @("--authored-test",$authoredTest) }
-    Invoke-Checked python $args
+    if ($ValidationTier -eq "Full") { $validationArgs += @("--authored-test",$authoredTest) }
+    Invoke-Checked python $validationArgs
 }
 if ($TestOnly) { return }
 
@@ -268,7 +271,19 @@ if ($savePath) { $launchArguments += @("--save-as", $savePath) }
 if ($keymapPath) { $launchArguments += @("--keymap", $keymapPath) }
 if ($StudioUi) { $launchArguments += @("--studio-ui", "--project-root", $gameRoot, "--asset-manifest", $catalog) }
 if ($studioLayoutPath) { $launchArguments += @("--studio-layout", $studioLayoutPath) }
-if ($Workspace -ne "world") { $launchArguments += @("--workspace", $Workspace) }
+if ($StudioUi -and $managed) {
+    $help = & $editorExe --help
+    if ($LASTEXITCODE -ne 0) { throw "Editor capability query failed." }
+    $helpText = $help | Out-String
+    if ($Workspace -ne "world") {
+        if (-not $helpText.Contains("--workspace")) { throw "Selected engine has no workspace selection API." }
+        $launchArguments += @("--workspace", $Workspace)
+    }
+    if ($helpText.Contains("--engine-revision")) {
+        $launchArguments += @("--engine-revision",$pin,"--game-revision",$gameRevision,
+            "--build-configuration","MSVC2022-x64-Debug")
+    }
+} elseif ($Workspace -ne "world") { $launchArguments += @("--workspace", $Workspace) }
 Push-Location -LiteralPath $gameRoot
 try {
     Invoke-Checked $editorExe $launchArguments

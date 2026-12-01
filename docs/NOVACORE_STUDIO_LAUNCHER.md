@@ -18,7 +18,10 @@ interactive launch; -FullValidation adds CPU/editor/KCC and game Vulkan checks
 to the local smoke tier. -ValidateOnly checks revisions without building.
 -NoUpdate uses cached origin refs (not a freshness claim) and an existing
 configured FetchContent cache for builds. -GameRef editor/... and -CandidateRef
-editor/... are explicit nonproduction evaluation paths. Existing
+editor/... are explicit nonproduction evaluation paths. -Workspace selects a
+supported native workspace when the selected engine exposes that CLI; otherwise
+launch refuses. Engine and game SHA labels are passed to supported Studio builds.
+Existing
 Launch-WorldEditor.ps1 behavior remains for legacy callers.
 
 Default smoke: actual SDL/Vulkan Studio startup plus real project map check.
