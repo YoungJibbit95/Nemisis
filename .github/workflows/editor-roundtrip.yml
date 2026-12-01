@@ -17,6 +17,7 @@ on:
       - 'tests/world/studio_asset_preview.py'
       - 'tests/world/studio_asset_placement.py'
       - 'tests/world/studio_wall_construction.py'
+      - 'tests/world/studio_workspace_roundtrip.py'
       - '.github/workflows/editor-roundtrip.yml'
   push:
     branches: [main]
@@ -35,6 +36,7 @@ on:
       - 'tests/world/studio_asset_preview.py'
       - 'tests/world/studio_asset_placement.py'
       - 'tests/world/studio_wall_construction.py'
+      - 'tests/world/studio_workspace_roundtrip.py'
       - '.github/workflows/editor-roundtrip.yml'
   workflow_dispatch:
 
