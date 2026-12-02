@@ -1,5 +1,36 @@
 # Recovery progress
 
+## 2026-12-02 · Studio checkpoint 05
+
+[Room integration #95](https://github.com/YoungJibbit95/Nemisis/pull/95) preserved
+the native seven-piece construction test and runtime doorway KCC fixture.
+[Launcher #96](https://github.com/YoungJibbit95/Nemisis/pull/96) fixed MSVC
+compiler detection under long build paths and CMake dependency fetching on
+Windows. A failed configure previously stopped before any editor could open.
+
+[Production consumer #97](https://github.com/YoungJibbit95/Nemisis/pull/97)
+merged as `3a4cf4c24d18ad163377cca5afd4d9820e2bbe2a` with both pins on
+`d99cc6819f53046b87ddee5a4153648ddd60567f`. The underlying native tab lost
+a press when the pointer entered on the same frame as mouse-down. The engine
+input regression reproduced that behavior and all six native consumer suites
+passed after repair. [Post-merge native run](https://github.com/YoungJibbit95/Nemisis/actions/runs/46833818319).
+Both original validation-only PRs #93 and #94 were superseded.
+
+Windows MSVC Debug consumer `69ad48c` passed eight full-tier checks and the
+normal launcher opened a previously saved room in Animation on the RTX 3070
+Ti. The editor hash was `2a1cce452fb489bcdeacea6805a6304121ed79a2cb124cc0b348693e9fec5fac`
+and the game hash was `4696559581cc5df7f2d2e4fd81dd61f55f3ed14428de9e69514a8f944b161349`.
+The private desktop recorded a clean close, a persistent layout, an unchanged
+map hash and zero foreground violations.
+
+In the next operator preview, four named helper nodes are omitted using
+authored metadata. The GLB and all three evaluated clips retain their
+identities. The independently reviewed [native consumer](https://github.com/YoungJibbit95/Nemisis/actions/runs/46833498722)
+rendered seven visible primitives and showed the complete operator in bind and
+walk. The inspector still clips long numeric rows at 1280 × 800. High-DPI and
+owner visual acceptance remain open. Track the owner wishlist, next work
+packages and the latest verified game/engine pair in the Studio Vault.
+
 ## 2026-12-02 · Nemisis reference project for Studio
 
 The managed launcher opens the Nysa sample laboratory with the Nemisis catalog. Both pins select NovaCore `8aa4176c04f8050861d0caad124d949dab70fb1b` ([project smoke integration](https://github.com/YoungJibbit95/Novacore-Engine/pull/102)). The studio and game rendered four authored mesh instances from three GLBs on an RTX 3070 Ti. The World workspace reads the 17-object document and the game loads its 12 colliders. The native project round trip edits one instance through the inspector, exercises undo and redo, saves, reopens and loads the resulting file in Nemisis. Its CI artifact contains the reopened document and a screenshot.
