@@ -31,6 +31,7 @@ from surfaces import (
     RAIN_SPRAY,
     CANOPY,
     FOREST_STAND,
+    END_GRAIN,
     PANEL,
     WHITE,
 )
@@ -38,7 +39,7 @@ from surfaces import (
 
 class Mesh(YardMesh):
     def __init__(self, bevels=True):
-        self.batches = [([], [], [], []) for _ in range(FOREST_STAND + 1)]
+        self.batches = [([], [], [], []) for _ in range(END_GRAIN + 1)]
         self.bevels = bevels
 
     def box(self, m, x, y, z, w, h, d):
@@ -198,6 +199,7 @@ def make_materials(spec):
         ("rain-leaf-spray", (0.25, 0.40, 0.17), 0, 0.58),
         ("forest-canopy", (0.24, 0.33, 0.14), 0, 0.81),
         ("forest-stand", (0.18, 0.33, 0.15), 0, 0.73),
+        ("exposed-heartwood", (0.46, 0.33, 0.20), 0, 0.84),
     ]
     return choices
 
@@ -238,7 +240,7 @@ def write_mesh(path, mesh, spec, maps, *, occlusion_surfaces=frozenset()):
                 roughnessFactor=0.13,
                 baseColorFactor=[0.83, 0.86, 0.87, 1],
             )
-        if m in (HULL, GROUND, STONE, DECK, BARK, FROND, LEAF, EQUIPMENT_PLATE, WET_MUD, GRAVEL, PUDDLE, RAIN_CONCRETE, RAIN_SPRAY, CANOPY, FOREST_STAND) or (
+        if m in (HULL, GROUND, STONE, DECK, BARK, END_GRAIN, FROND, LEAF, EQUIPMENT_PLATE, WET_MUD, GRAVEL, PUDDLE, RAIN_CONCRETE, RAIN_SPRAY, CANOPY, FOREST_STAND) or (
             m in (SIGNAL, ALLOY, FRAME) and machinery
         ):
             surface_key = {STONE: GROUND, FROND: LEAF, FRAME: ALLOY}.get(m, m)

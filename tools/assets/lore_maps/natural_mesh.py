@@ -122,6 +122,7 @@ def tube(mesh, route, radii, sides):
                 ((lo, v), (hi, v), (hi, new_v), (lo, new_v)),
             )
         v = new_v
+    return rings[0], rings[-1]
 
 
 def leaf(mesh, material, origin, angle, size, tilt):
