@@ -1,5 +1,9 @@
 # Recovery progress
 
+## 2026-12-02 · External technology consumer
+
+The game and Studio reference pins both select NovaCore '09321128f39a7cb185065a10a141e6b2453587a0'. The Windows MSVC Release consumer passed all 46 non-GPU tests against this reachable revision, including hosted-match coverage. The existing game defaults retain the native sampler, KCC and rendering behavior. Optional Ozz/Rigify, offline asset cooks, Jolt comparison and bounded VMA staging are available through the engine contracts. First-person presentation, runtime material binding, further device families and matched long-running competitive sessions have separate adoption gates. See [physics probes](https://github.com/YoungJibbit95/Novacore-Engine/pull/110), [asset cooks](https://github.com/YoungJibbit95/Novacore-Engine/pull/111), [animation](https://github.com/YoungJibbit95/Novacore-Engine/pull/112), [VMA staging](https://github.com/YoungJibbit95/Novacore-Engine/pull/113) and the [registry](https://github.com/YoungJibbit95/Novacore-Engine/pull/115).
+
 ## 2026-12-02 · Studio checkpoint 05
 
 [Room integration #95](https://github.com/YoungJibbit95/Nemisis/pull/95) preserved
