@@ -112,8 +112,9 @@ try {
     }
     Canonical-Refusal @("-NoUpdate","-ValidateOnly","-GameRef","editor/not-cached") "rev-parse"
     Canonical-Refusal @("-NoUpdate","-TestOnly") "No successful build stamp"
-    $managedBuild = Join-Path $gameWorktree ("build/world-editor-local/g" + $gamePin.Substring(0,12) +
-        "-e" + $mainPin.Substring(0,12) + "-studio-msvc2022-x64-debug-v2")
+    $managedBuild = Join-Path $game ("build/s/g" + $gamePin.Substring(0,12) +
+        "-e" + $mainPin.Substring(0,12) + "-ui-vs17d")
+    Assert (Test-Path -LiteralPath (Join-Path $managedBuild "world-editor-revisions.txt")) "Missing isolated build outside source cache"
     $fakeGame = Join-Path $managedBuild "Debug/nemisis_game.exe"
     $fakeEditor = Join-Path $managedBuild "Novacore-Engine/Debug/novacore_world_editor.exe"
     foreach ($fake in @($fakeGame,$fakeEditor)) {
