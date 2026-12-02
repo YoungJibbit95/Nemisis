@@ -94,6 +94,32 @@ int main(int argc, char** argv) {
     wallQuery.previousPosition={-2.5F,0,-1}; wallQuery.position={-2.5F,0,3};
     const auto clear=resolveGreyboxPlayerCollision(built,builtPhysics,wallQuery);
     require(clear.position.z>2.8F,"space beside constructed wall remains walkable");
+
+    // Exact seven-piece geometry of the native room fixture. The runtime
+    // must not fill the 1.2 m doorway or ignore its adjoining wall.
+    WorldDocument room{kWorldSchemaVersion,"room-construction",{
+        {"spawn","Spawn",{0,0,1},WorldMarker{"spawn"}},
+        {"room-floor","Room floor",{0,-0.1F,1},WorldBox{{2,0.1F,2},true}},
+        {"room-left","Room left wall",{-1.875F,1.5F,1},WorldBox{{0.125F,1.5F,1.75F},true}},
+        {"room-right","Room right wall",{1.875F,1.5F,1},WorldBox{{0.125F,1.5F,1.75F},true}},
+        {"room-rear","Room rear wall",{0,1.5F,2.875F},WorldBox{{2,1.5F,0.125F},true}},
+        {"door-left","Door left wall",{-1.3F,1.5F,-0.875F},WorldBox{{0.7F,1.5F,0.125F},true}},
+        {"door-right","Door right wall",{1.3F,1.5F,-0.875F},WorldBox{{0.7F,1.5F,0.125F},true}},
+        {"lintel","Door lintel",{0,2.6F,-0.875F},WorldBox{{0.6F,0.4F,0.125F},true}}
+    }};
+    GreyboxWorld builtRoom;
+    require(!nemisis::world::buildAuthoredWorld(room,catalog,builtRoom),"constructed room runtime");
+    const auto roomPhysics=buildGreyboxPhysicsWorld(builtRoom);
+    require(roomPhysics.staticColliders().size()==7,"one collider per room part");
+    GreyboxCollisionQuery doorQuery;
+    doorQuery.useSweep=true; doorQuery.enableStepUp=false;
+    doorQuery.previousPosition={0,0,1}; doorQuery.position={0,0,-2};
+    const auto doorClear=resolveGreyboxPlayerCollision(builtRoom,roomPhysics,doorQuery);
+    require(doorClear.position.z<-1.5F,"constructed doorway traversable by character");
+    doorQuery.previousPosition={1.3F,0,1}; doorQuery.position={1.3F,0,-2};
+    const auto doorBlocked=resolveGreyboxPlayerCollision(builtRoom,roomPhysics,doorQuery);
+    require(doorBlocked.sweepHit&&doorBlocked.sweepPrimitiveId=="door-right"&&doorBlocked.position.z>-0.75F,
+        "constructed doorway adjoining wall blocks character");
     auto invalid=doc; invalid.objects.pop_back();
     require(nemisis::world::buildAuthoredWorld(invalid,catalog,world).has_value() && world.primitives.size()==2, "missing spawn fails transactionally");
     invalid=doc; invalid.objects[0].data=WorldBox{{4,0.1F,4},false};

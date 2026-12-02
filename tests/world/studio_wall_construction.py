@@ -46,6 +46,55 @@ def fresh_save(saved):
     return read(saved)
 
 
+def native_room(editor,game,out):
+    source,saved,reopened=(out/name for name in ("room.source.world.json","room.world.json","room.reopened.world.json"))
+    initial={"schemaVersion":1,"id":"room-construction","objects":[
+        {"id":"spawn","name":"Spawn","kind":"marker","position":[0,0,1],"markerType":"spawn"}]}
+    source.write_text(json.dumps(initial),encoding="utf-8")
+    log=out/"room.log"
+    # Same initial camera as wall test. Snapped corners (-2,0,-1), (2,0,3).
+    start,end=(729,418),(511,403)
+    expected={
+        "Room floor":([0,-0.1,1],[2,0.1,2]),
+        "Room left wall":([-1.875,1.5,1],[0.125,1.5,1.75]),
+        "Room right wall":([1.875,1.5,1],[0.125,1.5,1.75]),
+        "Room rear wall":([0,1.5,2.875],[2,1.5,0.125]),
+        "Door left wall":([-1.3,1.5,-0.875],[0.7,1.5,0.125]),
+        "Door right wall":([1.3,1.5,-0.875],[0.7,1.5,0.125]),
+        "Door lintel":([0,2.6,-0.875],[0.6,0.4,0.125])}
+    def near(a,b):
+        return len(a)==len(b) and all(abs(x-y)<0.0001 for x,y in zip(a,b))
+    def edit(wid):
+        press_widget(wid,log,"construction-menu")
+        press_widget(wid,log,"construction-room")
+        click(wid,*start)
+        xdo("mousemove","--window",wid,*end)
+        time.sleep(0.5)
+        snapshot(wid,out/"room-preview.png")
+        equivalent(fresh_save(saved),initial)
+        xdo("mousemove","--window",wid,*end)
+        click(wid,*end)
+        built=fresh_save(saved)
+        assert built["schemaVersion"]==1 and len(built["objects"])==8,built
+        boxes=built["objects"][1:]
+        assert {box["name"] for box in boxes}==set(expected),boxes
+        assert len({box["id"] for box in built["objects"]})==8
+        for box in boxes:
+            pos,ext=expected[box["name"]]
+            assert box["kind"]=="box" and box["blocksMovement"] and near(box["position"],pos) and near(box["halfExtents"],ext),box
+        shortcut("Escape")
+        shortcut("z","Control_L")
+        equivalent(fresh_save(saved),initial)
+        shortcut("y","Control_L")
+        equivalent(fresh_save(saved),built)
+        snapshot(wid,out/"room-committed.png")
+    run_session(editor,source,saved,log,edit)
+    run_session(editor,saved,reopened,out/"room-reopen.log",lambda wid:equivalent(fresh_save(reopened),read(saved)))
+    checked=subprocess.run([str(game),"--map",str(reopened),"--check-map"],check=True,capture_output=True,text=True,timeout=30)
+    assert "boxes=7" in checked.stdout,checked.stdout
+    print("Native room preview, seven blocking parts, single undo, redo, stable IDs and game map validation passed",flush=True)
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--editor",type=pathlib.Path,required=True)
@@ -108,6 +157,7 @@ def main():
         subprocess.run([str(game),"--map",str(reopened),"--vulkan-smoke"],stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=120)
     assert re.search(r"Authored Vulkan smoke passed: world=construction spawn=spawn .*colliders=2 authored_meshes=0 mesh_assets=0",
         (out/"construction-game-vulkan.log").read_text(errors="replace"))
+    native_room(editor,game,out)
     for log in out.glob("*.log"):
         assert not re.search(r"Validation Error|ERROR / SPEC|VUID-|X Error of failed request",log.read_text(errors="replace"),re.I),log
     assert hashlib.sha256(game.read_bytes()).hexdigest()==digest
