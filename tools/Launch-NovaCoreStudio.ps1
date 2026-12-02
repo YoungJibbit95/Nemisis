@@ -6,7 +6,7 @@ param(
     [string]$SaveAs = "",
     [string]$Keymap = "",
     [string]$StudioLayout = "",
-    [ValidateSet("world","diagnostics","character","animation")][string]$Workspace = "world",
+    [ValidateSet("world","diagnostics","character","animation","content")][string]$Workspace = "world",
     [string]$GameRef = "main",
     [string]$CandidateRef = "",
     [switch]$NoUpdate,
