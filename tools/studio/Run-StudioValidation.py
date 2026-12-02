@@ -105,6 +105,7 @@ def main():
                 "-screen 0 1280x800x24", sys.executable, root / "tests/world/studio_project_roundtrip.py",
                 "--editor", editor, "--game", game, "--map", map_path, "--output", out / "studio-project-roundtrip"],
                 255, env)
+            suites.sort(key=lambda suite: suite[0] != "studio-workspaces")
             for name, script, needs_game, seconds in suites:
                 cmd = ["timeout", "--kill-after=5s", str(seconds), "xvfb-run", "-a", "-s",
                        "-screen 0 1280x800x24", sys.executable, str(root / script),
