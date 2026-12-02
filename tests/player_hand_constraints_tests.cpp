@@ -497,6 +497,18 @@ void testFieldObserver(const Fixture& fixture) {
                  firstPerson.player.cameraPosition + view.forward * .52F) < .0001F &&
         distance(unit(animation::transformDirection(field.weaponWorld, sight->worldForward)),view.forward) < .0001F,
         "Vesper ADS maps the actual, unobstructed reference to the camera ray at authored eye relief");
+    firstPerson.player.hasAnimationFrame = true;
+    firstPerson.player.weapon.weaponId = "ar_01";
+    firstPerson.player.animation.fireAlpha = 1.0F;
+    const auto shot = evaluateFirstPersonPresentation(firstPerson);
+    const auto shotAxis = unit(animation::transformDirection(shot.weaponWorld, sight->worldForward));
+    expect(shotAxis.y > view.forward.y + .025F && distance(shot.rig.weapon.position, field.rig.weapon.position) > .012F,
+        "Vesper impulse remains visible after full sight alignment");
+    firstPerson.player.animation.fireAlpha = 0.0F;
+    const auto recovered = evaluateFirstPersonPresentation(firstPerson);
+    expect(distance(animation::transformPoint(recovered.weaponWorld, sight->worldPosition),
+                    firstPerson.player.cameraPosition + view.forward * .52F) < .0001F,
+        "Vesper returns the physical sight to the ray after the shot");
     auto mesh = std::make_shared<assets::GltfMeshData>();
     auto path = std::filesystem::path(NEMISIS_SOURCE_ROOT) / "assets/generated/studio/chr_a1_field_observer_01.glb";
     const bool loaded = assets::loadGltfMeshData(path, *mesh).ok();

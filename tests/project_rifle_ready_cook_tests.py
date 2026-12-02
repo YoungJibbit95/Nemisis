@@ -10,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/assets"))
 import cook_project_rifle_ready as ready
+from cook_project_fps_candidate import values as accessor_values
 
 OUTPUT = Path(sys.argv.pop(1))
 
@@ -74,6 +75,46 @@ def sight_blockers(sight, parts, offsets):
 
 
 class ReadyCookTests(unittest.TestCase):
+    def check_fitted_arms(self, old, binary, new, output):
+        source = copy.deepcopy(old["meshes"])
+        attrs = source[0]["primitives"][0]["attributes"]
+        fitted = new["meshes"][0]["primitives"][0]["attributes"]
+        before = accessor_values(old, binary, attrs["POSITION"])
+        after = accessor_values(new, output, fitted["POSITION"])
+        self.assertEqual(len(before), len(after))
+        shift = [math.dist(a, b) for a, b in zip(before, after)]
+        self.assertGreater(sum(d > .004 for d in shift), 300)
+        self.assertLess(max(shift), .04)
+        normals = accessor_values(new, output, fitted["NORMAL"])
+        self.assertTrue(all(abs(math.hypot(*v) - 1.) < .001 for v in normals))
+        attrs.update(POSITION=fitted["POSITION"], NORMAL=fitted["NORMAL"])
+        self.assertEqual(source, new["meshes"], "retain hand surfaces, topology, UVs and weights exactly")
+
+        materials = copy.deepcopy(old["materials"])
+        i = next(i for i, m in enumerate(materials) if m["name"] == "Body")
+        glove = new["materials"][i]
+        self.assertEqual(glove["name"], "Helion Field Gloves")
+        self.assertNotIn("emissiveTexture", glove)
+        materials[i] = glove
+        cloth_index = next(i for i, material in enumerate(materials) if material["name"] == "Jacket")
+        cloth = new["materials"][cloth_index]
+        self.assertEqual(cloth["normalTexture"]["scale"], .24)
+        self.assertEqual(cloth["pbrMetallicRoughness"]["metallicFactor"], 0.)
+        materials[cloth_index] = cloth
+        self.assertEqual(materials, new["materials"])
+        images = copy.deepcopy(old["images"])
+        for texture, filename in ((glove["normalTexture"], "field_gloves_normal.png"),
+                                  (glove["pbrMetallicRoughness"]["baseColorTexture"], "field_gloves.jpg"),
+                                  (cloth["pbrMetallicRoughness"]["baseColorTexture"], "field_sleeves.jpg")):
+            index = new["textures"][texture["index"]]["source"]
+            images[index] = new["images"][index]
+            view = new["bufferViews"][images[index]["bufferView"]]
+            offset = view["byteOffset"]
+            self.assertNotIn("uri", images[index])
+            self.assertEqual(output[offset:offset+view["byteLength"]],
+                             (ready.ROOT / "assets/generated/helion_rifle" / filename).read_bytes())
+        self.assertEqual(images, new["images"])
+
     def test_fr17_clear_reflex_sight(self):
         markers, parts = weapon_geometry("smg_fr17")
         self.assertIn("Plane.030", parts, "the stock optic housing remains")
@@ -83,6 +124,27 @@ class ReadyCookTests(unittest.TestCase):
         self.assertAlmostEqual(sight[1][3], 0.13635, delta=.0001)
         rays = ((0, 0), (.008, 0), (-.008, 0), (0, .008), (0, -.008))
         self.assertEqual(list(sight_blockers(sight, parts, rays)), [])
+
+    def test_field_support_tracks_the_handguard(self):
+        fit = json.loads(ready.ARMED_IDLE_POSE.read_text())["field_support_contact"]
+        _, parts = weapon_geometry("rifle_m4a1")
+        points, indices = parts[fit["mesh_node"]][0]
+        start = 3 * fit["surface_triangle"]
+        surface = [points[index] for index in indices[start:start+3]]
+        doc, _ = ready.read(OUTPUT / "rifle_ready.glb")
+        marker = next(n for n in doc["nodes"] if n.get("name") == "socket_palm_contact_l")
+        matrix = ready.gltf_node_local_matrix(marker)
+        p = ready.mat4_transform_origin(matrix)
+        self.assertEqual(matrix, fit["matrix"])
+        self.assertGreater(matrix[0][0], .38, "the wrist follows the diagonal support grip")
+        self.assertTrue(all(0 < vertex[1] - p[1] < .001 for vertex in surface))
+        contact = next(n for n in doc["nodes"] if n.get("name") == "socket_field_support_surface")
+        surface_point = ready.mat4_transform_origin(ready.gltf_node_local_matrix(contact))
+        self.assertEqual(surface_point, fit["surface_position"])
+        self.assertTrue(all(abs(surface_point[1] - vertex[1]) < .000001 for vertex in surface))
+        for axis in (0, 2):
+            self.assertLess(min(v[axis] for v in surface), p[axis])
+            self.assertGreater(max(v[axis] for v in surface), p[axis])
 
     def test_glock_sights_register_to_actual_notch_and_post(self):
         markers, parts = weapon_geometry("sidearm_glock19")
@@ -266,8 +328,13 @@ class ReadyCookTests(unittest.TestCase):
             old, binary = ready.read(OUTPUT / (name + "_runtime.glb"))
             new, output = ready.read(OUTPUT / (name + "_ready.glb"))
             self.assertEqual(binary, output[: len(binary)])
-            for key in ("meshes", "skins", "materials", "images", "textures"):
-                self.assertEqual(old.get(key), new.get(key))
+            self.assertEqual(old["skins"], new["skins"])
+            self.assertEqual(old["textures"], new["textures"])
+            if name == "arms":
+                self.check_fitted_arms(old, binary, new, output)
+            else:
+                for key in ("meshes", "materials", "images"):
+                    self.assertEqual(old[key], new[key])
             self.assertEqual(old["animations"], new["animations"][:-6])
             glock, exchange = new["animations"][-6:-4]
             self.assertEqual(exchange["name"], "Project M4 Exchange Grip")

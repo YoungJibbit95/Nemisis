@@ -403,7 +403,8 @@ void testWeaponSwapDoesNotFireFromHolsteredHistory() {
     input.weapon.timeSinceLastShotSeconds = 0.0F;
     input.weaponFired = false;
     const auto equipped = evaluate(state, input);
-    expect(equipped.fireAlpha == 0.0F && !hasCharacterAnimationEvent(equipped, CharacterAnimationEvent::Fire),
+    expect(equipped.fireAlpha == 0.0F && equipped.upperBodyClip != CharacterAnimationClip::Fire &&
+           !hasCharacterAnimationEvent(equipped, CharacterAnimationEvent::Fire),
            "the saved sidearm shot index and previous rifle kick do not fire on equip");
 
     input.weapon.weaponId = "ar_01";
@@ -461,6 +462,28 @@ void testProjectWeaponActionContinuity() {
     const auto ads = evaluateProjectWeaponMotion(switching, input.weapon, WeaponClass::Sidearm, 1, 0);
     expect(ads.position.lengthSquared() == 0 && ads.pitchDegrees == 0 && ads.rollDegrees == 0,
         "settled ADS preserves the physical sight alignment through locomotion and equip offsets");
+
+    input.weaponFired = false;
+    const auto next = evaluateProjectWeaponMotion(evaluate(state, input), input.weapon, WeaponClass::Sidearm, 0, 0);
+    expect(next.position.z > sidearmKick.position.z && next.pitchDegrees < sidearmKick.pitchDegrees,
+        "the firing hand begins returning while the muzzle is still rising");
+    const auto catchPose = evaluateProjectWeaponMotion(evaluate(state, input, 4), input.weapon, WeaponClass::Sidearm, 0, 0);
+    expect(catchPose.position.z > 0 && catchPose.position.z < .002F,
+        "the hands catch the return with a small forward overshoot");
+    const auto settled = evaluateProjectWeaponMotion(evaluate(state, input, 2), input.weapon, WeaponClass::Sidearm, 0, 0);
+    expect(settled.position.lengthSquared() == 0 && settled.pitchDegrees == 0,
+        "a completed impulse returns to exact rest before the next shot");
+
+    input = baseInput();
+    input.speed01 = 1.0F;
+    input.velocity.z = 8.6F;
+    input.sprintHeld = true;
+    const auto running = evaluateProjectWeaponMotion(evaluate(state, input, 20), input.weapon, WeaponClass::AssaultRifle, 0, 0);
+    input.weaponFired = true;
+    const auto interruptedSprint = evaluateProjectWeaponMotion(evaluate(state, input), input.weapon, WeaponClass::AssaultRifle, 0, 0);
+    expect(running.pitchDegrees > 15.0F && interruptedSprint.pitchDegrees > 8.0F &&
+           interruptedSprint.pitchDegrees < running.pitchDegrees,
+        "a running shot raises the rifle from its low carry without snapping straight to ready");
 }
 
 void testFootstepAndMovementTechMarkers() {
