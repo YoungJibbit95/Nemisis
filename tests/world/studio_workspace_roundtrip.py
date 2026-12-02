@@ -14,7 +14,7 @@ import time
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 from editor_native_roundtrip import wait_for, window, xdo, click, shortcut, read, equivalent, request_close, camera_events
 from studio_native_roundtrip import latest_widgets, widget, press_widget, snapshot
-from studio_asset_placement import field
+from studio_asset_placement import field, placement_previews
 
 CHARACTER = "chr_a1_stylized_operator_01"
 
@@ -105,10 +105,48 @@ def main():
     def edit(wid):
         press_widget(wid,log,"object.door-left")
         field(wid,log,"transform.0.door-left",-2.75)
+        switch(wid,log,"content",True)
+        # Inspect a production instrument and then change the preview resource
+        # before arming placement with the deterministic crate fixture.
+        for asset_id, image in (("env_nysa_spectrometer_01","content-browser.png"),
+                                ("map_cover_crate_01","content-placement-source.png")):
+            press_widget(wid,log,"asset-search",field=True)
+            shortcut("a","Control_L")
+            xdo("type","--delay",35,asset_id)
+            press_widget(wid,log,"asset."+asset_id)
+            press_widget(wid,log,"asset-preview")
+            resident=rf"^NOVACORE_STUDIO_ASSET_PREVIEW asset={re.escape(asset_id)} resident=1 vertices=[1-9]\d* indices=[1-9]\d*$"
+            wait_for(lambda:re.search(resident,log.read_text(errors="replace"),re.M))
+            assert latest_workspace(log)[0]=="content"
+            snapshot(wid,out/image)
+        shortcut("s","Control_L")
+        assert not saved.exists(),"World save leaked into the content workspace"
+        press_widget(wid,log,"asset-place")
+        state=wait_workspace(log,"world",True)
+        assert int(state[2])==len(original["objects"])
+        xdo("mousemove","--window",wid,640,400)
+        wait_for(lambda:placement_previews(log))
+        shortcut("Escape")
         before_camera=len(camera_events(log))
         state=switch(wid,log,"diagnostics",True)
         assert int(state[2])==len(original["objects"])
-        widget(log,"diagnostics-live")
+        widget(log,"diagnostics-sampled")
+        press_widget(wid,log,"diagnostics-recording")
+        widget(log,"diagnostics-paused")
+        press_widget(wid,log,"diagnostics-clear")
+        widget(log,"diagnostics-empty")
+        press_widget(wid,log,"diagnostics-guide-on")
+        widget(log,"diagnostics-guide-off")
+        assert "diagnostics-sampled" not in latest_widgets(log)
+        press_widget(wid,log,"diagnostics-paused")
+        widget(log,"diagnostics-sampled")
+        press_widget(wid,log,"diagnostics-guide-off")
+        press_widget(wid,log,"diagnostics-resources")
+        widget(log,"diagnostics-allocation-data")
+        press_widget(wid,log,"diagnostics-project")
+        widget(log,"diagnostics-project-map")
+        press_widget(wid,log,"diagnostics-frame")
+        widget(log,"diagnostics-sampled")
         snapshot(wid,out/"diagnostics.png")
         shortcut("d","Control_L")
         shortcut("Delete")
@@ -132,6 +170,12 @@ def main():
         switch(wid,log,"animation",True)
         press_widget(wid,log,"joint.0")
         widget(log,"joint-inspection")
+        press_widget(wid,log,"skeleton-overlay-on")
+        widget(log,"skeleton-overlay-off")
+        press_widget(wid,log,"skeleton-overlay-off")
+        press_widget(wid,log,"animation-loop-on")
+        widget(log,"animation-loop-off")
+        press_widget(wid,log,"animation-loop-off")
         press_widget(wid,log,"animation-clip")
         press_widget(wid,log,"clip-name."+CHARACTER+"_walk")
         chosen=wait_for(lambda:(c if (c:=latest_character(log)) and c["clip"]>=0 else None))
@@ -140,10 +184,16 @@ def main():
         scrub=wait_for(lambda:(c if (c:=latest_character(log)) and c["time"]>0 and
             c["hash"]!=bind["hash"] and c["updates"]>bind["updates"] else None))
         assert scrub["clip"]==chosen["clip"]
+        widget(log,"animation-track.3")  # Four real tracks fit in the default 1280 x 800 layout.
+        x,y,w,h=widget(log,"animation-track.0")
+        click(wid,round(x+w*0.84),round(y+h/2))
+        track_pose=wait_for(lambda:(c if (c:=latest_character(log)) and c["time"]>scrub["time"]
+                               and c["updates"]>scrub["updates"] else None))
+        assert track_pose["clip"]==chosen["clip"]
         snapshot(wid,out/"animation-scrub.png")
         press_widget(wid,log,"animation-play")
-        played=wait_for(lambda:(c if (c:=latest_character(log)) and c["time"]!=scrub["time"] and
-            c["updates"]>scrub["updates"] else None))
+        played=wait_for(lambda:(c if (c:=latest_character(log)) and c["time"]!=track_pose["time"] and
+            c["updates"]>track_pose["updates"] else None))
         press_widget(wid,log,"animation-play")
         time.sleep(0.7)
         paused=latest_character(log)
@@ -179,11 +229,21 @@ def main():
     def reopen(wid):
         widget(reopen_log,"diagnostics-live")
         switch(wid,reopen_log,"world",False)
-        widget(reopen_log,"object.door-left")
+        press_widget(wid,reopen_log,"object.door-left")
+        press_widget(wid,reopen_log,"transform.0.door-left",field=True)
+        shortcut("Tab")
+        shortcut("a","Control_L")
+        changed_y=expected["objects"][1]["position"][1]+0.375
+        xdo("type","--delay",90,"--",str(changed_y))
+        shortcut("Return")
         xdo("mousemove","--window",wid,640,400)
         time.sleep(0.35)
         shortcut("s","Control_L")
         wait_for(reopened.is_file)
+        assert read(reopened)["objects"][1]["position"][1]==changed_y
+        shortcut("z","Control_L")
+        shortcut("s","Control_L")
+        wait_for(lambda:read(reopened)["objects"][1]["position"][1]==expected["objects"][1]["position"][1])
         equivalent(read(reopened),expected)
     session(editor,saved,reopened,layout,reopen_log,"diagnostics",reopen)
     subprocess.run([str(game),"--map",str(reopened),"--check-map"],check=True,timeout=30)
