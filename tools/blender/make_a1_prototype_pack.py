@@ -442,6 +442,10 @@ def save_and_export(spec: AssetSpec) -> dict[str, object]:
     metadata = metadata_for(spec, source_path, export_path, stats, dimensions_m)
     if spec.asset_id == "chr_a1_stylized_operator_01":
         metadata["visual_reference_note"] = "Original Nysa field suit with tailored fabric, ceramic armor, smoked visor, repair pack and stitched gloves."
+        metadata["preview_hidden_nodes"] = [spec.collision, *sorted(
+            obj.name for obj in bpy.context.scene.objects
+            if obj.type == "MESH" and obj.name.startswith("hitbox_" + spec.asset_id + "_")
+        )]
     metadata.update(scene_rig_metadata(spec.asset_id))
     if spec.asset_id == "chr_a1_fp_arms_01":
         from a1_anatomical_arms import cook_contact_masks, describe_glove
