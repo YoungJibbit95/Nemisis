@@ -1,5 +1,16 @@
 # AGENTS.md
 
+## Studio planning and owner communication
+
+When the NEMISIS Studio Vault is available, begin with its agent entry, Idea
+Inbox, linked owner lists, Planning Desk, Development Queue and latest
+checkpoint. Preserve each original idea and its ID, link it to an owning
+subsystem and write down the first implementation step and its acceptance.
+Return proposals, decisions, tested revisions, PRs and outstanding work to the
+vault at each package boundary. Develop locally on `main` and publish each
+verified package through its own scoped PR to `main`. The integration lead
+merges after review and validation. Preserve unpublished local work.
+
 Nemisis is the game built on NovaCore. The immediate milestone is one complete
 server-authoritative two-player match: one arena, a primary and sidearm, movement,
 damage/death/respawn, score/timer/end, minimal HUD, and basic audio/hit feedback.
