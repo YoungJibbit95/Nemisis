@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 2,
+  "id": "nysa-sample-bay",
+  "objects": [
+    {"id": "spawn", "name": "South approach", "kind": "marker", "markerType": "spawn", "position": [0, 0, -9.5]},
+    {"id": "laboratory-deck", "name": "Sample laboratory deck", "kind": "box", "position": [0, -0.15, 0], "halfExtents": [10.5, 0.15, 11], "blocksMovement": true},
+
+    {"id": "south-portal", "name": "Sample walkway pressure portal", "kind": "mesh", "assetId": "env_nysa_lab_portal_01", "position": [0, 0, -7], "rotationDegrees": [0, 180, 0], "scale": [1, 1, 1]},
+    {"id": "south-west-jamb", "name": "South portal west jamb", "kind": "box", "position": [-2.35, 1.5, -7], "halfExtents": [0.35, 1.5, 0.2], "blocksMovement": true},
+    {"id": "south-east-jamb", "name": "South portal east jamb", "kind": "box", "position": [2.35, 1.5, -7], "halfExtents": [0.35, 1.5, 0.2], "blocksMovement": true},
+    {"id": "south-lintel", "name": "South portal lintel", "kind": "box", "position": [0, 3.44, -7], "halfExtents": [2.7, 0.44, 0.2], "blocksMovement": true},
+
+    {"id": "north-portal", "name": "Levee pressure portal", "kind": "mesh", "assetId": "env_nysa_lab_portal_01", "position": [0, 0, 7], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "north-west-wall", "name": "Levee wall west of door", "kind": "box", "position": [-6, 2.2, 7], "halfExtents": [4, 2.2, 0.2], "blocksMovement": true},
+    {"id": "north-east-wall", "name": "Levee wall east of door", "kind": "box", "position": [6, 2.2, 7], "halfExtents": [4, 2.2, 0.2], "blocksMovement": true},
+    {"id": "north-lintel", "name": "Levee door lintel", "kind": "box", "position": [0, 3.7, 7], "halfExtents": [2, 0.7, 0.21], "blocksMovement": true},
+    {"id": "west-wall", "name": "West laboratory wall", "kind": "box", "position": [-10, 2.2, 0], "halfExtents": [0.18, 2.2, 7], "blocksMovement": true},
+
+    {"id": "spectrometer", "name": "STRATA core-analysis station", "kind": "mesh", "assetId": "env_nysa_spectrometer_01", "position": [-7.95, 0, 1.54], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "spectrometer-base", "name": "Instrument drawer housing", "kind": "box", "position": [-7.95, 0.48, 1.52], "halfExtents": [1.12, 0.47, 0.31], "blocksMovement": true},
+    {"id": "spectrometer-back", "name": "Instrument rear spine", "kind": "box", "position": [-7.95, 1.56, 1.225], "halfExtents": [1.10, 0.55, 0.04], "blocksMovement": true},
+    {"id": "spectrometer-hood", "name": "Instrument filter deck", "kind": "box", "position": [-7.95, 2.14, 1.54], "halfExtents": [1.12, 0.08, 0.29], "blocksMovement": true},
+    {"id": "cryobank", "name": "Cold-chain sample vault", "kind": "mesh", "assetId": "env_nysa_sample_vault_01", "position": [6.9, 0, 4.8], "rotationDegrees": [0, 180, 0], "scale": [1, 1, 1]},
+    {"id": "cryobank-body", "name": "Sample vault housing", "kind": "box", "position": [6.9, 1.23, 4.85], "halfExtents": [0.80, 1.21, 0.34], "blocksMovement": true}
+  ]
+}
