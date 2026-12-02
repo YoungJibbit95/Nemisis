@@ -219,6 +219,123 @@ void testLoreMatchSpawns() {
     }
 }
 
+void testDevRangeMantleClearance() {
+    using namespace nemisis;
+    constexpr float dt = 1.0F / 60.0F;
+    const MatchArena arena(MatchMap::DevRange);
+    const auto& world = arena.world();
+    const auto collision = dev::buildGreyboxPhysicsWorld(world);
+    const movement::MovementSystem motor;
+    const auto* ledge = dev::findPrimitive(world, "ledge_training_mid");
+    expect(ledge != nullptr, "Dev Range has its authored training ledge");
+    if (!ledge) return;
+    const float top = ledge->center.y + ledge->halfExtents.y;
+    const float face = ledge->center.z - ledge->halfExtents.z;
+    Duelist start{};
+    arena.spawn(start, 0);
+    start.view = {};
+    start.movement.position = {ledge->center.x, 0, face - 2.1F};
+    int referenceEntry = -1, referenceExit = -1;
+    novacore::math::Vec3 referenceEnd{};
+    for (const int frameHz : {30, 60, 144}) {
+        auto host = start;
+        auto predicted = start.movement;
+        int entry = -1, exit = -1;
+        novacore::core::FixedStepAccumulator clock({60.0, 0.25});
+        while (clock.consumedSteps() < 70) {
+            clock.advance(1.0 / frameHz);
+            while (clock.shouldStep() && clock.consumedSteps() < 70) {
+                player::PlayerInputCommand command;
+                command.tick = clock.consumedSteps();
+                command.move.y = entry < 0 ? 1.0F : 0.0F;
+                command.sprintHeld = true;
+                command.jumpPressed = command.tick == 6;
+                command.jumpHeld = command.tick >= 6 && entry < 0;
+                const auto hit = movement::stepFacilityMotor(predicted, motor, world, collision,
+                    command, {0, 0, 1}, dt);
+                arena.simulate(host, command);
+                expect((host.movement.position-predicted.position).lengthSquared() < 1e-8F &&
+                    host.movement.mode == predicted.mode, "host and prediction agree through the mantle");
+                if (predicted.tech.mantleClimbTriggered) {
+                    expect(hit.mantlePrimitiveId == ledge->id, "climb starts from the actual ledge contact");
+                    entry = static_cast<int>(command.tick);
+                }
+                if (predicted.mode == movement::MovementMode::Mantling && predicted.position.y < top - 0.003F) {
+                    expect(predicted.position.z + dev::kPlayerCapsuleRadius <= face + 0.003F,
+                        "player lifts clear of the vertical face before moving over it");
+                }
+                if (entry >= 0 && exit < 0 && predicted.mode == movement::MovementMode::Grounded) {
+                    exit = static_cast<int>(command.tick);
+                    expect(hit.groundPrimitiveId == ledge->id, "mantle exits onto the authored support");
+                }
+                clock.consumeStep();
+            }
+        }
+        expect(entry > 6 && exit > entry && std::abs(predicted.position.y-top) < 0.004F,
+            "sprint and jump reach a supported mantle landing");
+        if (frameHz == 30) {
+            referenceEntry = entry;
+            referenceExit = exit;
+            referenceEnd = predicted.position;
+            std::cout << "DEV_RANGE_MANTLE entry=" << entry << " supported=" << exit
+                      << " feet_y=" << predicted.position.y << " feet_z=" << predicted.position.z << '\n';
+        } else {
+            expect(referenceEntry == entry && referenceExit == exit &&
+                (predicted.position-referenceEnd).lengthSquared() == 0,
+                "30/60/144 Hz produce identical mantle entry, landing and final position");
+        }
+    }
+
+    // The top itself is clear. Only the vertical pull-up beside the face is obstructed.
+    auto obstructed = world;
+    auto cap = *ledge;
+    cap.id = "test-approach-overhang";
+    cap.center = {ledge->center.x, top + dev::kPlayerStandingHeight - 0.12F, face - 0.68F};
+    cap.halfExtents = {1, 0.04F, 0.07F};
+    obstructed.primitives.push_back(cap);
+    const auto blockedCollision = dev::buildGreyboxPhysicsWorld(obstructed);
+    auto approach = start.movement;
+    approach.mode = movement::MovementMode::Airborne;
+    approach.position = {ledge->center.x, 0.70F, face - 0.55F};
+    auto state = approach;
+    player::PlayerInputCommand reach;
+    reach.mantleHeld = true;
+    const auto hit = movement::stepFacilityMotor(state, motor, obstructed, blockedCollision, reach, {0,0,1}, dt);
+    expect(hit.mantleCandidate && hit.mantlePrimitiveId == ledge->id, "overhang leaves the landing probe clear");
+    expect(state.mode == movement::MovementMode::Airborne && !state.tech.mantleClimbTriggered,
+        "blocked pull-up keeps the player outside and emits no climb event");
+
+    state = approach;
+    movement::stepFacilityMotor(state, motor, world, collision, reach, {0, 0, 1}, dt);
+    expect(state.mode == movement::MovementMode::Mantling, "unobstructed approach starts the pull-up");
+    for (int tick = 0; tick < 30 && state.mode == movement::MovementMode::Mantling; ++tick) {
+        movement::stepFacilityMotor(state, motor, obstructed, blockedCollision, {}, {0, 0, 1}, dt);
+    }
+    expect(state.mode == movement::MovementMode::Airborne && state.mantleTimeRemaining == 0.0F &&
+        state.position.y + dev::kPlayerStandingHeight <= cap.center.y - cap.halfExtents.y + 0.004F,
+        "a new obstruction interrupts the pull-up before the head penetrates the ceiling");
+
+    approach.velocity.z = motor.tuning().wallRunSpeed;
+    reach.move.y = 1.0F;
+    const auto wallRun = motor.applyWallRunContact(approach, reach, {true, {1, 0, 0}, {0, 0, 1}}, dt);
+    expect(wallRun.mode == movement::MovementMode::WallRunning, "approach carries an active wallrun");
+    state = wallRun;
+    movement::stepFacilityMotor(state, motor, world, collision, reach, {0, 0, 1}, dt);
+    expect(state.mode == movement::MovementMode::Mantling && state.tech.mantleClimbTriggered &&
+        !state.hasWallRunContact, "held reach transfers from the wallrun to the clear ledge");
+    state = wallRun;
+    reach.jumpPressed = true;
+    movement::stepFacilityMotor(state, motor, world, collision, reach, {0, 0, 1}, dt);
+    expect(state.mode == movement::MovementMode::Airborne && state.tech.wallJumpDetachTriggered &&
+        !state.tech.mantleClimbTriggered, "a fresh wall jump detaches even within reach of the ledge");
+    auto lowImpulse = motor.tuning();
+    lowImpulse.doubleJumpImpulse = 2.0F;
+    state = wallRun;
+    movement::stepFacilityMotor(state, movement::MovementSystem{lowImpulse}, world, collision, reach, {0, 0, 1}, dt);
+    expect(state.mode == movement::MovementMode::Airborne && state.tech.wallJumpDetachTriggered &&
+        !state.tech.mantleClimbTriggered, "wall jump priority is independent of the configured upward impulse");
+}
+
 void testNysaSampleLabPassage() {
     using namespace nemisis;
     const auto map = matchPrototype(MatchMap::Nysa);
@@ -572,6 +689,7 @@ void testNysaOpticsClearance() {
 
 int main() {
     testRoster();
+    testDevRangeMantleClearance();
     testLoreMatchSpawns();
     testNysaSampleLabPassage();
     testNysaOpticsClearance();

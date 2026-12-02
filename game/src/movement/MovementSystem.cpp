@@ -347,15 +347,14 @@ PlayerMovementState MovementSystem::simulate(
         state.slideBufferRemaining = tuning_.slideBufferSeconds;
     }
 
-    float targetSpeed = tuning_.walkSpeed;
-    if (state.crouched) {
-        targetSpeed = tuning_.crouchSpeed;
-    } else if (command.tacticalSprintHeld) {
-        targetSpeed = tuning_.tacticalSprintSpeed;
-    } else if (command.sprintHeld) {
-        targetSpeed = tuning_.sprintSpeed;
+    const float standingSpeed = command.tacticalSprintHeld ? tuning_.tacticalSprintSpeed :
+        (command.sprintHeld ? tuning_.sprintSpeed : tuning_.walkSpeed);
+    float targetSpeed = std::lerp(standingSpeed, tuning_.crouchSpeed,
+        smoothstep01(state.crouchFraction)) * input.magnitude;
+    if (!command.crouchHeld && state.crouchFraction > 0.0F) {
+        // Standing up should not brake momentum already carried out of a slide.
+        targetSpeed = std::max(targetSpeed, std::min(currentHorizontalSpeed, standingSpeed * input.magnitude));
     }
-    targetSpeed *= input.magnitude;
 
     if (state.mode == MovementMode::Dashing && state.dashTimeRemaining <= 0.0F) {
         state.mode = legacyFloor && state.position.y <= 0.001F ? MovementMode::Grounded : MovementMode::Airborne;
@@ -363,7 +362,6 @@ PlayerMovementState MovementSystem::simulate(
     if (state.mode == MovementMode::Sliding &&
         (state.slideTimeRemaining <= 0.0F || horizontalSpeed(state.velocity) <= tuning_.slideEndSpeed)) {
         state.mode = legacyFloor && state.position.y <= 0.001F ? MovementMode::Grounded : MovementMode::Airborne;
-        state.crouched = command.crouchHeld;
     }
     if (state.mode == MovementMode::WallRunning && state.wallRunTimeRemaining <= 0.0F) {
         stopGravityBoots(state.tech);
@@ -376,11 +374,14 @@ PlayerMovementState MovementSystem::simulate(
     if (state.mode == MovementMode::Mantling) {
         const float duration = std::max(0.001F, tuning_.mantleDurationSeconds);
         state.mantleProgressSeconds = std::min(duration, state.mantleProgressSeconds + fixedDeltaSeconds);
-        const float t = smoothstep01(state.mantleProgressSeconds / duration);
+        const float progress = state.mantleProgressSeconds / duration;
         const auto previousPosition = state.position;
-        const float arc = std::sin(t * 3.1415926535F) * 0.16F;
-        state.position = lerp(state.mantleStartPosition, state.mantleTargetPosition, t) +
-            novacore::math::Vec3{0.0F, arc, 0.0F};
+        // Lift the feet outside the ledge face, then transfer weight onto the top.
+        // FacilityMotor checks clearance along these same two segments.
+        state.position = lerp(state.mantleStartPosition, state.mantleTargetPosition,
+            smoothstep01(2.0F * progress - 1.0F));
+        state.position.y = std::lerp(state.mantleStartPosition.y, state.mantleTargetPosition.y,
+            smoothstep01(2.0F * progress));
         state.velocity = fixedDeltaSeconds > 0.0F
             ? (state.position - previousPosition) * (1.0F / fixedDeltaSeconds)
             : novacore::math::Vec3{};

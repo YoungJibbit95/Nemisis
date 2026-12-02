@@ -38,6 +38,48 @@ namespace {
     return state.velocity.y <= 0.08F;
 }
 
+constexpr float mantleContactTolerance = novacore::physics::CharacterSweepQuery{}.skinWidth;
+[[nodiscard]] bool reachedMantlePosition(novacore::math::Vec3 actual, novacore::math::Vec3 planned) {
+    return (actual - planned).lengthSquared() <= mantleContactTolerance * mantleContactTolerance;
+}
+
+[[nodiscard]] bool mantlePathClear(const novacore::physics::PhysicsWorld& world,
+    novacore::math::Vec3 start, novacore::math::Vec3 target, float height) {
+    novacore::physics::CharacterSweepQuery query;
+    query.height = height;
+    query.radius = dev::kPlayerCapsuleRadius;
+    query.enableStepUp = false;
+    query.enableGroundSnap = false;
+    query.startPosition = start;
+    for (const auto end : {novacore::math::Vec3{start.x, target.y, start.z}, target}) {
+        query.desiredDisplacement = end - query.startPosition;
+        const auto swept = world.sweepCharacter(query);
+        if (swept.hit || !reachedMantlePosition(swept.resolve.position, end)) {
+            return false;
+        }
+        query.startPosition = swept.resolve.position;
+    }
+    return true;
+}
+
+[[nodiscard]] dev::GreyboxCollisionResult sweepMantleTick(const dev::GreyboxWorld& world,
+    const novacore::physics::PhysicsWorld& physics, dev::GreyboxCollisionQuery query) {
+    const auto from = query.previousPosition;
+    const auto to = query.position;
+    if (to.y > from.y && (from.x != to.x || from.z != to.z)) {
+        // A fixed tick may straddle the instant the feet clear the ledge. Sweeping
+        // its diagonal chord would hit the ledge face during a valid pull-up.
+        query.position = {from.x, to.y, from.z};
+        auto lift = dev::resolveGreyboxPlayerCollision(world, physics, query);
+        if (lift.ceilingHit || !reachedMantlePosition(lift.position, query.position)) {
+            return lift;
+        }
+        query.previousPosition = lift.position;
+        query.position = to;
+    }
+    return dev::resolveGreyboxPlayerCollision(world, physics, query);
+}
+
 }
 
 dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const MovementSystem& motor,
@@ -45,6 +87,7 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
     player::PlayerInputCommand movementCommand, novacore::math::Vec3 viewForward, float dt) {
     dev::GreyboxCollisionResult collisionSample{};
     const auto previousMovementPosition = state.position;
+    const bool wasMantling = state.mode == MovementMode::Mantling;
 
     if (state.crouched && !movementCommand.crouchHeld &&
         state.mode != movement::MovementMode::Sliding &&
@@ -62,7 +105,7 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
     collisionQuery.mantleMinHeight = collisionQuery.maxStepHeight + 0.02F;
     collisionQuery.mantleMaxHeight = motor.tuning().mantleMaxHeight;
     collisionQuery.wallProbeDistance = motor.tuning().wallRunProbeDistance;
-    collisionQuery.useSweep = state.mode != movement::MovementMode::Mantling;
+    collisionQuery.useSweep = true;
     collisionQuery.maxSweepIterations = 4;
     collisionQuery.enableGroundSnap =
         state.mode != movement::MovementMode::Mantling &&
@@ -71,16 +114,30 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         state.mode == movement::MovementMode::Grounded ||
         state.mode == movement::MovementMode::Sliding ||
         state.mode == movement::MovementMode::Dashing;
-    collisionSample = dev::resolveGreyboxPlayerCollision(world, collisionWorld, collisionQuery);
-    const bool mantleActivationWindow =
-        state.mode == movement::MovementMode::Airborne &&
+    collisionSample = wasMantling ? sweepMantleTick(world, collisionWorld, collisionQuery) :
+        dev::resolveGreyboxPlayerCollision(world, collisionWorld, collisionQuery);
+    state.position = collisionSample.position;
+    if (wasMantling && (collisionSample.ceilingHit ||
+        !reachedMantlePosition(state.position, collisionQuery.position))) {
+        state.mode = MovementMode::Airborne;
+        state.mantleTimeRemaining = 0.0F;
+        state.groundJumpAvailable = false;
+        state.coyoteTimeRemaining = 0.0F;
+        state.velocity = {};
+        state.lastHorizontalSpeed = 0.0F;
+        state.tech.mantleClimbSeconds = 0.0F;
+    }
+    const bool mantleActivationWindow = !wasMantling && !state.tech.wallJumpDetachTriggered &&
+        (state.mode == MovementMode::Airborne || state.mode == MovementMode::WallRunning) &&
         state.velocity.y <= motor.tuning().jumpVelocity * 0.50F;
     if ((movementCommand.mantlePressed ||
             movementCommand.mantleHeld ||
             movementCommand.jumpPressed ||
             movementCommand.jumpHeld) &&
         !collisionSample.ceilingHit && collisionSample.mantleCandidate &&
-        mantleActivationWindow) {
+        mantleActivationWindow &&
+        mantlePathClear(collisionWorld, state.position, collisionSample.mantleTargetPosition,
+            movementCommand.crouchHeld ? collisionQuery.height : dev::kPlayerStandingHeight)) {
         state = motor.applyMantleCandidate(
             state,
             movementCommand,
@@ -90,13 +147,6 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
                 collisionSample.mantleNormal,
             },
             dt);
-        collisionQuery.position = state.position;
-        collisionQuery.previousPosition = state.position;
-        collisionQuery.useSweep = false;
-        collisionQuery.enableGroundSnap = false;
-        collisionQuery.enableStepUp = false;
-        collisionSample = dev::resolveGreyboxPlayerCollision(world, collisionWorld, collisionQuery);
-        collisionSample.position = state.position;
     }
     const bool activeMantleInterpolation =
         state.mode == movement::MovementMode::Mantling &&
@@ -109,14 +159,11 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         recordLandingImpact(state, -state.velocity.y, motor.tuning());
     }
     if (!activeMantleInterpolation) {
-        state.position = collisionSample.position;
         state = motor.applyWallRunContact(
             state, movementCommand,
             {collisionSample.nearWallRunSurface && !stableGroundContact,
                 collisionSample.wallNormal, collisionSample.wallTangent},
             dt);
-    } else {
-        collisionSample.position = state.position;
     }
     const bool wallRunning = state.mode == movement::MovementMode::WallRunning;
     if (!activeMantleInterpolation) {
