@@ -123,6 +123,11 @@ def main():
         press_widget(wid,log,"character-load")
         bind=wait_for(lambda:latest_character(log))
         assert bind["asset"]==CHARACTER and bind["joints"]>0 and bind["clips"]>=1 and bind["clip"]==-1
+        # This authored operator contains seven visible meshes plus four guides.
+        # Check what actually reached Vulkan, independently of the CPU pose hash.
+        visible = (f"Vulkan mesh resident: studio-character:{CHARACTER} "
+                   "primitives=7 vertices=31177 indices=80754")
+        assert visible in log.read_text(errors="replace"), "Unexpected operator preview geometry"
         snapshot(wid,out/"character-bind.png")
         switch(wid,log,"animation",True)
         press_widget(wid,log,"joint.0")
