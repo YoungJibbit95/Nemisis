@@ -83,6 +83,7 @@ def main():
                 ("studio-asset-preview", "tests/world/studio_asset_preview.py", False, 180),
                 ("studio-placement", "tests/world/studio_asset_placement.py", True, 420),
                 ("studio-construction", "tests/world/studio_wall_construction.py", True, 240),
+                ("studio-workspaces", "tests/world/studio_workspace_roundtrip.py", True, 240),
             ]
             report["backend"] = "Linux X11/Xvfb software Vulkan (lavapipe)"
             for name, script, needs_game, seconds in suites:

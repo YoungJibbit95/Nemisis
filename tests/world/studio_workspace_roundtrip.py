@@ -1,0 +1,194 @@
+"""Native Studio workspace isolation and real imported character playback.
+
+All interaction uses the real X11 pointer and keyboard; probe data describes
+submitted frames, not injected application commands. Software Vulkan only.
+"""
+import argparse
+import hashlib
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
+from editor_native_roundtrip import wait_for, window, xdo, click, shortcut, read, equivalent, request_close, camera_events
+from studio_native_roundtrip import latest_widgets, widget, press_widget, snapshot
+from studio_asset_placement import field
+
+CHARACTER = "chr_a1_stylized_operator_01"
+
+
+def latest_workspace(log):
+    matches = re.findall(r"^NOVACORE_STUDIO_WORKSPACE (\S+) frames=(\d+) objects=(\d+) dirty=([01])$",
+                         log.read_text(errors="replace"), re.M)
+    return matches[-1] if matches else None
+
+
+def latest_character(log):
+    pattern = (r"^NOVACORE_STUDIO_CHARACTER asset=(\S+) joints=(\d+) clips=(\d+) "
+               r"clip=(-?\d+) time=(\S+) deformation=(\d+) vertex_updates=(\d+)$")
+    matches = re.findall(pattern, log.read_text(errors="replace"), re.M)
+    if not matches:
+        return None
+    asset, joints, clips, clip, seconds, deformation, updates = matches[-1]
+    return {"asset":asset,"joints":int(joints),"clips":int(clips),"clip":int(clip),
+            "time":float(seconds),"hash":int(deformation),"updates":int(updates)}
+
+
+def wait_workspace(log,name,dirty=None):
+    def ready():
+        state=latest_workspace(log)
+        return state if state and state[0]==name and (dirty is None or state[3]==str(int(dirty))) else None
+    return wait_for(ready)
+
+
+def switch(wid,log,name,dirty=None):
+    press_widget(wid,log,"workspace."+name)
+    return wait_workspace(log,name,dirty)
+
+
+def session(editor,source,saved,layout,log,workspace,callback):
+    with log.open("w",encoding="utf-8") as stream:
+        proc=subprocess.Popen([str(editor),"--studio-ui","--studio-probe",
+            "--map",str(source),"--save-as",str(saved),"--studio-layout",str(layout),
+            "--project-root",".","--asset-manifest","configs/assets/nemisis_assets.json",
+            "--workspace",workspace],stdout=stream,stderr=subprocess.STDOUT)
+        wid = None
+        try:
+            def find():
+                if proc.poll() is not None:
+                    raise RuntimeError("Editor exited before workspace readiness")
+                return window("^NovaCore World Editor - Candidate$")
+            wid=wait_for(find)
+            xdo("windowfocus","--sync",wid)
+            wait_for(lambda:"NOVACORE_STUDIO_READY " in log.read_text(errors="replace"))
+            wait_workspace(log,workspace)
+            callback(wid)
+            request_close(wid)
+            assert proc.wait(timeout=20)==0
+        except Exception:
+            if wid and proc.poll() is None:
+                try:
+                    snapshot(wid, log.with_suffix(".failure.png"))
+                except (OSError, subprocess.SubprocessError, AssertionError) as error:
+                    print(f"Failure screenshot unavailable: {error}", flush=True)
+            print(f"Editor exit status at failure: {proc.poll()}", flush=True)
+            print(log.read_text(errors="replace")[-24000:],flush=True)
+            raise
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try: proc.wait(timeout=5)
+                except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=5)
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--editor",type=pathlib.Path,required=True)
+    p.add_argument("--game",type=pathlib.Path,required=True)
+    p.add_argument("--output",type=pathlib.Path,required=True)
+    a=p.parse_args()
+    editor,game,out=a.editor.resolve(),a.game.resolve(),a.output.resolve()
+    out.mkdir(parents=True,exist_ok=True)
+    source=pathlib.Path("configs/maps/editor-room.world.json").resolve()
+    saved=out/"workspace.world.json"
+    reopened=out/"workspace-reopened.world.json"
+    layout=out/"studio-layout.ini"
+    log=out/"workspace.log"
+    original=read(source)
+    expected=read(source)
+    expected["objects"][1]["position"][0]=-2.75
+    asset_source=pathlib.Path("assets/export/gltf/characters/chr_a1_stylized_operator_01.glb")
+    asset_digest=hashlib.sha256(asset_source.read_bytes()).hexdigest()
+    game_digest=hashlib.sha256(game.read_bytes()).hexdigest()
+    def edit(wid):
+        press_widget(wid,log,"object.door-left")
+        field(wid,log,"transform.0.door-left",-2.75)
+        before_camera=len(camera_events(log))
+        state=switch(wid,log,"diagnostics",True)
+        assert int(state[2])==len(original["objects"])
+        widget(log,"diagnostics-live")
+        snapshot(wid,out/"diagnostics.png")
+        shortcut("d","Control_L")
+        shortcut("Delete")
+        shortcut("s","Control_L")
+        shortcut("space")
+        assert not saved.exists(),"World save leaked into diagnostics"
+        assert len(camera_events(log))==before_camera
+        switch(wid,log,"character",True)
+        press_widget(wid,log,"character-search",field=True)
+        xdo("type","--delay",40,CHARACTER)
+        press_widget(wid,log,"character.asset."+CHARACTER)
+        press_widget(wid,log,"character-load")
+        bind=wait_for(lambda:latest_character(log))
+        assert bind["asset"]==CHARACTER and bind["joints"]>0 and bind["clips"]>=1 and bind["clip"]==-1
+        snapshot(wid,out/"character-bind.png")
+        switch(wid,log,"animation",True)
+        press_widget(wid,log,"joint.0")
+        widget(log,"joint-inspection")
+        press_widget(wid,log,"animation-clip")
+        press_widget(wid,log,"clip-name."+CHARACTER+"_walk")
+        chosen=wait_for(lambda:(c if (c:=latest_character(log)) and c["clip"]>=0 else None))
+        x,y,w,h=widget(log,"animation-time")
+        click(wid,round(x+w*0.62),round(y+h/2))
+        scrub=wait_for(lambda:(c if (c:=latest_character(log)) and c["time"]>0 and
+            c["hash"]!=bind["hash"] and c["updates"]>bind["updates"] else None))
+        assert scrub["clip"]==chosen["clip"]
+        snapshot(wid,out/"animation-scrub.png")
+        press_widget(wid,log,"animation-play")
+        played=wait_for(lambda:(c if (c:=latest_character(log)) and c["time"]!=scrub["time"] and
+            c["updates"]>scrub["updates"] else None))
+        press_widget(wid,log,"animation-play")
+        time.sleep(0.7)
+        paused=latest_character(log)
+        time.sleep(0.6)
+        assert latest_character(log)["time"]==paused["time"],"Pause did not stop evaluated playback"
+        press_widget(wid,log,"animation-bind")
+        reset=wait_for(lambda:(c if (c:=latest_character(log)) and c["clip"]==-1 and c["hash"]==bind["hash"] else None))
+        assert reset["updates"]>bind["updates"]
+        shortcut("d","Control_L")
+        shortcut("Delete")
+        shortcut("s","Control_L")
+        assert not saved.exists(),"World edit leaked into animation workspace"
+        switch(wid,log,"world",True)
+        widget(log,"transform.0.door-left")
+        xdo("mousemove","--window",wid,640,400)
+        time.sleep(0.35)
+        shortcut("s","Control_L")
+        wait_for(saved.is_file)
+        equivalent(read(saved),expected)
+        assert len(camera_events(log))==before_camera
+        shortcut("z","Control_L")
+        shortcut("s","Control_L")
+        wait_for(lambda:read(saved)["objects"][1]["position"][0]==original["objects"][1]["position"][0])
+        equivalent(read(saved),original)
+        shortcut("y","Control_L")
+        shortcut("s","Control_L")
+        wait_for(lambda:read(saved)["objects"][1]["position"][0]==-2.75)
+        equivalent(read(saved),expected)
+        snapshot(wid,out/"world-return.png")
+    session(editor,source,saved,layout,log,"world",edit)
+    assert layout.is_file()
+    reopen_log=out/"workspace-reopen.log"
+    def reopen(wid):
+        widget(reopen_log,"diagnostics-live")
+        switch(wid,reopen_log,"world",False)
+        widget(reopen_log,"object.door-left")
+        xdo("mousemove","--window",wid,640,400)
+        time.sleep(0.35)
+        shortcut("s","Control_L")
+        wait_for(reopened.is_file)
+        equivalent(read(reopened),expected)
+    session(editor,saved,reopened,layout,reopen_log,"diagnostics",reopen)
+    subprocess.run([str(game),"--map",str(reopened),"--check-map"],check=True,timeout=30)
+    assert hashlib.sha256(asset_source.read_bytes()).hexdigest()==asset_digest
+    assert hashlib.sha256(game.read_bytes()).hexdigest()==game_digest
+    for log in out.glob("*.log"):
+        assert not re.search(r"Validation Error|ERROR / SPEC|VUID-|X Error of failed request",
+                             log.read_text(errors="replace"),re.I),log
+    print("Native workspaces: dirty map/history isolation, real imported character deformation, clip scrub/play/pause/bind, joint inspection, layout and CLI reopen passed",flush=True)
+
+
+if __name__=="__main__":
+    main()
