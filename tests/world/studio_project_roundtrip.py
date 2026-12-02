@@ -3,12 +3,15 @@ import argparse
 import contextlib
 import copy
 import pathlib
+import re
 import subprocess
 
 from studio_asset_placement import (
     equivalent, field, find_editor, mesh_objects, press_widget, read, request_close,
     save, shortcut, snapshot, wait_meshes, xdo,
 )
+
+GRAPHICS_ERROR = re.compile(r"Validation Error|ERROR / SPEC|VUID-|X Error of failed request")
 
 
 @contextlib.contextmanager
@@ -26,6 +29,9 @@ def session(editor, game, source, target, log):
             yield wid
             request_close(wid)
             assert proc.wait(timeout=20) == 0
+            diagnostics = log.read_text(encoding="utf-8", errors="replace")
+            failure = GRAPHICS_ERROR.search(diagnostics)
+            assert failure is None, diagnostics[failure.start():failure.start() + 1000]
         finally:
             if proc.poll() is None:
                 proc.kill()
@@ -72,7 +78,7 @@ def main():
         result = subprocess.run([game, "--map", reopened, option], text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=90)
         (out / (option[2:] + ".log")).write_text(result.stdout, encoding="utf-8")
-        assert result.returncode == 0 and "VUID-" not in result.stdout, result.stdout[-5000:]
+        assert result.returncode == 0 and not GRAPHICS_ERROR.search(result.stdout), result.stdout[-5000:]
         assert original["id"] in result.stdout, result.stdout[-5000:]
     print(f"Edited {identity}, undid, redid and reopened {original['id']}. Nemisis loaded the saved result.")
 
