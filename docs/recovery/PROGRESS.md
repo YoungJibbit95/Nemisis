@@ -1,16 +1,9 @@
 # Recovery progress
 
-<<<<<<< HEAD
-=======
 ## 2026-12-02 · Nemisis reference project for Studio
 
 The managed launcher opens the Nysa sample laboratory with the Nemisis catalog. Both pins select NovaCore `8aa4176c04f8050861d0caad124d949dab70fb1b` ([project smoke integration](https://github.com/YoungJibbit95/Novacore-Engine/pull/102)). The studio and game rendered four authored mesh instances from three GLBs on an RTX 3070 Ti. The World workspace reads the 17-object document and the game loads its 12 colliders. The native project round trip edits one instance through the inspector, exercises undo and redo, saves, reopens and loads the resulting file in Nemisis. Its CI artifact contains the reopened document and a screenshot.
 
-## 2026-11-30 · Local CLion Studio and authored mesh playtest
-
-The local game integrates the validated Studio consumer from Nemisis #78 against NovaCore 5d19112. The active CLion Debug profile builds the docked Studio UI and the game. Authored-world and map command checks passed, as did native Vulkan startup for Studio and Nemisis with two placed instances sharing one crate mesh resource. The Windows tests ran on a private desktop and emitted no validation-layer errors. GitHub subsequently integrated viewport grid drag placement, and both local launcher pins now select NovaCore 93e41b2.
-
->>>>>>> 5d5b6db (Use an editable Nysa laboratory as the Nemisis Studio reference project)
 ## 2026-11-30 Studio P0 integration recovery
 
 - Reverified NovaCore main `cac2d00b112a4585019ba2595d2dd692829d30fd` (merged #63, identical tree to its candidate) and Nemisis main `45bc31abbbbde4147e2de2dce8ba4e39b1f3e467`. Both existing game main pins were `b46eb7e589469374a6a2fe4a40467c202d59c679`. #76 exact head `e3787423c9c70e950bd9dc0123f260223818a07f` passed four workflows but diverged from main; #78 exact head `5f47f5a83b8cbe7d0ff542676ad6a2e48a9deeff` failed three workflows, native job 141807363822 confirms namespace shadowing in `DevRangeRigidBodies.cpp`.
