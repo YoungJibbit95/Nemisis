@@ -114,7 +114,6 @@ def main():
             shortcut("a","Control_L")
             xdo("type","--delay",35,asset_id)
             press_widget(wid,log,"asset."+asset_id)
-            press_widget(wid,log,"asset-preview")
             resident=rf"^NOVACORE_STUDIO_ASSET_PREVIEW asset={re.escape(asset_id)} resident=1 vertices=[1-9]\d* indices=[1-9]\d*$"
             wait_for(lambda:re.search(resident,log.read_text(errors="replace"),re.M))
             assert latest_workspace(log)[0]=="content"
