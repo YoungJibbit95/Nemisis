@@ -185,8 +185,7 @@ void GameApp::onStartup() {
     attachmentRegistry_.registerPrototypeAttachments();
     activeLoadout_ = weapons::defaultPrototypeLoadout(std::string(kDefaultWeaponId));
     if (!options_.authoredMap.empty()) {
-        const auto catalog = assetCatalog_.loadFromJson("configs/assets/nemisis_assets.json");
-        if (!catalog.ok()) throw std::runtime_error("Authored map catalog load failed: " + catalog.errors.front());
+        loadAssetCatalog();
         assetCatalogInitialized_ = true;
         if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
             throw std::runtime_error("Authored map: " + *error);
@@ -1342,7 +1341,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         activeAttachmentBuild_,
         accountStats_,
         (usesProjectRig() && options_.projectRifleReady)
-            ? player::projectRifleAimWeight(cameraRig_.adsAlpha) : 0.0F);
+            ? player::projectRifleAimWeight(cameraRig_.adsAlpha) : 0.0F,
+        !devConsole_.isOpen());
     const bool practiceTargets = menu_.gameplayActive() && !matchRequested() && !greyboxWorld_.prototype && !greyboxWorld_.authored;
     const auto* privateFrame = facilityMatch_ && facilityMatch_->isPrivateMatch() ? &facilityMatch_->authoritative() : nullptr;
     const auto originalLineCount = frameInfo.worldLines.size();
@@ -1366,8 +1366,17 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     if (uiShowcase_) {
         uiShowcase_->render(frameInfo.ui);
     } else if (interfaceFont_ && backendStats.uiGeometryReady) {
+        const bool frontEnd = menu_.screen() == ui::GameScreen::MainMenu || menu_.screen() == ui::GameScreen::Loading;
+        if (frontEnd) {
+            if (!menuArtwork_) menuArtwork_ = std::make_unique<ui::MenuArtwork>("assets/ui");
+            const bool showPage = menu_.screen() == ui::GameScreen::MainMenu && !devConsole_.isOpen() &&
+                                      !menu_.debugOverlayEnabled();
+            menuArtwork_->submit(frameInfo, static_cast<int>(backendStats.swapchainWidth),
+                static_cast<int>(backendStats.swapchainHeight), showPage ? std::optional(menu_.tab()) : std::nullopt,
+                activeLoadout_.weaponId);
+        }
         interfaceFont_->submit(frameInfo, static_cast<int>(backendStats.swapchainWidth),
-            static_cast<int>(backendStats.swapchainHeight));
+            static_cast<int>(backendStats.swapchainHeight), frontEnd);
     }
     fontTimer.finish();
 #endif
@@ -2079,6 +2088,8 @@ void GameApp::finishPlayableResources(ui::GameScreen screen) {
 void GameApp::loadAssetCatalog() {
     const auto result = assetCatalog_.loadFromJson("configs/assets/nemisis_assets.json");
     if (!result.ok()) {
+        if (!options_.authoredMap.empty())
+            throw std::runtime_error("Authored map catalog load failed: " + result.errors.front());
         for (const auto& error : result.errors) {
             novacore::core::logWarning("game", "Asset catalog load failed: " + error);
         }

@@ -1,5 +1,6 @@
 #include "nemisis/player/PlayerCameraRig.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
+#include "nemisis/player/PlayerAnimation.hpp"
 #include "nemisis/player/PlayerView.hpp"
 
 #include <algorithm>
@@ -90,8 +91,7 @@ constexpr float kPi = 3.14159265358979323846F;
     }
 
     const float adsMultiplier = std::clamp(input.weapon.adsAlpha, 0.0F, 1.0F);
-    const float weaponFovMultiplier = std::clamp(input.adsHeld ? 0.82F : 1.0F, 0.70F, 1.0F);
-    target = lerp(target, target * weaponFovMultiplier, adsMultiplier);
+    target = lerp(target, target * 0.82F, adsMultiplier);
     return target;
 }
 
@@ -126,21 +126,17 @@ constexpr float kPi = 3.14159265358979323846F;
     const CameraRigTuning& tuning,
     float speed01,
     float phase) {
-    if (isAirborne(input.movementMode) || isDashing(input.movementMode) || speed01 <= 0.02F) {
+    if (input.movementMode != movement::MovementMode::Grounded || speed01 <= 0.02F) {
         return {};
     }
 
     const bool sprinting = input.sprintHeld || input.tacticalSprintHeld;
-    const float amplitude = isSliding(input.movementMode)
-        ? tuning.bobSlideAmplitude
-        : sprinting
-            ? tuning.bobSprintAmplitude
-            : tuning.bobWalkAmplitude;
-    return novacore::math::Vec3{
-        std::sin(phase * 0.5F) * amplitude * 0.38F * speed01,
-        std::abs(std::sin(phase)) * amplitude * speed01,
-        0.0F,
-    };
+    const float amplitude = (sprinting ? tuning.bobSprintAmplitude : tuning.bobWalkAmplitude)
+        * speed01 * (1.0F - 0.65F * clamp01(input.weapon.adsAlpha));
+    const float stride = std::sin(phase);
+    auto bob = viewVectors(input.authoredView).horizontalRight * (stride * amplitude * 0.38F);
+    bob.y = stride * stride * amplitude;
+    return bob;
 }
 
 [[nodiscard]] novacore::math::Vec3 targetWeaponSway(
@@ -238,9 +234,9 @@ CameraRigFrame updateCameraRig(
     const float speed01 = movementSpeed01(input);
     const bool landedThisFrame = state.initialized &&
         state.previousMovementMode == movement::MovementMode::Airborne &&
-        input.movementMode == movement::MovementMode::Grounded;
+        (input.movementMode == movement::MovementMode::Grounded || isSliding(input.movementMode));
     if (landedThisFrame) {
-        const float impactSpeed = std::clamp(std::abs(input.playerVelocity.y) / 12.0F, 0.35F, 1.0F);
+        const float impactSpeed = std::clamp(-state.previousVerticalVelocity / 12.0F, 0.0F, 1.0F);
         state.landingKick = std::max(state.landingKick, tuning.landingKickMeters * impactSpeed);
     }
     state.landingKick *= std::exp(-std::max(0.0F, tuning.landingKickRecovery) * dt);
@@ -252,13 +248,8 @@ CameraRigFrame updateCameraRig(
         state.lookYawVelocity = lerp(state.lookYawVelocity, targetYawVelocity, velocityT);
         state.lookPitchVelocity = lerp(state.lookPitchVelocity, targetPitchVelocity, velocityT);
     }
-    const float frequency = (input.sprintHeld || input.tacticalSprintHeld)
-        ? tuning.bobSprintFrequency
-        : tuning.bobWalkFrequency;
-    state.bobPhase += dt * frequency * (0.25F + (speed01 * 0.95F)) * (2.0F * kPi);
-    if (state.bobPhase > 4096.0F) {
-        state.bobPhase = std::fmod(state.bobPhase, 2.0F * kPi);
-    }
+    const float strideRate = gaitRadiansPerSecond(cameraRigHorizontalSpeed(input.playerVelocity), input.movementMode);
+    state.bobPhase = std::fmod(state.bobPhase + strideRate * dt, 2.0F * kPi);
 
     const auto targetBob = targetHeadBob(input, tuning, speed01, state.bobPhase) * motionScale;
     const auto targetSway = targetWeaponSway(
@@ -305,6 +296,7 @@ CameraRigFrame updateCameraRig(
     }
     state.previousAuthoredView = input.authoredView;
     state.previousMovementMode = input.movementMode;
+    state.previousVerticalVelocity = input.playerVelocity.y;
 
     return CameraRigFrame{
         state.position,

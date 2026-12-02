@@ -170,6 +170,8 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
                 tools/assets/cook_operator_lods.py assets/metadata/project_observer_index_lods.json
                 assets/metadata/project_observer_index_lods.bin.zlib
                 assets/generated/helion_rifle/rifle_graphite.jpg assets/generated/helion_rifle/rifle_normal.png
+                tools/assets/project_field_sleeves.py assets/generated/helion_rifle/field_gloves.jpg
+                assets/generated/helion_rifle/field_gloves_normal.png assets/generated/helion_rifle/field_sleeves.jpg
                 assets/metadata/project_m4_armed_idle_pose.json assets/metadata/project_glock_grip_pose.json
                 assets/processed/normalized/project_assets/wpn_project_rifle_m4a1.glb
         VERBATIM)

@@ -37,7 +37,8 @@ TERRAIN_ROUGHNESS = {"nysa": 0.79, "khepra": 0.87, "boreas": 0.49, "kairon": 0.8
     RAIN_SPRAY,
     CANOPY,
     FOREST_STAND,
-) = range(27)
+    END_GRAIN,
+) = range(28)
 
 
 def octave(rng, frequency):

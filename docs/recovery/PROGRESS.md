@@ -1,5 +1,10 @@
 # Recovery progress
 
+## 2026-12-02 · First-person and native interface
+
+The Vulkan Nysa private 2v2 route passed 960 ticks, including all ten developer-console phases, with three remotes, 38 confirmed bot hits and zero sessions or remote meshes left on exit. Independent capture review accepted deployment, settings, armory, HUD and diagnostics. Both first-person rigs completed 270-frame 1080p motion captures, with a maximum observed 0.968 mm M4 contact gap. The Frontier example placed 68 meshes from 24 unique models with 12 blockers and eight tileable material sets. See the [native captures](visual/fp26/README.md), [animation #103](https://github.com/YoungJibbit95/Nemisis/pull/103), [Frontier #104](https://github.com/YoungJibbit95/Nemisis/pull/104) and [interface #105](https://github.com/YoungJibbit95/Nemisis/pull/105) for evidence and delivery status.
+
+
 ## Native Studio reference workspaces
 
 [Engine #108](https://github.com/YoungJibbit95/Novacore-Engine/pull/108)

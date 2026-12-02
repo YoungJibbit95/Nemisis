@@ -225,7 +225,7 @@ struct ProjectWeaponProfile {
     if (input.weapon.reloading) {
         return CharacterAnimationClip::Reload;
     }
-    if (fireAlpha > 0.04F || input.weapon.timeSinceLastShotSeconds < 0.08F) {
+    if (fireAlpha > 0.0F) {
         return CharacterAnimationClip::Fire;
     }
     if (input.adsHeld || input.weapon.adsAlpha > 0.62F) {
@@ -267,7 +267,7 @@ struct ProjectWeaponProfile {
     case CharacterAnimationClip::Reload:
         return input.weapon.reloading ? 1.0F : 0.0F;
     case CharacterAnimationClip::Fire:
-        return std::max(fireAlpha, input.weapon.timeSinceLastShotSeconds < 0.08F ? 1.0F : 0.0F);
+        return fireAlpha;
     case CharacterAnimationClip::Ads:
         return std::max(input.weapon.adsAlpha, input.adsHeld ? 0.85F : 0.0F);
     default:
@@ -471,6 +471,22 @@ void appendAdditiveLayer(
 
 } // namespace
 
+ProjectWeaponMotion projectShotMotion(weapons::WeaponClass weaponClass, float ads, float shot) {
+    const auto profile = projectWeaponProfile(weaponClass);
+    const float phase = 1.0F - clamp01(shot);
+    const float strength = 1.0F - 0.30F * clamp01(ads);
+    // The prop compresses first. Rotation peaks a tick later, then the hands
+    // catch a small fraction of the return before the sights settle.
+    const float catchWeight = ease(phase, 0.62F, 0.80F) * (1.0F - ease(phase, 0.80F, 1.0F));
+    const float compression = 1.0F - ease(phase, 0.0F, 0.72F) - 0.055F * catchWeight;
+    const float lift = (1.0F + 0.12F * ease(phase, 0.0F, 0.16F))
+        * (1.0F - ease(phase, 0.16F, 0.83F)) - 0.035F * catchWeight;
+    ProjectWeaponMotion result{};
+    result.position.z = -profile.kickDepth * compression * strength;
+    result.pitchDegrees = -profile.kickPitch * lift * strength;
+    return result;
+}
+
 ProjectWeaponMotion evaluateProjectWeaponMotion(
     const CharacterAnimationFrame& frame,
     const weapons::WeaponRuntimeState& weapon,
@@ -479,12 +495,13 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     float shotCue) {
     const auto profile = projectWeaponProfile(weaponClass);
     const float shot = weapon.weaponId.empty() ? 0.0F : clamp01(std::max(shotCue, frame.fireAlpha));
-    const float recoil = shot * shot * (1.0F - 0.30F * clamp01(ads));
+    const auto kick = projectShotMotion(weaponClass, ads, shot);
     const float free = 1.0F - clamp01(ads);
     const bool breachRifle = weaponClass == weapons::WeaponClass::Shotgun;
     const float carryOverlap = breachRifle ? smoothstep01(std::max(frame.sprintCarryAlpha, frame.slideAlpha)) : 0.0F;
     const float equip = smoothstep01(frame.equipLowerAlpha) * free * (1.0F - shot) * (1.0F - .68F * carryOverlap);
-    const float sprint = smoothstep01(frame.sprintCarryAlpha) * free * (1.0F - shot);
+    const float sprint = smoothstep01(frame.sprintCarryAlpha) * free;
+    const float lowRifleCarry = weaponClass == weapons::WeaponClass::AssaultRifle ? sprint : 0.0F;
     const float gait = frame.stride01 * free * (1.0F - frame.airborneAlpha);
     const float slide = frame.slideAlpha * free;
     const float jump = (frame.jumpAlpha - 0.6F * frame.fallAlpha) * free;
@@ -507,15 +524,15 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     result.position = {
         .004F * side - .012F * equip - .012F * wall + .017F * breachCarry,
         .003F * footfall - (.041F * equip + .045F * sprint) * profile.carryScale -
-            .045F * reload - .008F * seat - .009F * jump - .012F * land - .023F * slide - .022F * mantle,
-        -profile.kickDepth * recoil - .022F * reload -
+            .045F * reload - .008F * seat - .009F * jump - .012F * land - .023F * slide - .022F * mantle - .020F * lowRifleCarry,
+        kick.position.z - .022F * reload -
             (.036F * equip + .024F * sprint) * profile.carryScale - .018F * slide - .018F * mantle -
             .055F * breachCarry,
     };
-    result.pitchDegrees = -profile.kickPitch * recoil + 7.0F * reload - 2.0F * seat +
+    result.pitchDegrees = kick.pitchDegrees + 7.0F * reload - 2.0F * seat + 7.0F * lowRifleCarry +
         (9.0F * equip + 12.0F * sprint) * profile.carryScale +
         1.8F * jump + 2.0F * land + 4.0F * slide + 4.0F * mantle;
-    result.yawDegrees = .7F * side + 2.5F * equip - 2.0F * sprint + 26.0F * breachCarry;
+    result.yawDegrees = .7F * side + 2.5F * equip - 2.0F * sprint + 12.0F * lowRifleCarry + 26.0F * breachCarry;
     result.rollDegrees = .9F * side + 8.0F * equip + 8.0F * sprint +
         profile.reloadRoll * reload - 5.0F * slide - 4.0F * wall;
     result.supportTravel = profile.supportTravel * release + makeVec(0.0F, .018F * seat, .01F * seat);
@@ -544,11 +561,7 @@ CharacterAnimationFrame updateCharacterAnimation(
     const CharacterAnimationInput& input) {
     const float dt = std::clamp(finiteOr(input.fixedDeltaSeconds), 0.0F, 0.10F);
     const float horizontal = horizontalSpeed(input.velocity);
-    const float strideRate =
-        2.2F +
-        (clamp01(horizontal / 9.0F) * 8.8F) +
-        (input.movementMode == movement::MovementMode::Sliding ? 2.0F : 0.0F) +
-        (input.movementMode == movement::MovementMode::WallRunning ? 2.8F : 0.0F);
+    const float strideRate = gaitRadiansPerSecond(horizontal, input.movementMode);
     const float previousGait01 = wrap01(state.locomotionPhase / kTwoPi);
     const float gaitAdvance01 = (strideRate * dt) / kTwoPi;
 
@@ -821,7 +834,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
     const float gaitCos = std::cos(frame.gaitPhase);
     const float groundedStride = isGroundedLike(input.movementMode) ? frame.stride01 : frame.stride01 * 0.35F;
     const float freeWeapon = 1.0F - (frame.adsAlpha * 0.78F);
-    const float sprintAlpha = frame.locomotionClip == CharacterAnimationClip::Sprint ? frame.locomotionAlpha : 0.0F;
+    const float sprintAlpha = smoothstep01(frame.sprintCarryAlpha);
     const float reloadArc = normalizedReloadArc(input.weapon, frame.reloadAlpha);
     const float mantleEase = smoothstep01(input.mantleProgress01);
     const float wallRunLean = std::clamp(input.cameraRollDegrees / 14.0F, -1.0F, 1.0F) * frame.wallRunAlpha;

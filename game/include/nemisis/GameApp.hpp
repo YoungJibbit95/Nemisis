@@ -32,6 +32,7 @@
 #if NEMISIS_HAS_RMLUI
 #include "nemisis/ui/UiShowcase.hpp"
 #include "nemisis/ui/InterfaceFont.hpp"
+#include "nemisis/ui/MenuArtwork.hpp"
 #endif
 #include "nemisis/weapons/WeaponAttachments.hpp"
 #include "nemisis/weapons/WeaponSystem.hpp"
@@ -327,6 +328,7 @@ private:
 #if NEMISIS_HAS_RMLUI
     std::unique_ptr<ui::UiShowcase> uiShowcase_;
     std::unique_ptr<ui::InterfaceFont> interfaceFont_;
+    std::unique_ptr<ui::MenuArtwork> menuArtwork_;
 #endif
     bool uiQuitRequested_ = false;
     bool authoredVulkanSmokePassed_ = false;

@@ -145,30 +145,95 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
     const auto firstRect = frame.debugRects.size(), firstLine = frame.debugLines.size(), firstText = frame.debugTexts.size();
     ui::UiCanvas canvas;
     canvas.beginFrame();
+    constexpr ui::UiColor surface{.074F,.055F,.108F,.97F};
+    constexpr ui::UiColor recessed{.105F,.085F,.146F,.96F};
+    constexpr ui::UiColor border{.35F,.29F,.43F,.94F};
+    constexpr ui::UiColor active{.245F,.143F,.36F,.99F};
+    constexpr ui::UiColor iris{.78F,.57F,1.F,1.F};
+    constexpr ui::UiColor ink{.96F,.94F,1.F,1.F};
+    constexpr ui::UiColor muted{.78F,.74F,.84F,1.F};
     if (!open_) {
-        canvas.button(launcher,"Dev console","F2",false);
+        const float x = launcher.x + launcher.width - 137.F, y = launcher.y + 8.F;
+        canvas.roundedRect({x, y, 137, 23}, 3, surface);
+        canvas.rect({x + 5, y + 3, 25, 17}, recessed);
+        canvas.text(x + 9, y + 5, 1.15F, iris, "F2");
+        canvas.text(x + 37, y + 5, 1.2F, muted, "Dev tools");
     } else {
-        canvas.panel(panel,{.fill={.025F,.046F,.06F,.98F},.showAccent=true});
-        canvas.text(panel.x+20,panel.y+18,2.0F,{.90F,.96F,.98F,1},"Dev console");
-        canvas.button(closeButton,"X","",false);
-        canvas.text(panel.x+20,panel.y+54,1.1F,{.63F,.80F,.84F,1},"Up / Down to select    Enter to change");
+        canvas.panel(panel,{.fill=surface, .border=border, .accent=iris, .radius=5});
+        canvas.rect({panel.x+12,panel.y,89,2},iris);
+        canvas.roundedRect({panel.x+16,panel.y+15,31,26},3,active);
+        canvas.line(panel.x+24,panel.y+22,panel.x+30,panel.y+27,ink);
+        canvas.line(panel.x+30,panel.y+27,panel.x+24,panel.y+32,ink);
+        canvas.line(panel.x+31,panel.y+32,panel.x+38,panel.y+32,ink);
+        canvas.text(panel.x+57,panel.y+17,1.95F,ink,"Developer tools");
+        canvas.roundedRect(closeButton,3,recessed);
+        canvas.text(closeButton.x+9,closeButton.y+8,1.22F,muted,"Esc");
+        canvas.line(panel.x+15,panel.y+50,panel.x+panel.width-15,panel.y+50,border);
+        canvas.text(panel.x+20,panel.y+63,1.13F,muted,"Up / Down   Select     Enter   Change");
         for (int row = 0; row < Count; ++row) {
             const char* value = values[row][values_[row]];
             if (row == HitZones && !canInspectActors) value = "Range / private";
 #ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
             if (row == Shader) value = "Lit only";
 #endif
-            canvas.button(rowBounds(row),names[row],value,row == selected_);
+            const auto r = rowBounds(row);
+            const bool focus = row == selected_;
+            const auto glyph = focus ? ink : iris;
+            canvas.roundedRect(r,3,focus ? active : recessed);
+            if (focus) {
+                canvas.rect({r.x,r.y+4,2,r.height-8},iris);
+                canvas.line(r.x+5,r.y,r.x+r.width-5,r.y,iris);
+            }
+            const float x = r.x+11, y = r.y+14;
+            if (row == HitZones) {
+                canvas.line(x,y,x+12,y,glyph);
+                canvas.line(x,y,x,y+12,glyph);
+                canvas.line(x+12,y,x+12,y+12,glyph);
+                canvas.line(x,y+12,x+12,y+12,glyph);
+                canvas.rect({x+4,y+4,4,4},glyph);
+            } else if (row == Shader || row == Textures) {
+                canvas.line(x,y+6,x+6,y,glyph);
+                canvas.line(x+6,y,x+12,y+6,glyph);
+                canvas.line(x+12,y+6,x+6,y+12,glyph);
+                canvas.line(x+6,y+12,x,y+6,glyph);
+                canvas.line(x,y+6,x+12,y+6,glyph);
+            } else if (row == Timings) {
+                canvas.rect({x,y+8,3,4},glyph);
+                canvas.rect({x+5,y+4,3,8},glyph);
+                canvas.rect({x+10,y,3,12},glyph);
+            } else if (row == Reset) {
+                canvas.line(x,y+5,x+11,y+5,glyph);
+                canvas.line(x,y+5,x+4,y+1,glyph);
+                canvas.line(x,y+5,x+4,y+9,glyph);
+                canvas.line(x+11,y+5,x+11,y+11,glyph);
+            } else {
+                canvas.line(x,y+3,x+13,y+3,glyph);
+                canvas.line(x,y+9,x+13,y+9,glyph);
+                canvas.rect({x+3,y+1,3,5},glyph);
+                canvas.rect({x+8,y+7,3,5},glyph);
+            }
+            canvas.text(r.x+34,r.y+13,1.42F,ink,names[row]);
+            const float valueX = r.x+r.width-125;
+            canvas.roundedRect({valueX,r.y+8,116,24},2,surface);
+            canvas.text(valueX+8,r.y+15,1.15F,focus ? iris : muted,value);
         }
-        std::string timing = "F2 / Esc  Close";
+        const float footer = panel.y+panel.height-42;
+        canvas.rect({panel.x+15,footer-5,panel.width-30,1},border);
         if (values_[Timings]) {
             if (stats.gpuTimings.submittedFrame) {
-                char label[96];
-                std::snprintf(label,sizeof(label),"GPU world %.2f ms  /  shadow %.2f ms",stats.gpuTimings.worldMs,stats.gpuTimings.shadowMs);
-                timing = label;
-            } else timing = "Waiting for GPU timings";
+                char world[32], shadow[32];
+                std::snprintf(world,sizeof(world),"%.2f ms",stats.gpuTimings.worldMs);
+                std::snprintf(shadow,sizeof(shadow),"%.2f ms",stats.gpuTimings.shadowMs);
+                canvas.text(panel.x+18,footer+2,1.08F,muted,"GPU WORLD");
+                canvas.text(panel.x+18,footer+15,1.45F,ink,world);
+                canvas.text(panel.x+201,footer+2,1.08F,muted,"SHADOW MAP");
+                canvas.text(panel.x+201,footer+15,1.45F,ink,shadow);
+            } else {
+                canvas.text(panel.x+18,footer+9,1.20F,iris,"Waiting for GPU timings");
+            }
+        } else {
+            canvas.text(panel.x+18,footer+9,1.20F,muted,"F2 / Esc   Close");
         }
-        canvas.text(panel.x+20,panel.y+panel.height-42,1.05F,{.67F,.85F,.88F,1},timing);
     }
     canvas.appendToRenderFrame(frame);
     ui::fitInterfaceCanvas(frame,stats,firstRect,firstLine,firstText);

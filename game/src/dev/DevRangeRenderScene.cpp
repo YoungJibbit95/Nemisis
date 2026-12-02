@@ -1468,9 +1468,9 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         // firing wrist only 20 cm in front of the same-side shoulder folds a
         // human forearm sharply even with a perfectly pinned palm surface.
         const auto carry = player::firstPersonAttachmentMatrix({
-            .position=novacore::math::Vec3{.022F,-.025F,.043F} +
+            .position=novacore::math::Vec3{.014F,-.066F,.028F} +
                 novacore::math::Vec3{-.027F,-.001F,.012F} * desc.player.rifleIdleCarryWeight,
-            .yawDegrees=3.F, .pitchDegrees=2.F});
+            .yawDegrees=3.F, .pitchDegrees=4.5F});
         const auto authoredMount = novacore::animation::multiply(chestMount,carry);
         const auto sight = cookedMarkerWorld(desc, kProjectReadyWeaponAssetId, "socket_ads_sight", {});
         if (!sight) {
@@ -1480,8 +1480,11 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         if (animation.reloadAlpha > 0.0F) {
             // Keep the exchange in the sampled shoulder frame. A camera-relative
             // mount pulled the wrist past its reach as the eye turned or pitched.
+            // Raise the exchange as the support hand travels below the well.
+            // In the normal camera this leaves the full extraction stroke and
+            // the returning fingers visible beneath the receiver.
             const auto exchange = player::firstPersonAttachmentMatrix({
-                .position={.09F,-.01F,.11F}, .yawDegrees=43.F, .pitchDegrees=-15.F, .rollDegrees=9.F});
+                .position={.09F,.100F,.125F}, .yawDegrees=43.F, .pitchDegrees=-15.F, .rollDegrees=9.F});
             const float w = animation.reloadAlpha;
             aimedMount = blendWeaponMount(aimedMount,
                 novacore::animation::multiply(chestMount,exchange),w*w*(3.F-2.F*w));
@@ -1550,6 +1553,14 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
             const float w = animation.reloadAlpha;
             weapon = blendWeaponMount(weapon,exchange,w*w*(3.0F-2.0F*w));
         }
+        // The aligned sight replaces the generic firing pose at full ADS.
+        // Restore only the fraction of the impulse lost in that blend.
+        const float aimed = player::projectRifleAimWeight(desc.player.adsAlpha);
+        auto aimedKick = player::projectShotMotion(desc.player.activeWeaponClass, desc.player.adsAlpha,
+            std::max(animation.fireAlpha, firstPersonShotAmount(desc.player, 0.115F)));
+        aimedKick.position = aimedKick.position * aimed;
+        aimedKick.pitchDegrees *= aimed;
+        weapon = projectWeaponActionAttachment(weapon, aimedKick);
     }
     auto weaponPosition = weapon.position;
     const auto weaponYaw = weapon.yawDegrees;

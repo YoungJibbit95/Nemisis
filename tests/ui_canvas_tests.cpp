@@ -1,6 +1,8 @@
 #include "nemisis/ui/UiCanvas.hpp"
+#include "nemisis/dev/GreyboxWorld.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
@@ -84,6 +86,14 @@ void testMatchHudUsesMatchState() {
     render();
     expect(hasText("3") && hasText("7") && hasText("1:05"), "score and clock use live match values");
     expect(hasText("YOU") && hasText("OPPONENT") && hasText("FIRST TO 12"), "duel identifies the score owners and objective");
+    canvas.beginFrame();
+    drawMatchHud(canvas, state, 1.35F);
+    const auto clock = std::find_if(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+        return command.text == "1:05" && command.color[0] > 0.9F;
+    });
+    expect(clock != canvas.commands().end() &&
+           std::abs(clock->x0 + 0.5F * UiCanvas::measureText(clock->text, clock->scale).width * 1.35F - 640.0F) < 0.01F,
+        "magnified match clock remains centered over the reticle");
     state.teamMode = true;
     state.teamSize = 6;
     render();
@@ -118,13 +128,20 @@ void testMatchHudUsesMatchState() {
     });
     expect(hitLine != canvas.commands().end() && hitLine->x0 == 632.0F,
         "reduced motion keeps the hit marker in a fixed position");
+    const auto operatorX = [&] {
+        const auto label = std::find_if(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+            return command.kind == UiCommandKind::Text && command.text == "OPERATOR";
+        });
+        return label != canvas.commands().end() ? label->x0 : -1.0F;
+    };
+    const float defaultX = operatorX();
     state.safeArea = 0.8F;
     render();
-    const auto healthPanel = std::find_if(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
-        return command.kind == UiCommandKind::Rect && command.rect.width == 220.0F;
-    });
-    expect(healthPanel != canvas.commands().end() && healthPanel->rect.x > 140.0F,
-        "safe area moves the health panel away from the edge");
+    expect(defaultX > 0.0F && operatorX() > defaultX + 90.0F, "safe area moves health in from the edge");
+    state.health = 24.0F;
+    render();
+    expect(hasText("CRITICAL") && hasText("24"), "low health is signalled by text and its exact value");
+    state.health = 45.0F;
     state.showHitMarkers = false;
     state.eliminationRemaining = 1.0F;
     render();
@@ -140,17 +157,34 @@ void testMatchHudUsesMatchState() {
     render();
     expect(hasText("RELOADING") && !hasText("LOW AMMO"), "reload state supersedes low-ammo status");
     expect(std::any_of(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
-        return command.kind == UiCommandKind::ProgressBar && command.value > 0.49F && command.value < 0.51F;
-    }), "segmented reload bar follows actual progress");
+        return command.kind == UiCommandKind::ProgressBar && command.value == 0.45F;
+    }), "reload timer shows the live progress");
+    const auto loadedNotches = [&] {
+        return std::count_if(canvas.commands().begin(), canvas.commands().end(), [](const auto& command) {
+            return command.kind == UiCommandKind::Rect && command.rect.x > 800.0F &&
+                (command.rect.height == 6.0F || command.rect.height == 9.0F) && command.color[0] > 0.9F;
+        });
+    };
+    expect(loadedNotches() == 4, "four live rounds stay visible while the reload timer fills");
+    state.reloading = false;
+    state.ammo = 0;
+    render();
+    expect(loadedNotches() == 0 && hasText("EMPTY") && !hasText("RELOADING"), "interrupted reload returns to the empty magazine");
+    state.ammo = state.magazineSize;
+    render();
+    expect(loadedNotches() == 30 && !hasText("EMPTY") && !hasText("LOW AMMO"), "resupply restores all thirty magazine notches");
     state.movement = "WALL RUN";
     render();
     expect(hasText("WALL RUN"), "active wall running is readable");
     state.eliminated = true;
+    state.reloading = true;
+    state.ammo = 0;
     state.eliminationRemaining = 1.0F;
     state.respawnSeconds = 3;
     render();
     expect(hasText("REDEPLOY  3") && !hasText("WALL RUN") && !hasText("ELIMINATION") && markerLines() == 0,
         "death interrupts hit confirmation and movement cue");
+    expect(!hasText("RELOADING") && !hasText("EMPTY"), "respawn suppresses stale ammo warnings and reload progress");
     state.finished = true;
     state.interrupted = true;
     render();
@@ -190,6 +224,38 @@ void testCanvasBackbonePrimitives() {
     expect(frame.debugTexts.size() >= 8, "shadowed and outlined text emit layered text primitives");
 }
 
+void testCombatMapPositionAndYaw() {
+    using namespace nemisis;
+    dev::GreyboxWorld world;
+    world.boundsHalfExtents = {100,5,50};
+    world.primitives.push_back({.kind=dev::GreyboxPrimitiveKind::Wall,
+                                .center={-25,1,25}, .halfExtents={10,1,4}, .blocksMovement=true});
+    ui::UiCanvas canvas;
+    const std::array<novacore::math::Vec3,1> teammates{{{-50,0,0}}};
+    const auto draw = [&](novacore::math::Vec3 feet, float angle) {
+        canvas.beginFrame();
+        ui::drawCombatMap(canvas,world,feet,angle,1.0F,teammates);
+        const auto tip = std::find_if(canvas.commands().begin(),canvas.commands().end(),[](const auto& c) {
+            return c.kind == ui::UiCommandKind::Line && c.color[0] > .95F;
+        });
+        return tip != canvas.commands().end() ? std::array{tip->x0,tip->y0} : std::array{-1.F,-1.F};
+    };
+    const auto north = draw({0,0,0},0);
+    const auto east = draw({0,0,0},-90);
+    expect(std::abs(north[0]-1199.F)<.01F && std::abs(north[1]-66.F)<.01F &&
+           std::abs(east[0]-1204.F)<.01F && std::abs(east[1]-71.F)<.01F,
+           "north-up map arrow follows the camera when turning right");
+    const auto corner = draw({100,0,50},0);
+    const auto outside = draw({180,0,65},360);
+    expect(std::abs(corner[0]-1145.F)<.01F && std::abs(corner[1]-39.F)<.01F &&
+           std::abs(outside[0]-corner[0])<.01F && std::abs(outside[1]-corner[1])<.01F,
+           "marker stays inside the map plate at the boundary and wraps yaw");
+    expect(std::any_of(canvas.commands().begin(),canvas.commands().end(),[](const auto& c) {
+        return c.kind == ui::UiCommandKind::Rect && std::abs(c.rect.x-1224.5F)<.01F &&
+               std::abs(c.rect.y-69.5F)<.01F && c.rect.width == 3.F;
+    }), "teammate marker uses the same world projection as the local arrow");
+}
+
 } // namespace
 
 int main() {
@@ -197,6 +263,7 @@ int main() {
     testImmediateHelpersAppendToFrame();
     testCanvasBackbonePrimitives();
     testMatchHudUsesMatchState();
+    testCombatMapPositionAndYaw();
 
     if (failures > 0) {
         std::cerr << failures << " UI canvas test(s) failed\n";
