@@ -69,7 +69,12 @@ $settings = @{
     BuildOnly=[bool]$BuildOnly; TestOnly=[bool]$TestOnly
     ValidationTier=$(if ($FullValidation) { "Full" } else { "Smoke" })
 }
-if ($Map) { $settings.Map = Absolute $root $Map }
+if ($Map) {
+    $settings.Map = Absolute $root $Map
+} else {
+    $sample = Join-Path $checkout "configs/maps/nysa-sample-bay.world.json"
+    if (Test-Path -LiteralPath $sample -PathType Leaf) { $settings.Map = $sample }
+}
 if ($SaveAs) { $settings.SaveAs = Absolute $root $SaveAs }
 if ($Keymap) { $settings.Keymap = Absolute $root $Keymap }
 & $launcher @settings

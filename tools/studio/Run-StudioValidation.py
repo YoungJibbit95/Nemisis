@@ -38,7 +38,7 @@ def main():
               "results": [], "skipped": [], "status": "running"}
     def write():
         (out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-    def run(name, command, seconds=120, env=None):
+    def run(name, command, seconds=120, env=None, expected_line=None):
         log = out / (name + ".log")
         entry = {"name": name, "command": list(map(str, command)), "log": str(log)}
         report["results"].append(entry)
@@ -49,9 +49,11 @@ def main():
                 result = subprocess.run(entry["command"], cwd=root, env=env,
                     stdout=stream, stderr=subprocess.STDOUT, timeout=seconds)
             entry["exit_code"] = result.returncode
-            entry["status"] = "passed" if result.returncode == 0 else "failed"
             if result.returncode:
                 raise RuntimeError(f"{name} exited {result.returncode}")
+            if expected_line is not None and expected_line not in log.read_text(encoding="utf-8", errors="replace").splitlines():
+                raise RuntimeError(f"{name} did not report the loaded project: {expected_line}")
+            entry["status"] = "passed"
         except Exception as exc:
             entry["status"] = "failed"
             entry["error"] = str(exc)
@@ -63,9 +65,20 @@ def main():
     def digest(path):
         with path.open("rb") as stream:
             return hashlib.file_digest(stream, "sha256").hexdigest() if hasattr(hashlib, "file_digest") else hashlib.sha256(stream.read()).hexdigest()
+    catalog = root / "configs/assets/nemisis_assets.json"
     before = (digest(editor), digest(game))
     report["editor_sha256"], report["game_sha256"] = before
     try:
+        source_hashes = (digest(map_path), digest(catalog))
+        document = json.loads(map_path.read_text(encoding="utf-8-sig"))
+        records = json.loads(catalog.read_text(encoding="utf-8-sig"))["assets"]
+        meshes = [obj["assetId"] for obj in document["objects"] if obj["kind"] == "mesh"]
+        project = dict(world=document["id"], objects=len(document["objects"]), catalog_records=len(records),
+                       mesh_instances=len(meshes), mesh_resources=len(set(meshes)))
+        report["project"] = dict(project, map_sha256=source_hashes[0], catalog_sha256=source_hashes[1])
+        expected = "NOVACORE_STUDIO_PROJECT " + " ".join(f"{key}={value}" for key, value in project.items())
+        smoke = [editor, "--studio-smoke", "--map", map_path, "--project-root", root,
+                 "--asset-manifest", catalog, "--game", game]
         if a.tier == "native":
             if not sys.platform.startswith("linux"):
                 raise RuntimeError("native tier requires Linux X11/Xvfb")
@@ -77,6 +90,8 @@ def main():
                 raise RuntimeError("Software Vulkan ICD unavailable")
             env = dict(os.environ, VK_ICD_FILENAMES=str(icds[0]),
                        VK_INSTANCE_LAYERS="VK_LAYER_KHRONOS_validation", SDL_VIDEODRIVER="x11")
+            run("studio-project-smoke", ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", *smoke],
+                env=env, expected_line=expected)
             suites = [
                 ("editor-roundtrip", "tests/editor_native_roundtrip.py", True, 420),
                 ("studio-roundtrip", "tests/world/studio_native_roundtrip.py", True, 420),
@@ -86,6 +101,10 @@ def main():
                 ("studio-workspaces", "tests/world/studio_workspace_roundtrip.py", True, 240),
             ]
             report["backend"] = "Linux X11/Xvfb software Vulkan (lavapipe)"
+            run("studio-project-roundtrip", ["timeout", "--kill-after=5s", "240", "xvfb-run", "-a", "-s",
+                "-screen 0 1280x800x24", sys.executable, root / "tests/world/studio_project_roundtrip.py",
+                "--editor", editor, "--game", game, "--map", map_path, "--output", out / "studio-project-roundtrip"],
+                255, env)
             for name, script, needs_game, seconds in suites:
                 cmd = ["timeout", "--kill-after=5s", str(seconds), "xvfb-run", "-a", "-s",
                        "-screen 0 1280x800x24", sys.executable, str(root / script),
@@ -96,7 +115,7 @@ def main():
             report["skipped"].append("Windows desktop, physical GPU and human visual/walking acceptance")
         else:
             report["backend"] = "local native Vulkan (device identity in logs)"
-            run("studio-smoke", [editor, "--studio-smoke"])
+            run("studio-project-smoke", smoke, expected_line=expected)
             run("map-check", [game, "--map", map_path, "--check-map"])
             if a.tier == "full":
                 for option in ("--self-test", "--input-test", "--asset-test", "--studio-ui-test"):
@@ -112,6 +131,8 @@ def main():
             report["skipped"].append("Human visual/walking acceptance")
         if (digest(editor), digest(game)) != before:
             raise RuntimeError("Test executables changed during validation")
+        if (digest(map_path), digest(catalog)) != source_hashes:
+            raise RuntimeError("Project validation changed the source map or asset catalog")
         report["status"] = "passed"
     except Exception as exc:
         report["status"] = "failed"

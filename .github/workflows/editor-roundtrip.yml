@@ -15,6 +15,7 @@ on:
       - 'tests/editor_native_roundtrip.py'
       - 'tests/world/studio_native_roundtrip.py'
       - 'tests/world/studio_asset_preview.py'
+      - 'tests/world/studio_project_roundtrip.py'
       - 'tests/world/studio_asset_placement.py'
       - 'tests/world/studio_wall_construction.py'
       - 'tests/world/studio_workspace_roundtrip.py'
@@ -34,6 +35,7 @@ on:
       - 'tests/editor_native_roundtrip.py'
       - 'tests/world/studio_native_roundtrip.py'
       - 'tests/world/studio_asset_preview.py'
+      - 'tests/world/studio_project_roundtrip.py'
       - 'tests/world/studio_asset_placement.py'
       - 'tests/world/studio_wall_construction.py'
       - 'tests/world/studio_workspace_roundtrip.py'
@@ -95,7 +97,7 @@ jobs:
           python3 tools/studio/Run-StudioValidation.py --tier native \
             --editor build/linux-clang-debug/Novacore-Engine/novacore_world_editor \
             --game build/linux-clang-debug/nemisis_game --project-root . \
-            --map configs/maps/editor-room.world.json --output build/studio-validation \
+            --map configs/maps/nysa-sample-bay.world.json --output build/studio-validation \
             --game-sha "$(git rev-parse HEAD)" --engine-sha "$(tr -d '\r\n' < cmake/novacore-revision.txt)" \
             --configuration Linux-Clang-Debug
       - name: Record validation boundary

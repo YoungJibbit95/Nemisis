@@ -12,6 +12,21 @@ Relative custom map/save/keymap/layout paths are resolved against the original
 game checkout; the default map belongs to the selected source. Personal layout
 defaults to build/studio-personal/studio.ini in the original checkout.
 
+The default example is **Nysa Sample Bay**. The map uses two pressure portals,
+the STRATA spectrometer and the sample vault from the Nemisis catalog. In
+**Map & World**, select a mesh in the hierarchy, edit its transform in the
+inspector, and use **File → Save As** to save a working copy in your project.
+**Play Map** opens the saved world in the Nemisis executable. To resume an
+existing working copy, pass its path with `-Map`. Older game revisions retain
+their original example when they do not contain the sample bay.
+
+The Studio smoke test opens the requested map and the real Nemisis catalog.
+Its report compares the loaded world, object and catalog counts, mesh
+instances and distinct resident meshes with the input files. The hosted
+native interaction suite also edits the selected example and reopens its
+saved map. World editing covers boxes, markers, mesh placement, transforms
+and construction. Character and Animation preview imported rigs and clips.
+
 Modes: -BuildOnly builds without tests/interactive launch; -TestOnly checks an
 existing successful build stamp and executable hashes, then tests without
 interactive launch; -FullValidation adds CPU/editor/KCC and game Vulkan checks
@@ -24,9 +39,9 @@ launch refuses. Engine and game SHA labels are passed to supported Studio builds
 Existing
 Launch-WorldEditor.ps1 behavior remains for legacy callers.
 
-Default smoke: actual SDL/Vulkan Studio startup plus real project map check.
-The local full tier is not the Linux X11 suite. Hosted native tier invokes the
-five existing real interaction scripts using a virtual display and lavapipe.
+The default smoke tier also checks the map with the game executable.
+The hosted native tier exercises editor interaction using a virtual display
+and lavapipe. The full local tier runs on the workstation's Vulkan device.
 Each run writes unique diagnostics and JSON with SHA identities, configuration,
 executable hashes, actual results and explicit skipped gates. No physical GPU
 or manual acceptance claim. Source reachability is checked before build;
