@@ -328,6 +328,12 @@ void testDevRangeMantleClearance() {
     movement::stepFacilityMotor(state, motor, world, collision, reach, {0, 0, 1}, dt);
     expect(state.mode == movement::MovementMode::Airborne && state.tech.wallJumpDetachTriggered &&
         !state.tech.mantleClimbTriggered, "a fresh wall jump detaches even within reach of the ledge");
+    auto lowImpulse = motor.tuning();
+    lowImpulse.doubleJumpImpulse = 2.0F;
+    state = wallRun;
+    movement::stepFacilityMotor(state, movement::MovementSystem{lowImpulse}, world, collision, reach, {0, 0, 1}, dt);
+    expect(state.mode == movement::MovementMode::Airborne && state.tech.wallJumpDetachTriggered &&
+        !state.tech.mantleClimbTriggered, "wall jump priority is independent of the configured upward impulse");
 }
 
 void testNysaSampleLabPassage() {

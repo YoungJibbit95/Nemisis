@@ -127,7 +127,7 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         state.lastHorizontalSpeed = 0.0F;
         state.tech.mantleClimbSeconds = 0.0F;
     }
-    const bool mantleActivationWindow = !wasMantling &&
+    const bool mantleActivationWindow = !wasMantling && !state.tech.wallJumpDetachTriggered &&
         (state.mode == MovementMode::Airborne || state.mode == MovementMode::WallRunning) &&
         state.velocity.y <= motor.tuning().jumpVelocity * 0.50F;
     if ((movementCommand.mantlePressed ||
