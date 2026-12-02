@@ -44,6 +44,12 @@
     "polygons": 12895,
     "triangles_estimate": 27138
   },
+  "preview_hidden_nodes": [
+    "col_chr_a1_stylized_operator_01_capsule",
+    "hitbox_chr_a1_stylized_operator_01_head",
+    "hitbox_chr_a1_stylized_operator_01_pelvis",
+    "hitbox_chr_a1_stylized_operator_01_torso"
+  ],
   "skin": "rig_chr_a1_stylized_operator_01",
   "skinned_meshes": [
     "chr_a1_stylized_operator_01_lod0_binding",

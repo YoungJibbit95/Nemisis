@@ -41,6 +41,7 @@ def cook(destination):
     meta.update(id=ASSET, export=RESULT.relative_to(ROOT).as_posix(), bytes=destination.stat().st_size,
                 collision='server character controller', generated_by='tools/assets/cook_a1_match_operator.py')
     meta['sockets'].append('socket_field_ready')
+    meta.pop('preview_hidden_nodes', None)  # Guide meshes were pruned above.
     meta.pop('generated_at_utc', None)
     meta['index_lods'] = {r['material']: [r['original_indices'], *(v['indices'] for v in r['levels'])]
                           for r in json.loads(RECIPE.read_text())['primitives']}
