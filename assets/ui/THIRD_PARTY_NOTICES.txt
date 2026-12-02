@@ -13,3 +13,13 @@ https://github.com/floriankarsten/space-grotesk
 Source commit: 03507d024a01282884232081fc6011c09ff4e849
 Copyright 2020 The Space Grotesk Project Authors.
 Full copyright and license: fonts/OFL.txt. No font modification or renaming.
+
+Barlow Semi Condensed SemiBold, unmodified TrueType font under SIL OFL 1.1.
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow).
+https://github.com/google/fonts/tree/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/barlowsemicondensed
+Full copyright and license in fonts/OFL-BarlowSemiCondensed.txt.
+
+Chakra Petch Bold Italic, unmodified TrueType font under SIL OFL 1.1.
+Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git).
+https://github.com/google/fonts/tree/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/chakrapetch
+Full copyright and license in fonts/OFL-ChakraPetch.txt.
