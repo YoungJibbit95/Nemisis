@@ -183,10 +183,18 @@ if ($ValidateOnly) { return }
 $null = Get-Command cmake -ErrorAction Stop
 # Short directory keys avoid unnecessary Windows path-length pressure;
 # the identity file prevents accidental reuse even if short keys collide.
-$buildRoot = Join-Path $localRoot ("g" + $gameRevision.Substring(0,12) + "-e" + $pin.Substring(0,12))
-if ($StudioUi) { $buildRoot += "-studio" }
 $managed = [bool]($GameCheckout -or $ValidationTier -ne "None")
-if ($managed) { $buildRoot += "-msvc2022-x64-debug-v2" }
+$buildKey = "g" + $gameRevision.Substring(0,12) + "-e" + $pin.Substring(0,12)
+if ($managed) {
+    # MSBuild and dependency builds append their own tracking directories.
+    # Keep writable build outputs outside the nested immutable source trees.
+    $buildBase = Join-Path (Split-Path -Parent $PSScriptRoot) "build/s"
+    $variant = if ($StudioUi) { "ui" } else { "base" }
+    $buildRoot = Join-Path $buildBase ("$buildKey-$variant-vs17d")
+} else {
+    $buildRoot = Join-Path $localRoot $buildKey
+    if ($StudioUi) { $buildRoot += "-studio" }
+}
 $identityPath = Join-Path $buildRoot "world-editor-revisions.txt"
 if (Test-Path -LiteralPath $buildRoot) {
     if (-not (Test-Path -LiteralPath $identityPath -PathType Leaf)) {
@@ -236,6 +244,9 @@ if ($TestOnly) {
         }
         $disconnected = if ($NoUpdate) { "ON" } else { "OFF" }
         $configure += "-DFETCHCONTENT_FULLY_DISCONNECTED=$disconnected"
+        # With CMake 3.30+, fetch directly. Nested MSBuild strips empty Git
+        # configuration values from the inherited environment on Windows.
+        $configure += "-DCMAKE_POLICY_DEFAULT_CMP0168=NEW"
     }
     Invoke-Checked cmake $configure
     Invoke-Checked cmake (@("--build",$buildRoot,"--config","Debug","--target") + $targets)
