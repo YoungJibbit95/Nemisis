@@ -5,8 +5,10 @@ submitted frames, not injected application commands. Software Vulkan only.
 """
 import argparse
 import hashlib
+import json
 import pathlib
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -46,6 +48,65 @@ def wait_workspace(log,name,dirty=None):
 def switch(wid,log,name,dirty=None):
     press_widget(wid,log,"workspace."+name)
     return wait_workspace(log,name,dirty)
+
+
+def glb_hand_joints(path):
+    with path.open("rb") as source:
+        magic, version, _, size, kind = struct.unpack("<4sIII4s", source.read(20))
+        assert (magic, version, kind) == (b"glTF", 2, b"JSON")
+        gltf = json.loads(source.read(size))
+    joint_nodes = gltf["skins"][0]["joints"]
+    return {gltf["nodes"][node]["name"]: index for index, node in enumerate(joint_nodes)
+            if gltf["nodes"][node]["name"] in ("hand.R", "hand.L")}
+
+
+def pose_drag(wid, log, joint, bind, image):
+    handle = f"pose-point.{joint}"
+    if "skeleton-overlay-off" in latest_widgets(log):
+        press_widget(wid, log, "skeleton-overlay-off")
+    press_widget(wid, log, handle)
+    widget(log, f"joint-inspection.{joint}")
+    assert latest_character(log)["hash"] == bind["hash"], "Selecting the hand changed its pose"
+
+    def wait_pose(previous, restored_hash=None):
+        def changed():
+            pose = latest_character(log)
+            if not pose or pose["asset"] != bind["asset"] or pose["updates"] <= previous["updates"]:
+                return None
+            matches = pose["hash"] != previous["hash"] if restored_hash is None else pose["hash"] == restored_hash
+            return pose if matches and pose["clip"] == bind["clip"] else None
+        return wait_for(changed)
+
+    def drag(previous, direction, cancel=False):
+        x, y, width, height = widget(log, handle)
+        cx, cy = round(x + width / 2), round(y + height / 2)
+        dx, dy = direction * max(20, round(2 * width)), -direction * max(14, round(1.5 * height))
+        xdo("mousemove", "--window", wid, cx, cy)
+        xdo("mousedown", 1)
+        try:
+            time.sleep(0.35)
+            xdo("mousemove", "--window", wid, cx + dx, cy + dy)
+            moved = wait_pose(previous)
+            if cancel:
+                shortcut("Escape")
+                moved = wait_pose(moved, previous["hash"])
+        finally:
+            xdo("mouseup", 1)
+        # A released drag must stop following the pointer. The second drag
+        # must preserve the first pose when Escape restores its starting point.
+        xdo("mousemove", "--window", wid, cx + dx + 12, cy + dy)
+        time.sleep(0.45)
+        assert latest_character(log)["hash"] == moved["hash"], "Pose changed after mouse release"
+        return moved
+
+    committed = drag(latest_character(log), 1)
+    snapshot(wid, image)
+    restored = drag(committed, -1, cancel=True)
+    press_widget(wid, log, "animation-bind")
+    reset = wait_pose(restored, bind["hash"])
+    print(f"Native {latest_workspace(log)[0]} hand drag: joint={joint} bind={bind['hash']} "
+          f"held={committed['hash']} cancelled_to={restored['hash']} reset={reset['hash']} "
+          f"vertex_updates={reset['updates']}", flush=True)
 
 
 def session(editor,source,saved,layout,log,workspace,callback):
@@ -101,6 +162,7 @@ def main():
     expected["objects"][1]["position"][0]=-2.75
     asset_source=pathlib.Path("assets/export/gltf/characters/chr_a1_stylized_operator_01.glb")
     asset_digest=hashlib.sha256(asset_source.read_bytes()).hexdigest()
+    hands=glb_hand_joints(asset_source)
     game_digest=hashlib.sha256(game.read_bytes()).hexdigest()
     def edit(wid):
         press_widget(wid,log,"object.door-left")
@@ -114,7 +176,6 @@ def main():
             shortcut("a","Control_L")
             xdo("type","--delay",35,asset_id)
             press_widget(wid,log,"asset."+asset_id)
-            press_widget(wid,log,"asset-preview")
             resident=rf"^NOVACORE_STUDIO_ASSET_PREVIEW asset={re.escape(asset_id)} resident=1 vertices=[1-9]\d* indices=[1-9]\d*$"
             wait_for(lambda:re.search(resident,log.read_text(errors="replace"),re.M))
             assert latest_workspace(log)[0]=="content"
@@ -167,7 +228,9 @@ def main():
                    "primitives=7 vertices=31177 indices=80754")
         assert visible in log.read_text(errors="replace"), "Unexpected operator preview geometry"
         snapshot(wid,out/"character-bind.png")
+        pose_drag(wid, log, hands["hand.R"], bind, out/"character-pose.png")
         switch(wid,log,"animation",True)
+        pose_drag(wid, log, hands["hand.L"], bind, out/"animation-pose.png")
         press_widget(wid,log,"joint.0")
         widget(log,"joint-inspection")
         press_widget(wid,log,"skeleton-overlay-on")
