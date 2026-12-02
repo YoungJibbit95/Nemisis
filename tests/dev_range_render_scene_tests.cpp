@@ -2542,7 +2542,7 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                 presentation.weaponAssetId == dev::kProjectReadyWeaponAssetId, presentation.projectSupportRelease};
             const auto physicalFiring = std::ranges::find(weapon.nodeMarkers, std::string_view("socket_grip_r"),
                                                           &assets::GltfNodeMarker::name);
-            const auto physicalSupport = std::ranges::find(weapon.nodeMarkers, std::string_view("socket_grip_l"),
+            const auto physicalSupport = std::ranges::find(weapon.nodeMarkers, std::string_view("socket_field_support_surface"),
                                                            &assets::GltfNodeMarker::name);
             expect(physicalFiring != weapon.nodeMarkers.end() && physicalSupport != weapon.nodeMarkers.end(),
                    "actual M4 positional pistol/handguard anchors remain available alongside palm frames");

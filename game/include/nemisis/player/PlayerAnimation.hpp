@@ -6,12 +6,20 @@
 #include "novacore/math/Types.hpp"
 
 #include <array>
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
 
 namespace nemisis::player {
+
+// A gait cycle contains one left and one right foot contact.
+[[nodiscard]] inline float gaitRadiansPerSecond(float speed, movement::MovementMode mode) {
+    return 2.2F + 8.8F * std::clamp(speed / 9.0F, 0.0F, 1.0F)
+        + (mode == movement::MovementMode::Sliding ? 2.0F : 0.0F)
+        + (mode == movement::MovementMode::WallRunning ? 2.8F : 0.0F);
+}
 
 [[nodiscard]] constexpr float projectRifleAimWeight(float adsAlpha) {
     if (!(adsAlpha > .001F)) {
@@ -292,6 +300,8 @@ struct ProjectWeaponMotion final {
     float supportReloadAlpha = 0.0F;
     float magazineExtractionAlpha = 0.0F;
 };
+
+[[nodiscard]] ProjectWeaponMotion projectShotMotion(weapons::WeaponClass weaponClass, float ads, float shot);
 
 [[nodiscard]] ProjectWeaponMotion evaluateProjectWeaponMotion(
     const CharacterAnimationFrame& frame,

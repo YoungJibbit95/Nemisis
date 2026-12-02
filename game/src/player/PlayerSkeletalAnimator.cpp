@@ -708,11 +708,34 @@ void PlayerSkeletalAnimator::fitElbowPolesToHands(PlayerHandTargets& targets) co
             (side ? "DEF-f_middle.01.L" : "DEF-f_middle.01.R") : (side ? "middle.01.L" : "middle.01.R"));
         animation::Mat4 palm;
         if (!knuckle || !animation::evaluateSocket(skeleton(), *pose, arm.socketIndex, palm)) return;
-        const auto backward = animation::matrixTranslation(pose->joints[arm.wrist]) -
-                              animation::matrixTranslation(pose->joints[*knuckle]);
+        const auto wrist = animation::matrixTranslation(pose->joints[arm.wrist]);
+        const auto backward = wrist - animation::matrixTranslation(pose->joints[*knuckle]);
         const auto target = side ? targets.leftGripWorld : targets.rightGripWorld;
-        const auto worldDirection = animation::transformDirection(target, inverseDirection(palm, backward));
-        poles[side] = unit(inverseDirection(targets.armsWorld, worldDirection));
+        const auto inArms = [&](math::Vec3 vector) {
+            return inverseDirection(targets.armsWorld, animation::transformDirection(target, inverseDirection(palm, vector)));
+        };
+        const auto shoulder = animation::matrixTranslation(pose->joints[arm.shoulder]);
+        const auto grip = inverseDirection(targets.armsWorld,
+            animation::matrixTranslation(target) - animation::matrixTranslation(targets.armsWorld));
+        const auto reach = unit(grip + inArms(wrist - animation::matrixTranslation(palm)) - shoulder);
+        const auto inBendPlane = [&](math::Vec3 v) { return v - reach * dot(v, reach); };
+        const auto otherShoulder = animation::matrixTranslation(pose->joints[handRig_.arms[1 - side].shoulder]);
+        const auto underArm = unit(inBendPlane(unit(shoulder - otherShoulder) * .55F + math::Vec3{0,-1,0}));
+        const auto handPlane = inBendPlane(unit(inArms(backward)));
+        // A palm nearly parallel to the reach has no reliable elbow side. Let
+        // the elbow hang below its shoulder there. For carry, a lighter
+        // downward bias keeps the sleeve below the support palm in the view.
+        const float strength = std::clamp(handPlane.lengthSquared() / .25F, 0.F, 1.F);
+        const float elbowBias = 1.F - .88F * strength * strength * (3.F - 2.F * strength);
+        poles[side] = unit(handPlane + underArm * elbowBias);
+        if (targets.projectRifleGrip && side == 1 && underArm.lengthSquared() > .9F) {
+            // The changing palm normal during the exchange must not lift the
+            // elbow into the eye. Bound its swivel about the reach direction
+            // while letting the hand roll freely on the forearm.
+            const float outward = dot(underArm, handPlane);
+            const auto across = handPlane - underArm * outward;
+            poles[side] = unit(underArm * std::max(.48F, outward + .35F) + across * .80F);
+        }
         if (poles[side].lengthSquared() < .9F) return;
     }
     targets.elbowPolesModel = poles;

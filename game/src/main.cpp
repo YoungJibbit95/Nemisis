@@ -54,6 +54,12 @@ int main(int argc, char** argv) {
             options.authoredMap=argv[2]; options.autoEnterDevRange=true; options.lockDevRange=true;
             options.preferVulkanRenderer=true; options.requireVulkanRenderer=true;
             options.authoredVulkanSmoke=smoke;
+            options.materialTextures=true;
+#if defined(NEMISIS_PROJECT_FPS_PREVIEW) && defined(NEMISIS_ENABLE_HAND_IK)
+            options.projectRifleReady=true;
+            options.projectFPSPreview=true;
+            options.firstPersonHandIK=true;
+#endif
             // GameApp owns large fixed-size simulation buffers. Keep it off
             // the Windows executable's default thread stack in every profile.
             auto game=std::make_unique<nemisis::game::GameApp>(options);

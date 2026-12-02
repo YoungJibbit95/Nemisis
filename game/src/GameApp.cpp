@@ -185,8 +185,7 @@ void GameApp::onStartup() {
     attachmentRegistry_.registerPrototypeAttachments();
     activeLoadout_ = weapons::defaultPrototypeLoadout(std::string(kDefaultWeaponId));
     if (!options_.authoredMap.empty()) {
-        const auto catalog = assetCatalog_.loadFromJson("configs/assets/nemisis_assets.json");
-        if (!catalog.ok()) throw std::runtime_error("Authored map catalog load failed: " + catalog.errors.front());
+        loadAssetCatalog();
         assetCatalogInitialized_ = true;
         if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
             throw std::runtime_error("Authored map: " + *error);
@@ -2076,6 +2075,8 @@ void GameApp::finishPlayableResources(ui::GameScreen screen) {
 void GameApp::loadAssetCatalog() {
     const auto result = assetCatalog_.loadFromJson("configs/assets/nemisis_assets.json");
     if (!result.ok()) {
+        if (!options_.authoredMap.empty())
+            throw std::runtime_error("Authored map catalog load failed: " + result.errors.front());
         for (const auto& error : result.errors) {
             novacore::core::logWarning("game", "Asset catalog load failed: " + error);
         }

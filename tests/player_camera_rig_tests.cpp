@@ -181,8 +181,9 @@ void testLandingKickStartsAndRecovers() {
     (void)nemisis::player::updateCameraRig(state, input);
 
     input.movementMode = nemisis::movement::MovementMode::Grounded;
+    input.playerVelocity.y = 0.0F;
     const auto landed = nemisis::player::updateCameraRig(state, input);
-    expect(state.landingKick > 0.0F, "airborne-to-grounded transition starts a landing presentation impulse");
+    expect(state.landingKick > 0.035F, "landing remembers the 9 m/s descent after collision zeros vertical speed");
     expect(landed.weaponSwayOffset.y < 0.0F, "landing impulse settles the held weapon downward");
 
     const float initialKick = state.landingKick;
@@ -240,6 +241,30 @@ void testWallContactAndReducedMotion() {
                "reduced motion preserves the wallrun FOV");
 }
 
+void testGroundedStrideCadence() {
+    using namespace nemisis::player;
+    CameraRigState state{};
+    CameraRigInput input{};
+    input.playerVelocity = {0, 0, 8.6F};
+    input.sprintHeld = true;
+    input.authoredView.yawDegrees = 90.0F;
+    float previous = 0.0F;
+    bool rising = false;
+    int peaks = 0;
+    for (int tick = 0; tick < 120; ++tick) {
+        const auto frame = updateCameraRig(state, input);
+        const bool nextRising = frame.headBobOffset.y > previous;
+        if (rising && !nextRising) ++peaks;
+        rising = nextRising;
+        previous = frame.headBobOffset.y;
+        expectNear(frame.headBobOffset.x, 0.0F, 0.00001F, "walking sway follows camera right after a quarter turn");
+    }
+    expect(peaks == 6 || peaks == 7, "two seconds of sprint contains six to seven foot contacts");
+    input.movementMode = nemisis::movement::MovementMode::Sliding;
+    for (int tick = 0; tick < 60; ++tick) (void)updateCameraRig(state, input);
+    expect(state.headBobOffset.lengthSquared() < 1e-8F, "a sustained glide releases the footstep oscillation");
+}
+
 } // namespace
 
 int main() {
@@ -252,6 +277,7 @@ int main() {
     testLandingKickStartsAndRecovers();
     testStrafePresentationUsesCameraRightAtEveryHeading();
     testWallContactAndReducedMotion();
+    testGroundedStrideCadence();
 
     if (failures > 0) {
         std::cerr << failures << " player camera rig test(s) failed\n";
