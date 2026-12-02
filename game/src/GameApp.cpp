@@ -1341,7 +1341,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         activeAttachmentBuild_,
         accountStats_,
         (usesProjectRig() && options_.projectRifleReady)
-            ? player::projectRifleAimWeight(cameraRig_.adsAlpha) : 0.0F);
+            ? player::projectRifleAimWeight(cameraRig_.adsAlpha) : 0.0F,
+        !devConsole_.isOpen());
     const bool practiceTargets = menu_.gameplayActive() && !matchRequested() && !greyboxWorld_.prototype && !greyboxWorld_.authored;
     const auto* privateFrame = facilityMatch_ && facilityMatch_->isPrivateMatch() ? &facilityMatch_->authoritative() : nullptr;
     const auto originalLineCount = frameInfo.worldLines.size();
@@ -1365,8 +1366,17 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     if (uiShowcase_) {
         uiShowcase_->render(frameInfo.ui);
     } else if (interfaceFont_ && backendStats.uiGeometryReady) {
+        const bool frontEnd = menu_.screen() == ui::GameScreen::MainMenu || menu_.screen() == ui::GameScreen::Loading;
+        if (frontEnd) {
+            if (!menuArtwork_) menuArtwork_ = std::make_unique<ui::MenuArtwork>("assets/ui");
+            const bool showPage = menu_.screen() == ui::GameScreen::MainMenu && !devConsole_.isOpen() &&
+                                      !menu_.debugOverlayEnabled();
+            menuArtwork_->submit(frameInfo, static_cast<int>(backendStats.swapchainWidth),
+                static_cast<int>(backendStats.swapchainHeight), showPage ? std::optional(menu_.tab()) : std::nullopt,
+                activeLoadout_.weaponId);
+        }
         interfaceFont_->submit(frameInfo, static_cast<int>(backendStats.swapchainWidth),
-            static_cast<int>(backendStats.swapchainHeight));
+            static_cast<int>(backendStats.swapchainHeight), frontEnd);
     }
     fontTimer.finish();
 #endif

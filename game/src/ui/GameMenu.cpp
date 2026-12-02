@@ -1,4 +1,5 @@
 #include "nemisis/ui/GameMenu.hpp"
+#include "nemisis/ui/MenuLayout.hpp"
 
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
@@ -27,13 +28,6 @@ constexpr std::array<MenuTab, 6> kTabs{
     MenuTab::Character,
     MenuTab::Settings,
     MenuTab::Account,
-};
-
-constexpr std::array<std::string_view, 4> kWeaponCycle{
-    "ar_01",
-    "smg_01",
-    "sidearm_01",
-    "shotgun_01",
 };
 
 constexpr float kHudVirtualWidth = 1280.0F;
@@ -71,32 +65,44 @@ struct HudLayout final {
 }
 
 [[nodiscard]] UiRect tabRect(std::size_t index) {
-    constexpr float startX = 52.0F;
-    constexpr float y = 142.0F;
-    constexpr float tabWidth = 164.0F;
-    constexpr float tabHeight = 38.0F;
-    return UiRect{
-        startX + static_cast<float>(index) * (tabWidth + 8.0F),
-        y,
-        tabWidth,
-        tabHeight,
-    };
+    return {48.0F + static_cast<float>(index) * 142.0F, 20.0F, 134.0F, 36.0F};
 }
+
+enum class Symbol { Deploy, Target, Case, Squad, Settings, Exit, Controller, Interface, Display, Identity };
+
+constexpr std::array<std::size_t,3> kSettingsFirst{0,2,6};
+constexpr std::array<unsigned,8> kSettingGroups{0,0,1,0,1,1,2,2};
+
+constexpr UiRect categoryRect(std::size_t index) { return {38,246+index*59.F,174,48}; }
+
+constexpr UiRect settingRect(std::size_t index) {
+    constexpr std::array<UiRect,8> rows{{
+        {244,269,339,55},{244,330,339,55},{617,269,339,55},{244,391,339,55},
+        {617,330,339,55},{617,391,339,55},{244,520,339,55},{617,520,339,55}}};
+    return rows[index];
+}
+constexpr bool isSlider(std::size_t index) { return index<3 || index==6; }
+constexpr UiRect sliderTrack(std::size_t index) {
+    const auto r=settingRect(index);
+    return {r.x+16,r.y+33,r.width-32,16};
+}
+
+constexpr UiRect kPlayMap{946, 450, 280, 161};
 
 [[nodiscard]] UiRect menuRowRect(MenuTab tab, std::size_t index) {
     switch (tab) {
     case MenuTab::Play:
-        return UiRect{416.0F, 216.0F + static_cast<float>(index) * 56.0F, 700.0F, 44.0F};
+        return UiRect{56.0F, 216.0F + static_cast<float>(index) * 56.0F, 432.0F, 44.0F};
     case MenuTab::Gamemodes:
         return UiRect{66.0F, 222.0F + static_cast<float>(index) * 60.0F, 500.0F, 44.0F};
     case MenuTab::Loadout:
         return index == 0U
-            ? UiRect{370.0F, 216.0F, 570.0F, 44.0F}
-            : UiRect{370.0F, 278.0F + static_cast<float>(index - 1U) * 48.0F, 570.0F, 44.0F};
+            ? UiRect{52.0F, 216.0F, 274.0F, 44.0F}
+            : UiRect{52.0F, 278.0F + static_cast<float>(index - 1U) * 48.0F, 274.0F, 44.0F};
     case MenuTab::Character:
         return UiRect{370.0F, 216.0F + static_cast<float>(index) * 58.0F, 600.0F, 44.0F};
     case MenuTab::Settings:
-        return UiRect{340.0F, 216.0F + static_cast<float>(index) * 56.0F, 620.0F, 44.0F};
+        return settingRect(index);
     case MenuTab::Account:
         return UiRect{};
     }
@@ -111,20 +117,6 @@ void addRect(
     float height,
     std::array<float, 4> color) {
     appendUiRect(frame, UiRect{x, y, width, height}, color);
-}
-
-void addRoundedRect(
-    novacore::render::RenderFrameInfo& frame,
-    float x,
-    float y,
-    float width,
-    float height,
-    float radius,
-    std::array<float, 4> color) {
-    UiCanvas canvas;
-    canvas.beginFrame();
-    canvas.roundedRect({x, y, width, height}, radius, color);
-    canvas.appendToRenderFrame(frame);
 }
 
 void addPanel(
@@ -179,17 +171,6 @@ void addText(
     canvas.appendToRenderFrame(frame);
 }
 
-void addImage(
-    novacore::render::RenderFrameInfo& frame,
-    UiRect rect,
-    std::string assetId,
-    std::array<float, 4> tint = {0.12F, 0.24F, 0.28F, 0.95F}) {
-    UiCanvas canvas;
-    canvas.beginFrame();
-    canvas.image(rect, std::move(assetId), tint);
-    canvas.appendToRenderFrame(frame);
-}
-
 void addProgress(
     novacore::render::RenderFrameInfo& frame,
     UiRect rect,
@@ -199,19 +180,6 @@ void addProgress(
     UiCanvas canvas;
     canvas.beginFrame();
     canvas.progressBar(rect, value, background, foreground);
-    canvas.appendToRenderFrame(frame);
-}
-
-void addCrosshair(
-    novacore::render::RenderFrameInfo& frame,
-    float centerX,
-    float centerY,
-    float gap,
-    float length,
-    std::array<float, 4> color) {
-    UiCanvas canvas;
-    canvas.beginFrame();
-    canvas.crosshair(centerX, centerY, gap, length, color);
     canvas.appendToRenderFrame(frame);
 }
 
@@ -327,23 +295,6 @@ void addHudProgress(
     std::array<float, 4> background,
     std::array<float, 4> foreground) {
     addProgress(frame, hudRect(layout, rect.x, rect.y, rect.width, rect.height), value, background, foreground);
-}
-
-void addHudCrosshair(
-    novacore::render::RenderFrameInfo& frame,
-    const HudLayout& layout,
-    float centerX,
-    float centerY,
-    float gap,
-    float length,
-    std::array<float, 4> color) {
-    addCrosshair(
-        frame,
-        hudX(layout, centerX),
-        hudY(layout, centerY),
-        hudScale(layout, gap),
-        hudScale(layout, length),
-        color);
 }
 
 void addHudMetric(
@@ -494,75 +445,102 @@ void addHudMetric(
     return definition->shortDescription;
 }
 
-void addTopTabs(novacore::render::RenderFrameInfo& frame, MenuTab selectedTab) {
-    constexpr float startX = 52.0F;
-    constexpr float y = 142.0F;
-    constexpr float tabWidth = 164.0F;
-    constexpr float tabHeight = 38.0F;
-    for (std::size_t index = 0; index < kTabs.size(); ++index) {
-        const auto tab = kTabs[index];
-        const bool selected = tab == selectedTab;
-        const float x = startX + static_cast<float>(index) * (tabWidth + 8.0F);
-        UiCanvas canvas;
-        canvas.beginFrame();
-        UiButtonStyle style{};
-        style.radius = 8.0F;
-        style.accent = selected ? palette::Accent : std::array<float, 4>{0.18F, 0.42F, 0.46F, 0.85F};
-        style.selectedFill = palette::AccentSoft;
-        canvas.button(
-            {x, y, tabWidth, tabHeight},
-            std::string([tab]() -> std::string_view {
-            switch (tab) {
-            case MenuTab::Play:
-                return "PLAY";
-            case MenuTab::Gamemodes:
-                return "MODES";
-            case MenuTab::Loadout:
-                return "LOADOUT";
-            case MenuTab::Character:
-                return "OPERATOR";
-            case MenuTab::Settings:
-                return "SETTINGS";
-            case MenuTab::Account:
-                return "ACCOUNT";
-            }
-            return "TAB";
-        }()),
-            {},
-            selected,
-            style);
-        canvas.appendToRenderFrame(frame);
+constexpr UiColor kViolet{.75F,.47F,1,1};
+constexpr UiColor kLilac{.84F,.78F,.95F,1};
+constexpr UiColor kIvory{.97F,.96F,1,1};
+constexpr UiColor kInk{.055F,.047F,.105F,.89F};
+constexpr UiColor kEdge{.40F,.34F,.53F,.92F};
+
+void glass(novacore::render::RenderFrameInfo& frame, UiRect r, UiColor fill=kInk,
+           UiColor edge=kEdge, float cut=6) {
+    // Chamfer the upper left and lower right corners. All sizes are in UI units.
+    addRect(frame,r.x,r.y+cut,r.width,r.height-2*cut,fill);
+    for (int i=0; i<3; ++i) {
+        const float h=cut/3, inset=cut-(i+.5F)*h;
+        addRect(frame,r.x+inset,r.y+i*h,r.width-inset,h,fill);
+        addRect(frame,r.x,r.y+r.height-(i+1)*h,r.width-inset,h,fill);
+    }
+    const float x=r.x,y=r.y,w=r.width,h=r.height;
+    addLine(frame,x+cut,y,x+w,y,edge);
+    addLine(frame,x+w,y,x+w,y+h-cut,edge);
+    addLine(frame,x+w,y+h-cut,x+w-cut,y+h,edge);
+    addLine(frame,x+w-cut,y+h,x,y+h,edge);
+    addLine(frame,x,y+h,x,y+cut,edge);
+    addLine(frame,x,y+cut,x+cut,y,edge);
+}
+
+void icon(novacore::render::RenderFrameInfo& frame,Symbol which,float x,float y,float size,UiColor ink) {
+    using Point = std::array<float,2>;
+    const auto stroke=[&](std::initializer_list<Point> points) {
+        auto a=points.begin();
+        for (auto b=a+1;b!=points.end();++a,++b)
+            addLine(frame,x+size*(*a)[0],y+size*(*a)[1],x+size*(*b)[0],y+size*(*b)[1],ink);
+    };
+    switch(which) {
+    case Symbol::Deploy: stroke({{.16F,.04F},{.95F,.50F},{.16F,.97F},{.16F,.04F}}); break;
+    case Symbol::Target:
+        stroke({{.5F,.1F},{.84F,.23F},{.95F,.5F},{.84F,.77F},{.5F,.9F},{.16F,.77F},{.05F,.5F},{.16F,.23F},{.5F,.1F}});
+        stroke({{.5F,0},{.5F,.31F}}); stroke({{.5F,.69F},{.5F,1}}); stroke({{0,.5F},{.31F,.5F}}); stroke({{.69F,.5F},{1,.5F}}); break;
+    case Symbol::Case: stroke({{.03F,.32F},{.97F,.32F},{.97F,.88F},{.03F,.88F},{.03F,.32F},{.34F,.32F},{.34F,.13F},{.66F,.13F},{.66F,.32F}}); stroke({{.07F,.53F},{.93F,.53F}}); break;
+    case Symbol::Squad: case Symbol::Identity:
+        stroke({{.19F,.36F},{.15F,.18F},{.27F,.06F},{.45F,.09F},{.50F,.25F},{.40F,.42F},{.24F,.42F},{.19F,.36F}});
+        stroke({{.02F,.93F},{.07F,.64F},{.24F,.52F},{.48F,.52F},{.65F,.67F},{.68F,.93F},{.02F,.93F}});
+        if(which==Symbol::Squad) {stroke({{.6F,.1F},{.8F,.12F},{.85F,.28F},{.73F,.43F},{.6F,.43F}});stroke({{.68F,.54F},{.9F,.59F},{.98F,.9F},{.8F,.9F}});} break;
+    case Symbol::Exit: stroke({{.52F,.05F},{.08F,.05F},{.08F,.95F},{.52F,.95F}});stroke({{.34F,.5F},{1,.5F},{.74F,.25F}});stroke({{1,.5F},{.74F,.75F}}); break;
+    case Symbol::Controller: stroke({{.08F,.33F},{.24F,.17F},{.76F,.17F},{.92F,.33F},{1,.83F},{.87F,.89F},{.68F,.67F},{.32F,.67F},{.13F,.89F},{0,.83F},{.08F,.33F}});stroke({{.16F,.42F},{.42F,.42F}});stroke({{.29F,.29F},{.29F,.55F}});stroke({{.68F,.41F},{.78F,.41F}});break;
+    case Symbol::Interface: case Symbol::Display:
+        stroke({{.03F,.11F},{.97F,.11F},{.97F,.74F},{.03F,.74F},{.03F,.11F}});stroke({{.5F,.74F},{.5F,.93F}});stroke({{.23F,.93F},{.77F,.93F}});if(which==Symbol::Interface) stroke({{.28F,.14F},{.28F,.71F}});break;
+    case Symbol::Settings:
+        for(int i=0;i<16;++i) {
+            const auto pt=[](int j) -> Point {const float r=(j%4==1||j%4==2)?.49F:.37F, a=j*.392699F;
+                return {.5F+r*std::cos(a),.5F+r*std::sin(a)};};
+            stroke({pt(i),pt(i+1)});
+        }
+        stroke({{.5F,.32F},{.68F,.5F},{.5F,.68F},{.32F,.5F},{.5F,.32F}});break;
     }
 }
 
-void addSelectableRow(
-    novacore::render::RenderFrameInfo& frame,
-    float x,
-    float y,
-    float width,
-    std::string title,
-    std::string value,
-    bool selected,
-    std::array<float, 4> accent = palette::Accent) {
-    UiCanvas canvas;
-    canvas.beginFrame();
-    UiButtonStyle style{};
-    style.accent = accent;
-    style.selectedFill = {accent[0] * 0.36F, accent[1] * 0.36F, accent[2] * 0.36F, 0.95F};
-    style.border = {accent[0] * 0.42F, accent[1] * 0.42F, accent[2] * 0.42F, 0.55F};
-    canvas.button({x, y, width, 44.0F}, std::move(title), std::move(value), selected, style);
-    canvas.appendToRenderFrame(frame);
+void illuminated(novacore::render::RenderFrameInfo& frame,UiRect r) {
+    glass(frame,{r.x-2,r.y-2,r.width+4,r.height+4},{.44F,.14F,.85F,.17F},{.75F,.42F,1,.48F},8);
+    glass(frame,r,{.24F,.078F,.405F,.96F},{.86F,.64F,1,1},6);
+    for(int i=0;i<6;++i) {
+        const float h=(r.height-4)/6;
+        addRect(frame,r.x+6,r.y+2+i*h,r.width-12,h,{.59F,.16F,.96F,.25F-.037F*i});
+    }
+    addRect(frame,r.x+5,r.y+r.height-2,r.width-13,2,{.76F,.41F,1,1});
 }
 
-void addStatBar(
-    novacore::render::RenderFrameInfo& frame,
-    float x,
-    float y,
-    std::string label,
-    float value,
-    std::array<float, 4> color = palette::Accent) {
-    addText(frame, x, y, 1.0F, palette::TextSecondary, std::move(label));
-    addProgress(frame, {x + 118.0F, y - 2.0F, 180.0F, 10.0F}, value, {0.06F, 0.08F, 0.09F, 1.0F}, color);
+void addTopTabs(novacore::render::RenderFrameInfo& frame, MenuTab selectedTab) {
+    constexpr std::array names{"PLAY","MODES","LOADOUT","OPERATOR","SETTINGS","ACCOUNT"};
+    for (std::size_t i=0; i<kTabs.size(); ++i) {
+        const auto r=tabRect(i);
+        const bool active=kTabs[i]==selectedTab;
+        if (active) {
+            illuminated(frame,r);
+            addRect(frame,r.x+4,r.y+r.height-2,r.width-12,2,kViolet);
+        }
+        constexpr std::array glyphs{Symbol::Deploy,Symbol::Squad,Symbol::Case,Symbol::Identity,Symbol::Settings,Symbol::Interface};
+        icon(frame,glyphs[i],r.x+12,r.y+10,15,active?kIvory:kLilac);
+        addText(frame,r.x+37,r.y+11,1.63F,active?kIvory:kLilac,names[i]);
+    }
+}
+
+void addSelectableRow(novacore::render::RenderFrameInfo& frame, float x, float y, float width,
+                      std::string title, std::string value, bool selected, UiColor = kViolet) {
+    if (selected) illuminated(frame,{x,y,width,44});
+    else glass(frame,{x,y,width,44},kInk,kEdge);
+    if (selected) {
+        addRect(frame,x+1,y+8,3,28,kViolet);
+        addLine(frame,x+7,y+42,x+width-9,y+42,{.71F,.39F,1,.85F});
+    }
+    const float labelScale=width<300?1.52F:1.9F;
+    addText(frame,x+16,y+15,labelScale,selected?kIvory:kLilac,std::move(title));
+    if (!value.empty()) {
+        const float maxWidth=width*(width<300?.52F:.48F)-18;
+        // The layout reserves a fixed column for values across different typefaces.
+        const float scale=std::min(width<300?1.35F:1.58F,maxWidth/std::max(1.0F,6.65F*value.size()));
+        addText(frame,x+width-maxWidth-7,y+17,scale,kIvory,std::move(value));
+    }
 }
 
 void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range,
@@ -570,7 +548,7 @@ void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range,
     static const auto facilityWorld = dev::createOuterFacilityWorld();
     static const auto rangeWorld = dev::createDevRangeGreyboxWorld();
     const auto& world = range ? rangeWorld : prototype ? *prototype : facilityWorld;
-    addPanel(frame, panel.x, panel.y, panel.width, panel.height, 8.0F, palette::Accent, true);
+    glass(frame,panel,{.065F,.057F,.115F,.92F},kEdge,7);
     const float scale = std::min((panel.width - 48.0F) / (2.0F * world.boundsHalfExtents.x),
                                  (panel.height - 48.0F) / (2.0F * world.boundsHalfExtents.z));
     const auto x = [&](float coord) { return panel.x + panel.width * 0.5F + coord * scale; };
@@ -587,7 +565,7 @@ void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range,
     }
     for (const auto& shape : world.primitives) {
         if (!shape.blocksMovement || shape.kind == dev::GreyboxPrimitiveKind::Floor) { continue; }
-        const auto color = shape.kind == dev::GreyboxPrimitiveKind::WallRunPanel ? palette::Accent : palette::TextSecondary;
+        const auto color = shape.kind == dev::GreyboxPrimitiveKind::WallRunPanel ? kViolet : kLilac;
         addRect(frame, x(shape.center.x - shape.halfExtents.x), y(shape.center.z + shape.halfExtents.z),
                 std::max(1.2F, 2.0F * shape.halfExtents.x * scale),
                 std::max(1.2F, 2.0F * shape.halfExtents.z * scale), color);
@@ -596,44 +574,48 @@ void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range,
     const float sy = y(world.playerSpawn.z);
     addLine(frame, sx - 4.0F, sy + 4.0F, sx, sy - 3.0F, palette::Warning);
     addLine(frame, sx, sy - 3.0F, sx + 4.0F, sy + 4.0F, palette::Warning);
-    addText(frame, panel.x + 12.0F, panel.y + 10.0F, 1.2F, palette::Accent, range ? "RANGE" : prototype ? std::string(prototype->prototype->title) : "FREIGHT DOCK");
+    addText(frame, panel.x + 12.0F, panel.y + 10.0F, 1.2F, kViolet, range ? "RANGE" : prototype ? std::string(prototype->prototype->title) : "FREIGHT DOCK");
     addText(frame, panel.x + 12.0F, panel.y + panel.height - 17.0F, 1.0F, palette::Warning, "INSERTION");
 }
 
 int deploymentMapIndex(const dev::PrototypeMap* map) {
     if (!map) return 0;
     const auto& maps = dev::kPrototypeMaps;
-    const auto it = std::find_if(maps.begin(), maps.end(),
-        [map](const auto& candidate) { return candidate.slug == map->slug; });
-    return it == maps.end() ? 0 : static_cast<int>(it - maps.begin()) + 1;
+    const auto it = std::ranges::find(maps, map->slug, &dev::PrototypeMap::slug);
+    return it == maps.end() ? 0 : static_cast<int>(it-maps.begin()) + 1;
 }
 
 void renderPlayTab(
     novacore::render::RenderFrameInfo& frame,
     std::size_t selectedIndex,
     const weapons::AttachmentBuildSummary& buildSummary, const dev::GreyboxWorld* prototype) {
-    renderDeploymentPlan(frame, selectedIndex == 1U, {66,216,310,186}, prototype);
-    addText(frame, 68, 414, 1.25F, palette::Accent, "Left/Right or click plan   Change map");
-    std::string mapDescription = prototype ? "Solo exploration" : "Freight dock / Target practice";
-    if (const int index = deploymentMapIndex(prototype ? prototype->prototype : nullptr); index > 0) {
-        mapDescription += "   " + std::to_string(index) + " / " + std::to_string(dev::kPrototypeMaps.size());
-    }
-    addSelectableRow(frame, 416.0F, 216.0F, 700.0F,
-        prototype ? std::string(prototype->prototype->title) : "Outer Facility",
-        mapDescription, selectedIndex == 0U);
-    addSelectableRow(frame, 416.0F, 272.0F, 700.0F, "Firing Range", "Training drills", selectedIndex == 1U);
-    addSelectableRow(frame, 416.0F, 328.0F, 700.0F, "Loadout", "Weapons and attachments", selectedIndex == 2U);
+    const bool range = selectedIndex == 1U;
     const bool helion = prototype && prototype->prototype->slug == "helion";
-    addSelectableRow(frame, 416, 384, 700, "Private Match with Bots",
-        helion ? "Helion Station / 2 vs 2" : "Nysa-3 / 2 vs 2", selectedIndex == 3U);
-    addSelectableRow(frame, 416, 440, 700, "Exit to desktop", "", selectedIndex == 4U);
-
-    addLine(frame, 66, 502, 1116, 502, palette::Blueprint);
-    addText(frame, 68, 526, 1.5F, palette::Accent, "EQUIPPED");
-    addText(frame, 68, 553, 3.0F, palette::TextPrimary, buildSummary.effectiveWeapon.displayName);
-    addMetric(frame, 418, 552, "MAGAZINE", std::to_string(buildSummary.effectiveMagazineSize));
-    addMetric(frame, 718, 552, "RELOAD", fixedTwo(buildSummary.effectiveWeapon.reloadTimeSeconds) + " s");
+    const std::string destination = prototype ? std::string(prototype->prototype->title) : "Outer Facility";
+    const std::array<std::string,6> labels{destination,"FIRING RANGE","LOADOUT","PRIVATE MATCH","SETTINGS","EXIT TO DESKTOP"};
+    const auto index=deploymentMapIndex(prototype ? prototype->prototype : nullptr);
+    const auto mapType = prototype ? "Solo exploration   "+std::to_string(index)+" / "+std::to_string(dev::kPrototypeMaps.size()) :
+        std::string("Freight dock / Target practice");
+    const std::array<std::string,6> values{mapType,"Training drills","Weapons & attachments",
+                                           helion?"Helion  /  2 vs 2":"Nysa-3  /  2 vs 2","",""};
+    constexpr std::array glyphs{Symbol::Deploy,Symbol::Target,Symbol::Case,Symbol::Squad,Symbol::Settings,Symbol::Exit};
+    for (std::size_t i=0; i<labels.size(); ++i) {
+        const auto r=menuRowRect(MenuTab::Play,i);
+        if (selectedIndex==i) illuminated(frame,r); else glass(frame,r);
+        icon(frame,glyphs[i],r.x+17,r.y+11,22,kIvory);
+        addText(frame,r.x+59,r.y+14,2.1F,kIvory,labels[i]);
+        if (!values[i].empty()) {
+            addLine(frame,r.x+218,r.y+10,r.x+218,r.y+34,kEdge);
+            addText(frame,r.x+230,r.y+17,1.40F,kLilac,values[i]);
+        }
+    }
+    renderDeploymentPlan(frame,range,kPlayMap,prototype);
+    glass(frame,{kPlayMap.x,kPlayMap.y+kPlayMap.height+3,kPlayMap.width,27},kInk,kEdge,3);
+    addText(frame,kPlayMap.x+11,kPlayMap.y+kPlayMap.height+10,1.27F,kLilac,"<    CHANGE DEPLOYMENT MAP    >");
+    addText(frame,58,576,1.27F,kLilac,"EQUIPPED");
+    addText(frame,58,598,2.05F,kIvory,buildSummary.effectiveWeapon.displayName);
 }
+
 
 void renderGamemodesTab(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex) {
     addSelectableRow(frame, 66, 222, 500, "Join local duel", "Server map", selectedIndex == 0U, palette::Accent);
@@ -653,86 +635,146 @@ void renderLoadoutTab(
     const weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& buildSummary) {
-    addImage(frame, {66.0F, 216.0F, 268.0F, 156.0F}, "assets/ui/icons/loadout.svg");
-    addSelectableRow(frame, 370.0F, 216.0F, 570.0F, "Weapon", loadout.weaponId, selectedIndex == 0U, palette::Warning);
-
-    for (std::size_t slotIndex = 0; slotIndex < weapons::kAttachmentSlotCount; ++slotIndex) {
-        const auto slot = static_cast<weapons::AttachmentSlot>(slotIndex);
-        const float y = 278.0F + static_cast<float>(slotIndex) * 48.0F;
-        addSelectableRow(
-            frame,
-            370.0F,
-            y,
-            570.0F,
-            std::string(weapons::attachmentSlotName(slot)),
-            selectedAttachmentName(loadout, slot, attachments),
-            selectedIndex == slotIndex + 1U,
-            palette::Accent);
+    const auto& weapon=buildSummary.effectiveWeapon;
+    const auto weaponRow=menuRowRect(MenuTab::Loadout,0);
+    addSelectableRow(frame,weaponRow.x,weaponRow.y,weaponRow.width,"Weapon",
+        std::string(weaponClassName(weapon.weaponClass)),selectedIndex==0);
+    for (std::size_t i=0; i<weapons::kAttachmentSlotCount; ++i) {
+        const auto slot=static_cast<weapons::AttachmentSlot>(i);
+        const auto r=menuRowRect(MenuTab::Loadout,i+1);
+        addSelectableRow(frame,r.x,r.y,r.width,std::string(weapons::attachmentSlotName(slot)),
+                         selectedAttachmentName(loadout,slot,attachments),selectedIndex==i+1);
     }
-
-    addPanel(frame, 66.0F, 402.0F, 268.0F, 148.0F, 10.0F, palette::Accent, true);
-    const auto selectedSlot = selectedIndex == 0U
-        ? weapons::AttachmentSlot::Optic
-        : static_cast<weapons::AttachmentSlot>(std::min<std::size_t>(selectedIndex - 1U, weapons::kAttachmentSlotCount - 1U));
-    addText(frame, 86.0F, 426.0F, 2.0F, palette::Accent, std::string(weapons::attachmentSlotName(selectedSlot)));
-    addText(frame, 86.0F, 462.0F, 2.0F, palette::TextPrimary, selectedAttachmentName(loadout, selectedSlot, attachments));
-    addText(frame, 86.0F, 498.0F, 1.0F, palette::TextSecondary, shortId(selectedAttachmentDesc(loadout, selectedSlot, attachments), 34));
-
-    addPanel(frame, 970.0F, 216.0F, 230.0F, 294.0F, 10.0F, palette::Warning, true);
-    addText(frame, 990.0F, 240.0F, 2.0F, palette::TextPrimary, "EFFECTIVE BUILD");
-    addStatBar(frame, 990.0F, 286.0F, "Range", std::clamp(buildSummary.effectiveWeapon.maxRangeMeters / 100.0F, 0.0F, 1.0F));
-    addStatBar(frame, 990.0F, 326.0F, "Control", std::clamp(1.0F - buildSummary.effectiveWeapon.recoilPitchPerShotDegrees * 4.0F, 0.0F, 1.0F), palette::Success);
-    addStatBar(frame, 990.0F, 366.0F, "ADS", std::clamp(1.0F - buildSummary.effectiveWeapon.adsTimeSeconds, 0.0F, 1.0F), palette::Warning);
-    addStatBar(frame, 990.0F, 406.0F, "Mobility", std::clamp(0.50F + buildSummary.mobilityModifier, 0.0F, 1.0F), palette::Accent);
-    addMetric(frame, 990.0F, 456.0F, "MAG", std::to_string(buildSummary.effectiveMagazineSize));
+    glass(frame,{343,216,568,353},{.055F,.052F,.10F,.84F},kEdge,10);
+    addText(frame,365,236,1.25F,kViolet,std::string(weaponClassName(weapon.weaponClass)));
+    addText(frame,365,259,3.55F,kIvory,weapon.displayName);
+    glass(frame,{927,216,303,353});
+    addText(frame,946,240,2.25F,kIvory,"Build statistics");
+    const auto metric=[&](float y,std::string label,std::string value,float fraction) {
+        addText(frame,946,y,1.48F,kLilac,std::move(label));
+        addText(frame,1112,y,1.62F,kIvory,std::move(value));
+        addProgress(frame,{946,y+23,258,4},fraction,{.20F,.17F,.26F,1},kViolet);
+    };
+    metric(296,"Range",fixedOne(weapon.maxRangeMeters)+" m",weapon.maxRangeMeters/120);
+    metric(350,"Sight time",fixedTwo(weapon.adsTimeSeconds)+" s",1-weapon.adsTimeSeconds);
+    metric(404,"Reload",fixedTwo(weapon.reloadTimeSeconds)+" s",weapon.reloadTimeSeconds/4);
+    metric(458,"Magazine",std::to_string(buildSummary.effectiveMagazineSize),buildSummary.effectiveMagazineSize/64.F);
+    if (selectedIndex==0) {
+        addText(frame,945,515,1.45F,kLilac,"Cyclic rate");
+        addText(frame,1112,515,1.62F,kIvory,std::to_string(weapon.fireRateRpm)+" RPM");
+    } else {
+        const auto slot=static_cast<weapons::AttachmentSlot>(selectedIndex-1);
+        addText(frame,54,590,1.6F,kIvory,selectedAttachmentName(loadout,slot,attachments));
+        addText(frame,54,617,1.22F,kLilac,shortId(selectedAttachmentDesc(loadout,slot,attachments),44));
+    }
+    constexpr std::array names{"ASSAULT RIFLE","SMG","SIDEARM","BREACH RIFLE"};
+    for (std::size_t i=0;i<kArmoryWeapons.size();++i) {
+        const auto r=armoryCard(i);
+        if (loadout.weaponId==kArmoryWeapons[i]) illuminated(frame,r); else glass(frame,r);
+        addText(frame,r.x+8,r.y+47,1.26F,kIvory,names[i]);
+    }
 }
 
+
 void renderCharacterTab(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex) {
-    addImage(frame, {72.0F, 216.0F, 260.0F, 260.0F}, "assets/ui/icons/operator.svg", {0.10F, 0.20F, 0.24F, 0.96F});
-    addSelectableRow(frame, 370.0F, 216.0F, 600.0F, "Operator", "Vanguard Pilot", selectedIndex == 0U, palette::Accent);
-    addSelectableRow(frame, 370.0F, 274.0F, 600.0F, "Helmet", "Pilot visor / US tactical shell", selectedIndex == 1U, palette::Accent);
-    addSelectableRow(frame, 370.0F, 332.0F, 600.0F, "Armor", "Sci-fi plate carrier", selectedIndex == 2U, palette::Accent);
-    addSelectableRow(frame, 370.0F, 390.0F, 600.0F, "Rig", "First-person arms socket pass", selectedIndex == 3U, palette::Accent);
-    addPanel(frame, 370.0F, 466.0F, 600.0F, 76.0F, 10.0F, palette::Accent, true);
-    addText(frame, 390.0F, 490.0F, 2.0F, palette::TextSecondary, "Asset worker is building the first A1 soldier/pilot hybrid blockout in parallel.");
+    glass(frame,{52,216,291,365});
+    addText(frame,70,234,1.35F,kViolet,"OPERATOR PROFILE");
+    addText(frame,71,545,2.4F,kIvory,"Vanguard Pilot");
+    constexpr std::array labels{"Operator","Helmet","Armor","Rig"};
+    constexpr std::array values{"Vanguard Pilot","Sealed field visor","Ceramic plate carrier","Field harness"};
+    for (std::size_t i=0;i<labels.size();++i) {
+        const auto row=menuRowRect(MenuTab::Character,i);
+        addSelectableRow(frame,row.x,row.y,row.width,labels[i],values[i],selectedIndex==i);
+    }
 }
 
 void renderSettingsTab(
     novacore::render::RenderFrameInfo& frame,
     std::size_t selectedIndex,
     const settings::GameSettings& settings) {
-    addImage(frame, {72.0F, 216.0F, 220.0F, 152.0F}, "assets/ui/icons/settings.svg");
-    addSelectableRow(frame, 340.0F, 216.0F, 620.0F, "Mouse Sensitivity", fixedTwo(settings.mouse.sensitivityX), selectedIndex == 0U, palette::Accent);
-    addSelectableRow(frame, 340.0F, 272.0F, 620.0F, "Controller Sensitivity", fixedTwo(settings.controller.lookSensitivityX), selectedIndex == 1U, palette::Accent);
-    addSelectableRow(frame, 340.0F, 328.0F, 620.0F, "HUD Scale", fixedTwo(settings.video.hudScale), selectedIndex == 2U, palette::Accent);
-    addSelectableRow(frame, 340.0F, 384.0F, 620.0F, "Aim Assist", std::string(yesNo(settings.controller.aimAssistEnabled)), selectedIndex == 3U, palette::Warning);
-    addSelectableRow(frame, 340.0F, 440.0F, 620.0F, "Damage Numbers", std::string(yesNo(settings.gameplay.showDamageNumbers)), selectedIndex == 4U, palette::Warning);
-    addSelectableRow(frame, 340.0F, 496.0F, 620.0F, "Hit Markers", std::string(yesNo(settings.gameplay.showHitMarkers)), selectedIndex == 5U, palette::Warning);
-    addSelectableRow(frame, 340.0F, 552.0F, 620.0F, "Camera Motion", fixedTwo(settings.gameplay.screenShakeScale), selectedIndex == 6U, palette::Accent);
-    addSelectableRow(frame, 340.0F, 608.0F, 620.0F, "Bloom", std::string(yesNo(settings.video.bloomEnabled)), selectedIndex == 7U, palette::Accent);
-    addPanel(frame, 72.0F, 400.0F, 220.0F, 96.0F, 10.0F, palette::Accent, true);
-    addText(frame, 90.0F, 424.0F, 2.0F, palette::TextPrimary, "LEFT/RIGHT");
-    addText(frame, 90.0F, 456.0F, 1.0F, palette::TextSecondary, "Adjusts values live.");
+    constexpr std::array labels{"Mouse sensitivity","Controller sensitivity","HUD scale","Aim assist",
+                                "Damage numbers","Hit markers","Camera motion","Bloom"};
+    constexpr std::array notes{
+        "Horizontal and vertical mouse response.", "Right-stick turning response.",
+        "Size of the in-game HUD.", "Controller assistance near a target.",
+        "Show damage after a confirmed hit.", "Mark a confirmed hit at the reticle.",
+        "Strength of camera motion effects.", "Glow around bright scene highlights."};
+    const std::array values{fixedTwo(settings.mouse.sensitivityX),fixedTwo(settings.controller.lookSensitivityX),
+        percent(settings.video.hudScale),std::string(yesNo(settings.controller.aimAssistEnabled)),
+        std::string(yesNo(settings.gameplay.showDamageNumbers)),std::string(yesNo(settings.gameplay.showHitMarkers)),
+        percent(settings.gameplay.screenShakeScale),std::string(yesNo(settings.video.bloomEnabled))};
+    const std::array<float,8> fractions{(settings.mouse.sensitivityX-.05F)/7.95F,
+        (settings.controller.lookSensitivityX-.05F)/7.95F,(settings.video.hudScale-.75F)/.60F,
+        float(settings.controller.aimAssistEnabled),float(settings.gameplay.showDamageNumbers),
+        float(settings.gameplay.showHitMarkers),settings.gameplay.screenShakeScale/2,float(settings.video.bloomEnabled)};
+    const auto active=std::min(selectedIndex,labels.size()-1);
+    constexpr std::array categories{"Controls","Interface","Graphics"};
+    constexpr std::array symbols{Symbol::Controller,Symbol::Interface,Symbol::Display};
+    glass(frame,{27,180,197,440});
+    addText(frame,43,207,1.38F,kLilac,"PREFERENCES");
+    for(std::size_t i=0;i<categories.size();++i) {
+        const auto r=categoryRect(i);
+        if(kSettingGroups[active]==i) illuminated(frame,r); else glass(frame,r);
+        icon(frame,symbols[i],r.x+12,r.y+15,19,kLilac);
+        addText(frame,r.x+43,r.y+15,1.78F,kIvory,categories[i]);
+    }
+    glass(frame,{232,180,734,440},{.055F,.047F,.105F,.93F});
+    addText(frame,250,203,2.42F,kIvory,"GAME PREFERENCES");
+    addLine(frame,247,233,950,233,kEdge);
+    addText(frame,251,245,1.50F,kViolet,"INPUT");
+    addText(frame,626,245,1.50F,kViolet,"COMBAT INTERFACE");
+    addLine(frame,247,468,950,468,kEdge);
+    addText(frame,251,488,1.50F,kViolet,"CAMERA & RENDERING");
+    for (std::size_t i=0; i<labels.size(); ++i) {
+        const auto r=settingRect(i);
+        glass(frame,r,i==active?UiColor{.15F,.075F,.24F,.95F}:kInk,i==active?kViolet:kEdge,4);
+        const bool slider=isSlider(i);
+        addText(frame,r.x+14,r.y+(slider?9:18),1.75F,kIvory,labels[i]);
+        addText(frame,r.x+r.width-(slider?59:107),r.y+(slider?9:18),1.55F,kLilac,values[i]);
+        if(slider) {
+            const auto track=sliderTrack(i);
+            const float ratio=std::clamp(fractions[i],0.F,1.F);
+            addProgress(frame,{track.x,track.y+5,track.width,4},ratio,kEdge,kViolet);
+            glass(frame,{track.x+ratio*track.width-4,track.y+1,8,12},kIvory,kViolet,2);
+        } else {
+            const bool enabled=fractions[i]>.5F;
+            glass(frame,{r.x+r.width-54,r.y+15,38,19},enabled?UiColor{.48F,.16F,.78F,1}:kInk,kEdge,4);
+            glass(frame,{r.x+r.width-(enabled?31:50),r.y+18,12,13},kIvory,kIvory,2);
+        }
+    }
+    glass(frame,{979,180,275,440});
+    icon(frame,Symbol::Interface,997,203,17,kViolet);
+    addText(frame,1023,204,1.38F,kViolet,"SELECTED SETTING");
+    addText(frame,998,251,2.1F,kIvory,labels[active]);
+    addLine(frame,998,302,1231,302,kEdge);
+    addText(frame,998,492,1.45F,kViolet,"CURRENT VALUE");
+    addText(frame,998,525,2.85F,kIvory,values[active]);
+    addText(frame,998,580,1.37F,kLilac,"Left / Right    Adjust");
+    const std::string desc=notes[active];
+    const auto split=desc.size()>23?desc.rfind(' ',24):std::string::npos;
+    addText(frame,994,325,1.4F,kLilac,desc.substr(0,split));
+    if (split!=std::string::npos) addText(frame,994,347,1.4F,kLilac,desc.substr(split+1));
 }
+
 
 void renderAccountTab(
     novacore::render::RenderFrameInfo& frame,
     std::size_t selectedIndex,
     const player::AccountStats& accountStats) {
     (void)selectedIndex;
-    addPanel(frame, 72.0F, 218.0F, 460.0F, 238.0F, 10.0F, palette::Accent, true);
+    glass(frame,{52,217,490,253});
     addText(frame, 94.0F, 244.0F, 3.0F, palette::TextPrimary, accountStats.accountName);
     addMetric(frame, 96.0F, 304.0F, "LEVEL", std::to_string(accountStats.level));
     addMetric(frame, 96.0F, 338.0F, "K/D", fixedTwo(player::killDeathRatio(accountStats)));
     addMetric(frame, 96.0F, 372.0F, "WIN RATE", percent(player::winRate(accountStats)));
     addMetric(frame, 96.0F, 406.0F, "DAMAGE/MATCH", fixedOne(accountStats.damagePerMatch));
 
-    addPanel(frame, 574.0F, 218.0F, 470.0F, 238.0F, 10.0F, palette::Warning, true);
-    addText(frame, 596.0F, 244.0F, 2.0F, palette::Accent, "BEST WEAPON");
+    glass(frame,{559,217,546,253});
+    addText(frame, 596.0F, 244.0F, 2.0F, kViolet, "BEST WEAPON");
     addMetric(frame, 596.0F, 290.0F, "NAME", accountStats.bestWeapon.displayName);
     addMetric(frame, 596.0F, 324.0F, "ELIMS", std::to_string(accountStats.bestWeapon.eliminations));
     addMetric(frame, 596.0F, 358.0F, "ACCURACY", percent(player::weaponAccuracy(accountStats.bestWeapon)));
-    addText(frame, 596.0F, 410.0F, 2.0F, palette::Warning, "BEST OPERATOR  " + accountStats.bestOperator.displayName);
+    addText(frame, 596.0F, 410.0F, 2.0F, kLilac, "BEST OPERATOR  " + accountStats.bestOperator.displayName);
 }
 
 void renderMainMenuShell(
@@ -744,12 +786,28 @@ void renderMainMenuShell(
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& attachmentSummary,
     const player::AccountStats& accountStats, const dev::GreyboxWorld* prototype) {
-    addRoundedRect(frame, 28.0F, 24.0F, 1218.0F, 650.0F, 16.0F, {0.010F, 0.017F, 0.021F, 0.76F});
-    const float contentHeight = tab == MenuTab::Settings ? 464.0F : 422.0F;
-    addRoundedRect(frame, 46.0F, 196.0F, 1180.0F, contentHeight, 14.0F, {0.018F, 0.030F, 0.036F, 0.82F});
-    addLine(frame, 66.0F, 198.0F, 1206.0F, 198.0F, {0.05F, 0.28F, 0.34F, 0.95F});
-    addHeader(frame, "NEMISIS", "Q/E or LB/RB   Tabs      Enter / A   Select      Esc / B   Back");
-    addTopTabs(frame, tab);
+    addRect(frame,0,0,1280,70,{.035F,.025F,.068F,.90F});
+    addLine(frame,0,70,1280,70,kEdge);
+    if (tab!=MenuTab::Play) addRect(frame,0,71,1280,589,{.036F,.030F,.071F,.73F});
+    addTopTabs(frame,tab);
+    glass(frame,{977,20,252,36},kInk,kEdge,5);
+    addText(frame,1026,31,1.45F,kIvory,shortId(accountStats.accountName,17));
+    addText(frame,1160,32,1.28F,kViolet,"LV  "+std::to_string(accountStats.level));
+    constexpr std::array headings{"NEMISIS","GAME MODES","WEAPON LOADOUT","OPERATOR","SETTINGS","ACCOUNT"};
+    addText(frame,56,105,1.36F,kLilac,tab==MenuTab::Play?"P R O J E C T":"P R O J E C T    N E M I S I S");
+    addText(frame,54,132,tab==MenuTab::Play?6.75F:4.7F,kIvory,headings[static_cast<std::size_t>(tab)]);
+    if (tab==MenuTab::Play) {
+        for (int i=0;i<3;++i) {
+            const float x=365+i*13.F;
+            for (int j=0;j<4;++j) addLine(frame,x+j,181,x+17+j,145,kViolet);
+        }
+    }
+    addRect(frame,0,663,1280,57,{.035F,.025F,.068F,.89F});
+    addLine(frame,0,663,1280,663,kEdge);
+    addText(frame,56,683,1.42F,kLilac,"Q / E   or   LB / RB     Tabs");
+    addText(frame,322,683,1.42F,kLilac,"Enter / A     Select");
+    addText(frame,548,683,1.42F,kLilac,"Esc / B     Back");
+
 
     switch (tab) {
     case MenuTab::Play:
@@ -778,17 +836,24 @@ void renderLoadingScreen(
     GameScreen target,
     float progress,
     const weapons::AttachmentBuildSummary& attachmentSummary, const dev::GreyboxWorld* prototype) {
-    addRect(frame, 0.0F, 0.0F, 1280.0F, 720.0F, {0.005F, 0.012F, 0.014F, 1.0F});
+    const auto destination = target == GameScreen::OuterFacility ? (prototype ? std::string(prototype->prototype->title) : "Outer Facility") :
+        target == GameScreen::DevRange ? "Firing Range" : "Match preview";
+    addRect(frame,0,0,1280,720,{.035F,.025F,.068F,.61F});
+    glass(frame,{58,120,745,404},{.056F,.041F,.10F,.86F},kEdge,10);
     if (target == GameScreen::OuterFacility || target == GameScreen::DevRange)
-        renderDeploymentPlan(frame, target == GameScreen::DevRange, {100, 92, 680, 360}, prototype);
-    const auto destination = target == GameScreen::OuterFacility ? (prototype ? std::string(prototype->prototype->title) : "OUTER FACILITY") :
-        target == GameScreen::DevRange ? "FIRING RANGE" : "MATCH PREVIEW";
-    addText(frame, 810.0F, 128.0F, 3.0F, palette::TextPrimary, destination);
-    addMetric(frame, 932.0F, 252.0F, "WEAPON", attachmentSummary.effectiveWeapon.displayName);
-    addMetric(frame, 932.0F, 286.0F, "CLASS", std::string(weaponClassName(attachmentSummary.effectiveWeapon.weaponClass)));
-    addMetric(frame, 932.0F, 320.0F, "MAG", std::to_string(attachmentSummary.effectiveMagazineSize));
-    addProgress(frame, {120.0F, 510.0F, 990.0F, 20.0F}, progress, {0.05F, 0.07F, 0.075F, 1.0F}, palette::Accent);
-    addText(frame, 120.0F, 552.0F, 2.0F, palette::TextSecondary, "ESC / B   CANCEL");
+        renderDeploymentPlan(frame,target==GameScreen::DevRange,{82,147,697,350},prototype);
+    glass(frame,{819,120,405,404});
+    addText(frame,845,153,1.46F,kViolet,"MISSION DEPLOYMENT");
+    addText(frame,844,200,3.8F,kIvory,destination);
+    addLine(frame,845,269,1195,269,kEdge);
+    addText(frame,845,304,1.4F,kLilac,"EQUIPPED");
+    addText(frame,844,340,2.4F,kIvory,attachmentSummary.effectiveWeapon.displayName);
+    addText(frame,845,391,1.72F,kLilac,std::string(weaponClassName(attachmentSummary.effectiveWeapon.weaponClass)));
+    glass(frame,{58,546,1166,87});
+    addText(frame,81,565,1.55F,kLilac,"DEPLOYING");
+    addText(frame,1134,563,1.85F,kIvory,percent(progress));
+    addProgress(frame,{81,603,1117,6},progress,kEdge,kViolet);
+    addText(frame,60,667,1.55F,kLilac,"Esc / B    Cancel");
 }
 
 void renderHitFeedback(
@@ -832,20 +897,18 @@ void renderDevRangeHud(
     const HudLayout& layout,
     bool facility,
     const dev::GreyboxWorld& world,
-    float physicalSightWeight) {
+    float physicalSightWeight,
+    bool navigationVisible) {
     const float crosshairGap = 6.0F +
         (sample.fire.movementSpreadDegrees * 1.4F) -
         (std::clamp(sample.weapon.adsAlpha, 0.0F, 1.0F) * 1.6F);
-    if (physicalSightWeight < 0.995F) {
-        auto ink = palette::TextPrimary;
-        ink[3] *= 1.0F - physicalSightWeight;
-        addHudCrosshair(frame, layout, 640.0F, 360.0F, std::max(4.0F, crosshairGap), 12.0F, ink);
-    }
     renderHitFeedback(frame, sample.rangeSession, settings.gameplay, layout);
 
     MatchHudState vitals;
     vitals.health = sample.playerHealth.health;
     vitals.maxHealth = sample.playerHealth.maxHealth;
+    vitals.eliminated = sample.playerHealth.eliminated;
+    vitals.weaponId = sample.weapon.weaponId;
     vitals.weaponName = attachmentSummary.effectiveWeapon.displayName;
     vitals.ammo = sample.weapon.ammoInMagazine;
     vitals.magazineSize = attachmentSummary.effectiveMagazineSize;
@@ -854,8 +917,11 @@ void renderDevRangeHud(
     vitals.safeArea = settings.video.menuSafeArea;
     UiCanvas combat;
     combat.beginFrame();
-    drawReflexSightDot(combat, sample.weapon.weaponId, physicalSightWeight);
+    drawCombatSight(combat, sample.weapon.weaponId, physicalSightWeight, std::max(4.0F, crosshairGap), 12.0F);
     drawCombatVitals(combat, vitals);
+    if (navigationVisible && !vitals.eliminated && (world.prototype || facility)) {
+        drawCombatMap(combat, world, sample.position, sample.view.yawDegrees, vitals.safeArea);
+    }
     novacore::render::RenderFrameInfo instruments{};
     combat.appendToRenderFrame(instruments);
     for (auto& rect : instruments.debugRects) {
@@ -885,10 +951,45 @@ void renderDevRangeHud(
     }
 
     if (const auto* prototype = world.prototype) {
+        constexpr UiColor glass{0.065F, 0.049F, 0.105F, 0.92F};
+        constexpr UiColor iris{0.76F, 0.52F, 1.0F, 1.0F};
+        constexpr UiColor silver{0.85F, 0.82F, 0.91F, 1.0F};
         const float x = layout.safeInsetX, y = layout.safeInsetY;
-        addHudPanel(frame, layout, x, y, 285, 56, 3, palette::Accent, true);
-        addHudText(frame, layout, x + 14, y + 9, 1.85F, palette::TextPrimary, std::string(prototype->title) + (world.night ? "  /  Night" : "  /  Day"));
-        addHudText(frame, layout, x + 14, y + 34, 1.15F, palette::TextSecondary, "T  Day/Night    P  Respawn    Esc  Maps");
+        const auto title = std::string(prototype->title);
+        const float space = layout.scale / layout.textScale;
+        appendUiRect(frame, hudRect(layout, x + 4, y, 173.0F, 21.0F), glass);
+        appendUiRect(frame, hudRect(layout, x, y + 4, 4.0F, 17.0F), glass);
+        appendUiRect(frame, hudRect(layout, x + 179, y, 48.0F, 21.0F), glass);
+        addHudLine(frame, layout, x, y + 5, x + 5, y, iris);
+        addHudLine(frame, layout, x + 5, y, x + 85, y, iris);
+        appendUiRect(frame, hudRect(layout, x, y + 23.0F, 227.0F, 16.0F), glass);
+        addHudText(frame, layout, x + 9, y + 4, UiCanvas::fitTextScale(title, 157.0F * space, 1.5F),
+                   palette::TextPrimary, title);
+        addHudText(frame, layout, x + 184, y + 6, 1.0F, world.night ? iris : palette::Warning,
+                   world.night ? "NIGHT" : "DAY");
+        addHudText(frame, layout, x + 8, y + 26, UiCanvas::fitTextScale("T Light   P Respawn   Esc Maps", 212.0F * space, 1.0F),
+                   silver, "T Light   P Respawn   Esc Maps");
+
+        // The game subtracts a rightward mouse delta from view yaw. Map north
+        // faces world +Z, so clockwise bearing runs in the opposite direction.
+        constexpr std::array<const char*, 8> winds{"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+        const float bearing = std::isfinite(sample.view.yawDegrees) ? std::remainder(-sample.view.yawDegrees, 360.0F) : 0.0F;
+        const int centerTick = static_cast<int>(std::round(bearing / 15.0F));
+        appendUiRect(frame, hudRect(layout, 534.0F, y, 212.0F, 19.0F), glass);
+        for (int tick = centerTick - 4; tick <= centerTick + 4; ++tick) {
+            const float dx = (tick * 15.0F - bearing) * 1.65F;
+            if (std::abs(dx) > 99.0F) continue;
+            const float px = 640.0F + dx;
+            const float height = tick % 3 == 0 ? 5.0F : 3.0F;
+            addHudLine(frame, layout, px, y + 18.0F - height, px, y + 18.0F, silver);
+            if (tick % 3 == 0) {
+                const auto* label = winds[static_cast<std::size_t>((tick / 3 + 8) % 8)];
+                const float halfWidth = UiCanvas::measureText(label, 1.0F).width * 0.5F / space;
+                addHudText(frame, layout, px - halfWidth, y + 2.0F, 1.0F, silver, label);
+            }
+        }
+        addHudLine(frame, layout, 636.0F, y + 22.0F, 640.0F, y + 18.0F, iris);
+        addHudLine(frame, layout, 640.0F, y + 18.0F, 644.0F, y + 22.0F, iris);
         return;
     }
     if (facility) {
@@ -1200,6 +1301,7 @@ void GameMenu::update(
     const bool pointerMoved = previousPointer_.available &&
         (pointer.x != previousPointer_.x || pointer.y != previousPointer_.y);
     previousPointer_ = pointer;
+    if (!pointer.available || !pointer.primaryDown || pointer.primaryPressed || tab_!=MenuTab::Settings) activeSlider_=-1;
     if (pressed(actions, input::actions::ToggleDebug)) {
         debugOverlayEnabled_ = !debugOverlayEnabled_;
     }
@@ -1349,7 +1451,8 @@ void GameMenu::appendRenderCommands(
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& attachmentSummary,
     const player::AccountStats& accountStats,
-    float physicalSightWeight) const {
+    float physicalSightWeight,
+    bool navigationVisible) const {
     const auto layout = makeHudLayout(backendFrameStats, settings);
     addRect(frame, 0.0F, 0.0F, layout.screenWidth, layout.screenHeight, {0.0F, 0.0F, 0.0F, 0.05F});
 
@@ -1364,7 +1467,8 @@ void GameMenu::appendRenderCommands(
             addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
         }
     } else if (gameplayActive()) {
-        renderDevRangeHud(frame, sample, attachmentSummary, settings, layout, screen_ == GameScreen::OuterFacility, greyboxWorld, physicalSightWeight);
+        renderDevRangeHud(frame, sample, attachmentSummary, settings, layout, screen_ == GameScreen::OuterFacility,
+                          greyboxWorld, physicalSightWeight, navigationVisible && !debugOverlayEnabled_);
     } else {
         renderPlaceholderMode(frame, screen_);
     }
@@ -1530,7 +1634,8 @@ void GameMenu::activateSelection(
             privateMatchRequested_ = true;
             startLoading(GameScreen::OuterFacility);
         } else {
-            quitRequested_ = true;
+            if (selectedIndex_==4) setTab(MenuTab::Settings);
+            else quitRequested_ = true;
         }
         break;
     case MenuTab::Gamemodes:
@@ -1555,6 +1660,7 @@ void GameMenu::activateSelection(
 }
 
 void GameMenu::setScreen(GameScreen screen) {
+    activeSlider_=-1;
     screen_ = screen;
     if (screen_ == GameScreen::MainMenu) {
         loadingProgress_ = 0.0F;
@@ -1581,6 +1687,7 @@ void GameMenu::startLoading(GameScreen target) {
 }
 
 void GameMenu::setTab(MenuTab tab) {
+    activeSlider_=-1;
     tab_ = tab;
     selectedIndex_ = 0U;
 }
@@ -1640,13 +1747,13 @@ void GameMenu::adjustCurrentValue(
     }
 
     if (selectedIndex_ == 0U) {
-        auto it = std::find(kWeaponCycle.begin(), kWeaponCycle.end(), loadout.weaponId);
-        if (it == kWeaponCycle.end()) {
-            it = kWeaponCycle.begin();
+        auto it = std::find(kArmoryWeapons.begin(), kArmoryWeapons.end(), loadout.weaponId);
+        if (it == kArmoryWeapons.end()) {
+            it = kArmoryWeapons.begin();
         }
-        const int index = static_cast<int>(std::distance(kWeaponCycle.begin(), it));
-        const int next = (index + direction + static_cast<int>(kWeaponCycle.size())) % static_cast<int>(kWeaponCycle.size());
-        loadout.weaponId = std::string(kWeaponCycle[static_cast<std::size_t>(next)]);
+        const int index = static_cast<int>(std::distance(kArmoryWeapons.begin(), it));
+        const int next = (index + direction + static_cast<int>(kArmoryWeapons.size())) % static_cast<int>(kArmoryWeapons.size());
+        loadout.weaponId = std::string(kArmoryWeapons[static_cast<std::size_t>(next)]);
         return;
     }
 
@@ -1684,10 +1791,41 @@ void GameMenu::updatePointer(
         return;
     }
 
-    if (tab_ == MenuTab::Play && pointer.primaryPressed && pointerInside(pointer, {66,216,310,214})) {
+    if (tab_ == MenuTab::Play && pointer.primaryPressed && pointerInside(pointer, {kPlayMap.x,kPlayMap.y,kPlayMap.width,kPlayMap.height+30})) {
         selectedIndex_ = 0;
-        cyclePrototype(pointer.x < 221 ? -1 : 1);
+        cyclePrototype(pointer.x < kPlayMap.x+kPlayMap.width*.5F ? -1 : 1);
         return;
+    }
+    if (tab_==MenuTab::Loadout && pointer.primaryPressed) {
+        for(std::size_t i=0;i<kArmoryWeapons.size();++i) if(pointerInside(pointer,armoryCard(i))) {
+            loadout.weaponId=std::string(kArmoryWeapons[i]);
+            selectedIndex_=0;
+            return;
+        }
+    }
+    if (tab_==MenuTab::Settings) {
+        if (pointer.primaryPressed) {
+            for(std::size_t i=0;i<kSettingsFirst.size();++i) if(pointerInside(pointer,categoryRect(i))) {
+                selectedIndex_=kSettingsFirst[i];
+                return;
+            }
+            for(std::size_t i=0;i<8;++i) if(isSlider(i) && pointerInside(pointer,sliderTrack(i))) {
+                activeSlider_=static_cast<int>(i);
+                break;
+            }
+        }
+        if (activeSlider_>=0 && (pointer.primaryDown || pointer.primaryPressed)) {
+            selectedIndex_=static_cast<std::size_t>(activeSlider_);
+            const auto track=sliderTrack(selectedIndex_);
+            const float t=std::clamp((pointer.x-track.x)/track.width,0.F,1.F);
+            switch(selectedIndex_) {
+            case 0: settings::adjustMouseSensitivity(settings,.05F+.05F*std::round(t*159)-settings.mouse.sensitivityX); break;
+            case 1: settings::adjustControllerSensitivity(settings,.05F+.05F*std::round(t*159)-settings.controller.lookSensitivityX); break;
+            case 2: settings::adjustHudScale(settings,.75F+.05F*std::round(t*12)-settings.video.hudScale); break;
+            case 6: settings.gameplay.screenShakeScale=.1F*std::round(t*20); break;
+            }
+            return;
+        }
     }
     const auto itemCount = itemCountForTab();
     for (std::size_t index = 0; index < itemCount; ++index) {
@@ -1705,7 +1843,7 @@ void GameMenu::updatePointer(
 std::size_t GameMenu::itemCountForTab() const {
     switch (tab_) {
     case MenuTab::Play:
-        return 5U;
+        return 6U;
     case MenuTab::Gamemodes:
         return 3U;
     case MenuTab::Loadout:
