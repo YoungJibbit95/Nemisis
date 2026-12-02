@@ -1,16 +1,12 @@
 # Recovery progress
 
-## 2026-12-02 · First-person and native interface
-
-The Vulkan Nysa private 2v2 route passed 960 ticks, including all ten developer-console phases, with three remotes, 38 confirmed bot hits and zero sessions or remote meshes left on exit. Independent capture review accepted deployment, settings, armory, HUD and diagnostics. Both first-person rigs completed 270-frame 1080p motion captures, with a maximum observed 0.968 mm M4 contact gap. The Frontier example placed 68 meshes from 24 unique models with 12 blockers and eight tileable material sets. See the [native captures](visual/fp26/README.md), [animation #103](https://github.com/YoungJibbit95/Nemisis/pull/103), [Frontier #104](https://github.com/YoungJibbit95/Nemisis/pull/104) and [interface #105](https://github.com/YoungJibbit95/Nemisis/pull/105) for evidence and delivery status.
-
-
 ## Native Studio reference workspaces
 
 [Engine #108](https://github.com/YoungJibbit95/Novacore-Engine/pull/108)
 integrated as `1840b84df4c4dc142f5645c4b5833ca9e6eb7fd2`.
-[Nemisis #106](https://github.com/YoungJibbit95/Nemisis/pull/106) carries both
-production pins, the Content launcher option and native input coverage.
+[Nemisis #106](https://github.com/YoungJibbit95/Nemisis/pull/106) adds the Content launcher
+option and native input coverage. Both production pins retain the integrated
+technology revision `09321128`, which includes the Studio changes above.
 
 The verified consumer `ac065ce2` exercised Engine `02205e10`. It opened the
 Nysa instrument and a second asset, armed and cancelled placement, navigated
@@ -31,6 +27,11 @@ The Rigging, First Person, Materials, Gameplay and UI/Menu references remain
 authoring targets. The current character workspace inspects and plays
 imported clips. Store design decisions and remaining human/HiDPI acceptance
 in the shared Studio Vault.
+
+## 2026-12-02 · First-person and native interface
+
+The Vulkan Nysa private 2v2 route passed 960 ticks, including all ten developer-console phases, with three remotes, 38 confirmed bot hits and zero sessions or remote meshes left on exit. Independent capture review accepted deployment, settings, armory, HUD and diagnostics. Both first-person rigs completed 270-frame 1080p motion captures, with a maximum observed 0.968 mm M4 contact gap. The Frontier example placed 68 meshes from 24 unique models with 12 blockers and eight tileable material sets. See the [native captures](visual/fp26/README.md), [animation #103](https://github.com/YoungJibbit95/Nemisis/pull/103), [Frontier #104](https://github.com/YoungJibbit95/Nemisis/pull/104) and [interface #105](https://github.com/YoungJibbit95/Nemisis/pull/105) for evidence and delivery status.
+
 
 ## 2026-12-02 · Studio checkpoint 05
 
@@ -1461,3 +1462,7 @@ in the configured build directory to repeat these checks.
 ## 2026-11-27 public integration candidate
 
 Merged the current public main history into foundation/latest-dev, retaining the hosted match, private bots and developer console alongside the published input correction, art handoffs and studio rules. Both engine pins refer to `f72b6a31ffe1ff3837df0adeffa9e776cee00aef`, which integrates NovaCore PRs #32 and #33 with the newer renderer changes. Adapted both gameplay command paths and the movement replay to the fixed-tick input buffer; preserved console input suppression. This is a conflict-resolution candidate, not a new local Vulkan acceptance. Fresh combined consumer CI and playable validation are required.
+
+## 2026-12-02 · External technology consumer
+
+The game and Studio reference pins both select NovaCore '09321128f39a7cb185065a10a141e6b2453587a0'. The Windows MSVC Release consumer passed all 46 non-GPU tests against this reachable revision, including hosted-match coverage. The existing game defaults retain the native sampler, KCC and rendering behavior. Optional Ozz/Rigify, offline asset cooks, Jolt comparison and bounded VMA staging are available through the engine contracts. First-person presentation, runtime material binding, further device families and matched long-running competitive sessions have separate adoption gates. See [physics probes](https://github.com/YoungJibbit95/Novacore-Engine/pull/110), [asset cooks](https://github.com/YoungJibbit95/Novacore-Engine/pull/111), [animation](https://github.com/YoungJibbit95/Novacore-Engine/pull/112), [VMA staging](https://github.com/YoungJibbit95/Novacore-Engine/pull/113) and the [registry](https://github.com/YoungJibbit95/Novacore-Engine/pull/115).
