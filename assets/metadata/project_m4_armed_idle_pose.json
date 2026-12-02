@@ -806,6 +806,17 @@
       ]
     }
   },
+  "field_support_contact": {
+    "mesh_node": "wpn_project_rifle_m4a1_lod0",
+    "surface_triangle": 1225,
+    "surface_position": [0.0035002, 0.0709433, 0.2785524],
+    "matrix": [
+      [0.4067366, 0.0, -0.9135455, 0.0035002],
+      [0.0, 1.0, 0.0, 0.0700829],
+      [0.9135455, 0.0, 0.4067366, 0.2785524],
+      [0.0, 0.0, 0.0, 1.0]
+    ]
+  },
   "clip_name": "Project M4 Armed Idle",
   "finger_surface_goals": {
     "R/f_index": {

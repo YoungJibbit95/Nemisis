@@ -102,7 +102,8 @@ public:
         const weapons::AttachmentRegistry& attachments,
         const weapons::AttachmentBuildSummary& attachmentSummary,
         const player::AccountStats& accountStats,
-        float physicalSightWeight = 0.0F) const;
+        float physicalSightWeight = 0.0F,
+        bool navigationVisible = true) const;
 
     [[nodiscard]] GameScreen screen() const;
     [[nodiscard]] MenuTab tab() const;
@@ -150,6 +151,7 @@ private:
     std::size_t selectedIndex_ = 0;
     float loadingProgress_ = 0.0F;
     MenuPointerState previousPointer_{};
+    int activeSlider_ = -1;
     bool quitRequested_ = false;
     bool localDuelRequested_ = false;
     bool privateMatchRequested_ = false;

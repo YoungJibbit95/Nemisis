@@ -1,8 +1,8 @@
 """Append authored M4 Idle and explicit developer locomotion compositions.
 
-Original geometry, weights, skin palettes, inverse binds and clip accessors stay
-byte-identical. Only new rotation keys and explicitly named contact markers are
-appended. Blender is needed for authoring, not for reproducible CI/runtime cook.
+The first-person arms receive a tailored sleeve and field gloves. Skin weights,
+palettes, inverse binds and source animation accessors retain their original
+bytes. Blender is needed for authoring, not for reproducible CI/runtime cook.
 """
 
 import argparse
@@ -15,6 +15,7 @@ import struct
 from asset_readiness_check import gltf_node_local_matrix, mat4_multiply, mat4_transform_origin
 from cook_operator_lods import append_observer_lods
 from cook_project_fps_candidate import runtime_player_frame
+from project_field_sleeves import fit_sleeves
 
 ROOT = Path(__file__).resolve().parents[2]
 POSE = ROOT / "assets/metadata/project_rifle_ready_pose.json"
@@ -257,6 +258,45 @@ def append_ready(doc, binary, pose, armed_idle, glock):
             composed["samplers"].append(dict(source["samplers"][channel["sampler"]]))
 
 
+def fit_field_kit(doc, binary):
+    def append_view(data):
+        binary.extend(b"\0" * (-len(binary) % 4))
+        index = len(doc["bufferViews"])
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": len(data)})
+        binary.extend(data)
+        return index
+
+    jacket = next(p for p in doc["meshes"][0]["primitives"] if doc["materials"][p["material"]]["name"] == "Jacket")
+    positions, normals = fit_sleeves(doc, binary, jacket["attributes"])
+    for channel, rows in (("POSITION", positions), ("NORMAL", normals)):
+        view = append_view(b"".join(struct.pack("<3f", *row) for row in rows))
+        accessor = {"bufferView": view, "componentType": 5126, "type": "VEC3", "count": len(rows)}
+        if channel == "POSITION":
+            accessor.update(min=list(map(min, zip(*rows))), max=list(map(max, zip(*rows))))
+        jacket["attributes"][channel] = len(doc["accessors"])
+        doc["accessors"].append(accessor)
+
+    cloth = doc["materials"][jacket["material"]]
+    cloth["normalTexture"]["scale"] = .24
+    cloth_pbr = cloth["pbrMetallicRoughness"]
+    cloth_pbr.pop("metallicRoughnessTexture", None)
+    cloth_pbr.update(roughnessFactor=.91, metallicFactor=0.)
+    body = next(m for m in doc["materials"] if m["name"] == "Body")
+    pbr = body["pbrMetallicRoughness"]
+    for slot, filename, mime in ((cloth_pbr["baseColorTexture"], "field_sleeves.jpg", "image/jpeg"),
+                                 (pbr["baseColorTexture"], "field_gloves.jpg", "image/jpeg"),
+                                 (body["normalTexture"], "field_gloves_normal.png", "image/png")):
+        texture = doc["textures"][slot["index"]]
+        data = (ROOT / "assets/generated/helion_rifle" / filename).read_bytes()
+        doc["images"][texture["source"]] = {"name": Path(filename).stem, "mimeType": mime,
+                                            "bufferView": append_view(data)}
+    body["name"] = "Helion Field Gloves"
+    body.pop("emissiveFactor", None)
+    body.pop("emissiveTexture", None)
+    pbr.pop("metallicRoughnessTexture", None)
+    pbr.update(roughnessFactor=.77, metallicFactor=.04)
+
+
 def cook(candidate):
     pose = json.loads(POSE.read_text(encoding="utf-8"))
     armed_idle = json.loads(ARMED_IDLE_POSE.read_text(encoding="utf-8"))
@@ -283,6 +323,8 @@ def cook(candidate):
         )
         doc, binary = read(candidate / (name + "_runtime.glb"))
         append_ready(doc, binary, pose, armed_idle, glock)
+        if name == "arms":
+            fit_field_kit(doc, binary)
         outputs[name + "_ready.glb"] = encode(doc, binary)
         asset_id = f"chr_project_male1_fp_{name}_preview"
         asset = next(a for a in manifest["assets"] if a["id"] == asset_id)
@@ -331,7 +373,15 @@ def cook(candidate):
         # Correct the physical R contact orientation/heel in the existing marker.
         # Developer fallback clips also use this frame and are not visually
         # accepted; no duplicate runtime grip owner or per-clip marker API.
-        marker(doc, "socket_palm_contact_" + side.lower(), armed_idle["weapon_contact_frames"][side]["matrix"])
+        # The field glove wraps the rear third of the handguard; the fitted
+        # contact was measured on the deformed glove and actual rail surface.
+        contact = armed_idle["field_support_contact"] if side == "L" else armed_idle["weapon_contact_frames"][side]
+        marker(doc, "socket_palm_contact_" + side.lower(), contact["matrix"])
+    saddle = armed_idle["field_support_contact"]
+    surface = [row.copy() for row in saddle["matrix"]]
+    for row, position in zip(surface, saddle["surface_position"]):
+        row[3] = position
+    marker(doc, "socket_field_support_surface", surface)
     # Measured underside of the modeled removable pack. Rotate the supporting
     # palm across its long axis as it moves from fore-end to the pack.
     marker(doc, "socket_reload_l", [[1,0,0,.0005],[0,1,0,-.10770815],[0,0,1,.124],[0,0,0,1]])
@@ -377,5 +427,5 @@ if __name__ == "__main__":
         else:
             path.write_bytes(data)
     print(
-        "M4 Armed Idle and developer Ready compositions: original geometry/palettes/clips preserved; visual acceptance pending"
+        "M4 equipped compositions cooked with fitted first-person sleeves, gloves and original skin palettes"
     )

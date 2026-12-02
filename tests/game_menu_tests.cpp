@@ -283,8 +283,8 @@ void testPointerNavigationActivatesMenuRows() {
     auto loadout = nemisis::weapons::defaultPrototypeLoadout();
 
     menu.update(actions, settings, loadout, attachments, nemisis::ui::MenuPointerState{
-        430.0F,
-        152.0F,
+        390.0F,
+        40.0F,
         true,
         true,
         true,
@@ -294,7 +294,7 @@ void testPointerNavigationActivatesMenuRows() {
 
     const auto originalWeapon = loadout.weaponId;
     menu.update(actions, settings, loadout, attachments, nemisis::ui::MenuPointerState{
-        420.0F,
+        220.0F,
         232.0F,
         true,
         true,
@@ -304,8 +304,8 @@ void testPointerNavigationActivatesMenuRows() {
     expect(loadout.weaponId != originalWeapon, "pointer click activates selected loadout row");
 
     menu.update(actions, settings, loadout, attachments, nemisis::ui::MenuPointerState{
-        770.0F,
-        152.0F,
+        680.0F,
+        40.0F,
         true,
         true,
         true,
@@ -316,7 +316,7 @@ void testPointerNavigationActivatesMenuRows() {
     const float originalSensitivity = settings.mouse.sensitivityX;
     menu.update(actions, settings, loadout, attachments, nemisis::ui::MenuPointerState{
         440.0F,
-        232.0F,
+        281.0F,
         true,
         true,
         true,
@@ -325,15 +325,15 @@ void testPointerNavigationActivatesMenuRows() {
     expect(settings.mouse.sensitivityX > originalSensitivity, "pointer click adjusts settings row");
 
     menu.update(actions, settings, loadout, attachments, nemisis::ui::MenuPointerState{
-        440.0F, 514.0F, true, true, true, false,
+        710.0F, 407.0F, true, true, true, false,
     });
     expect(!settings.gameplay.showHitMarkers && settings.gameplay.showDamageNumbers,
         "hit markers can be toggled independently from damage numbers");
     const float initialMotion = settings.gameplay.screenShakeScale;
-    menu.update(actions, settings, loadout, attachments, {440.0F, 568.0F, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {440.0F, 533.0F, true, true, true, false});
     expect(menu.selectedIndex() == 6U && settings.gameplay.screenShakeScale > initialMotion,
         "camera motion can be adjusted in the playable settings menu");
-    menu.update(actions, settings, loadout, attachments, {440.0F, 624.0F, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {710.0F, 539.0F, true, true, true, false});
     expect(menu.selectedIndex() == 7U && !settings.video.bloomEnabled, "bloom can be disabled from the settings menu");
 
     novacore::platform::InputSnapshot controllerBack;
@@ -344,10 +344,10 @@ void testPointerNavigationActivatesMenuRows() {
     expect(menu.tab() == nemisis::ui::MenuTab::Play && menu.selectedIndex() == 0,
         "controller B returns from settings to the map row");
     release(actions);
-    menu.update(actions, settings, loadout, attachments, {90, 300, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {970, 500, true, true, true, false});
     expect(menu.prototypePreview() && menu.prototypePreview()->id == "umbra",
         "clicking the left half of the map plan wraps to the seventh map");
-    menu.update(actions, settings, loadout, attachments, {320, 300, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {1180, 500, true, true, true, false});
     expect(!menu.prototypePreview(), "clicking the right half returns to Outer Facility");
     menu.update(actions, settings, loadout, attachments, nemisis::ui::MenuPointerState{
         470.0F,
@@ -380,8 +380,40 @@ void testPointerNavigationActivatesMenuRows() {
         menu.loadingPlayableMap() && menu.prototypePreview() && menu.prototypePreview()->prototype->slug == "nysa",
         "private match schedules one local roster on Nysa from the normal Play menu");
     menu.showMainMenu();
-    menu.update(actions, settings, loadout, attachments, {470.0F, 456.0F, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {470.0F, 513.0F, true, true, true, false});
     expect(menu.quitRequested(), "Exit to desktop requests an orderly shutdown");
+}
+
+void testArmoryCardsAndSettingsControls() {
+    using namespace nemisis;
+    ui::GameMenu menu(false);
+    auto actions = input::createDefaultActionMap();
+    settings::GameSettings settings;
+    auto loadout = weapons::defaultPrototypeLoadout();
+    weapons::AttachmentRegistry attachments;
+    attachments.registerPrototypeAttachments();
+    const auto click = [&](float x, float y) {
+        menu.update(actions,settings,loadout,attachments,{x,y,true,true,true,false});
+    };
+    menu.showMainMenu(ui::MenuTab::Loadout);
+    click(830,610);
+    expect(loadout.weaponId=="sidearm_01" && menu.selectedIndex()==0,
+           "the third armory portrait equips the sidearm and focuses the weapon");
+    novacore::render::RenderFrameInfo frame;
+    menu.appendRenderCommands(frame,{},{},{},{},0,{},{},{},{},settings,loadout,attachments,{},{});
+    expect(std::ranges::any_of(frame.debugTexts,[](const auto& text){return text.text=="Cyclic rate";}),
+           "the focused weapon displays its own data");
+    menu.showMainMenu(ui::MenuTab::Settings);
+    click(80,314);
+    expect(menu.selectedIndex()==2,"the Interface category focuses HUD scale");
+    click(636,309);
+    expect(settings.video.hudScale==.75F,"a track press applies HUD scale at its lower bound");
+    menu.update(actions,settings,loadout,attachments,{1000,310,true,true,false,false});
+    expect(std::abs(settings.video.hudScale-1.35F)<.0001F,
+           "dragging beyond the slider reaches its persisted upper bound");
+    menu.update(actions,settings,loadout,attachments,{1000,310,true,false,false,true});
+    click(80,374);
+    expect(menu.selectedIndex()==6,"the Graphics category focuses camera motion");
 }
 
 void testDevRangeHudUsesPlayableResponsiveLayout() {
@@ -456,13 +488,10 @@ void testDevRangeHudUsesPlayableResponsiveLayout() {
     expect(hasText("DEBUG Gameplay"), "debug overlay renders as compact gameplay panel");
     expect(!hasText("TARGET LANE"), "normal dev range HUD no longer renders the large target lane debug panel");
     expect(
-        std::any_of(
-            frame.debugRects.begin(),
-            frame.debugRects.end(),
-            [](const novacore::render::DebugRect& rect) {
-                return rect.x > 1200.0F && rect.y > 890.0F && rect.width > 300.0F;
-            }),
-        "loadout panel anchors to the bottom-right after 1920x1080 scaling");
+        std::any_of(frame.debugTexts.begin(), frame.debugTexts.end(), [](const auto& label) {
+            return label.text == "24" && label.x > 1600.0F && label.y > 915.0F;
+        }),
+        "current ammunition anchors to the bottom-right after 1920x1080 scaling");
 }
 
 void testFacilityObjectiveTracksLiveTargets() {
@@ -625,6 +654,7 @@ int main() {
     testDebugPageCycle();
     testMenuTabsSettingsAndLoadoutMutateRuntimeData();
     testPointerNavigationActivatesMenuRows();
+    testArmoryCardsAndSettingsControls();
     testDevRangeHudUsesPlayableResponsiveLayout();
     testCombatFeedbackBetweenSimulationTicks();
     testFacilityObjectiveTracksLiveTargets();

@@ -514,10 +514,23 @@ GameApp::MatchCombatFrame GameApp::drawFacilityMatch(novacore::render::RenderFra
         ? static_cast<float>(confirmedHitUntil_ - snapshot.tick) / hitCueTicks : 0.0F;
     hudState.eliminationRemaining = snapshot.tick < confirmedEliminationUntil_
         ? static_cast<float>(confirmedEliminationUntil_ - snapshot.tick) / eliminationCueTicks : 0.0F;
-    hudState.physicalSightWeight = (usesProjectRig() && options_.projectRifleReady)
+    const bool markerAlignedSight = (usesProjectRig() && options_.projectRifleReady) ||
+        (options_.a1MatchPresentation && predicted.weapon.weaponId == "ar_01");
+    hudState.physicalSightWeight = markerAlignedSight
         ? player::projectRifleAimWeight(cameraRig_.adsAlpha) : 0.0F;
     hudState.safeArea = settings_.video.menuSafeArea;
-    ui::drawMatchHud(hud, hudState);
+    ui::drawMatchHud(hud, hudState, settings_.video.hudScale);
+    if (!hudState.waiting && !hudState.finished && !hudState.eliminated && !devConsole_.isOpen() && !menu_.debugOverlayEnabled()) {
+        std::array<novacore::math::Vec3,net::maxMatchPlayers / 2> teammates{};
+        std::size_t count = 0;
+        for (unsigned ally = team; ally < 2 * snapshot.rules.teamSize; ally += 2) {
+            if (ally != index && !snapshot.players[ally].health.eliminated) {
+                teammates[count++] = snapshot.players[ally].movement.position;
+            }
+        }
+        ui::drawCombatMap(hud, greyboxWorld_, predicted.movement.position, predicted.view.yawDegrees,
+                          hudState.safeArea, std::span(teammates).first(count));
+    }
     if (hudState.waiting) {
         hud.appendToRenderFrame(frame);
         return combat;

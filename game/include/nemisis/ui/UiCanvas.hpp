@@ -4,10 +4,12 @@
 
 #include <array>
 #include <cstddef>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
+namespace nemisis::dev { struct GreyboxWorld; }
 namespace nemisis::ui {
 
 using UiColor = std::array<float, 4>;
@@ -152,9 +154,11 @@ struct MatchHudState final {
     std::string movement;
 };
 
-void drawMatchHud(UiCanvas& canvas, const MatchHudState& state);
+void drawMatchHud(UiCanvas& canvas, const MatchHudState& state, float textMagnification = 1.0F);
 void drawCombatVitals(UiCanvas& canvas, const MatchHudState& state);
-void drawReflexSightDot(UiCanvas& canvas, std::string_view weaponId, float sightWeight);
+void drawCombatMap(UiCanvas& canvas, const dev::GreyboxWorld& world, novacore::math::Vec3 feet,
+                   float yawDegrees, float safeArea, std::span<const novacore::math::Vec3> teammates = {});
+void drawCombatSight(UiCanvas& canvas, std::string_view weaponId, float sightWeight, float gap, float length);
 
 namespace palette {
 

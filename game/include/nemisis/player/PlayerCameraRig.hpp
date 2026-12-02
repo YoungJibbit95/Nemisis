@@ -35,9 +35,6 @@ struct CameraRigTuning final {
     float landingKickRecovery = 15.0F;
     float bobWalkAmplitude = 0.035F;
     float bobSprintAmplitude = 0.060F;
-    float bobSlideAmplitude = 0.025F;
-    float bobWalkFrequency = 7.5F;
-    float bobSprintFrequency = 10.5F;
     float slideRollDegrees = -4.5F;
     float dashRollDegrees = 2.5F;
     float wallRunRollDegrees = 8.0F;
@@ -84,6 +81,7 @@ struct CameraRigState final {
     float lookYawVelocity = 0.0F;
     float lookPitchVelocity = 0.0F;
     float landingKick = 0.0F;
+    float previousVerticalVelocity = 0.0F;
     movement::MovementMode previousMovementMode = movement::MovementMode::Grounded;
     PlayerViewComponent previousAuthoredView{};
 };
