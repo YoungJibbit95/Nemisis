@@ -1232,6 +1232,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     const auto meshStats = renderer_.meshResourceStats();
     novacore::render::RenderFrameInfo frameInfo{};
     frameInfo.worldMeshFrustumCulling = !options_.profileNoFrustum;
+    frameInfo.worldBoxFrustumCulling = !options_.profileNoFrustum;
     frameInfo.worldMeshRangeCulling = !options_.profileNoRanges;
     frameInfo.gpuTimingEnabled = fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
     frameInfo.cpuTimingEnabled = options_.profileMatch;
@@ -1419,7 +1420,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 " authored_boxes="+std::to_string(greyboxWorld_.primitives.size())+
                 " colliders="+std::to_string(staticCollision_.staticColliders().size())+
                 " authored_meshes="+std::to_string(greyboxWorld_.authoredMeshes.instances.size())+
-                " mesh_assets="+std::to_string(greyboxWorld_.authoredMeshes.assets.size()));
+                " mesh_assets="+std::to_string(greyboxWorld_.authoredMeshes.assets.size())+
+                " color_box_draws="+std::to_string(stats.lastWorldBoxDrawCount)+
+                " mesh_indices_saved_by_lod="+std::to_string(stats.worldMeshVisibility.lodReducedIndices));
             uiQuitRequested_=true;
         }
     }
