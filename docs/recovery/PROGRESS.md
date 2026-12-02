@@ -1,5 +1,32 @@
 # Recovery progress
 
+## Native Studio reference workspaces
+
+[Engine #108](https://github.com/YoungJibbit95/Novacore-Engine/pull/108)
+integrated as `1840b84df4c4dc142f5645c4b5833ca9e6eb7fd2`.
+[Nemisis #106](https://github.com/YoungJibbit95/Nemisis/pull/106) carries both
+production pins, the Content launcher option and native input coverage.
+
+The verified consumer `ac065ce2` exercised Engine `02205e10`. It opened the
+Nysa instrument and a second asset, armed and cancelled placement, navigated
+the diagnostic pages, paused and cleared a real frame history, inspected a
+joint, scrubbed a real imported track, and saved a keyboard-committed
+transform. All seven native interaction suites passed.
+[Native run and original artifacts](https://github.com/YoungJibbit95/Nemisis/actions/runs/46848505400).
+
+[Catalog with the Nysa instrument](visual/studio-design/content-browser.png) ·
+[Imported operator and clip tracks](visual/studio-design/animation-scrub.png).
+These are 1280 × 800 X11/lavapipe captures. The independent physical Windows
+review also captured the Diagnostics panel at 1920 × 1080 and 96 DPI.
+Full Windows validation on the preceding shell pair `0e4b1585 / 4cd868bd`
+passed eight checks on the RTX 3070 Ti. The shared cold game launch exceeded
+the 120-second threshold once. The unchanged tier passed on retry.
+
+The Rigging, First Person, Materials, Gameplay and UI/Menu references remain
+authoring targets. The current character workspace inspects and plays
+imported clips. Store design decisions and remaining human/HiDPI acceptance
+in the shared Studio Vault.
+
 ## 2026-12-02 · Studio checkpoint 05
 
 [Room integration #95](https://github.com/YoungJibbit95/Nemisis/pull/95) preserved
