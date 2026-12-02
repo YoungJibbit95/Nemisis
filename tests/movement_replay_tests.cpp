@@ -310,7 +310,6 @@ void testSlideDurationAndSlideJumpReplay() {
     nemisis::movement::PlayerMovementState state{};
     nemisis::player::PlayerInputCommand command{};
     command.move = novacore::math::Vec2{0.0F, 1.0F};
-    command.sprintHeld = true;
 
     constexpr float dt = 1.0F / 60.0F;
     for (int i = 0; i < 20; ++i) {
@@ -325,17 +324,19 @@ void testSlideDurationAndSlideJumpReplay() {
     expect(slideSpeed > movement.tuning().sprintSpeed, "slide preserves burst speed");
 
     command.slidePressed = false;
+    auto recoveryCommand = command;
+    recoveryCommand.sprintHeld = true;
     auto recovery = state;
     float speedBeforeExit = 0.0F;
     for (int tick = 0; tick < 90 && recovery.mode == nemisis::movement::MovementMode::Sliding; ++tick) {
         speedBeforeExit = recovery.lastHorizontalSpeed;
-        recovery = movement.simulate(recovery, command, dt);
+        recovery = movement.simulate(recovery, recoveryCommand, dt);
     }
     expect(recovery.mode == nemisis::movement::MovementMode::Grounded &&
         recovery.lastHorizontalSpeed >= speedBeforeExit - 0.001F, "slide expiry carries momentum into the held sprint");
     for (int tick = 0; tick < 15; ++tick) {
         const float previousSpeed = recovery.lastHorizontalSpeed;
-        recovery = movement.simulate(recovery, command, dt);
+        recovery = movement.simulate(recovery, recoveryCommand, dt);
         expect(recovery.lastHorizontalSpeed >= previousSpeed - 0.001F &&
             recovery.lastHorizontalSpeed <= previousSpeed + movement.tuning().groundAcceleration * dt + 0.001F,
             "standing from a slide recovers sprint without braking or a one-tick impulse");
@@ -705,11 +706,13 @@ void testCrouchTransitionReplay() {
     expect(state.lastHorizontalSpeed <= movement.tuning().crouchSpeed + 0.05F, "crouch transition uses crouched speed cap");
 
     command.crouchHeld = false;
-    command.sprintHeld = true;
+    auto sprintCommand = command;
+    sprintCommand.sprintHeld = true;
+    const auto risingToSprint = movement.simulate(state, sprintCommand, dt);
     state = movement.simulate(state, command, dt);
     expect(state.crouchFraction > 0.0F && state.crouchFraction < 1.0F, "crouch release does not pop height in one tick");
-    expect(state.lastHorizontalSpeed > movement.tuning().crouchSpeed &&
-        state.lastHorizontalSpeed < movement.tuning().sprintSpeed,
+    expect(risingToSprint.lastHorizontalSpeed > movement.tuning().crouchSpeed &&
+        risingToSprint.lastHorizontalSpeed < movement.tuning().sprintSpeed,
         "speed recovers toward sprint as soon as the capsule begins to stand");
     for (int tick = 0; tick < 12; ++tick) {
         state = movement.simulate(state, command, dt);
