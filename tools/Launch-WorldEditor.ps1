@@ -10,7 +10,13 @@ param(
     [string]$StudioLayout = "",
     [string]$CandidateRef = "",
     [switch]$ValidateOnly,
-    [switch]$BuildOnly
+    [switch]$BuildOnly,
+    [string]$GameCheckout = "",
+    [string]$ExpectedGameRevision = "",
+    [switch]$NoUpdate,
+    [switch]$TestOnly,
+    [ValidateSet("None","Smoke","Full")][string]$ValidationTier = "None",
+    [ValidateSet("world","diagnostics","character","animation")][string]$Workspace = "world"
 )
 
 $ErrorActionPreference = "Stop"
@@ -57,7 +63,23 @@ function Assert-PinnedCheckout {
 
 $null = Get-Command git -ErrorAction Stop
 $gameRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
+if ($GameCheckout) {
+    $gameRoot = (Resolve-Path -LiteralPath $GameCheckout).Path
+    if ((Resolve-Path -LiteralPath (Read-Git $gameRoot @("rev-parse","--show-toplevel"))).Path -ne $gameRoot) {
+        throw "GameCheckout must be the root of a Git worktree."
+    }
+    if (Read-Git $gameRoot @("status","--porcelain","--untracked-files=normal")) {
+        throw "Isolated Nemisis worktree has local changes. Refusing to modify or build it."
+    }
+}
 $gameRevision = Read-Git $gameRoot @("rev-parse", "HEAD")
+if ($ExpectedGameRevision -and $gameRevision -cne $ExpectedGameRevision) {
+    throw "Nemisis worktree revision changed; refusing stale build identity."
+}
+if ($TestOnly -and ($BuildOnly -or $ValidateOnly -or $ValidationTier -eq "None")) {
+    throw "TestOnly requires a validation tier and cannot be combined with BuildOnly or ValidateOnly."
+}
+if ($Workspace -ne "world" -and -not $StudioUi) { throw "Workspace requires StudioUi." }
 $pin = (Get-Content -LiteralPath (Join-Path $gameRoot "cmake/novacore-revision.txt") -Raw).Trim()
 $uiPin = (Get-Content -LiteralPath (Join-Path $gameRoot "cmake/novacore-ui-revision.txt") -Raw).Trim()
 if ($pin -cnotmatch '^[0-9a-f]{40}$' -or $pin -cne $uiPin) {
@@ -122,8 +144,14 @@ if ($CandidateRef) {
     $remoteRef = "refs/heads/$CandidateRef"
     Write-Warning "Using an UNMERGED development candidate, not an integrated release."
 }
-Invoke-Checked git @("-C", $engineRepo, "fetch", "--no-tags", "origin", $remoteRef)
-$reachable = Read-Git $engineRepo @("rev-parse", "FETCH_HEAD")
+$cachedRef = "refs/remotes/origin/" + $remoteRef.Substring("refs/heads/".Length)
+if ($NoUpdate) {
+    $reachable = Read-Git $engineRepo @("rev-parse", "--verify", $cachedRef)
+    Write-Warning "Offline source mode: cached engine $reachable; freshness not checked."
+} else {
+    Invoke-Checked git @("-C", $engineRepo, "fetch", "--no-tags", "origin", "${remoteRef}:${cachedRef}")
+    $reachable = Read-Git $engineRepo @("rev-parse", "--verify", $cachedRef)
+}
 & git -C $engineRepo merge-base --is-ancestor $pin $reachable
 if ($LASTEXITCODE -ne 0) {
     throw "Game pin $pin is not reachable from the requested remote revision $remoteRef. No local files were overwritten."
@@ -141,6 +169,10 @@ if (Read-Git $gameRoot @("status", "--porcelain", "--untracked-files=no")) {
 }
 Write-Host "Nemisis: $gameRevision"
 Write-Host "NovaCore: $pin (reachable from $remoteRef)"
+Write-Host "Selected engine ref: $reachable"
+if ($pin -cne $reachable) {
+    Write-Host "Newer engine ref exists; using the exact game pin. Newer compatibility is not inferred."
+}
 Write-Host "Engine checkout: $engineRoot"
 Write-Host "Map: $mapPath"
 if ($keymapPath) { Write-Host "Editor keymap: $keymapPath" }
@@ -153,6 +185,8 @@ $null = Get-Command cmake -ErrorAction Stop
 # the identity file prevents accidental reuse even if short keys collide.
 $buildRoot = Join-Path $localRoot ("g" + $gameRevision.Substring(0,12) + "-e" + $pin.Substring(0,12))
 if ($StudioUi) { $buildRoot += "-studio" }
+$managed = [bool]($GameCheckout -or $ValidationTier -ne "None")
+if ($managed) { $buildRoot += "-msvc2022-x64-debug-v2" }
 $identityPath = Join-Path $buildRoot "world-editor-revisions.txt"
 if (Test-Path -LiteralPath $buildRoot) {
     if (-not (Test-Path -LiteralPath $identityPath -PathType Leaf)) {
@@ -166,20 +200,69 @@ if (Test-Path -LiteralPath $buildRoot) {
     $null = New-Item -ItemType Directory -Path $buildRoot -Force
     Set-Content -LiteralPath $identityPath -Value @($gameRevision,$pin) -Encoding ascii
 }
-# This independent CMake build never replaces existing playable Release output.
+# Never launch an old executable after a failed configure/build.
 $imgui = if ($StudioUi) { "ON" } else { "OFF" }
-Invoke-Checked cmake @("-S", $gameRoot, "-B", $buildRoot, "-G", "Visual Studio 17 2022", "-A", "x64",
-    "-DNOVACORE_ENGINE_ROOT=$engineRoot", "-DNOVACORE_ENABLE_SDL3=ON", "-DNOVACORE_ENABLE_VULKAN=ON",
-    "-DNOVACORE_BUILD_WORLD_EDITOR=ON", "-DNOVACORE_REQUIRE_EDITOR_NATIVE=ON", "-DNEMISIS_COPY_RUNTIME_DATA=OFF", "-DNOVACORE_EDITOR_IMGUI=$imgui")
-Invoke-Checked cmake @("--build", $buildRoot, "--config", "Debug", "--target", "nemisis_game", "novacore_world_editor")
 $gameExe = Join-Path $buildRoot "Debug/nemisis_game.exe"
 $editorExe = Join-Path $buildRoot "Novacore-Engine/Debug/novacore_world_editor.exe"
-foreach ($exe in @($gameExe, $editorExe)) {
-    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Expected executable missing: $exe" }
+$authoredTest = Join-Path $buildRoot "Debug/nemisis_authored_world_tests.exe"
+$stamp = Join-Path $buildRoot "studio-build-success.json"
+$targets = @("nemisis_game","novacore_world_editor")
+$required = @($gameExe,$editorExe)
+if ($ValidationTier -eq "Full") { $targets += "nemisis_authored_world_tests"; $required += $authoredTest }
+if ($TestOnly) {
+    if (Read-Git $gameRoot @("status","--porcelain","--untracked-files=normal")) {
+        throw "TestOnly requires a clean source checkout."
+    }
+    if (-not (Test-Path -LiteralPath $stamp -PathType Leaf)) { throw "No successful build stamp; run BuildOnly first." }
+    $identity = Get-Content -LiteralPath $stamp -Raw | ConvertFrom-Json
+    if ($identity.game -cne $gameRevision -or $identity.engine -cne $pin -or $identity.configuration -cne "MSVC2022-x64-Debug") {
+        throw "Build stamp revision/configuration mismatch."
+    }
+    foreach ($exe in $required) {
+        $record = @($identity.executables | Where-Object { $_.path -ceq $exe })
+        if ($record.Count -ne 1 -or -not (Test-Path -LiteralPath $exe -PathType Leaf) -or
+            $record[0].sha256 -cne (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash) {
+            throw "Build stamp executable missing or changed: $exe"
+        }
+    }
+} else {
+    if (Test-Path -LiteralPath $stamp) { Remove-Item -LiteralPath $stamp -Force }
+    $configure = @("-S", $gameRoot, "-B", $buildRoot, "-G", "Visual Studio 17 2022", "-A", "x64",
+        "-DNOVACORE_ENGINE_ROOT=$engineRoot", "-DNOVACORE_ENABLE_SDL3=ON", "-DNOVACORE_ENABLE_VULKAN=ON",
+        "-DNOVACORE_BUILD_WORLD_EDITOR=ON", "-DNOVACORE_REQUIRE_EDITOR_NATIVE=ON", "-DNEMISIS_COPY_RUNTIME_DATA=OFF", "-DNOVACORE_EDITOR_IMGUI=$imgui")
+    if ($managed) {
+        if ($NoUpdate -and -not (Test-Path -LiteralPath (Join-Path $buildRoot "CMakeCache.txt"))) {
+            throw "Offline build requires an existing configured dependency cache."
+        }
+        $disconnected = if ($NoUpdate) { "ON" } else { "OFF" }
+        $configure += "-DFETCHCONTENT_FULLY_DISCONNECTED=$disconnected"
+    }
+    Invoke-Checked cmake $configure
+    Invoke-Checked cmake (@("--build",$buildRoot,"--config","Debug","--target") + $targets)
+    foreach ($exe in $required) {
+        if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Expected executable missing: $exe" }
+    }
+    if ($managed) {
+        $records = @(foreach ($exe in $required) { @{ path=$exe; sha256=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash } })
+        @{ game=$gameRevision; engine=$pin; configuration="MSVC2022-x64-Debug"; executables=$records } |
+            ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $stamp -Encoding UTF8
+    }
 }
 Write-Host "Game: $gameExe"
 Write-Host "Editor: $editorExe"
 if ($BuildOnly) { return }
+if ($ValidationTier -ne "None") {
+    if (-not $StudioUi) { throw "Studio validation requires StudioUi." }
+    $runner = Join-Path $gameRoot "tools/studio/Run-StudioValidation.py"
+    if (-not (Test-Path -LiteralPath $runner -PathType Leaf)) { throw "Selected game revision has no Studio validation runner." }
+    $null = Get-Command python -ErrorAction Stop
+    $validationArgs = @($runner,"--tier",$ValidationTier.ToLowerInvariant(),"--editor",$editorExe,"--game",$gameExe,
+        "--project-root",$gameRoot,"--map",$mapPath,"--game-sha",$gameRevision,"--engine-sha",$pin,
+        "--configuration","MSVC2022-x64-Debug","--output",(Join-Path $buildRoot "studio-validation"))
+    if ($ValidationTier -eq "Full") { $validationArgs += @("--authored-test",$authoredTest) }
+    Invoke-Checked python $validationArgs
+}
+if ($TestOnly) { return }
 
 # Only an explicit SaveAs authorizes overwriting an existing document. Opening
 # the example does not implicitly authorize writing back to it.
@@ -188,6 +271,19 @@ if ($savePath) { $launchArguments += @("--save-as", $savePath) }
 if ($keymapPath) { $launchArguments += @("--keymap", $keymapPath) }
 if ($StudioUi) { $launchArguments += @("--studio-ui", "--project-root", $gameRoot, "--asset-manifest", $catalog) }
 if ($studioLayoutPath) { $launchArguments += @("--studio-layout", $studioLayoutPath) }
+if ($StudioUi -and $managed) {
+    $help = & $editorExe --help
+    if ($LASTEXITCODE -ne 0) { throw "Editor capability query failed." }
+    $helpText = $help | Out-String
+    if ($Workspace -ne "world") {
+        if (-not $helpText.Contains("--workspace")) { throw "Selected engine has no workspace selection API." }
+        $launchArguments += @("--workspace", $Workspace)
+    }
+    if ($helpText.Contains("--engine-revision")) {
+        $launchArguments += @("--engine-revision",$pin,"--game-revision",$gameRevision,
+            "--build-configuration","MSVC2022-x64-Debug")
+    }
+} elseif ($Workspace -ne "world") { $launchArguments += @("--workspace", $Workspace) }
 Push-Location -LiteralPath $gameRoot
 try {
     Invoke-Checked $editorExe $launchArguments

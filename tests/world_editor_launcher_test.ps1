@@ -24,6 +24,8 @@ $engine = Join-Path $fixture "engine"
 $remote = Join-Path $fixture "origin.git"
 $game = Join-Path $fixture "game"
 $launcher = Join-Path $game "tools/Launch-WorldEditor.ps1"
+$canonical = Join-Path $game "tools/Launch-NovaCoreStudio.ps1"
+$gameRemote = Join-Path $fixture "game-origin.git"
 $shell = (Get-Process -Id $PID).Path
 
 function Launch-Check {
@@ -71,7 +73,69 @@ try {
     Set-Content -LiteralPath (Join-Path $game "configs/assets/nemisis_assets.json") -Value "{}" -Encoding ascii
     Set-Content -LiteralPath (Join-Path $game "cmake/novacore-revision.txt") -Value $mainPin -Encoding ascii
     Set-Content -LiteralPath (Join-Path $game "cmake/novacore-ui-revision.txt") -Value $mainPin -Encoding ascii
-    $null = Commit $game "game fixture"
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../tools/Launch-NovaCoreStudio.ps1") -Destination $canonical
+    $gamePin = Commit $game "game fixture"
+    $null = Git @("init","--bare","--initial-branch=main",$gameRemote)
+    $null = Git @("-C",$game,"remote","add","origin",$gameRemote)
+    $null = Git @("-C",$game,"push","origin","main")
+    Set-Content -LiteralPath (Join-Path $game "unpublished.txt") -Value "keep local" -Encoding ascii
+    $gameStatus = Git @("-C",$game,"status","--porcelain")
+    foreach ($offline in @($false,$true)) {
+        $extra = @()
+        if ($offline) { $extra += "-NoUpdate" }
+        $result = & $shell -NoProfile -File $canonical -EngineRepository $engine -ValidateOnly @extra
+        Assert ($LASTEXITCODE -eq 0) "Canonical launcher validation failed"
+        Assert (($result | Out-String).Contains("Nemisis: $gamePin")) "Incorrect selected game revision"
+    }
+    Assert ((Git @("-C",$game,"status","--porcelain")) -ceq $gameStatus) "Canonical launcher modified user game"
+    $gameWorktree = Join-Path $game ("build/studio-source/g" + $gamePin.Substring(0,12))
+    Assert ((Git @("-C",$gameWorktree,"rev-parse","HEAD")) -ceq $gamePin) "Incorrect isolated game"
+    Set-Content -LiteralPath (Join-Path $gameWorktree "local-dirty.txt") -Value "keep" -Encoding ascii
+    $savedPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        $rejected = & $shell -NoProfile -File $canonical -EngineRepository $engine -ValidateOnly -NoUpdate 2>&1
+        $code = $LASTEXITCODE
+    } finally { $ErrorActionPreference = $savedPreference }
+    Assert ($code -ne 0 -and ($rejected | Out-String).Contains("cleanliness")) "Dirty isolated game not rejected"
+    Assert ((Get-Content -LiteralPath (Join-Path $gameWorktree "local-dirty.txt") -Raw).Trim() -ceq "keep") "Dirty game overwritten"
+    Remove-Item -LiteralPath (Join-Path $gameWorktree "local-dirty.txt")
+    function Canonical-Refusal {
+        param([string[]]$Extra,[string]$Expected)
+        $savedPreference = $ErrorActionPreference
+        try {
+            $ErrorActionPreference = "Continue"
+            $output = & $shell -NoProfile -File $canonical -EngineRepository $engine @Extra 2>&1
+            $code = $LASTEXITCODE
+        } finally { $ErrorActionPreference = $savedPreference }
+        Assert ($code -ne 0 -and ($output | Out-String).Contains($Expected)) "Expected canonical refusal: $Expected"
+    }
+    Canonical-Refusal @("-NoUpdate","-ValidateOnly","-GameRef","editor/not-cached") "rev-parse"
+    Canonical-Refusal @("-NoUpdate","-TestOnly") "No successful build stamp"
+    $managedBuild = Join-Path $gameWorktree ("build/world-editor-local/g" + $gamePin.Substring(0,12) +
+        "-e" + $mainPin.Substring(0,12) + "-studio-msvc2022-x64-debug-v2")
+    $fakeGame = Join-Path $managedBuild "Debug/nemisis_game.exe"
+    $fakeEditor = Join-Path $managedBuild "Novacore-Engine/Debug/novacore_world_editor.exe"
+    foreach ($fake in @($fakeGame,$fakeEditor)) {
+        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $fake) -Force
+        Set-Content -LiteralPath $fake -Value "not an executable; must never launch"
+    }
+    @{game=$gamePin;engine=$mainPin;configuration="MSVC2022-x64-Debug";
+        executables=@(@{path=$fakeGame;sha256=("0"*64)},@{path=$fakeEditor;sha256=("0"*64)})} |
+        ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $managedBuild "studio-build-success.json") -Encoding UTF8
+    Canonical-Refusal @("-NoUpdate","-TestOnly") "Build stamp executable missing or changed"
+    # A failed configure must erase the successful-build marker and never run
+    # either fake executable. The fixture injects only a failing build tool.
+    $stub = Join-Path $fixture "failed-build-tool"
+    $null = New-Item -ItemType Directory -Path $stub
+    Set-Content -LiteralPath (Join-Path $stub "cmake.cmd") -Value @("@echo off","exit /b 23") -Encoding ascii
+    $oldPath=$env:PATH
+    try {
+        $env:PATH="$stub;$oldPath"
+        Canonical-Refusal @("-BuildOnly") "cmake failed with exit code 23"
+    } finally { $env:PATH=$oldPath }
+    Assert (-not (Test-Path -LiteralPath (Join-Path $managedBuild "studio-build-success.json"))) "Failed build retained success stamp"
+
 
     Launch-Check @() $true "NovaCore: $mainPin"
     Launch-Check @("-Keymap","absent.keymap") $false "Editor keymap does not exist"
