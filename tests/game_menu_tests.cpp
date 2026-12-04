@@ -416,6 +416,48 @@ void testArmoryCardsAndSettingsControls() {
     expect(menu.selectedIndex()==6,"the Graphics category focuses camera motion");
 }
 
+void testHudSafeAreaCalibration() {
+    using namespace nemisis;
+    auto actions = input::createDefaultActionMap();
+    ui::GameMenu menu;
+    settings::GameSettings settings;
+    weapons::WeaponLoadout loadout;
+    weapons::AttachmentRegistry attachments;
+    menu.showMainMenu(ui::MenuTab::Settings);
+
+    press(actions, input::key_codes::Up);
+    menu.update(actions, settings, loadout, attachments);
+    press(actions, input::key_codes::Left);
+    menu.update(actions, settings, loadout, attachments);
+    expect(std::abs(settings.video.menuSafeArea - .95F) < .0001F,
+        "keyboard moves HUD safe area inward by one percentage point");
+
+    novacore::platform::InputSnapshot pad;
+    pad.setButton({novacore::platform::InputControlKind::GamepadButton, input::gamepad_buttons::DPadRight},
+        true, novacore::platform::InputDeviceKind::Controller);
+    actions.update(pad);
+    menu.update(actions, settings, loadout, attachments);
+    expect(std::abs(settings.video.menuSafeArea - .96F) < .0001F,
+        "controller moves HUD safe area outward by one percentage point");
+    release(actions);
+
+    const auto previewHealth = [&](std::string_view value) {
+        novacore::render::RenderFrameInfo frame;
+        menu.appendRenderCommands(frame, {}, {}, {}, {}, 0, {}, {}, {}, {}, settings, loadout, attachments, {}, {});
+        const auto label = std::ranges::find(frame.debugTexts, "HP", &novacore::render::DebugText::text);
+        expect(label != frame.debugTexts.end(), "focused safe area shows a HUD position preview");
+        expect(std::ranges::find(frame.debugTexts, value, &novacore::render::DebugText::text) != frame.debugTexts.end(),
+            "safe area percentage reflects the current runtime setting");
+        return label == frame.debugTexts.end() ? 0.F : label->x;
+    };
+    menu.update(actions, settings, loadout, attachments, {634, 493, true, true, true, false});
+    expect(std::abs(settings.video.menuSafeArea - .80F) < .0001F, "track reaches the inner safe area bound");
+    const float innerHealth = previewHealth("80%");
+    menu.update(actions, settings, loadout, attachments, {1100, 493, true, true, false, false});
+    expect(std::abs(settings.video.menuSafeArea - 1.F) < .0001F, "drag clamps at the outer safe area bound");
+    expect(previewHealth("100%") < innerHealth, "expanding the safe area moves the preview health toward the edge");
+}
+
 void testDevRangeHudUsesPlayableResponsiveLayout() {
     nemisis::ui::GameMenu menu;
     menu.showDevRange();
@@ -655,6 +697,7 @@ int main() {
     testMenuTabsSettingsAndLoadoutMutateRuntimeData();
     testPointerNavigationActivatesMenuRows();
     testArmoryCardsAndSettingsControls();
+    testHudSafeAreaCalibration();
     testDevRangeHudUsesPlayableResponsiveLayout();
     testCombatFeedbackBetweenSimulationTicks();
     testFacilityObjectiveTracksLiveTargets();

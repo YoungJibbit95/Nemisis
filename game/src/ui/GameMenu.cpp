@@ -71,17 +71,19 @@ struct HudLayout final {
 enum class Symbol { Deploy, Target, Case, Squad, Settings, Exit, Controller, Interface, Display, Identity };
 
 constexpr std::array<std::size_t,3> kSettingsFirst{0,2,6};
-constexpr std::array<unsigned,8> kSettingGroups{0,0,1,0,1,1,2,2};
+constexpr std::size_t kHudSafeAreaSetting = 8;
+constexpr std::array<unsigned,9> kSettingGroups{0,0,1,0,1,1,2,2,1};
 
 constexpr UiRect categoryRect(std::size_t index) { return {38,246+index*59.F,174,48}; }
 
 constexpr UiRect settingRect(std::size_t index) {
-    constexpr std::array<UiRect,8> rows{{
+    constexpr std::array<UiRect,kSettingGroups.size()> rows{{
         {244,269,339,55},{244,330,339,55},{617,269,339,55},{244,391,339,55},
-        {617,330,339,55},{617,391,339,55},{244,520,339,55},{617,520,339,55}}};
+        {617,330,339,55},{617,391,339,55},{244,520,339,55},{617,520,339,55},
+        {617,452,339,55}}};
     return rows[index];
 }
-constexpr bool isSlider(std::size_t index) { return index<3 || index==6; }
+constexpr bool isSlider(std::size_t index) { return index<3 || index==6 || index==kHudSafeAreaSetting; }
 constexpr UiRect sliderTrack(std::size_t index) {
     const auto r=settingRect(index);
     return {r.x+16,r.y+33,r.width-32,16};
@@ -688,25 +690,50 @@ void renderCharacterTab(novacore::render::RenderFrameInfo& frame, std::size_t se
     }
 }
 
+void renderSafeAreaPreview(novacore::render::RenderFrameInfo& frame, float safeArea) {
+    constexpr UiRect viewport{45, 490, 160, 90};
+    addText(frame, viewport.x, viewport.y - 22, 1.4F, kLilac, "HUD PREVIEW");
+    glass(frame, viewport, kInk, kEdge, 2);
+    const float margin = (1.F - std::clamp(safeArea, .80F, 1.F)) * .5F;
+    const float left = viewport.x + 4 + margin * viewport.width;
+    const float right = viewport.x + viewport.width - 4 - margin * viewport.width;
+    const float top = viewport.y + 4 + margin * viewport.height;
+    const float bottom = viewport.y + viewport.height - 4 - margin * viewport.height;
+    for (const bool rightSide : {false, true}) {
+        const float x = rightSide ? right : left;
+        const float insideX = rightSide ? x - 8 : x + 8;
+        for (const bool lower : {false, true}) {
+            const float y = lower ? bottom : top;
+            addLine(frame, x, y, insideX, y, kLilac);
+            addLine(frame, x, y, x, lower ? y - 6 : y + 6, kLilac);
+        }
+    }
+    addText(frame, left + 4, bottom - 13, 1.18F, kIvory, "HP");
+    addText(frame, right - 32, bottom - 13, 1.18F, kIvory, "AMMO");
+}
+
 void renderSettingsTab(
     novacore::render::RenderFrameInfo& frame,
     std::size_t selectedIndex,
     const settings::GameSettings& settings) {
     constexpr std::array labels{"Mouse sensitivity","Controller sensitivity","HUD scale","Aim assist",
-                                "Damage numbers","Hit markers","Camera motion","Bloom"};
+                                "Damage numbers","Hit markers","Camera motion","Bloom","HUD safe area"};
     constexpr std::array notes{
         "Horizontal and vertical mouse response.", "Right-stick turning response.",
         "Size of the in-game HUD.", "Controller assistance near a target.",
         "Show damage after a confirmed hit.", "Mark a confirmed hit at the reticle.",
-        "Strength of camera motion effects.", "Glow around bright scene highlights."};
+        "Strength of camera motion effects.", "Glow around bright scene highlights.",
+        "Move the HUD closer to or farther from the edges."};
     const std::array values{fixedTwo(settings.mouse.sensitivityX),fixedTwo(settings.controller.lookSensitivityX),
         percent(settings.video.hudScale),std::string(yesNo(settings.controller.aimAssistEnabled)),
         std::string(yesNo(settings.gameplay.showDamageNumbers)),std::string(yesNo(settings.gameplay.showHitMarkers)),
-        percent(settings.gameplay.screenShakeScale),std::string(yesNo(settings.video.bloomEnabled))};
-    const std::array<float,8> fractions{(settings.mouse.sensitivityX-.05F)/7.95F,
+        percent(settings.gameplay.screenShakeScale),std::string(yesNo(settings.video.bloomEnabled)),
+        percent(settings.video.menuSafeArea)};
+    const std::array<float,kSettingGroups.size()> fractions{(settings.mouse.sensitivityX-.05F)/7.95F,
         (settings.controller.lookSensitivityX-.05F)/7.95F,(settings.video.hudScale-.75F)/.60F,
         float(settings.controller.aimAssistEnabled),float(settings.gameplay.showDamageNumbers),
-        float(settings.gameplay.showHitMarkers),settings.gameplay.screenShakeScale/2,float(settings.video.bloomEnabled)};
+        float(settings.gameplay.showHitMarkers),settings.gameplay.screenShakeScale/2,float(settings.video.bloomEnabled),
+        (settings.video.menuSafeArea - .80F) / .20F};
     const auto active=std::min(selectedIndex,labels.size()-1);
     constexpr std::array categories{"Controls","Interface","Graphics"};
     constexpr std::array symbols{Symbol::Controller,Symbol::Interface,Symbol::Display};
@@ -718,12 +745,13 @@ void renderSettingsTab(
         icon(frame,symbols[i],r.x+12,r.y+15,19,kLilac);
         addText(frame,r.x+43,r.y+15,1.78F,kIvory,categories[i]);
     }
+    renderSafeAreaPreview(frame, settings.video.menuSafeArea);
     glass(frame,{232,180,734,440},{.055F,.047F,.105F,.93F});
     addText(frame,250,203,2.42F,kIvory,"GAME PREFERENCES");
     addLine(frame,247,233,950,233,kEdge);
     addText(frame,251,245,1.50F,kViolet,"INPUT");
     addText(frame,626,245,1.50F,kViolet,"COMBAT INTERFACE");
-    addLine(frame,247,468,950,468,kEdge);
+    addLine(frame,247,468,583,468,kEdge);
     addText(frame,251,488,1.50F,kViolet,"CAMERA & RENDERING");
     for (std::size_t i=0; i<labels.size(); ++i) {
         const auto r=settingRect(i);
@@ -1736,6 +1764,9 @@ void GameMenu::adjustCurrentValue(
         case 7:
             settings.video.bloomEnabled = !settings.video.bloomEnabled;
             break;
+        case kHudSafeAreaSetting:
+            settings.video.menuSafeArea = std::clamp(settings.video.menuSafeArea + .01F * direction, .80F, 1.F);
+            break;
         default:
             break;
         }
@@ -1809,7 +1840,7 @@ void GameMenu::updatePointer(
                 selectedIndex_=kSettingsFirst[i];
                 return;
             }
-            for(std::size_t i=0;i<8;++i) if(isSlider(i) && pointerInside(pointer,sliderTrack(i))) {
+            for(std::size_t i=0;i<kSettingGroups.size();++i) if(isSlider(i) && pointerInside(pointer,sliderTrack(i))) {
                 activeSlider_=static_cast<int>(i);
                 break;
             }
@@ -1823,6 +1854,7 @@ void GameMenu::updatePointer(
             case 1: settings::adjustControllerSensitivity(settings,.05F+.05F*std::round(t*159)-settings.controller.lookSensitivityX); break;
             case 2: settings::adjustHudScale(settings,.75F+.05F*std::round(t*12)-settings.video.hudScale); break;
             case 6: settings.gameplay.screenShakeScale=.1F*std::round(t*20); break;
+            case kHudSafeAreaSetting: settings.video.menuSafeArea = (80.F + std::round(t * 20.F)) / 100.F; break;
             }
             return;
         }
@@ -1851,7 +1883,7 @@ std::size_t GameMenu::itemCountForTab() const {
     case MenuTab::Character:
         return 4U;
     case MenuTab::Settings:
-        return 8U;
+        return kSettingGroups.size();
     case MenuTab::Account:
         return 4U;
     }

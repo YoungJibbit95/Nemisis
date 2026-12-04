@@ -75,6 +75,20 @@ notification and keyboard hints. Settings changes are local previews. Focus
 and hover transitions last 100–150 ms. Reduced Motion removes movement and
 transitions immediately. No animation queue or continuous idle animation.
 
+## Gameplay HUD safe area
+
+Open Settings in the main menu and select **HUD safe area** in the Combat
+Interface column. Drag the slider or adjust it one percentage point at a time
+with Left/Right or the D-pad. At 80% the HUD sits farther inside the picture.
+At 100% it uses the widest placement. The HUD preview shows the corner guides
+and health and ammunition anchors as the value changes. **HUD scale** remains
+the separate control for text size.
+
+The range and hosted-match HUDs read the same `video.menu_safe_area` value.
+The existing profile saves it in `configs/user/nemisis_user.json`. To inspect
+placement in play, return to Play and enter the firing range after adjusting
+the slider. Launch `nemisis_game --menu` to open the frontend directly.
+
 ## Renderer ownership and cost
 
 The game sends premultiplied RGBA8 atlas sources and indexed, transformed

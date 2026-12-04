@@ -31,6 +31,7 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.gameplay.showHitMarkers = false;
     snapshot.settings.gameplay.screenShakeScale = 0.25F;
     snapshot.settings.video.hudScale = 1.15F;
+    snapshot.settings.video.menuSafeArea = .84F;
     snapshot.settings.video.bloomEnabled = false;
     snapshot.loadout = nemisis::weapons::defaultPrototypeLoadout("smg_01");
     nemisis::weapons::setAttachment(snapshot.loadout, nemisis::weapons::AttachmentSlot::Magazine, "mag_ext_45_01");
@@ -53,6 +54,8 @@ void testSerializeSaveAndLoadUserSettings() {
     expect(std::filesystem::exists(path), "user settings file exists after save");
 
     const auto loaded = nemisis::settings::loadUserSettingsSnapshot(path, {}, attachments);
+    expect(loaded.snapshot.settings.video.menuSafeArea == snapshot.settings.video.menuSafeArea,
+        "HUD safe area survives the profile save and load");
     expect(loaded.ok() && loaded.loaded, "user settings load succeeds");
     expect(loaded.snapshot.settings.mouse.sensitivityX > 1.74F, "loaded mouse sensitivity survives round trip");
     expect(!loaded.snapshot.settings.controller.aimAssistEnabled, "loaded aim assist toggle survives round trip");
