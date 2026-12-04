@@ -1,47 +1,17 @@
 #include "nemisis/ui/MenuArtwork.hpp"
+#include "UiTga.hpp"
 #include "nemisis/ui/MenuLayout.hpp"
 #include "nemisis/ui/GameMenu.hpp"
 
 #include "novacore/core/Log.hpp"
 #include <algorithm>
 #include <cmath>
-#include <fstream>
 
 namespace nemisis::ui {
 namespace {
 using namespace novacore::render;
 using Vec2 = std::array<float, 2>;
 using Tint = std::array<std::uint8_t, 4>;
-
-
-std::shared_ptr<const UiTexture> loadArt(const std::filesystem::path& path) {
-    // All menu images are authored as uncompressed 24/32-bit true-colour TGA.
-    std::ifstream input(path, std::ios::binary);
-    std::array<unsigned char,18> h{};
-    if (!input.read(reinterpret_cast<char*>(h.data()), h.size())) return {};
-    const unsigned w = h[12] | (h[13] << 8), height = h[14] | (h[15] << 8);
-    if (h[1] || h[2] != 2 || !w || !height || w > 4096 || height > 4096 ||
-        (h[16] != 24 && h[16] != 32) || (h[17] & 0xD0)) return {};
-    const unsigned channels = h[16] / 8;
-    input.seekg(h[0], std::ios::cur);
-    auto image = std::make_shared<UiTexture>();
-    image->width = w;
-    image->height = height;
-    image->rgba.resize(w * height * 4);
-    std::vector<unsigned char> row(w * channels);
-    for (unsigned y = 0; y < height; ++y) {
-        if (!input.read(reinterpret_cast<char*>(row.data()), static_cast<std::streamsize>(row.size()))) return {};
-        const unsigned outputY = (h[17] & 32) ? y : height - y - 1;
-        for (unsigned x = 0; x < w; ++x) {
-            const auto* src = row.data() + x * channels;
-            auto* dst = image->rgba.data() + 4 * (outputY * w + x);
-            const unsigned alpha = channels == 4 ? src[3] : 255;
-            for (unsigned c = 0; c < 3; ++c) dst[c] = (src[2-c] * alpha + 127) / 255;
-            dst[3] = static_cast<std::uint8_t>(alpha);
-        }
-    }
-    return image;
-}
 
 Tint tint(std::array<float,4> color) {
     Tint result{};
@@ -66,11 +36,11 @@ void rectangle(UiDrawData& ui, float x, float y, float w, float h, Tint ink,
 }
 
 MenuArtwork::MenuArtwork(const std::filesystem::path& directory) {
-    operatorPortrait_=loadArt(directory / "field_operator.tga");
-    hangar_ = loadArt(directory / "orbital_hangar.tga");
+    operatorPortrait_=loadUiTga(directory / "field_operator.tga");
+    hangar_ = loadUiTga(directory / "orbital_hangar.tga");
     if (!hangar_) novacore::core::logWarning("ui", "Cannot read the orbital hangar backdrop");
     for (std::size_t i=0; i<portraits_.size(); ++i)
-        portraits_[i] = loadArt(directory / "armory" / (std::string(kArmoryWeapons[i]) + ".tga"));
+        portraits_[i] = loadUiTga(directory / "armory" / (std::string(kArmoryWeapons[i]) + ".tga"));
 }
 
 void MenuArtwork::submit(RenderFrameInfo& frame, int width, int height, std::optional<MenuTab> page, std::string_view weapon) const {

@@ -3,10 +3,12 @@
 #include <RmlUi/Core/RenderInterface.h>
 #include <RmlUi/Core/Matrix4.h>
 #include <unordered_map>
+#include <filesystem>
 
 namespace nemisis::ui {
 class RmlRenderBridge final : public Rml::RenderInterface {
 public:
+    void setDocumentRoot(const std::filesystem::path& root);
     void begin(novacore::render::UiDrawData& output, int width, int height);
     void end();
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices, Rml::Span<const int> indices) override;
@@ -18,11 +20,16 @@ public:
     void EnableScissorRegion(bool enable) override;
     void SetScissorRegion(Rml::Rectanglei region) override;
     void SetTransform(const Rml::Matrix4f* transform) override;
-    [[nodiscard]] std::size_t textureBytes() const;
+    [[nodiscard]] std::size_t textureBytes() const { return atlasBytes_; }
+    [[nodiscard]] std::size_t fileTextureBytes() const { return fileBytes_; }
 private:
     struct Geometry { std::vector<Rml::Vertex> vertices; std::vector<int> indices; };
     std::unordered_map<Rml::CompiledGeometryHandle, Geometry> geometry_;
-    std::unordered_map<Rml::TextureHandle, std::shared_ptr<novacore::render::UiTexture>> textures_;
+    struct TextureEntry { std::shared_ptr<const novacore::render::UiTexture> image; bool fileBacked; };
+    std::unordered_map<Rml::TextureHandle, TextureEntry> textures_;
+    std::filesystem::path documentRoot_;
+    std::size_t atlasBytes_ = 0;
+    std::size_t fileBytes_ = 0;
     std::uintptr_t nextHandle_ = 1;
     novacore::render::UiDrawData* frame_ = nullptr;
     Rml::Matrix4f transform_ = Rml::Matrix4f::Identity();

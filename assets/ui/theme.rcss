@@ -109,3 +109,6 @@ scrollbarvertical sliderbar { background-color: #527184; border-radius: 3dp; }
     .card { padding: 16dp; }
 }
 .halo-core { font-effect: glow(1dp 3dp #16d9eb80); }
+
+#operator-portrait-panel { margin-top: 12dp; }
+#operator-portrait { width: 144dp; height: 144dp; }
