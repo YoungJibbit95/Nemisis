@@ -75,6 +75,48 @@ notification and keyboard hints. Settings changes are local previews. Focus
 and hover transitions last 100–150 ms. Reduced Motion removes movement and
 transitions immediately. No animation queue or continuous idle animation.
 
+## Gameplay HUD safe area
+
+Open Settings in the main menu and select **HUD safe area** in the Combat
+Interface column. Drag the slider or adjust it one percentage point at a time
+with Left/Right or the D-pad. At 80% the HUD sits farther inside the picture.
+At 100% it uses the widest placement. The HUD preview shows the corner guides
+and health and ammunition anchors as the value changes. **HUD scale** remains
+the separate control for text size.
+
+The range and hosted-match HUDs read the same `video.menu_safe_area` value.
+The existing profile saves it in `configs/user/nemisis_user.json`. To inspect
+placement in play, return to Play and enter the firing range after adjusting
+the slider. Launch `nemisis_game --menu` to open the frontend directly.
+
+[Before calibration](evidence/hud-safe-area-before.png) ·
+[80% safe area](evidence/hud-safe-area-after.png) ·
+[100% safe area](evidence/hud-safe-area-wide.png)
+
+All three images show frame 10 of the native 1280×720 Vulkan menu-flow smoke on
+an RTX 3070 Ti. The first uses Nemisis `9de295e67033f24cfb267b772318d7aee22d40c5`.
+The other two use `ae625ccdec6e202b292f111884b04baedd231e7f`. All three use
+NovaCore `6b00d0579eac518190238fe461173fab470be5e5`. The two comparison
+runs read an isolated profile with `video.menu_safe_area` set to `0.80`. The
+wide example reads `1.00`.
+
+To repeat the capture on Windows, set `$game` to the absolute path of the
+Release executable built with SDL3 and Vulkan. Run the following in the game
+source root. The temporary directory owns the profile, framebuffer and log.
+
+```powershell
+$run = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))
+Copy-Item configs -Destination $run -Recurse
+New-Item -ItemType Junction -Path "$run/assets" -Target (Resolve-Path assets) | Out-Null
+New-Item -ItemType Directory -Path "$run/configs/user" -Force | Out-Null
+'{"video":{"menu_safe_area":0.80}}' | Set-Content -Encoding ascii "$run/configs/user/nemisis_user.json"
+$env:NOVACORE_CAPTURE_BGRA = "$run/settings.bgra"
+$env:NOVACORE_CAPTURE_FRAMES = "12"
+py -3 -B tools/run_background_test.py --cwd "$run" --log "$run/menu.log" --audit "$run/desktop.json" -- "$game" --game --menu-flow-smoke-test
+Remove-Item Env:NOVACORE_CAPTURE_BGRA, Env:NOVACORE_CAPTURE_FRAMES
+ffmpeg -v error -f rawvideo -pixel_format bgra -video_size 1280x720 -i "$run/settings.bgra" -vf 'select=eq(n\,10)' -frames:v 1 "$run/settings.png"
+```
+
 ### Gallery selection and keyboard focus
 
 From the repository root, launch the Vulkan build of `nemisis_game` with
