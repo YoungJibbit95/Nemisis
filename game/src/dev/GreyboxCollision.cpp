@@ -1,4 +1,5 @@
 #include "nemisis/dev/GreyboxCollision.hpp"
+#include "collision/RampWallResponse.hpp"
 
 #include "novacore/physics/CharacterController.hpp"
 
@@ -272,6 +273,11 @@ novacore::math::Vec3 clipGreyboxVelocity(
         velocity.y = 0.0F;
     }
     if (collision.blocked && !(wallRunning && collision.nearWallRunSurface)) {
+        if (collision.onRamp && collision.grounded && collision.swept) {
+            // Rising along the support itself produces horizontal depenetration.
+            // Only a second, blocking surface may remove horizontal momentum.
+            return detail::clipRampWalls(velocity, collision);
+        }
         if (std::abs(collision.correction.x) > 0.0001F ||
             (collision.sweepHit && std::abs(collision.sweepNormal.x) > 0.50F)) {
             velocity.x = 0.0F;

@@ -5,6 +5,7 @@ add_library(nemisis_match STATIC
     game/src/dev/GreyboxCollision.cpp
     game/src/dev/GreyboxWorld.cpp
     game/src/movement/FacilityMotor.cpp
+    game/src/movement/surfaces/SlideDynamics.cpp
     game/src/movement/MovementSystem.cpp
     game/src/player/PlayerView.cpp
     game/src/player/PlayerHealth.cpp
@@ -46,7 +47,7 @@ foreach(map IN ITEMS helion nysa)
     endforeach()
 endforeach()
 
-foreach(suite IN ITEMS match_rules match_codec match_lobby_timeout private_match)
+foreach(suite IN ITEMS match_rules match_codec match_lobby_timeout private_match slide_slope)
     add_executable(nemisis_${suite}_tests tests/${suite}_tests.cpp)
     target_link_libraries(nemisis_${suite}_tests PRIVATE nemisis_match)
     nemisis_copy_mingw_runtime(nemisis_${suite}_tests)

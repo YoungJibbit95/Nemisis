@@ -1,5 +1,8 @@
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "LandingImpact.hpp"
+#include "surfaces/SlideDynamics.hpp"
+
+#include <cmath>
 
 namespace nemisis::movement {
 namespace {
@@ -166,8 +169,14 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
             dt);
     }
     const bool wallRunning = state.mode == movement::MovementMode::WallRunning;
+    if (stableGroundContact && collisionSample.onRamp && state.mode == MovementMode::Sliding) {
+        applySlideGravity(state.velocity, collisionSample.groundNormal, motor.tuning(), dt);
+    }
     if (!activeMantleInterpolation) {
         state.velocity = dev::clipGreyboxVelocity(state.velocity, collisionSample, wallRunning);
+        if (state.mode == MovementMode::Sliding && collisionSample.onRamp) {
+            state.lastHorizontalSpeed = std::hypot(state.velocity.x, state.velocity.z);
+        }
     }
     if (stableGroundContact && state.velocity.y < 0.0F && !activeMantleInterpolation) {
         state.velocity.y = 0.0F;
