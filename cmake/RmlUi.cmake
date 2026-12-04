@@ -26,7 +26,7 @@ if(NEMISIS_ENABLE_RMLUI)
         GIT_REPOSITORY https://github.com/mikke89/RmlUi.git
         GIT_TAG 58c751531f4c1a1eb2dc56f409b8e8a323a0c9ad)
     FetchContent_MakeAvailable(rmlui)
-    add_executable(nemisis_ui_showcase_tests tests/ui_showcase_tests.cpp
+    add_executable(nemisis_ui_showcase_tests tests/ui_showcase_tests.cpp tests/ui_showcase_benchmark.cpp
         game/src/ui/UiShowcase.cpp game/src/ui/RmlRenderBridge.cpp game/src/ui/InterfaceFont.cpp game/src/input/InputBindings.cpp)
     target_include_directories(nemisis_ui_showcase_tests PRIVATE game/include)
     target_link_libraries(nemisis_ui_showcase_tests PRIVATE RmlUi::Core Freetype::Freetype Novacore::Engine)
