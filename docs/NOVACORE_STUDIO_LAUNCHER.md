@@ -22,7 +22,7 @@ their original example when they do not contain the sample bay.
 
 The editable maps live in `configs/maps/*.world.json`. To resurface the
 Sample Bay floor, select **Sample laboratory deck** and use **Inspector →
-Base color texture**. The project includes eight Frontier PNG surfaces. Set
+Base color texture**. The project includes 20 surfaces including Nysa forest floor, wet concrete, ice, basalt and industrial metal. Set
 **UV tiling**, press Enter and save. **Shading** previews base color, world
 normals and lit shading. **Original surface** restores the original material.
 The multiplayer Nysa-3 environment has separate prototype and cooked assets.
