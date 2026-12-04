@@ -14,8 +14,8 @@ and continues the drill. **Leave for main menu** returns to the Play tab.
 
 The captures show the local Vulkan game at 1280 × 720 on a GeForce RTX 3070 Ti,
 using the native font atlas. The same 146-frame route also passed with the bitmap
-font backend. During the atlas run, the drill clock stayed at 0.8 seconds
-through pause and settings. Mouse sensitivity changed from 1.10 to 1.15.
+font backend. During the atlas run, the drill clock stayed at 0.817 seconds
+through pause and settings. Mouse sensitivity changed from 1.15 to 1.20.
 The session retained its one recorded shot and its initial reset after a held
 Resume click. The fixed tick advanced again after release. Both runs checked
 the native SDL relative-mouse state at entry, pause, settings, resume and exit.
