@@ -4,6 +4,8 @@
 
 <sub>[Repository home](../../README.md) · [Documentation](../)</sub>
 
+The [Nemisis design references](design-references/README.md) pair seven visual concepts with an interaction and a runtime acceptance criterion for each screen.
+
 The first reviewable milestone is UI-0 plus the UI-1 core component showcase.
 No shipping-menu replacement or automatic merge is included in this PR.
 
