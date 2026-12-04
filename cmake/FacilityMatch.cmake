@@ -54,7 +54,16 @@ foreach(suite IN ITEMS match_rules match_codec match_lobby_timeout private_match
 endforeach()
 
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
+add_executable(nemisis_movement_trace
+    tools/movement_trace.cpp
+    game/src/movement/MovementConfig.cpp
+    game/src/player/PlayerAnimation.cpp)
+target_link_libraries(nemisis_movement_trace PRIVATE nemisis_match)
+nemisis_copy_mingw_runtime(nemisis_movement_trace)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME nemisis_movement_trace_routes
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/movement_trace_routes.py"
+            "$<TARGET_FILE:nemisis_movement_trace>" "${CMAKE_CURRENT_SOURCE_DIR}/configs/movement/player_movement.json")
     add_test(NAME nemisis_local_facility_duel
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_facility_duel.py"
             "$<TARGET_FILE:nemisis_game>")
