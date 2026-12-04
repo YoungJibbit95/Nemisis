@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import struct
 from pathlib import Path
 
 from cook_operator_lods import append_observer_lods, open_glb, regenerate
@@ -13,6 +14,37 @@ ASSET = "chr_a1_field_observer_01"
 RESULT = ROOT / "assets/generated/studio" / (ASSET + ".glb")
 RECIPE = ROOT / "assets/metadata/a1_field_observer_index_lods.json"
 PAYLOAD = RECIPE.with_suffix(".bin.zlib")
+LANDING = ROOT / "assets/metadata/a1_field_observer_landing.json"
+
+
+def append_landing(doc, binary):
+    """Mount only the authored local pose tracks on the existing observer skin."""
+    nodes = {node['name']: index for index, node in enumerate(doc['nodes'])}
+    samplers, channels = [], []
+    time_accessors = {}
+
+    def append_floats(kind, values, bounds=None):
+        binary.extend(b'\0' * (-len(binary) % 4))
+        offset = len(binary)
+        for sample in values:
+            binary.extend(struct.pack('<' + 'f' * len(sample), *sample))
+        index = len(doc['bufferViews'])
+        doc['bufferViews'].append(dict(buffer=0, byteOffset=offset, byteLength=len(binary) - offset))
+        accessor = dict(bufferView=index, componentType=5126, count=len(values), type=kind)
+        if bounds:
+            accessor.update(min=[bounds[0]], max=[bounds[-1]])
+        doc['accessors'].append(accessor)
+        return len(doc['accessors']) - 1
+
+    for track in json.loads(LANDING.read_text(encoding="utf-8")):
+        times = tuple(track['times'])
+        if times not in time_accessors:
+            time_accessors[times] = append_floats('SCALAR', [(t,) for t in times], times)
+        path = track['path']
+        output = append_floats({'rotation': 'VEC4', 'translation': 'VEC3'}[path], track['values'])
+        channels.append(dict(sampler=len(samplers), target=dict(node=nodes[track['joint']], path=path)))
+        samplers.append(dict(input=time_accessors[times], output=output, interpolation="LINEAR"))
+    doc['animations'].append(dict(name=ASSET + '_land', samplers=samplers, channels=channels))
 
 
 def cook(destination):
@@ -35,12 +67,15 @@ def cook(destination):
     spine = next(n for n in doc['nodes'] if n['name'] == 'spine')
     spine.setdefault('children', []).append(len(doc['nodes']))
     doc['nodes'].append({'name': 'socket_field_ready', 'translation': [-0.03, 0.36, 0.16]})
+    append_landing(doc, binary)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(encode(doc, bytes(binary)))
     meta = json.loads(SOURCE.with_suffix('.metadata.json').read_text(encoding='utf-8'))
     meta.update(id=ASSET, export=RESULT.relative_to(ROOT).as_posix(), bytes=destination.stat().st_size,
                 collision='server character controller', generated_by='tools/assets/cook_a1_match_operator.py')
     meta['sockets'].append('socket_field_ready')
+    meta['animation_clips'].append(ASSET + '_land')
+    meta['animation_clip_roles'][ASSET + '_land'] = 'land'
     meta.pop('preview_hidden_nodes', None)  # Guide meshes were pruned above.
     meta.pop('generated_at_utc', None)
     meta['index_lods'] = {r['material']: [r['original_indices'], *(v['indices'] for v in r['levels'])]

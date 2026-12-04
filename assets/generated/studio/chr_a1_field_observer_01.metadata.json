@@ -56,15 +56,17 @@
   "animation_clips": [
     "chr_a1_stylized_operator_01_aim",
     "chr_a1_stylized_operator_01_idle",
-    "chr_a1_stylized_operator_01_walk"
+    "chr_a1_stylized_operator_01_walk",
+    "chr_a1_field_observer_01_land"
   ],
   "animation_clip_roles": {
     "chr_a1_stylized_operator_01_aim": "aim",
     "chr_a1_stylized_operator_01_idle": "idle",
-    "chr_a1_stylized_operator_01_walk": "walk"
+    "chr_a1_stylized_operator_01_walk": "walk",
+    "chr_a1_field_observer_01_land": "land"
   },
   "rig_type": "deforming_armature",
-  "bytes": 2059504,
+  "bytes": 2064688,
   "index_lods": {
     "A1 field kit | binding": [
       2082,
