@@ -1,5 +1,6 @@
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/ui/UiShowcase.hpp"
+#include "nemisis/ui/ShowcaseViewports.hpp"
 
 #include <algorithm>
 #include <array>
@@ -85,8 +86,8 @@ void measure(int width, int height, bool switchTabs) {
 }
 
 void runUiShowcaseBenchmark() {
-    for (const auto& [width, height] : {std::pair{1280,720}, {1920,1080}, {2560,1440}}) {
-        measure(width, height, false);
-        measure(width, height, true);
+    for (const auto& viewport : nemisis::ui::showcaseViewports) {
+        measure(viewport.width, viewport.height, false);
+        measure(viewport.width, viewport.height, true);
     }
 }

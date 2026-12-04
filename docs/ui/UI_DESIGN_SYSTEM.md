@@ -195,4 +195,5 @@ and SDL3 are required for graphics. `--ui-showcase` rejects a null/SDL renderer;
 Acceptance: inspect Components, Typography and Input lab; hover/focus/press;
 drag/adjust slider; checkbox/dropdown/radio; modal focus trap and Escape/B;
 launch Dev Range and return with Escape; normal close. Inspect 1280x720,
-1920x1080 and 2560x1440. Automated layout tests alone are not visual acceptance.
+1920x1080, 2560x1440, 3440x1440 and 3840x2160. The Vulkan smoke checks the
+draw count and swapchain extent reported together at shutdown.

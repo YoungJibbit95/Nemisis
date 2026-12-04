@@ -62,7 +62,7 @@ Range, and verify its gameplay effect. The safe-area candidate exposes an
 | Loadout, Gunsmith and character | Loadout and six attachment slots expose stats. Character customization has fixed selection rows. | Use catalog IDs for saved variants; cancel stale preview loads and verify a separately rendered rotating model. |
 | Account and profile | Local statistics are displayed. | Verify empty and populated data. Online accounts and progression need service ownership. |
 | Debug, sandbox and Studio | Diagnostics and developer overlays exist. Studio has native asset and world panels. | Verify save/reload in Studio. An in-game spawner needs permission checks, confirmation and undo. |
-| Component Gallery | Three RmlUi views exercise native focus, controls and modal routing. Components has matched Vulkan captures at 720p, 1080p and 1440p. | Capture the other tabs and modal on current hardware. Check live resize, physical controllers and device changes. |
+| Component Gallery | Three RmlUi views exercise native focus, controls and modal routing. Components has Vulkan captures at 720p, 1080p, 1440p, [3440×1440](evidence/gallery-3440x1440.png) and [3840×2160](evidence/gallery-3840x2160.png). | Capture the other tabs and modal on current hardware. Check live resize, physical controllers and device changes. |
 
 The revised Components page distinguishes selection with a cyan stripe,
 keyboard focus with a light outline, and the primary action with a filled
@@ -89,6 +89,12 @@ Each Release CPU case on the Ryzen 9 5950X measures 300 frames after 60
 warm-up frames. Total wall time covers input dispatch, update/layout and
 geometry extraction. Tab cycling sends a pointer click every tenth frame.
 Simulation advances at 60 Hz. Each size and workload starts a fresh gallery.
+The benchmark runs idle and tab cycling at all five supported preview sizes.
+The native input test clicks the Input lab tab and its checkbox at each size
+and verifies the viewport dimensions on the resulting draw packet. Launch
+`--ui-showcase --ui-size=3440x1440` or `--ui-showcase --ui-size=3840x2160`
+to inspect the larger layouts. Each linked full-resolution capture is the
+third framebuffer from its Vulkan smoke run.
 The benchmark reports nearest-rank percentiles. The machine-readable results
 include maxima for native commands, vertices and CPU-side atlas bytes.
 [720p, 1080p and 1440p measurements](evidence/gallery-performance-20261204.csv)
@@ -98,7 +104,7 @@ an RTX 3070 Ti, driver 616.92 and mailbox presentation. Three runs per workload
 yielded 900 matched submissions each. The GPU interval starts after postprocessing
 and ends after the HUD render pass, including its closing work. CPU and GPU
 samples came from separate runs. These results cover the gallery. Production
-screens, offscreen previews, upload stalls, cold start and 4K need their own
+screens, offscreen previews, upload stalls, cold start and 4K GPU cost need their own
 measurements before setting release thresholds.
 
 For context, a separate Facility HUD trace at 1080p matched 9,086 submissions.

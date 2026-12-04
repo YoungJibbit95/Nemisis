@@ -1,4 +1,5 @@
 #include "nemisis/ui/UiShowcase.hpp"
+#include "nemisis/ui/ShowcaseViewports.hpp"
 #include "nemisis/ui/InterfaceFont.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include <RmlUi/Core/Input.h>
@@ -33,19 +34,31 @@ int main(int argc, char** argv) {
         showcase.initialize();
         novacore::platform::InputSnapshot input;
         auto actions = input::createDefaultActionMap();
-        auto tick = [&](int w=1280,int h=720) {
-            actions.update(input); return showcase.update(1.0/60,input,actions,w,h);
+        auto currentViewport = ui::showcaseViewports.front();
+        auto tick = [&]() {
+            actions.update(input);
+            return showcase.update(1.0/60, input, actions, currentViewport.width, currentViewport.height);
         };
-        auto click = [&](const char* id) {
+        auto click = [&](const char* id, float horizontalPosition = .5F) {
             const auto r = showcase.bounds(id);
             require(r[2] > 0 && r[3] > 0,"click target has no layout bounds");
-            showcase.pointer(static_cast<int>(r[0]+r[2]/2),static_cast<int>(r[1]+r[3]/2),true);
-            showcase.pointer(static_cast<int>(r[0]+r[2]/2),static_cast<int>(r[1]+r[3]/2),false);
+            constexpr auto mouse = novacore::platform::InputDeviceKind::KeyboardMouse;
+            const novacore::platform::InputControl primary{
+                novacore::platform::InputControlKind::MouseButton, input::mouse_codes::Left};
+            input.beginFrame();
+            input.setPointerPosition({r[0] + r[2] * horizontalPosition, r[1] + r[3] / 2}, mouse);
+            input.setButton(primary, true, mouse);
             tick();
+            input.beginFrame();
+            input.setButton(primary, false, mouse);
+            tick();
+            input.beginFrame();
         };
         tick();
-        for (auto [w,h] : {std::pair{1280,720},std::pair{1920,1080},std::pair{2560,1440}}) {
-            tick(w,h);
+        for (const auto& viewport : ui::showcaseViewports) {
+            const int w = viewport.width, h = viewport.height;
+            currentViewport = viewport;
+            tick();
             novacore::render::UiDrawData draw;
             showcase.render(draw);
             require(draw.valid(),"invalid native draw geometry");
@@ -53,14 +66,24 @@ int main(int argc, char** argv) {
             require(showcase.stats().textureBytes>0,"FreeType font atlas missing");
             for (const char* id : {"launch-range","click-test","motion","intensity"}) {
                 auto r=showcase.bounds(id);
-                if (!(r[0]>=0 && r[1]>=0 && r[0]+r[2]<=w+1 && r[1]+r[3]<=h+1)) {
+                if (!(r[0]>=0 && r[1]>=0 && r[2]>0 && r[3]>0 && r[0]+r[2]<=w+1 && r[1]+r[3]<=h+1)) {
                     std::cerr << id << " bounds " << r[0] << ',' << r[1] << ',' << r[2] << ',' << r[3] << " at " << w << 'x' << h << '\n';
                     throw std::runtime_error("core control outside viewport");
                 }
             }
+            click("tab-input", .95F);
+            click("hitmarkers");
+            require(showcase.value("hitmarker-value") == "Off (preview)",
+                "rail navigation and pointer input must reach the input lab control");
+            showcase.render(draw);
+            require(draw.width == w && draw.height == h, "clicking a control changed the active viewport");
+            click("hitmarkers");
+            click("tab-components");
+            showcase.render(draw);
             std::cout << w << 'x' << h << ": " << draw.commands.size() << " draws, " << draw.vertices.size()
                 << " vertices, " << showcase.stats().textureBytes << " atlas bytes\n";
         }
+        currentViewport = ui::showcaseViewports.front();
         tick();
         click("click-test");
         require(showcase.value("click-count").find("1 confirmed")!=std::string::npos,"mouse click failed");
