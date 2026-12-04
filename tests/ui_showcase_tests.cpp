@@ -4,11 +4,18 @@
 #include <RmlUi/Core/Input.h>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 #include <cmath>
 using namespace nemisis;
 void require(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
-int main() {
+void runUiShowcaseBenchmark();
+int main(int argc, char** argv) {
     try {
+        if (argc == 2 && std::string_view(argv[1]) == "--benchmark") {
+            runUiShowcaseBenchmark();
+            return 0;
+        }
+        if (argc != 1) throw std::invalid_argument("Usage: nemisis_ui_showcase_tests [--benchmark]");
         ui::InterfaceFont font("assets/ui/fonts/SpaceGrotesk-Bold.otf");
         novacore::render::RenderFrameInfo frame{};
         frame.debugTexts.push_back({20, 40, 2, {1, 0, 0, 0.5F}, "A B"});

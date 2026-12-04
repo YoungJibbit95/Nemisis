@@ -36,6 +36,22 @@ main f15bc0e after the parallel Ready PR landed; its content is preserved.
 
 ## Validation performed
 
+### Measuring gallery CPU work
+
+Build `nemisis_ui_showcase_tests` in Release with `NEMISIS_ENABLE_RMLUI=ON`.
+From the game repository root run the executable with `--benchmark`. The
+ordinary run without arguments exercises the existing correctness tests.
+
+Each resolution (720p, 1080p and 1440p) starts a fresh gallery for each
+workload. Idle stays on Components. Tab cycling sends a pointer click every
+ten frames through Typography, Input lab and Components. Each workload warms
+up for 60 frames and reports nearest-rank p50, p95 and p99 over 300 frames.
+The `UI_BENCH` rows give the gallery update/layout time, geometry extraction
+time and wall time from input dispatch through extraction. Command, vertex
+and CPU-side atlas byte counts are maxima over sampled frames. Simulation time
+advances at 60 Hz. This headless benchmark measures CPU work. Use a separate
+Vulkan run for GPU timings and visual acceptance.
+
 - Complete local GCC 13.2 Release game build without SDL/Vulkan: 34/34 CPU cases.
 - Complete local SDL3/Vulkan game build including real RmlUi and FreeType.
 - Native document test passes: layout bounds/actual font advances/atlas at all
