@@ -173,32 +173,6 @@ struct HorizontalInput final {
     return velocity;
 }
 
-void beginSlide(
-    PlayerMovementState& state,
-    novacore::math::Vec3 inputDirection,
-    bool slideHeld,
-    const MovementTuning& tuning) {
-    auto direction = normalizedOrZero(horizontalVelocity(state.velocity));
-    if (direction.lengthSquared() <= 0.0001F) {
-        direction = inputDirection.lengthSquared() > 0.0001F
-            ? inputDirection
-            : novacore::math::Vec3{0.0F, 0.0F, 1.0F};
-    }
-
-    const float entrySpeed = std::max(horizontalSpeed(state.velocity), tuning.slideMinEntrySpeed);
-    const float slideSpeed = std::min(tuning.slideMaxSpeed, entrySpeed + tuning.slideImpulse);
-    state.velocity.x = direction.x * slideSpeed;
-    state.velocity.z = direction.z * slideSpeed;
-    state.slideCooldownRemaining = tuning.slideCooldownSeconds;
-    state.slideTimeRemaining = tuning.slideMaxDurationSeconds;
-    state.slideBufferRemaining = 0.0F;
-    state.slideHeldConsumed = slideHeld;
-    state.crouched = true;
-    state.crouchFraction = 1.0F;
-    state.landingRecoveryRemaining = 0.0F;
-    state.mode = MovementMode::Sliding;
-}
-
 [[nodiscard]] bool isGroundedLike(MovementMode mode) {
     return mode == MovementMode::Grounded ||
         mode == MovementMode::Sliding ||
@@ -288,6 +262,37 @@ void MovementSystem::setTuning(MovementTuning tuning) {
 
 const MovementTuning& MovementSystem::tuning() const {
     return tuning_;
+}
+
+bool MovementSystem::tryBeginBufferedSlide(PlayerMovementState& state, const player::PlayerInputCommand& command) const {
+    if (state.slideBufferRemaining <= 0.0F || state.slideCooldownRemaining > 0.0F) {
+        return false;
+    }
+    const float entrySpeed = horizontalSpeed(state.velocity);
+    if (entrySpeed < tuning_.slideMinEntrySpeed) {
+        return false;
+    }
+    auto direction = normalizedOrZero(horizontalVelocity(state.velocity));
+    if (direction.lengthSquared() <= 0.0001F) {
+        const auto inputDirection = horizontalInput(command.move).direction;
+        direction = inputDirection.lengthSquared() > 0.0001F
+            ? inputDirection
+            : novacore::math::Vec3{0.0F, 0.0F, 1.0F};
+    }
+    const float slideSpeed = std::min({tuning_.slideMaxSpeed, tuning_.maxValidatedHorizontalSpeed,
+        entrySpeed + tuning_.slideImpulse});
+    state.velocity.x = direction.x * slideSpeed;
+    state.velocity.z = direction.z * slideSpeed;
+    state.lastHorizontalSpeed = slideSpeed;
+    state.slideCooldownRemaining = tuning_.slideCooldownSeconds;
+    state.slideTimeRemaining = tuning_.slideMaxDurationSeconds;
+    state.slideBufferRemaining = 0.0F;
+    state.slideHeldConsumed = command.slideHeld;
+    state.crouched = true;
+    state.crouchFraction = 1.0F;
+    state.landingRecoveryRemaining = 0.0F;
+    state.mode = MovementMode::Sliding;
+    return true;
 }
 
 PlayerMovementState MovementSystem::simulate(
@@ -401,11 +406,9 @@ PlayerMovementState MovementSystem::simulate(
         }
     }
 
-    if (state.mode == MovementMode::Grounded && state.slideBufferRemaining > 0.0F &&
-        state.slideCooldownRemaining <= 0.0F && horizontalSpeed(state.velocity) >= tuning_.slideMinEntrySpeed) {
-        // Catch the incoming momentum before ordinary ground steering can change it.
-        beginSlide(state, direction, command.slideHeld, tuning_);
-    } else if (state.mode == MovementMode::Grounded) {
+    // Catch incoming momentum before steering. Slide friction starts on the next tick.
+    const bool startedSlide = state.mode == MovementMode::Grounded && tryBeginBufferedSlide(state, command);
+    if (state.mode == MovementMode::Grounded) {
         if (hasMoveInput) {
             const auto targetVelocity = direction * targetSpeed;
             const auto currentDirection = normalizedOrZero(horizontalVelocity(state.velocity));
@@ -448,7 +451,7 @@ PlayerMovementState MovementSystem::simulate(
         const float drag = std::clamp(1.0F - (tuning_.airDrag * fixedDeltaSeconds), 0.0F, 1.0F);
         state.velocity.x *= drag;
         state.velocity.z *= drag;
-    } else if (state.mode == MovementMode::Sliding) {
+    } else if (state.mode == MovementMode::Sliding && !startedSlide) {
         const float speed = horizontalSpeed(state.velocity);
         if (speed > 0.001F) {
             const auto forward = horizontalVelocity(state.velocity) * (1.0F / speed);
@@ -605,11 +608,7 @@ PlayerMovementState MovementSystem::simulate(
                 state.mode == MovementMode::WallRunning) {
                 state.mode = MovementMode::Grounded;
             }
-            if (state.slideBufferRemaining > 0.0F &&
-                state.slideCooldownRemaining <= 0.0F &&
-                horizontalSpeed(state.velocity) >= tuning_.slideMinEntrySpeed) {
-                beginSlide(state, direction, command.slideHeld, tuning_);
-            }
+            tryBeginBufferedSlide(state, command);
             state.groundedTimeSeconds += fixedDeltaSeconds;
             state.airborneTimeSeconds = 0.0F;
         }

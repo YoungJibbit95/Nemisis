@@ -82,6 +82,9 @@ public:
     void setTuning(MovementTuning tuning);
     [[nodiscard]] const MovementTuning& tuning() const;
 
+    // Called with grounded support, before steering or immediately after a landing sweep.
+    bool tryBeginBufferedSlide(PlayerMovementState& state, const player::PlayerInputCommand& command) const;
+
     [[nodiscard]] PlayerMovementState simulate(
         PlayerMovementState state,
         const player::PlayerInputCommand& command,
