@@ -1178,7 +1178,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             actions_.stateOrDefault(input::actions::Fire).down;
     }
     if (acceptingGameplayInput && !consoleInput && menu_.screen() == previousScreen && !uiConfirmReleasePending_) {
-        gameplayInputBuffer_.captureFrame(actions_, settings_);
+        const auto slots = matchRequested() ? input::WeaponSlots::PrimaryAndSidearm : input::WeaponSlots::All;
+        gameplayInputBuffer_.captureFrame(actions_, settings_, slots);
     } else {
         gameplayInputBuffer_.clear();
     }
