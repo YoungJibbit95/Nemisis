@@ -55,7 +55,7 @@ Ein vorhandener Oberbegriff belegt keine implementierte Funktion. Für Motion Ma
 
 ## Neuer Projekt-Skill und Prüfnachweis
 
-`novacore-jolt-physics` erklärt, wie der Nutzer eines Testberichts den nativen Sweep, die optionalen Jolt-Rigid-Bodies und die isolierte CharacterVirtual-Vergleichsfixture erkennt. Dazu verlinkt der Skill acht Quellenpfade im eigenen Repository und beschreibt den einzeln gefilterten CTest-Lauf. Der Commit `675b01349f4bcc91d709453460bca687b20b470a` enthält genau eine neue Textdatei mit 24 Zeilen auf Basis `775a3313ef905b5341128d672d1bd7f5b70ec40b`. Branch `codex/mov26-jolt-controller-skill`. Die Tests prüfen die im Skill beschriebenen vorhandenen Verträge. Der Commit verändert keine Runtime. Die Veröffentlichung koordiniert der Integration Lead.
+`novacore-jolt-physics` erklärt, wie der Nutzer eines Testberichts den nativen Sweep, die optionalen Jolt-Rigid-Bodies und die isolierte CharacterVirtual-Vergleichsfixture erkennt. Dazu verlinkt der Skill acht Quellenpfade im eigenen Repository und beschreibt den einzeln gefilterten CTest-Lauf. Der Commit `675b01349f4bcc91d709453460bca687b20b470a` enthält genau eine neue Textdatei mit 24 Zeilen auf Basis `775a3313ef905b5341128d672d1bd7f5b70ec40b`. Branch `codex/mov26-jolt-controller-skill`. Die Tests prüfen die im Skill beschriebenen vorhandenen Verträge. Der Commit verändert keine Runtime. Der Skill und die zugehörigen Prüfungen sind seit [NovaCore-PR 122](https://github.com/YoungJibbit95/Novacore-Engine/pull/122) in main integriert.
 
 | Prüfung | Beobachtung |
 |---|---|
