@@ -29,7 +29,7 @@ This spike intentionally implements the basic RmlUi render interface. No RmlUi
 sample Vulkan backend, independent device/swapchain or SDL renderer is used.
 Native linear vertex gradients and font-atlas glow work on that interface.
 Filters, backdrop blur, arbitrary gradient shaders, offscreen layers, stencil
-clip masks and image-file loading are not implemented by this adapter yet.
+clip masks remain open. The adapter can load local uncompressed TGA images.
 The visible panel explicitly labels the transparent blur fallback. Avoid RCSS
 box-shadow/filter/mask/opacity layers that require unsupported optional methods.
 Rounded panel geometry works; scroll clipping is rectangular.
@@ -131,6 +131,29 @@ These 1280 × 720 images show the third Vulkan frame on an RTX 3070 Ti using
 the same CLion Debug executable. The visible Components page submitted 80 UI
 draws before the asset change and 71 afterward. [Before](evidence/gallery-controls-before-720p.png)
 · [After](evidence/gallery-controls-after-720p.png).
+
+### Operator portrait in Input lab
+
+Open **Input lab → Show portrait** to display the same 320 × 320 project artwork
+used by the game menu. Hide and reopen it using the focused button. Components
+keeps its existing draw list. [720p Vulkan capture](evidence/gallery-operator-portrait-720p.png)
+
+The RmlUi image resolves relative to its document inside the configured UI
+asset root. Opening the preview prepares its intrinsic dimensions before draw.
+The shared menu decoder accepts left-to-right, uncompressed 24- or 32-bit TGA
+up to 4096 × 4096, checks the pixel payload, handles both vertical origins and
+converts BGR(A) to premultiplied RGBA8. An unavailable image displays a local
+status message. Paths that leave the UI root, including symbolic links, are
+rejected.
+
+At 1280 × 720, the native Vulkan test recorded 71 UI draws on Components
+and zero decoded file bytes before opening the portrait. The first open
+retained 409,600 CPU image bytes. Eight open/close cycles reused the same
+texture. Closing removes its draw command. RmlUi retains the image until
+texture release, and existing submitted packets retain shared ownership.
+Glyph atlas storage is reported separately. These byte counts cover bridge
+CPU storage. GPU allocation, upload latency and total process memory require
+separate measurements.
 
 ## Renderer ownership and cost
 

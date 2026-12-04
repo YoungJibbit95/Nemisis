@@ -9,6 +9,7 @@
 using namespace nemisis;
 void require(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
 void runUiShowcaseBenchmark();
+void testUiTga();
 int main(int argc, char** argv) {
     try {
         if (argc == 2 && std::string_view(argv[1]) == "--benchmark") {
@@ -16,6 +17,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (argc != 1) throw std::invalid_argument("Usage: nemisis_ui_showcase_tests [--benchmark]");
+        testUiTga();
         ui::InterfaceFont font("assets/ui/fonts/SpaceGrotesk-Bold.otf");
         novacore::render::RenderFrameInfo frame{};
         frame.debugTexts.push_back({20, 40, 2, {1, 0, 0, 0.5F}, "A B"});
@@ -106,6 +108,31 @@ int main(int argc, char** argv) {
         const auto commands = steady.commands.size();
         for (int frame=0; frame<120; ++frame) { tick(); showcase.render(steady); }
         require(showcase.stats().textureBytes==atlas && steady.commands.size()==commands,"idle UI resources or commands keep growing");
+        auto portraitIn = [&]() -> std::shared_ptr<const novacore::render::UiTexture> {
+            for (const auto& command : steady.commands)
+                if (command.texture && command.texture->width == 320 && command.texture->height == 320)
+                    return command.texture;
+            return {};
+        };
+        require(!portraitIn() && showcase.stats().fileTextureBytes == 0, "Components loaded the operator image");
+        click("tab-input");
+        showcase.render(steady);
+        require(!portraitIn(), "operator preview opened without input");
+        require(showcase.stats().fileTextureBytes == 0, "Input lab loaded an unopened portrait");
+        std::shared_ptr<const novacore::render::UiTexture> firstPortrait;
+        for (int opening = 0; opening < 8; ++opening) {
+            click("toggle-portrait");
+            showcase.render(steady);
+            const auto portrait = portraitIn();
+            require(portrait && portrait->valid(), "operator image missing from the native draw packet");
+            require(showcase.stats().fileTextureBytes == 320 * 320 * 4, "unexpected file texture residency");
+            if (opening == 0) firstPortrait = portrait;
+            require(portrait == firstPortrait, "opening the preview decoded another texture");
+            click("toggle-portrait");
+            showcase.render(steady);
+            require(!portraitIn(), "closed operator portrait still submitted");
+        }
+        std::cout << "Portrait cycles=8 file bytes before=0 after=" << showcase.stats().fileTextureBytes << "\n";
         require(showcase.stats().warningCount==0,"RmlUi reported style/render/font warnings");
         std::cout << "PASS: native layout, atlas, pointer, disabled, toggle, slider, modal, dropdown, controller and bounded idle resources\n";
         return 0;

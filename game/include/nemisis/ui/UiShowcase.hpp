@@ -11,8 +11,9 @@ struct UiShowcaseStats {
     double renderMilliseconds = 0;
     std::size_t drawCalls = 0;
     std::size_t vertices = 0;
-    std::size_t textureBytes = 0;
+    std::size_t textureBytes = 0; // Generated CPU atlas storage.
     std::size_t warningCount = 0;
+    std::size_t fileTextureBytes = 0; // Decoded CPU images retained by RmlUi.
 };
 // Game-owned document/controller. All layout, focus, controls and transitions use
 // RmlUi; the bridge only translates its geometry into NovaCore's public API.
