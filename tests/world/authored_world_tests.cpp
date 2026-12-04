@@ -4,6 +4,7 @@
 #include "nemisis/movement/MovementSystem.hpp"
 #include "novacore/world/WorldJson.hpp"
 #include "novacore/assets/GltfDocument.hpp"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -161,6 +162,67 @@ int main(int argc, char** argv) {
     std::get<WorldMeshInstance>(badMesh.objects.back().data).assetId="missing_asset";
     require(nemisis::world::buildAuthoredWorld(badMesh,catalog,world,projectRoot).has_value()&&
         world.authoredMeshes.instances.size()==2,"unknown mesh transactional failure");
+
+    constexpr auto textureId = "tex_frontier_service_deck_basecolor";
+    auto surfaces = meshMap;
+    surfaces.schemaVersion = kWorldSurfaceSchemaVersion;
+    surfaces.objects[0].textureAssetId = textureId;
+    surfaces.objects[0].textureTiling = 3;
+    auto panel = surfaces.objects[0];
+    panel.id = "panel";
+    panel.position = {3, 1, 3};
+    panel.data = WorldBox{{0.25F, 1, 0.5F}, false};
+    surfaces.objects.push_back(panel);
+    surfaces.objects[2].textureAssetId = textureId;
+    surfaces.objects[2].textureTiling = 2;
+    require(!nemisis::world::buildAuthoredWorld(surfaces,catalog,world,projectRoot),
+        "import textured meshes and differently sized boxes from the actual game catalog");
+    const auto& resources = world.authoredMeshes;
+    require(resources.instances.size()==4 && resources.assets.size()==3 && resources.surfaceImages.size()==1,
+        "two box placements share geometry, while original and overridden crates remain distinct");
+    const auto& surfaceImage = *resources.surfaceImages.at(textureId);
+    const auto* textureRecord = catalog.find(textureId);
+    require(surfaceImage.encodedBytes && textureRecord && textureRecord->estimatedBytes==resources.surfaceImageBytes &&
+        resources.surfaceImageBytes==std::filesystem::file_size(projectRoot/textureRecord->cookedPath),
+        "count the real encoded PNG once across material variants");
+    for (const auto& [key,asset] : resources.assets) {
+        meshes[nemisis::world::authoredMeshResourceId(key)] = renderer.registerMeshResource(key,*asset);
+    }
+    const auto& boxId = std::get<WorldMeshInstance>(resources.instances[0].data).assetId;
+    const auto& cube = *resources.assets.at(boxId);
+    float maxUv = 0;
+    for (const auto& primitive : cube.primitives) {
+        for (auto uv : primitive.texcoords) maxUv = std::max({maxUv,uv.x,uv.y});
+    }
+    require(cube.vertexCount()==24 && cube.indexCount()==36 && near(maxUv,1), "unit box has six independently mapped quad faces");
+    const auto& crateKey = std::get<WorldMeshInstance>(resources.instances[1].data).assetId;
+    const auto& crate = *resources.assets.at(crateKey);
+    const auto& original = *resources.assets.at("map_cover_crate_01");
+    require(crateKey!="map_cover_crate_01" && crate.vertexCount()==original.vertexCount() &&
+        crate.indexCount()==original.indexCount(), "mesh override retains source geometry");
+    for (const auto* variant : {&cube,&crate}) {
+        for (const auto& primitive : variant->primitives) {
+            const auto& material = variant->materials.at(primitive.materialIndex);
+            const auto& texture = variant->textures.at(material.baseColorTextureIndex);
+            require(variant->images.at(texture.imageIndex).encodedBytes==surfaceImage.encodedBytes &&
+                near(material.baseColorTiling, variant==&cube ? 3.0F : 2.0F),
+                "each primitive references the shared PNG with its own base-color tiling");
+        }
+    }
+    frame={};
+    const auto surfaceStats = DevRangeRenderSceneBuilder{}.append(frame,desc);
+    require(surfaceStats.meshInstanceCount==4 && frame.worldBoxes.empty() && frame.worldMeshes.size()==4,
+        "a textured authored box submits only its mesh");
+    require(frame.worldMeshes.front().mesh==frame.worldMeshes.back().mesh &&
+        same(frame.worldMeshes.front().scale,{8,0.2F,8}) && same(frame.worldMeshes.back().scale,{0.5F,2,1}),
+        "shared unit cube draws at each box's authored dimensions");
+    const auto surfacePhysics=buildGreyboxPhysicsWorld(world);
+    const auto* floor=surfacePhysics.findStaticCollider("floor");
+    require(floor && same(floor->halfExtents,{4,0.1F,4}) && surfacePhysics.staticColliders().size()==1,
+        "textured floor keeps its collider and the nonblocking panel stays traversable");
+    surfaces.objects[0].textureAssetId = "map_cover_crate_01";
+    require(nemisis::world::buildAuthoredWorld(surfaces,catalog,world,projectRoot).has_value() &&
+        world.authoredMeshes.assets.size()==3, "invalid texture type preserves the current playable world");
     renderer.releaseMeshResource(handle);
     nemisis::movement::MovementSystem movement;
     nemisis::movement::PlayerMovementState state;

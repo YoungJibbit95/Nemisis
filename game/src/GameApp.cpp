@@ -185,14 +185,8 @@ void GameApp::onStartup() {
     attachmentRegistry_.registerPrototypeAttachments();
     activeLoadout_ = weapons::defaultPrototypeLoadout(std::string(kDefaultWeaponId));
     if (!options_.authoredMap.empty()) {
-        loadAssetCatalog();
-        assetCatalogInitialized_ = true;
-        if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
-            throw std::runtime_error("Authored map: " + *error);
         targetRange_ = {{}, 0, false};
         menu_.showDevRange();
-        novacore::core::logInfo("game", "Authored world loaded: " + greyboxWorld_.id +
-            " spawn=" + greyboxWorld_.playerSpawnId + " boxes=" + std::to_string(greyboxWorld_.primitives.size()));
     } else if (options_.runDeploymentSmoke) {
         menu_.showLoadingScreen(ui::GameScreen::DevRange);
     } else if (options_.startInFacility) {
@@ -253,8 +247,20 @@ void GameApp::onStartup() {
         }
     }
 #endif
-    if (greyboxWorld_.authored && (window_.isHeadless() || renderer_.backendName() != "vulkan-world"))
-        throw std::runtime_error("Authored playtest requires actual Vulkan; use --check-map for CPU validation");
+    if (!options_.authoredMap.empty()) {
+        if (window_.isHeadless() || renderer_.backendName() != "vulkan-world")
+            throw std::runtime_error("Authored playtest requires actual Vulkan; use --check-map for CPU validation");
+        novacore::render::RenderFrameInfo loading;
+        loading.debugTexts.push_back({24,24,2,{1,1,1,1},"Loading map..."});
+        renderer_.beginFrame(loading);
+        renderer_.endFrame();
+        loadAssetCatalog();
+        assetCatalogInitialized_ = true;
+        if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
+            throw std::runtime_error("Authored map: " + *error);
+        novacore::core::logInfo("game", "Authored world loaded: " + greyboxWorld_.id +
+            " spawn=" + greyboxWorld_.playerSpawnId + " boxes=" + std::to_string(greyboxWorld_.primitives.size()));
+    }
     if (!options_.fullGame || menu_.gameplayActive()) {
         loadPlayableResources(menu_.screen());
         if (physicsProps_) { physicsProps_->reset(greyboxWorld_); }
@@ -1427,7 +1433,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         if (stats.submittedFrames>=3 && stats.swapchainReady &&
             (greyboxWorld_.authoredMeshes.instances.empty()||renderer_.meshResourceStats().pendingUploadResources==0)) {
             if (renderer_.backendName()!="vulkan-world" || stats.pipelineCreateFailureCount ||
-                stats.lastWorldBoxCount!=frameInfo.worldBoxes.size() || stats.lastWorldBoxCount<greyboxWorld_.primitives.size())
+                stats.lastWorldBoxCount!=frameInfo.worldBoxes.size())
                 throw std::runtime_error("Authored Vulkan smoke: actual world draw submission failed");
             for (const auto& box:greyboxWorld_.primitives) {
                 const auto visible=std::ranges::any_of(frameInfo.worldBoxes,[&](const auto& draw) {
@@ -1435,7 +1441,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                            (draw.halfExtents-box.halfExtents).lengthSquared()<0.000001F;
                 });
                 const auto* collider=staticCollision_.findStaticCollider(box.id);
-                if (!visible || (collider!=nullptr)!=box.blocksMovement ||
+                if ((!box.rendersAsMesh && !visible) || (collider!=nullptr)!=box.blocksMovement ||
                     (collider && ((collider->center-box.center).lengthSquared()>0.000001F ||
                                    (collider->halfExtents-box.halfExtents).lengthSquared()>0.000001F)))
                     throw std::runtime_error("Authored Vulkan smoke: render/collider parity failed for "+box.id);
@@ -1443,8 +1449,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             for (const auto& object:greyboxWorld_.authoredMeshes.instances) {
                 const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
                 const auto found=devMeshResources_.find(nemisis::world::authoredMeshResourceId(mesh.assetId));
+                const auto* box = dev::findPrimitive(greyboxWorld_, object.id);
                 if (found==devMeshResources_.end()||!found->second.isValid()||
-                    staticCollision_.findStaticCollider(object.id))
+                    ((!box || !box->rendersAsMesh) && staticCollision_.findStaticCollider(object.id)))
                     throw std::runtime_error("Authored static mesh resource/collision contract failed: "+object.id);
                 const auto visible=std::ranges::any_of(frameInfo.worldMeshes,[&](const auto& draw) {
                     return draw.mesh==found->second&&draw.assetId==mesh.assetId&&
@@ -1995,6 +2002,17 @@ bool GameApp::updatePlayableResourceLoading() {
 }
 
 std::vector<std::string_view> GameApp::playableAssetIds(bool facilityOnly) const {
+    if (greyboxWorld_.authored) {
+        // The document owns its scenery. Keep the selectable first-person
+        // loadouts and the player rig, without importing the training range.
+        std::vector<std::string_view> result;
+        for (const auto id : assets::outerFacilityRenderableAssetIds()) {
+            if (id.starts_with("wpn_") || (!options_.projectFPSPreview &&
+                (id == "chr_a1_fp_arms_01" || id == dev::kLocalPlayerBodyAssetId))) result.push_back(id);
+        }
+        if (options_.usesA1FieldKit()) result.push_back(dev::kVesperAssetId);
+        return result;
+    }
     const std::span<const std::string_view> base = facilityOnly ? assets::outerFacilityRenderableAssetIds()
         : std::span<const std::string_view>{assets::requiredDevSandboxRenderableAssetIds()};
     std::vector<std::string_view> result(base.begin(), base.end());
@@ -2093,12 +2111,12 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
         for (const auto& [id,mesh]:greyboxWorld_.authoredMeshes.assets) {
             const auto key=nemisis::world::authoredMeshResourceId(id);
             if (devMeshResources_.contains(key)) continue;
-            const auto handle=renderer_.registerMeshResource(key,*mesh);
+            const auto handle=renderer_.registerSharedStaticMesh(key,mesh);
             if (!handle.isValid()) throw std::runtime_error("Authored mesh registration failed: "+id);
             devMeshResources_.emplace(key,handle);
         }
     }
-    novacore::core::logInfo("game", "Map resources ready: " + loadedMapName(facilityOnly, menu_) +
+    novacore::core::logInfo("game", "Map resources ready: " + (greyboxWorld_.authored?greyboxWorld_.id:loadedMapName(facilityOnly, menu_)) +
         " new_meshes=" + std::to_string(batch.renderableAssetCount) + " total_meshes=" + std::to_string(devAssetSummary_.renderableAssetCount) +
         " load_ms=" + std::to_string(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count()));
     finishPlayableResources(screen);
@@ -2130,7 +2148,7 @@ void GameApp::loadAssetCatalog() {
         return;
     }
 
-    if (!options_.fullGame) { assetStreamer_.requestZone(assetCatalog_.devSandboxStreamingZone(), 0); }
+    if (!options_.fullGame && options_.authoredMap.empty()) { assetStreamer_.requestZone(assetCatalog_.devSandboxStreamingZone(), 0); }
     if (options_.projectFPSPreview) {
 #if defined(NEMISIS_PROJECT_FPS_PREVIEW)
         const auto manifest = std::filesystem::path("project-fps-candidate") /

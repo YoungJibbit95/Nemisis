@@ -7,7 +7,7 @@ import re
 import subprocess
 
 from studio_asset_placement import (
-    equivalent, field, find_editor, mesh_objects, press_widget, read, request_close,
+    equivalent, field, find_editor, press_widget, read, request_close,
     save, shortcut, snapshot, wait_meshes, xdo,
 )
 
@@ -23,9 +23,10 @@ def session(editor, game, source, target, log):
         proc = subprocess.Popen(args, stdout=stream, stderr=subprocess.STDOUT)
         try:
             wid = find_editor(proc, log)
-            meshes = mesh_objects(read(source))
+            meshes = [(o.get("assetId", ""), o.get("textureAssetId", ""), o.get("textureTiling", 1))
+                      for o in read(source)["objects"] if o["kind"] == "mesh" or o.get("textureAssetId")]
             if meshes:
-                wait_meshes(log, len(meshes), len({obj["assetId"] for obj in meshes}))
+                wait_meshes(log, len(meshes), len(set(meshes)))
             yield wid
             request_close(wid)
             assert proc.wait(timeout=20) == 0
