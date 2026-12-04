@@ -118,6 +118,50 @@ struct Fixture {
 
 void verifyContacts(const Fixture& f, const animation::GlobalPose& global, const PlayerHandTargets& targets);
 
+void testA1SupportPalmOnReachableWall(Fixture& f) {
+    auto targets = f.targets(0);
+    CharacterAnimationFrame frame{};
+    PlayerSkeletalAnimator animator;
+    expect(animator.initialize(f.mesh), "the authored A1 arm rig initializes for a wall contact");
+    const auto sample = [&] {
+        expect(animator.update(frame, 0.0F, &targets), "the wall contact samples the equipped pose");
+    };
+    sample();
+    const auto original = *animator.skinnedMesh();
+    targets.supportWall = A1SupportWall{{3.60F, 1.5F, -2.0F}, {.18F, 1.5F, 3.4F}, {-1, 0, 0}, 1.0F};
+    sample();
+    const auto& mesh = *animator.skinnedMesh();
+    float palmX = -std::numeric_limits<float>::infinity();
+    float gloveX = palmX;
+    std::string closestJoint;
+    for (std::size_t p = 0; p < f.mesh.primitives.size(); ++p) {
+        const auto& source = f.mesh.primitives[p];
+        if (source.skinIndex < 0) continue;
+        const auto& joints = f.mesh.animationData->skins[source.skinIndex].joints;
+        for (std::size_t v = 0; v < source.positions.size(); ++v) {
+            const auto x = animation::transformPoint(targets.armsWorld, mesh.primitives[p].positions[v]).x;
+            for (std::size_t j = 0; j < 4; ++j) {
+                if (source.weights[v][j] <= 0.5F) continue;
+                const auto& name = joints[source.joints[v][j]].name;
+                if (name == "hand.L") palmX = std::max(palmX, x);
+                if (name.ends_with(".L") && x > gloveX) { gloveX = x; closestJoint = name; }
+            }
+        }
+    }
+    std::cout << "A1 wall clearance (palm / whole left arm, m): " << 3.42F - palmX << " / " << 3.42F - gloveX << " at " << closestJoint << '\n';
+    expect(std::abs(3.42F - palmX) < 0.003F, "deformed support palm reaches the face within three millimetres");
+    expect(gloveX < 3.423F, "the rendered left arm and fingers stay outside the wall");
+    animation::Mat4 firing;
+    expect(animator.socketTransform("socket_hand_r", firing) &&
+        distance(animation::transformPoint(targets.armsWorld, animation::matrixTranslation(firing)),
+                 animation::matrixTranslation(targets.rightGripWorld)) < 0.001F,
+        "right hand retains its equipment grip while the left palm takes load");
+    targets.supportWall->center.x += 1.50F;
+    sample();
+    expect(meshDifference(original, *animator.skinnedMesh()) < 0.00001F,
+           "unreachable walls leave the ordinary two-hand pose intact");
+}
+
 void testPhysicalOwnershipAcrossRifleSmgSwitch(Fixture& f) {
     PlayerSkeletalAnimator animator, unconstrained;
     expect(animator.initialize(f.mesh) && unconstrained.initialize(f.mesh), "actual weighted legacy arms initialize");
@@ -552,6 +596,7 @@ int main() {
     Fixture fixture;
     const bool ready = fixture.initialize(); expect(ready, "actual M4 and filtered weighted arms import into one NovaCore rig");
     if (ready) { testFieldObserver(fixture); testActualWeaponConstraints(fixture); testBoundsAndInvalidInputs(fixture); testAnimatorUsesOneFinalPose(fixture);
+        testA1SupportPalmOnReachableWall(fixture);
         testForearmRollAtFixedContacts(fixture);
         testPhysicalOwnershipAcrossRifleSmgSwitch(fixture);
         testAlternateWeaponFirstPersonActions(fixture, "smg_01", nemisis::weapons::WeaponClass::Smg,

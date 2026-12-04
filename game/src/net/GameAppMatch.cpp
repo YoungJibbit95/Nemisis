@@ -236,6 +236,9 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     const auto& motion = actor.movement;
     if (continuingLife && oldSlot == facilityMatch_->slot() && !oldState.health.eliminated) {
         confirmedCameraTravel_ = player::confirmedCameraTravel(predictedSweep, previousFeet, motion, previousCrouch);
+        if (motion.mode == movement::MovementMode::WallRunning && predictedSweep.nearWallRunSurface) {
+            wallRunPanelId_ = predictedSweep.wallPrimitiveId;
+        }
     }
     *world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_) = motion;
     *world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_) = actor.view;

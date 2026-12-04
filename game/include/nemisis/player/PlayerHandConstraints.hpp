@@ -24,6 +24,13 @@ struct PlayerHandConstraintRig final {
     bool valid = false;
 };
 
+struct A1SupportWall final {
+    novacore::math::Vec3 center{};
+    novacore::math::Vec3 halfExtents{};
+    novacore::math::Vec3 normal{};
+    float weight = 0.0F;
+};
+
 struct PlayerHandTargets final {
     novacore::animation::Mat4 armsWorld{};
     novacore::animation::Mat4 rightGripWorld{};
@@ -31,6 +38,7 @@ struct PlayerHandTargets final {
     std::optional<std::array<novacore::math::Vec3, 2>> elbowPolesModel{};
     bool projectRifleGrip = false;
     float projectSupportRelease = 0.0F;
+    std::optional<A1SupportWall> supportWall{};
 };
 
 enum class HandConstraintStatus { Disabled, Applied, Unreachable, Invalid };

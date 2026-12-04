@@ -358,6 +358,7 @@ private:
     bool projectFPSArmsSubmitted_ = false;
     player::CameraRigState cameraRig_;
     novacore::math::Vec3 confirmedCameraTravel_{};
+    std::string wallRunPanelId_;
     player::AccountStats accountStats_ = player::prototypeAccountStats();
     novacore::ecs::EntityId localPlayerEntity_;
     weapons::WeaponSystem weapons_;
