@@ -2,8 +2,10 @@
 
 Build the `nemisis_movement_trace` CMake target. From the game checkout, run
 `nemisis_movement_trace configs/movement/player_movement.json > baseline.csv`
-using the executable from your build directory. Pass a second tuning file to
-the same executable to compare profiles without changing the match settings.
+using the executable from your build directory. Run it a second time with
+`nemisis_movement_trace alternate.json > alternate.csv` to compare profiles.
+The mantle route releases its held input on reaching the ledge. Compare the
+input columns when two profiles reach it on different ticks.
 
 Each route starts from a fresh state and produces 150 rows at 60 Hz. The flat
 floor isolates walking to a stop, reversing, jumping, and sprinting into a

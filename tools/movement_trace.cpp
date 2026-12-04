@@ -67,6 +67,7 @@ void measure(std::string_view route, const movement::MovementSystem& motor,
         pose.speed01 = eye.speed01;
         pose.cameraRollDegrees = eye.rollDegrees;
         pose.sprintHeld = input.sprintHeld;
+        pose.crouchHeld = state.crouched;
         const auto poseStart = Clock::now();
         const auto frame = player::updateCharacterAnimation(animation, pose);
         const auto poseEnd = Clock::now();
@@ -83,7 +84,9 @@ void measure(std::string_view route, const movement::MovementSystem& motor,
                   << ',' << hit.groundNormal.x << ',' << hit.groundNormal.z << ',' << static_cast<int>(hit.groundKind)
                   << ',' << eye.position.x << ',' << eye.view.yawDegrees << ',' << eye.view.pitchDegrees
                   << ',' << state.tech.wallJumpDetachTriggered << ',' << state.tech.doubleJumpPlatformThrown
-                  << ',' << input.move.y << ',' << input.jumpPressed << ',' << input.slidePressed << '\n';
+                  << ',' << input.move.y << ',' << input.jumpPressed << ',' << input.slidePressed
+                  << ',' << input.sprintHeld << ',' << input.jumpHeld << ',' << input.doubleJumpPressed
+                  << ',' << state.crouched << ',' << frame.crouchAlpha << '\n';
     }
 }
 }
@@ -110,7 +113,8 @@ int main(int argc, char** argv) {
               << "route,tick,z_m,y_m,vz_mps,vy_mps,az_mps2,mode,grounded,ground_id,normal_y,contacts,"
                  "x_m,wall_id,ledge_id,camera_z_m,camera_y_m,camera_roll_deg,clip,transition,motor_us,animation_state_us,"
                  "vx_mps,ax_mps2,ay_mps2,normal_x,normal_z,ground_kind,camera_x_m,camera_yaw_deg,camera_pitch_deg,"
-                 "wall_jump,platform_throw,forward_input,jump_press,slide_press\n";
+                 "wall_jump,platform_throw,forward_input,jump_press,slide_press,"
+                 "sprint_held,jump_held,double_jump_press,crouched,crouch_alpha\n";
     for (const auto route : {"stop", "reverse", "jump", "slide"}) {
         measure(route, motor, world, collision);
     }

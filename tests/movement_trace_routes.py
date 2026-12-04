@@ -24,6 +24,10 @@ def main():
     assert max(float(row["y_m"]) for row in routes["jump"]) > 0
     assert routes["jump"][-1]["ground_id"] == "lab_floor"
     assert any(row["clip"] == "slide" for row in routes["slide"])
+    slide = routes["slide"]
+    last_slide = max(index for index, row in enumerate(slide) if row["clip"] == "slide")
+    assert any(row["crouched"] == "1" and row["clip"] == "crouch" for row in slide[last_slide + 1:])
+    assert slide[-1]["crouched"] == "0" and float(slide[-1]["crouch_alpha"]) == 0
     assert any(row["clip"] == "mantle" for row in routes["mantle"])
     assert routes["mantle"][-1]["ground_id"] == "ledge_training_mid"
     assert any(row["wall_id"] == "wallrun_left_panel_a" and row["clip"] == "wallrun" for row in routes["wall"])
