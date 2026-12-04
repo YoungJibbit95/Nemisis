@@ -20,6 +20,13 @@ inspector, and use **File → Save As** to save a working copy in your project.
 existing working copy, pass its path with `-Map`. Older game revisions retain
 their original example when they do not contain the sample bay.
 
+The editable maps live in `configs/maps/*.world.json`. To resurface the
+Sample Bay floor, select **Sample laboratory deck** and use **Inspector →
+Base color texture**. The project includes eight Frontier PNG surfaces. Set
+**UV tiling**, press Enter and save. **Shading** previews base color, world
+normals and lit shading. **Original surface** restores the original material.
+The multiplayer Nysa-3 environment has separate prototype and cooked assets.
+
 The Studio smoke test opens the requested map and the real Nemisis catalog.
 Its report compares the loaded world, object and catalog counts, mesh
 instances and distinct resident meshes with the input files. The hosted

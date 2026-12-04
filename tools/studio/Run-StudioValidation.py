@@ -72,7 +72,8 @@ def main():
         source_hashes = (digest(map_path), digest(catalog))
         document = json.loads(map_path.read_text(encoding="utf-8-sig"))
         records = json.loads(catalog.read_text(encoding="utf-8-sig"))["assets"]
-        meshes = [obj["assetId"] for obj in document["objects"] if obj["kind"] == "mesh"]
+        meshes = [(obj.get("assetId", ""), obj.get("textureAssetId", ""), obj.get("textureTiling", 1))
+                  for obj in document["objects"] if obj["kind"] == "mesh" or obj.get("textureAssetId")]
         project = dict(world=document["id"], objects=len(document["objects"]), catalog_records=len(records),
                        mesh_instances=len(meshes), mesh_resources=len(set(meshes)))
         report["project"] = dict(project, map_sha256=source_hashes[0], catalog_sha256=source_hashes[1])

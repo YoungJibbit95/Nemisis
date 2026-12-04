@@ -1931,6 +1931,7 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
             findMesh(desc, "map_facility_grove_01").isValid()) {
             continue; // Matching visible trunks are bundled into the grove resource.
         }
+        if (primitive.rendersAsMesh) continue;
         if (primitive.kind == GreyboxPrimitiveKind::Target && hasTargetRange(desc)) {
             continue;
         }

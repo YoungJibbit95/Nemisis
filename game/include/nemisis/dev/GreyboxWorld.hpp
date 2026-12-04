@@ -39,6 +39,7 @@ struct GreyboxPrimitive final {
     bool blocksMovement = false;
     GreyboxRampDirection rampDirection = GreyboxRampDirection::None;
     float stepOverrideHeight = 0.0F;
+    bool rendersAsMesh = false;
 };
 
 struct PrototypeMap final {

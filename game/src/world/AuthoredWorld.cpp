@@ -41,6 +41,10 @@ std::optional<std::string> buildAuthoredWorld(
             // Existing Cover surface provides a solid box with walkable top.
             candidate.primitives.push_back({object.id, GreyboxPrimitiveKind::Cover,
                 object.position, box->halfExtents, {0.56F,0.62F,0.68F,1}, box->blocksMovement});
+            if (!object.textureAssetId.empty()) {
+                if (auto error = addAuthoredMesh(candidate.authoredMeshes, object, catalog, projectRoot)) return error;
+                candidate.primitives.back().rendersAsMesh = true;
+            }
             auto& bounds = candidate.boundsHalfExtents;
             bounds.x = std::max(bounds.x, std::abs(object.position.x) + box->halfExtents.x + 2);
             bounds.y = std::max(bounds.y, std::abs(object.position.y) + box->halfExtents.y + 2);

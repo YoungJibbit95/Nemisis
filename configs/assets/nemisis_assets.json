@@ -4,6 +4,14 @@
     "root": "assets"
   },
   "assets": [
+    {"id": "tex_frontier_forest_floor_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/forest_floor_basecolor.png", "estimated_bytes": 503058, "tags": ["environment", "frontier", "surface", "basecolor"]},
+    {"id": "tex_frontier_heartwood_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/heartwood_basecolor.png", "estimated_bytes": 231278, "tags": ["environment", "frontier", "surface", "basecolor"]},
+    {"id": "tex_frontier_ironstone_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/ironstone_basecolor.png", "estimated_bytes": 453967, "tags": ["environment", "frontier", "surface", "basecolor"]},
+    {"id": "tex_frontier_rift_bark_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/rift_bark_basecolor.png", "estimated_bytes": 466338, "tags": ["environment", "frontier", "surface", "basecolor"]},
+    {"id": "tex_frontier_service_deck_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/service_deck_basecolor.png", "estimated_bytes": 125265, "tags": ["environment", "frontier", "surface", "basecolor"]},
+    {"id": "tex_frontier_stratified_shale_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/stratified_shale_basecolor.png", "estimated_bytes": 439625, "tags": ["environment", "frontier", "surface", "basecolor"]},
+    {"id": "tex_frontier_wax_leaf_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/wax_leaf_basecolor.png", "estimated_bytes": 423901, "tags": ["environment", "frontier", "surface", "basecolor"]},
+    {"id": "tex_frontier_weathered_hull_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/weathered_hull_basecolor.png", "estimated_bytes": 210590, "tags": ["environment", "frontier", "surface", "basecolor"]},
     {
       "id": "env_frontier_recorder_pod", "kind": "mesh",
       "source": "assets/source/blender/environments/env_frontier_recorder_pod.blend",
