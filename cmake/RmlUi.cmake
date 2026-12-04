@@ -33,7 +33,7 @@ if(NEMISIS_ENABLE_RMLUI)
     nemisis_copy_mingw_runtime(nemisis_ui_showcase_tests)
     add_test(NAME nemisis_ui_showcase_tests COMMAND nemisis_ui_showcase_tests)
     set_tests_properties(nemisis_ui_showcase_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" LABELS "ui;cpu")
-    foreach(ui_size IN ITEMS 1280x720 1920x1080 2560x1440)
+    foreach(ui_size IN ITEMS 1280x720 1920x1080 2560x1440 3440x1440 3840x2160)
         add_test(NAME nemisis_ui_vulkan_${ui_size}
             COMMAND ${CMAKE_COMMAND} "-DGAME_EXE=$<TARGET_FILE:nemisis_game>"
                 "-DGAME_ROOT=${CMAKE_CURRENT_SOURCE_DIR}" "-DUI_SIZE=${ui_size}"

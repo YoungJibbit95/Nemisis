@@ -1,9 +1,11 @@
 #include "nemisis/GameApp.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
+#include "nemisis/ui/ShowcaseViewports.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
 
 #include "novacore/core/Application.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
 #include <cstdint>
@@ -147,10 +149,16 @@ int main(int argc, char** argv) {
 #endif
         } else if (argument.starts_with("--ui-size=")) {
             const auto size = argument.substr(10);
-            if (size == "1280x720") { gameOptions.uiPreviewWidth = 1280; gameOptions.uiPreviewHeight = 720; }
-            else if (size == "1920x1080") { gameOptions.uiPreviewWidth = 1920; gameOptions.uiPreviewHeight = 1080; }
-            else if (size == "2560x1440") { gameOptions.uiPreviewWidth = 2560; gameOptions.uiPreviewHeight = 1440; }
-            else { std::cerr << "UI size must be 1280x720, 1920x1080 or 2560x1440\n"; return 2; }
+            const auto& viewports = nemisis::ui::showcaseViewports;
+            const auto preset = std::ranges::find(viewports, size, &nemisis::ui::ShowcaseViewport::argument);
+            if (preset == viewports.end()) {
+                std::cerr << "Supported --ui-size values:";
+                for (const auto& viewport : viewports) std::cerr << ' ' << viewport.argument;
+                std::cerr << '\n';
+                return 2;
+            }
+            gameOptions.uiPreviewWidth = preset->width;
+            gameOptions.uiPreviewHeight = preset->height;
         } else if (argument == "--match-combat-check") {
             gameOptions.matchCombatCheck = true;
         } else if (argument == "--match-respawn-check") {

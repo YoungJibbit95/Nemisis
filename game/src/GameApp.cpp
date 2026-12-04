@@ -391,8 +391,12 @@ void GameApp::onShutdown() {
             " unreachable=" + std::to_string(stats.unreachableHandFrameCount));
     }
 #if NEMISIS_HAS_RMLUI
-    if (uiShowcase_) novacore::core::logInfo("ui", "Native UI Vulkan draws: " +
-        std::to_string(renderer_.backendFrameStats().lastUiGeometryDrawCount));
+    if (uiShowcase_) {
+        const auto stats = renderer_.backendFrameStats();
+        novacore::core::logInfo("ui", "Native UI Vulkan draws: " +
+            std::to_string(stats.lastUiGeometryDrawCount) + " at " +
+            std::to_string(stats.swapchainWidth) + "x" + std::to_string(stats.swapchainHeight));
+    }
     uiShowcase_.reset();
 #endif
     if (options_.directionalShadows || renderTuning_.directionalShadows.enabled ||
