@@ -191,6 +191,8 @@ DevTargetRangeState makeDevTargetRangeForDrillVariant(DevRangeDrillVariant varia
         range.activeLaneIndex = 2U;
         return range;
     }
+    case DevRangeDrillVariant::MovementLab:
+        return {{}, 0, false};
     case DevRangeDrillVariant::Precision:
     case DevRangeDrillVariant::Count:
         break;

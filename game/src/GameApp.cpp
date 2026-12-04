@@ -579,6 +579,19 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     }
 
     tickRangeSession(static_cast<float>(context.fixedDeltaSeconds));
+    if (movementState && devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
+        const auto previousStage = devRangeSession_.drill.courseStage;
+        dev::advanceDevRangeCourse(devRangeSession_.drill, *movementState, movementCommand, collisionSample,
+            movement_.tuning().sprintSpeed, static_cast<float>(context.fixedDeltaSeconds));
+        if (previousStage != devRangeSession_.drill.courseStage) {
+            std::ostringstream result;
+            result << "tick=" << context.tickIndex << " course=" << dev::devRangeCourseInstruction(devRangeSession_.drill.courseStage)
+                   << " mode=" << static_cast<int>(movementState->mode) << " z=" << movementState->position.z
+                   << " speed=" << movementState->lastHorizontalSpeed << " slide=" << movementCommand.slidePressed
+                   << " jump=" << movementCommand.jumpPressed << " support=" << collisionSample.groundPrimitiveId;
+            novacore::core::logInfo("movement-lab", result.str());
+        }
+    }
 
     weapons::FireResult fireResult{};
     weapons::ShotTraceResult shotTrace{};
@@ -1194,9 +1207,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         options_.prototypeNight = !options_.prototypeNight;
         greyboxWorld_.night = options_.prototypeNight;
     }
-    if (!greyboxWorld_.authored && !consoleInput && menu_.screen() == ui::GameScreen::DevRange && actionPressed(actions_, input::actions::CycleDrillVariant)) {
+    if (!matchRequested() && !greyboxWorld_.authored && !consoleInput && menu_.screen() == ui::GameScreen::DevRange && actionPressed(actions_, input::actions::CycleDrillVariant)) {
+        const bool leavingCourse = devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab;
         dev::cycleDevRangeDrillVariant(devRangeSession_, devRangeTuning_);
-        dev::configureDevTargetRangeForDrillVariant(targetRange_, devRangeSession_.drill.variant);
+        if (leavingCourse || devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
+            resetDevRangeState();
+        } else {
+            dev::configureDevTargetRangeForDrillVariant(targetRange_, devRangeSession_.drill.variant);
+        }
     }
     syncRelativeMouseMode();
 #if NEMISIS_HAS_RMLUI
@@ -2401,18 +2419,20 @@ void GameApp::resetDevRangeState() {
         dev::configureDevTargetRangeForDrillVariant(targetRange_, devRangeSession_.drill.variant);
     }
 
+    const auto spawnPosition = devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab
+        ? dev::kDevRangeCourseStart : greyboxWorld_.playerSpawn;
     if (auto* movementState = world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_);
         movementState != nullptr) {
         *movementState = {};
-        movementState->position = greyboxWorld_.playerSpawn;
+        movementState->position = spawnPosition;
     }
     if (auto* transform = world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_);
         transform != nullptr) {
-        transform->position = greyboxWorld_.playerSpawn;
+        transform->position = spawnPosition;
     }
     if (auto* cameraTransform = world_.getComponent<novacore::ecs::TransformComponent>(cameraEntity_);
         cameraTransform != nullptr) {
-        cameraTransform->position = greyboxWorld_.playerSpawn + novacore::math::Vec3{0.0F, 1.65F, 0.0F};
+        cameraTransform->position = spawnPosition + novacore::math::Vec3{0.0F, 1.65F, 0.0F};
     }
     if (auto* view = world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_);
         view != nullptr) {

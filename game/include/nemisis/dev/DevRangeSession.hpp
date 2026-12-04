@@ -12,7 +12,12 @@
 #include <string_view>
 #include <vector>
 
+namespace nemisis::movement { struct PlayerMovementState; }
+namespace nemisis::player { struct PlayerInputCommand; }
+
 namespace nemisis::dev {
+
+struct GreyboxCollisionResult;
 
 enum class DevRangeDrillStatus {
     Active,
@@ -23,8 +28,12 @@ enum class DevRangeDrillVariant : std::uint8_t {
     Precision,
     RecoilControl,
     SpeedClear,
+    MovementLab,
     Count
 };
+
+enum class DevRangeCourseStage { Sprint, Slide, Jump, Mantle, Land, Finished, Missed };
+inline constexpr novacore::math::Vec3 kDevRangeCourseStart{3.8F, 0.0F, -15.0F};
 
 inline constexpr std::size_t kDevRangeDrillVariantCount =
     static_cast<std::size_t>(DevRangeDrillVariant::Count);
@@ -108,6 +117,7 @@ struct DevRangeLaneScore final {
 struct DevRangeDrillState final {
     DevRangeDrillStatus status = DevRangeDrillStatus::Active;
     DevRangeDrillVariant variant = DevRangeDrillVariant::Precision;
+    DevRangeCourseStage courseStage = DevRangeCourseStage::Sprint;
     float timeLimitSeconds = 60.0F;
     float timeRemainingSeconds = 60.0F;
     float elapsedSeconds = 0.0F;
@@ -174,6 +184,10 @@ void setDevRangeDrillVariant(
 void cycleDevRangeDrillVariant(
     DevRangeSessionState& session,
     const DevRangeSessionTuning& tuning = {});
+
+void advanceDevRangeCourse(DevRangeDrillState& drill, const movement::PlayerMovementState& motion,
+    const player::PlayerInputCommand& command, const GreyboxCollisionResult& contact, float sprintSpeed, float dt);
+[[nodiscard]] std::string_view devRangeCourseInstruction(DevRangeCourseStage stage);
 
 void ensureDevRangeLaneScore(
     DevRangeSessionState& session,
