@@ -259,7 +259,8 @@ CameraRigFrame updateCameraRig(
         state.lookYawVelocity,
         state.lookPitchVelocity,
         state.landingKick * motionScale);
-    const auto targetPosition = gameplayEyePosition(input.playerPosition, input.movementMode, input.crouchFraction, tuning) + targetBob;
+    const auto eyePosition = gameplayEyePosition(input.playerPosition, input.movementMode, input.crouchFraction, tuning);
+    const auto targetPosition = eyePosition + targetBob;
     const auto targetView = targetVisualView(input, tuning, targetBob, motionScale);
     const float desiredFov = targetFov(input, tuning, speed01);
     const float desiredRoll = targetRoll(input, tuning) * motionScale;
@@ -278,8 +279,14 @@ CameraRigFrame updateCameraRig(
         const float positionT = smoothFactor(tuning.positionSharpness, dt);
         const float viewT = smoothFactor(tuning.viewSharpness, dt);
         const float fovT = smoothFactor(tuning.fovSharpness, dt);
-        state.position = lerpVec3(state.position, targetPosition, positionT);
         state.headBobOffset = lerpVec3(state.headBobOffset, targetBob, positionT);
+        auto position = eyePosition + state.headBobOffset;
+        // Keep the height filter for steps and stance changes. Takeoff, flight and
+        // the first contact tick follow the solved height immediately.
+        if (!isAirborne(input.movementMode) && !isAirborne(state.previousMovementMode)) {
+            position.y = lerp(state.position.y, targetPosition.y, positionT);
+        }
+        state.position = position;
         state.weaponSwayOffset = lerpVec3(state.weaponSwayOffset, targetSway, positionT);
         // Apply look on this tick. Only the added recoil and movement offsets ease.
         const float previousYawOffset = shortestAngleDelta(state.previousAuthoredView.yawDegrees, state.view.yawDegrees);
