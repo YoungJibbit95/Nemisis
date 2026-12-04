@@ -70,7 +70,7 @@ public:
         settings::GameSettings& settings,
         weapons::WeaponLoadout& loadout,
         const weapons::AttachmentRegistry& attachments,
-        MenuPointerState pointer);
+        MenuPointerState pointer, bool allowTrainingPause = true);
     void updateFrame(double deltaSeconds, bool playableResourcesReady = true);
     void showMainMenu(MenuTab tab = MenuTab::Play);
     void showLoadingScreen(GameScreen target, float progress = 0.0F);
@@ -108,6 +108,7 @@ public:
     [[nodiscard]] GameScreen screen() const;
     [[nodiscard]] MenuTab tab() const;
     [[nodiscard]] bool gameplayActive() const;
+    [[nodiscard]] bool trainingPaused() const { return pausePage_ != PausePage::Closed; }
     [[nodiscard]] bool quitRequested() const { return quitRequested_; }
     [[nodiscard]] bool loadingPlayableMap() const;
     [[nodiscard]] GameScreen loadingTarget() const { return loadingTarget_; }
@@ -123,6 +124,12 @@ public:
     [[nodiscard]] std::array<float, 4> clearColor() const;
 
 private:
+    enum class PausePage { Closed, Actions, Settings };
+    void updateTrainingPause(const novacore::platform::InputActionMap& actions,
+        settings::GameSettings& settings, weapons::WeaponLoadout& loadout,
+        const weapons::AttachmentRegistry& attachments, MenuPointerState pointer, bool pointerMoved);
+    void appendTrainingPause(novacore::render::RenderFrameInfo& frame) const;
+    PausePage pausePage_ = PausePage::Closed;
     void activateSelection(
         settings::GameSettings& settings,
         weapons::WeaponLoadout& loadout,
