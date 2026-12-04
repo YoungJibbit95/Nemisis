@@ -75,6 +75,21 @@ notification and keyboard hints. Settings changes are local previews. Focus
 and hover transitions last 100–150 ms. Reduced Motion removes movement and
 transitions immediately. No animation queue or continuous idle animation.
 
+### Gallery selection and keyboard focus
+
+From the repository root, launch the Vulkan build of `nemisis_game` with
+`--ui-showcase --ui-size=1280x720`. The cyan stripe identifies the selected
+gallery tab. The light border identifies the focused button. Press Tab to
+move focus, then activate a gallery tab with Enter. On Components, toggle
+Reduce motion and check that its status changes between Standard and Reduced.
+Run `nemisis_ui_showcase_tests` from the same directory to exercise pointer,
+keyboard, controller, modal and dropdown behavior against these assets.
+
+These 1280 × 720 images show the third Vulkan frame on an RTX 3070 Ti using
+the same CLion Debug executable. The visible Components page submitted 80 UI
+draws before the asset change and 71 afterward. [Before](evidence/gallery-controls-before-720p.png)
+· [After](evidence/gallery-controls-after-720p.png).
+
 ## Renderer ownership and cost
 
 The game sends premultiplied RGBA8 atlas sources and indexed, transformed
