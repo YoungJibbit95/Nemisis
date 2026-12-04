@@ -68,9 +68,11 @@ void testSerializeSaveAndLoadUserSettings() {
     expect(nemisis::weapons::selectedAttachmentId(loaded.snapshot.loadout, nemisis::weapons::AttachmentSlot::Magazine) == "mag_ext_45_01", "loaded magazine attachment survives round trip");
 
     auto edited = snapshot;
+    edited.settings.controller.aimAssistEnabled = true;
     edited.settings.gameplay.showHitMarkers = true;
     expect(nemisis::settings::saveUserSettingsSnapshot(path, edited).saved, "editing replaces the existing profile");
-    const auto reload = nemisis::settings::loadUserSettingsSnapshot(path, {}, attachments);
+    const auto reload = nemisis::settings::loadUserSettingsSnapshot(path, snapshot, attachments);
+    expect(reload.snapshot.settings.controller.aimAssistEnabled, "profile retains an enabled aim-assist preference");
     expect(reload.loaded && reload.snapshot.settings == edited.settings, "reopening sees the complete edited settings");
 
     const auto directoryTarget = path.parent_path() / "directory";
