@@ -74,9 +74,10 @@ void GameMenu::appendTrainingPause(novacore::render::RenderFrameInfo& frame) con
     constexpr UiColor ivory{.96F,.94F,1,1}, violet{.73F,.48F,1,1};
     UiButtonStyle style;
     style.fill = {.065F,.055F,.10F,.97F};
-    style.selectedFill = {.24F,.13F,.34F,.98F};
+    style.selectedFill = {.18F,.085F,.27F,.98F};
     style.accent = violet;
     style.text = ivory;
+    style.mutedText = {.83F,.80F,.92F,1};
     canvas.rect({0,0,1280,720}, {.025F,.018F,.046F, pausePage_ == PausePage::Settings ? .93F : .58F});
     if (pausePage_ == PausePage::Settings) {
         canvas.text(53, 62, 1.65F, violet, "TRAINING PAUSED");
