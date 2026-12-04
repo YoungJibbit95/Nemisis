@@ -71,6 +71,7 @@ struct HudLayout final {
 enum class Symbol { Deploy, Target, Case, Squad, Settings, Exit, Controller, Interface, Display, Identity };
 
 constexpr std::array<std::size_t,3> kSettingsFirst{0,2,6};
+constexpr std::size_t kAimAssistSetting = 3;
 constexpr std::size_t kHudSafeAreaSetting = 8;
 constexpr std::array<unsigned,9> kSettingGroups{0,0,1,0,1,1,2,2,1};
 
@@ -720,18 +721,18 @@ void renderSettingsTab(
                                 "Damage numbers","Hit markers","Camera motion","Bloom","HUD safe area"};
     constexpr std::array notes{
         "Horizontal and vertical mouse response.", "Right-stick turning response.",
-        "Size of the in-game HUD.", "Controller assistance near a target.",
+        "Size of the in-game HUD.", "Controller aiming is manual in this build.",
         "Show damage after a confirmed hit.", "Mark a confirmed hit at the reticle.",
         "Strength of camera motion effects.", "Glow around bright scene highlights.",
         "Move the HUD closer to or farther from the edges."};
     const std::array values{fixedTwo(settings.mouse.sensitivityX),fixedTwo(settings.controller.lookSensitivityX),
-        percent(settings.video.hudScale),std::string(yesNo(settings.controller.aimAssistEnabled)),
+        percent(settings.video.hudScale),std::string("Unavailable"),
         std::string(yesNo(settings.gameplay.showDamageNumbers)),std::string(yesNo(settings.gameplay.showHitMarkers)),
         percent(settings.gameplay.screenShakeScale),std::string(yesNo(settings.video.bloomEnabled)),
         percent(settings.video.menuSafeArea)};
     const std::array<float,kSettingGroups.size()> fractions{(settings.mouse.sensitivityX-.05F)/7.95F,
         (settings.controller.lookSensitivityX-.05F)/7.95F,(settings.video.hudScale-.75F)/.60F,
-        float(settings.controller.aimAssistEnabled),float(settings.gameplay.showDamageNumbers),
+        0.F,float(settings.gameplay.showDamageNumbers),
         float(settings.gameplay.showHitMarkers),settings.gameplay.screenShakeScale/2,float(settings.video.bloomEnabled),
         (settings.video.menuSafeArea - .80F) / .20F};
     const auto active=std::min(selectedIndex,labels.size()-1);
@@ -758,6 +759,10 @@ void renderSettingsTab(
         glass(frame,r,i==active?UiColor{.15F,.075F,.24F,.95F}:kInk,i==active?kViolet:kEdge,4);
         const bool slider=isSlider(i);
         addText(frame,r.x+14,r.y+(slider?9:18),1.75F,kIvory,labels[i]);
+        if (i == kAimAssistSetting) {
+            addText(frame, r.x + r.width - 125, r.y + 18, 1.55F, kLilac, values[i]);
+            continue;
+        }
         addText(frame,r.x+r.width-(slider?59:107),r.y+(slider?9:18),1.55F,kLilac,values[i]);
         if(slider) {
             const auto track=sliderTrack(i);
@@ -775,9 +780,14 @@ void renderSettingsTab(
     addText(frame,1023,204,1.38F,kViolet,"SELECTED SETTING");
     addText(frame,998,251,2.1F,kIvory,labels[active]);
     addLine(frame,998,302,1231,302,kEdge);
-    addText(frame,998,492,1.45F,kViolet,"CURRENT VALUE");
-    addText(frame,998,525,2.85F,kIvory,values[active]);
-    addText(frame,998,580,1.37F,kLilac,"Left / Right    Adjust");
+    if (active == kAimAssistSetting) {
+        addText(frame,998,492,1.45F,kViolet,"AVAILABILITY");
+        addText(frame,998,525,2.35F,kIvory,values[active]);
+    } else {
+        addText(frame,998,492,1.45F,kViolet,"CURRENT VALUE");
+        addText(frame,998,525,2.85F,kIvory,values[active]);
+        addText(frame,998,580,1.37F,kLilac,"Left / Right    Adjust");
+    }
     const std::string desc=notes[active];
     const auto split=desc.size()>23?desc.rfind(' ',24):std::string::npos;
     addText(frame,994,325,1.4F,kLilac,desc.substr(0,split));
@@ -833,7 +843,8 @@ void renderMainMenuShell(
     addRect(frame,0,663,1280,57,{.035F,.025F,.068F,.89F});
     addLine(frame,0,663,1280,663,kEdge);
     addText(frame,56,683,1.42F,kLilac,"Q / E   or   LB / RB     Tabs");
-    addText(frame,322,683,1.42F,kLilac,"Enter / A     Select");
+    if (tab != MenuTab::Settings || selectedIndex != kAimAssistSetting)
+        addText(frame,322,683,1.42F,kLilac,"Enter / A     Select");
     addText(frame,548,683,1.42F,kLilac,"Esc / B     Back");
 
 
@@ -1047,6 +1058,17 @@ void renderDevRangeHud(
             "Clear the dock   " + std::to_string(total - remaining) + " / " + std::to_string(total);
         addHudText(frame, layout, x + 14, y + 28, 1.9F, palette::TextPrimary, objective);
         addHudText(frame, layout, x + 14, y + 52, 1.3F, palette::TextSecondary, detail);
+        return;
+    }
+    if (sample.rangeSession.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
+        const auto& drill = sample.rangeSession.drill;
+        addHudPanel(frame, layout, 416, layout.safeInsetY, 508, 84, 10, palette::Success, true);
+        addHudText(frame, layout, 434, layout.safeInsetY + 10, 1.15F, palette::TextSecondary,
+            "MOVEMENT LAB  /  LEDGE RUN");
+        addHudText(frame, layout, 434, layout.safeInsetY + 31, 1.65F, palette::TextPrimary,
+            std::string(dev::devRangeCourseInstruction(drill.courseStage)));
+        addHudText(frame, layout, 434, layout.safeInsetY + 61, 1.05F, palette::TextSecondary,
+            fixedOne(drill.elapsedSeconds) + " s     P  Restart     V  Change drill");
         return;
     }
     addHudPanel(frame, layout, 386.0F, layout.safeInsetY, 508.0F, 84.0F, 10.0F, palette::Success, true);
@@ -1762,9 +1784,6 @@ void GameMenu::adjustCurrentValue(
             break;
         case 2:
             settings::adjustHudScale(settings, 0.05F * static_cast<float>(direction));
-            break;
-        case 3:
-            settings::toggleAimAssist(settings);
             break;
         case 4:
             settings::toggleDamageNumbers(settings);

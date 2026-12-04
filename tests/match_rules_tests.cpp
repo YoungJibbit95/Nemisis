@@ -425,6 +425,62 @@ void testNysaSampleLabPassage() {
     }
 }
 
+void testNysaBufferedSlideOnContact() {
+    using namespace nemisis;
+    MatchArena arena(MatchMap::Nysa);
+    const movement::MovementSystem motor;
+    const auto collision = dev::buildGreyboxPhysicsWorld(arena.world());
+    Duelist start{};
+    arena.spawn(start, 0);
+    start.movement.position = {0, 4.5F, -23}; // 1.5 m above the raised deck.
+    start.movement.mode = movement::MovementMode::Airborne;
+    start.movement.velocity.z = 6.0F;
+
+    auto drop = start;
+    int contactTick = 0;
+    for (int tick = 1; tick <= 60; ++tick) {
+        arena.simulate(drop, {});
+        if (drop.movement.landedThisTick) {
+            contactTick = tick;
+            break;
+        }
+    }
+    expect(contactTick > 10 && std::abs(drop.movement.position.y - 3.0F) < 0.002F,
+        "reference fall lands on the raised Nysa deck");
+    if (contactTick <= 10) return;
+
+    // At 60 Hz a 160 ms buffer is still valid after nine ticks and expired after ten.
+    for (const int leadTicks : {9, 10}) {
+        auto actor = start;
+        auto local = start.movement;
+        bool enteredSlide = false;
+        for (int tick = 1; tick <= contactTick + 1; ++tick) {
+            player::PlayerInputCommand command{};
+            command.tick = tick;
+            command.slidePressed = tick == contactTick - leadTicks;
+            arena.simulate(actor, command);
+            const auto& motion = actor.movement;
+            movement::stepFacilityMotor(local, motor, arena.world(), collision, command,
+                player::viewVectors(start.view).forward, 1.0F / 60.0F);
+            expect(local.mode == motion.mode && (local.velocity - motion.velocity).lengthSquared() < 1e-8F &&
+                (local.position - motion.position).lengthSquared() < 1e-8F,
+                "local and authoritative movement agree throughout the landing and slide");
+            enteredSlide |= motion.mode == movement::MovementMode::Sliding;
+            if (tick < contactTick) {
+                expect(!enteredSlide, "a buffered slide waits for deck support");
+            } else if (tick == contactTick && leadTicks == 9) {
+                expect(motion.landedThisTick && enteredSlide && motion.slideBufferRemaining == 0.0F,
+                    "the last valid slide buffer is consumed on the support tick");
+                expect(motion.velocity.z > drop.movement.velocity.z + 2.0F,
+                    "the slide carries incoming momentum onto the deck");
+                std::cout << "NYSA_SLIDE contact=" << tick << " incoming=" << drop.movement.velocity.z
+                          << " outgoing=" << motion.velocity.z << " remaining=" << motion.slideBufferRemaining << '\n';
+            }
+        }
+        if (leadTicks == 10) expect(!enteredSlide, "an expired slide tap cannot trigger on the deck");
+    }
+}
+
 void testNysaColliderLanding() {
     using namespace nemisis;
     MatchArena arena(MatchMap::Nysa);
@@ -694,6 +750,7 @@ int main() {
     testNysaSampleLabPassage();
     testNysaOpticsClearance();
     testNysaColliderLanding();
+    testNysaBufferedSlideOnContact();
     testLoreSpawnContract();
     testHelionProfileRoute();
     testHelionSquadProfileUnderDelayedSnapshots();

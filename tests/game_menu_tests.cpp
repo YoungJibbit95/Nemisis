@@ -502,6 +502,58 @@ void testArmoryCardsAndSettingsControls() {
     expect(menu.selectedIndex()==6,"the Graphics category focuses camera motion");
 }
 
+void testUnavailableAimAssistKeepsProfilePreference() {
+    using namespace nemisis;
+    for (const bool preference : {false, true}) {
+        auto actions = input::createDefaultActionMap();
+        ui::GameMenu menu;
+        settings::GameSettings settings;
+        settings.controller.aimAssistEnabled = preference;
+        weapons::WeaponLoadout loadout;
+        weapons::AttachmentRegistry attachments;
+        menu.showMainMenu(ui::MenuTab::Settings);
+        const auto key = [&](std::uint16_t code) {
+            release(actions);
+            menu.update(actions, settings, loadout, attachments);
+            press(actions, code);
+            menu.update(actions, settings, loadout, attachments);
+        };
+        for (int step = 0; step < 3; ++step) key(input::key_codes::Down);
+        expect(menu.selectedIndex() == 3, "keyboard can focus the unavailable setting");
+        key(input::key_codes::Right);
+        expect(settings.controller.aimAssistEnabled == preference, "adjusting preserves stored aim assist");
+        key(input::key_codes::Enter);
+        expect(settings.controller.aimAssistEnabled == preference, "confirming preserves stored aim assist");
+        const auto gamepad = [&](std::uint16_t button) {
+            release(actions);
+            novacore::platform::InputSnapshot pad;
+            pad.setButton({novacore::platform::InputControlKind::GamepadButton, button},
+                true, novacore::platform::InputDeviceKind::Controller);
+            actions.update(pad);
+            menu.update(actions, settings, loadout, attachments);
+        };
+        gamepad(input::gamepad_buttons::DPadDown);
+        gamepad(input::gamepad_buttons::DPadUp);
+        expect(menu.selectedIndex() == 3, "controller navigation returns to the unavailable row");
+        gamepad(input::gamepad_buttons::A);
+        expect(settings.controller.aimAssistEnabled == preference, "controller confirm preserves stored aim assist");
+
+        key(input::key_codes::Down);
+        release(actions);
+        menu.update(actions, settings, loadout, attachments, {400, 413, true, true, true, false});
+        expect(menu.selectedIndex() == 3 && settings.controller.aimAssistEnabled == preference,
+            "clicking the unavailable row focuses its explanation and preserves the preference");
+        novacore::render::RenderFrameInfo frame;
+        menu.appendRenderCommands(frame, {}, {}, {}, {}, 0, {}, {}, {}, {}, settings, loadout, attachments, {}, {});
+        const auto shows = [&](std::string_view text) {
+            return std::ranges::any_of(frame.debugTexts, [text](const auto& label){ return label.text == text; });
+        };
+        expect(shows("Unavailable") && shows("manual in this build."), "settings state why aim assist is unavailable");
+        expect(!shows("Left / Right    Adjust") && !shows("Enter / A     Select"),
+            "the unavailable setting offers navigation without activation hints");
+    }
+}
+
 void testHudSafeAreaCalibration() {
     using namespace nemisis;
     auto actions = input::createDefaultActionMap();
@@ -647,6 +699,24 @@ void testFacilityObjectiveTracksLiveTargets() {
         "clearing the dock shows the replay and return controls");
 }
 
+void testMovementLabHudShowsNextActionAndResult() {
+    nemisis::ui::GameMenu menu;
+    menu.showDevRange();
+    nemisis::dev::DevSandboxSample sample{};
+    sample.rangeSession.drill.variant = nemisis::dev::DevRangeDrillVariant::MovementLab;
+    const auto shows = [&](nemisis::dev::DevRangeCourseStage stage, std::string_view text) {
+        sample.rangeSession.drill.courseStage = stage;
+        novacore::render::RenderFrameInfo frame{};
+        menu.appendRenderCommands(frame, sample, {}, "", "", 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+        return std::any_of(frame.debugTexts.begin(), frame.debugTexts.end(),
+            [text](const auto& label) { return label.text == text; });
+    };
+    using enum nemisis::dev::DevRangeCourseStage;
+    expect(shows(Jump, "Jump from the slide and hold Jump"), "slide entry updates the visible course prompt");
+    expect(shows(Finished, "Course complete") && shows(Missed, "Chain broken"),
+        "successful and missed landings show distinct course results");
+}
+
 void testCombatFeedbackBetweenSimulationTicks() {
     nemisis::ui::GameMenu menu;
     menu.showDevRange();
@@ -786,9 +856,11 @@ int main() {
     testPointerNavigationActivatesMenuRows();
     testArmoryCardsAndSettingsControls();
     testHudSafeAreaCalibration();
+    testUnavailableAimAssistKeepsProfilePreference();
     testDevRangeHudUsesPlayableResponsiveLayout();
     testCombatFeedbackBetweenSimulationTicks();
     testFacilityObjectiveTracksLiveTargets();
+    testMovementLabHudShowsNextActionAndResult();
     testNetworkDebugOverlayIncludesPredictionTelemetry();
 
     if (failures > 0) {

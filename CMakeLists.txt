@@ -714,7 +714,6 @@ add_test(NAME nemisis_user_settings_persistence_tests COMMAND nemisis_user_setti
 
 add_executable(nemisis_dev_range_session_tests
     game/src/dev/DevRangeSession.cpp
-    game/src/player/PlayerHealth.cpp
     tests/dev_range_session_tests.cpp
 )
 
@@ -723,7 +722,7 @@ target_include_directories(nemisis_dev_range_session_tests
         ${CMAKE_CURRENT_SOURCE_DIR}/game/include
 )
 
-target_link_libraries(nemisis_dev_range_session_tests PRIVATE Novacore::Engine)
+target_link_libraries(nemisis_dev_range_session_tests PRIVATE nemisis_match)
 add_test(NAME nemisis_dev_range_session_tests COMMAND nemisis_dev_range_session_tests)
 
 add_executable(nemisis_dev_target_range_tests

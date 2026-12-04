@@ -10,6 +10,16 @@ The Dev Shooting Range must be a stable playable loop while the engine backbone 
 
 This document tracks the current session layer and the user-state persistence slice.
 
+## Movement Lab — Ledge Run
+
+Open the Dev Range or launch `nemisis_game --dev-range`. From the initial Precision drill, press `V` three times to select **Movement Lab**. On a controller, D-pad Down cycles the same drills. Selecting the course places you on the runway facing the low training ledge.
+
+Hold `W` and Left Shift to sprint. When the HUD prompts you to slide, press `C`. Jump during the slide and keep Space held while approaching the ledge. The course finishes when your feet reach support on top of it. With default controller bindings, move forward, press the left stick to sprint, use B to slide, then press and hold A.
+
+Press `P` to return to the course start. Press `V` to return to Precision. The fixed-step regression in `nemisis_dev_range_session_tests` exercises both the ledge and an adjacent route that misses it at 30, 60 and 144 render Hz.
+
+The 1280 × 720 Vulkan recording uses the Release game objects, a fixed 60 Hz driver and SDL keyboard events on an RTX 3070 Ti. The player entered the slide at 11.2 m/s, jumped at 11.5 m/s and reached support on the 1.30 m ledge after 73 course ticks. The recording includes drill selection and the final reset. [Course recording](recovery/visual/movement-lab/ledge-run.mp4) · [Finish frame](recovery/visual/movement-lab/ledge-finish.png)
+
 ## Runtime Ownership
 
 Current ownership:
@@ -110,7 +120,7 @@ Frame:
 
 ## Reset Behavior
 
-Keyboard `P` and controller `Y` reset the current Dev Shooting Range.
+Keyboard `P` resets the current Dev Shooting Range.
 
 Reset currently restores:
 

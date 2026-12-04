@@ -57,6 +57,22 @@ struct UiShowcase::Impl final : Rml::EventListener {
         modal->Hide(); modalOpen = false;
         element("open-modal")->Focus();
     }
+    void togglePortrait() {
+        auto* panel = element("operator-portrait-panel");
+        const bool opening = panel->IsClassSet("hidden");
+        if (opening) {
+            auto* portrait = element("operator-portrait");
+            if (!portrait->HasAttribute("src")) portrait->SetAttribute("src", "field_operator.tga");
+            Rml::Vector2f dimensions;
+            float ratio = 0;
+            if (!portrait->GetIntrinsicDimensions(dimensions, ratio) || dimensions.x <= 0 || dimensions.y <= 0) {
+                text("portrait-status", "Operator portrait unavailable");
+                return;
+            }
+        }
+        panel->SetClass("hidden", !opening);
+        text("toggle-portrait", opening ? "Hide portrait" : "Show portrait");
+    }
     void ProcessEvent(Rml::Event& event) override {
         auto* target = event.GetTargetElement();
         // Clicks can originate in nested label spans.
@@ -70,6 +86,7 @@ struct UiShowcase::Impl final : Rml::EventListener {
             else if (id == "click-test") { ++clicks; text("click-count",std::to_string(clicks) + " confirmed inputs"); }
             else if (id == "open-modal") { modal->Show(Rml::ModalFlag::Modal); modalOpen = true; modal->GetElementById("close-modal")->Focus(); }
             else if (id == "close-modal" || id == "confirm-modal") closeModal();
+            else if (id == "toggle-portrait") togglePortrait();
             else if (id == "toast-button") { toastRemaining = 3; element("toast")->SetClass("visible",true); }
             else if (id == "tab-components" || id == "tab-type" || id == "tab-input") {
                 for (const auto* name : {"components","type","input"}) {
@@ -106,6 +123,7 @@ UiShowcase::~UiShowcase() {
 void UiShowcase::initialize(const std::string& root) {
     auto& p = *impl_;
     if (p.initialized) throw std::runtime_error("UI showcase already initialized");
+    p.bridge.setDocumentRoot(root);
     Rml::SetSystemInterface(&p.clock); Rml::SetRenderInterface(&p.bridge);
     if (!Rml::Initialise()) throw std::runtime_error("RmlUi initialization failed");
     p.initialized = true;
@@ -193,7 +211,10 @@ void UiShowcase::render(novacore::render::UiDrawData& output) {
     auto& p = *impl_; const auto start = Clock::now();
     p.bridge.begin(output,p.width,p.height); p.context->Render(); p.bridge.end();
     p.stats.renderMilliseconds = ms(start); p.stats.drawCalls = output.commands.size();
-    p.stats.vertices = output.vertices.size(); p.stats.textureBytes = p.bridge.textureBytes(); p.stats.warningCount = p.clock.warningCount;
+    p.stats.vertices = output.vertices.size();
+    p.stats.textureBytes = p.bridge.textureBytes();
+    p.stats.fileTextureBytes = p.bridge.fileTextureBytes();
+    p.stats.warningCount = p.clock.warningCount;
 }
 UiShowcaseStats UiShowcase::stats() const { return impl_->stats; }
 void UiShowcase::key(int code, bool down, int mods) {

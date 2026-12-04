@@ -1,4 +1,6 @@
 #include "nemisis/dev/DevRangeSession.hpp"
+#include "nemisis/dev/GreyboxCollision.hpp"
+#include "nemisis/movement/MovementSystem.hpp"
 
 #include <algorithm>
 #include <array>
@@ -81,6 +83,7 @@ constexpr std::array<DevRangeDrillRules, kDevRangeDrillVariantCount> kDrillRules
         0.14F,
         4.6F,
     },
+    DevRangeDrillRules{DevRangeDrillVariant::MovementLab, "MOVEMENT LAB", "LEDGE RUN"},
 };
 
 [[nodiscard]] std::size_t variantIndex(DevRangeDrillVariant variant) {
@@ -340,6 +343,79 @@ void cycleDevRangeDrillVariant(
     setDevRangeDrillVariant(session, static_cast<DevRangeDrillVariant>(nextIndex), tuning);
 }
 
+void advanceDevRangeCourse(DevRangeDrillState& drill, const movement::PlayerMovementState& motion,
+    const player::PlayerInputCommand& command, const GreyboxCollisionResult& contact, float sprintSpeed, float dt) {
+    using enum DevRangeCourseStage;
+    using movement::MovementMode;
+    if (drill.variant != DevRangeDrillVariant::MovementLab || drill.status != DevRangeDrillStatus::Active) {
+        return;
+    }
+    if (motion.inputMagnitude > 0.0F || drill.elapsedSeconds > 0.0F) {
+        drill.elapsedSeconds += std::max(dt, 0.0F);
+    }
+    constexpr std::string_view ledge = "ledge_training_mid";
+    switch (drill.courseStage) {
+    case Sprint:
+        if (motion.mode == MovementMode::Grounded && (command.sprintHeld || command.tacticalSprintHeld) &&
+            motion.lastHorizontalSpeed >= sprintSpeed - 0.01F) {
+            drill.courseStage = Slide;
+        } else if (motion.mode != MovementMode::Grounded) {
+            drill.courseStage = Missed;
+        }
+        break;
+    case Slide:
+        if (motion.mode == MovementMode::Sliding) {
+            drill.courseStage = Jump;
+        } else if (motion.mode != MovementMode::Grounded) {
+            drill.courseStage = Missed;
+        } else if (motion.lastHorizontalSpeed < sprintSpeed - 0.01F) {
+            drill.courseStage = Sprint;
+        }
+        break;
+    case Jump:
+        if (motion.mode == MovementMode::Airborne && command.jumpPressed && motion.velocity.y > 0) {
+            drill.courseStage = Mantle;
+        } else if (motion.mode != MovementMode::Sliding) {
+            drill.courseStage = Missed;
+        }
+        break;
+    case Mantle:
+        if (motion.tech.mantleClimbTriggered && contact.mantlePrimitiveId == ledge) {
+            drill.courseStage = Land;
+        } else if (motion.mode != MovementMode::Airborne || motion.tech.doubleJumpPlatformThrown) {
+            drill.courseStage = Missed;
+        }
+        break;
+    case Land:
+        if (motion.mode == MovementMode::Grounded && contact.grounded && contact.groundPrimitiveId == ledge) {
+            drill.courseStage = Finished;
+        } else if (motion.mode != MovementMode::Mantling) {
+            drill.courseStage = Missed;
+        }
+        break;
+    case Finished:
+    case Missed:
+        break;
+    }
+    if (drill.courseStage == Finished || drill.courseStage == Missed) {
+        drill.status = DevRangeDrillStatus::Complete;
+    }
+}
+
+std::string_view devRangeCourseInstruction(DevRangeCourseStage stage) {
+    using enum DevRangeCourseStage;
+    switch (stage) {
+    case Sprint: return "Sprint straight toward the low ledge";
+    case Slide: return "Slide while sprinting";
+    case Jump: return "Jump from the slide and hold Jump";
+    case Mantle: return "Hold Jump and move into the ledge";
+    case Land: return "Pull up onto the ledge";
+    case Finished: return "Course complete";
+    case Missed: return "Chain broken";
+    }
+    return {};
+}
+
 void ensureDevRangeLaneScore(
     DevRangeSessionState& session,
     std::size_t laneIndex,
@@ -378,7 +454,7 @@ void recordShotResult(
     const DebugTargetHitResult& hit,
     const DevRangeShotScoreContext& context,
     const DevRangeSessionTuning& tuning) {
-    if (!fire.fired) {
+    if (!fire.fired || session.drill.variant == DevRangeDrillVariant::MovementLab) {
         return;
     }
 
@@ -567,6 +643,7 @@ void tickDevRangeDrill(
     DevRangeSessionState& session,
     float deltaSeconds,
     const DevRangeSessionTuning& tuning) {
+    if (session.drill.variant == DevRangeDrillVariant::MovementLab) return;
     if (session.drill.timeLimitSeconds <= 0.0F) {
         restartDrill(session, tuning);
     }
