@@ -22,7 +22,7 @@ their original example when they do not contain the sample bay.
 
 The editable maps live in `configs/maps/*.world.json`. To resurface the
 Sample Bay floor, select **Sample laboratory deck** and use **Inspector →
-Base color texture**. The project includes eight Frontier PNG surfaces. Set
+Base color texture**. The project includes 20 surfaces including Nysa forest floor, wet concrete, ice, basalt and industrial metal. Set
 **UV tiling**, press Enter and save. **Shading** previews base color, world
 normals and lit shading. **Original surface** restores the original material.
 The multiplayer Nysa-3 environment has separate prototype and cooked assets.
@@ -53,3 +53,16 @@ Each run writes unique diagnostics and JSON with SHA identities, configuration,
 executable hashes, actual results and explicit skipped gates. No physical GPU
 or manual acceptance claim. Source reachability is checked before build;
 failure never falls back to stale executables. No pins edited by either launcher.
+
+## Nysa-3 in World Studio
+
+Run the CLion profile **NovaCore World Studio - Nysa-3** from the Nemisis Debug configuration. It opens `assets/maps/prototypes/nysa.map` with the game’s asset catalog. **File → Save As** writes a playable `.map` copy. Reopen that copy to continue editing. **Play Map** starts the current saved file with the full Nysa-3 prototype player.
+
+The hierarchy includes the cooked core and detail meshes, the existing field instruments and lab models, the local player start, point lights and collision boxes. The four team spawn markers come from the authoritative `assets/maps/multiplayer/nysa.match`. The match roster, baked layers and sky resources are fixed references. Use the existing asset cook to change baked architecture.
+
+- Move a native model or point light to update its original placement. A native model supports yaw directly. A texture override, scale or other rotation promotes a model or instrument to an individually placed Studio mesh. That instance uses its selected asset and material in the player.
+- Move the associated collision proxy independently when moving a native model. A box named **Collision | …** controls the player collider. New boxes have visible geometry and an explicit blocking flag. Static mesh additions use separately placed collision when needed.
+- The player retains the day/night skies, lighting, atmospheric effects and the prototype’s normal streaming and distance-based detail. The source format stores new objects in a trailing `studio-world` section. The prototype reader validates the complete file before Studio replaces the destination.
+- Save copies outside `assets/maps/prototypes` when testing variations. The asset cook generates the canonical gameplay layout.
+
+From the game root, use `cmake-build-debug/nemisis_game.exe --map path/to/copy.map --check-map` for CPU validation and `--vulkan-smoke` for a bounded full-map render. Run `ctest --test-dir cmake-build-debug -R nemisis_nysa_editor_map_tests --output-on-failure` for the native source, object transforms, protected layers, promotion, copy and player-reader regression.

@@ -58,6 +58,15 @@ else()
     find_package(Novacore CONFIG REQUIRED)
 endif()
 
+if(TARGET novacore_world_editor)
+    target_sources(novacore_world_editor PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/game/src/world/NysaEditorMap.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/game/src/net/LoreMatchLayout.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/game/src/dev/GreyboxWorld.cpp")
+    target_include_directories(novacore_world_editor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/game/include")
+    target_compile_definitions(novacore_world_editor PRIVATE NOVACORE_EDITOR_PROJECT_MAP=1)
+endif()
+
 add_executable(nemisis_game
     game/src/GameApp.cpp
     game/src/dev/DevConsole.cpp
@@ -586,6 +595,19 @@ target_include_directories(nemisis_dev_sandbox_tests
 
 target_link_libraries(nemisis_dev_sandbox_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_dev_sandbox_tests COMMAND nemisis_dev_sandbox_tests)
+
+if(TARGET novacore_world_editor)
+    add_executable(nemisis_nysa_editor_map_tests
+        tests/nysa_editor_map_tests.cpp
+        game/src/world/NysaEditorMap.cpp
+        game/src/net/LoreMatchLayout.cpp
+        game/src/dev/GreyboxWorld.cpp)
+    target_include_directories(nemisis_nysa_editor_map_tests PRIVATE game/include)
+    target_link_libraries(nemisis_nysa_editor_map_tests PRIVATE Novacore::Engine)
+    nemisis_copy_mingw_runtime(nemisis_nysa_editor_map_tests)
+    add_test(NAME nemisis_nysa_editor_map_tests COMMAND nemisis_nysa_editor_map_tests)
+    set_tests_properties(nemisis_nysa_editor_map_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
 
 add_executable(nemisis_greybox_world_tests
     game/src/dev/GreyboxWorld.cpp

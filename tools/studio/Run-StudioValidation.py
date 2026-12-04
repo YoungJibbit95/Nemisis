@@ -3,6 +3,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -51,8 +52,12 @@ def main():
             entry["exit_code"] = result.returncode
             if result.returncode:
                 raise RuntimeError(f"{name} exited {result.returncode}")
-            if expected_line is not None and expected_line not in log.read_text(encoding="utf-8", errors="replace").splitlines():
-                raise RuntimeError(f"{name} did not report the loaded project: {expected_line}")
+            if expected_line is not None:
+                lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+                matched = (any(expected_line.fullmatch(line) for line in lines)
+                           if isinstance(expected_line, re.Pattern) else expected_line in lines)
+                if not matched:
+                    raise RuntimeError(f"{name} did not report the loaded project: {expected_line}")
             entry["status"] = "passed"
         except Exception as exc:
             entry["status"] = "failed"
@@ -70,14 +75,19 @@ def main():
     report["editor_sha256"], report["game_sha256"] = before
     try:
         source_hashes = (digest(map_path), digest(catalog))
-        document = json.loads(map_path.read_text(encoding="utf-8-sig"))
         records = json.loads(catalog.read_text(encoding="utf-8-sig"))["assets"]
-        meshes = [(obj.get("assetId", ""), obj.get("textureAssetId", ""), obj.get("textureTiling", 1))
-                  for obj in document["objects"] if obj["kind"] == "mesh" or obj.get("textureAssetId")]
-        project = dict(world=document["id"], objects=len(document["objects"]), catalog_records=len(records),
-                       mesh_instances=len(meshes), mesh_resources=len(set(meshes)))
+        if map_path.suffix == ".map":
+            project = dict(format="prototype", catalog_records=len(records))
+            expected = re.compile(r"NOVACORE_STUDIO_PROJECT world=\S+ objects=[1-9]\d* catalog_records="
+                                  + str(len(records)) + r" mesh_instances=[1-9]\d* mesh_resources=[1-9]\d*")
+        else:
+            document = json.loads(map_path.read_text(encoding="utf-8-sig"))
+            meshes = [(obj.get("assetId", ""), obj.get("textureAssetId", ""), obj.get("textureTiling", 1))
+                      for obj in document["objects"] if obj["kind"] == "mesh" or obj.get("textureAssetId")]
+            project = dict(world=document["id"], objects=len(document["objects"]), catalog_records=len(records),
+                           mesh_instances=len(meshes), mesh_resources=len(set(meshes)))
+            expected = "NOVACORE_STUDIO_PROJECT " + " ".join(f"{key}={value}" for key, value in project.items())
         report["project"] = dict(project, map_sha256=source_hashes[0], catalog_sha256=source_hashes[1])
-        expected = "NOVACORE_STUDIO_PROJECT " + " ".join(f"{key}={value}" for key, value in project.items())
         smoke = [editor, "--studio-smoke", "--map", map_path, "--project-root", root,
                  "--asset-manifest", catalog, "--game", game]
         if a.tier == "native":

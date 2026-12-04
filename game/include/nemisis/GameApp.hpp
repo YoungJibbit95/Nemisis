@@ -70,6 +70,8 @@ struct GameAppOptions final {
     bool fullGame = false;
     bool startInFacility = false;
     const dev::PrototypeMap* prototype = nullptr;
+    std::filesystem::path prototypeLayout;
+    bool prototypeLayoutSmoke = false;
     bool prototypeNight = false;
     bool prototypeReferenceRun = false;
     bool prototypeCameraSurvey = false;

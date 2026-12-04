@@ -4,6 +4,18 @@
     "root": "assets"
   },
   "assets": [
+    {"id": "tex_industrial_cladding", "kind": "texture", "cooked": "assets/source/textures/lore_industrial/cladding.jpg", "estimated_bytes": 623872, "tags": ["environment", "surface", "basecolor", "industrial", "cladding"]},
+    {"id": "tex_industrial_enamel", "kind": "texture", "cooked": "assets/source/textures/lore_industrial/enamel.jpg", "estimated_bytes": 192267, "tags": ["environment", "surface", "basecolor", "industrial", "enamel"]},
+    {"id": "tex_industrial_machined", "kind": "texture", "cooked": "assets/source/textures/lore_industrial/machined.jpg", "estimated_bytes": 179273, "tags": ["environment", "surface", "basecolor", "industrial", "machined"]},
+    {"id": "tex_industrial_service_deck", "kind": "texture", "cooked": "assets/source/textures/lore_industrial/service_deck.jpg", "estimated_bytes": 1040008, "tags": ["environment", "surface", "basecolor", "industrial", "service", "deck"]},
+    {"id": "tex_nature_rainforest_bark", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/bark.jpg", "estimated_bytes": 431873, "tags": ["environment", "surface", "basecolor", "nature", "rainforest", "bark"]},
+    {"id": "tex_nature_boreas_glacier_ice", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/boreas.jpg", "estimated_bytes": 144830, "tags": ["environment", "surface", "basecolor", "nature", "boreas", "glacier", "ice"]},
+    {"id": "tex_nature_leaf_lamina", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/foliage.jpg", "estimated_bytes": 298443, "tags": ["environment", "surface", "basecolor", "nature", "leaf", "lamina"]},
+    {"id": "tex_nature_kairon_basalt", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/kairon.jpg", "estimated_bytes": 203623, "tags": ["environment", "surface", "basecolor", "nature", "kairon", "basalt"]},
+    {"id": "tex_nature_khepra_sandstone", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/khepra.jpg", "estimated_bytes": 208689, "tags": ["environment", "surface", "basecolor", "nature", "khepra", "sandstone"]},
+    {"id": "tex_nature_nysa_mossy_forest_floor", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/nysa.jpg", "estimated_bytes": 233007, "tags": ["environment", "surface", "basecolor", "nature", "nysa", "mossy", "forest", "floor"]},
+    {"id": "tex_nature_nysa_canopy", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/nysa_canopy.jpg", "estimated_bytes": 987129, "tags": ["environment", "surface", "basecolor", "nature", "nysa", "canopy"]},
+    {"id": "tex_nature_nysa_rain_concrete", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/nysa_rain_concrete.jpg", "estimated_bytes": 749570, "tags": ["environment", "surface", "basecolor", "nature", "nysa", "rain", "concrete"]},
     {"id": "tex_frontier_forest_floor_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/forest_floor_basecolor.png", "estimated_bytes": 503058, "tags": ["environment", "frontier", "surface", "basecolor"]},
     {"id": "tex_frontier_heartwood_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/heartwood_basecolor.png", "estimated_bytes": 231278, "tags": ["environment", "frontier", "surface", "basecolor"]},
     {"id": "tex_frontier_ironstone_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/ironstone_basecolor.png", "estimated_bytes": 453967, "tags": ["environment", "frontier", "surface", "basecolor"]},
