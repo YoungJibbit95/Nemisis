@@ -6,6 +6,8 @@
 
 ## Playable UI audit · 4 December 2026
 
+The [Nemisis design references](design-references/README.md) pair seven visual concepts with an interaction and a runtime acceptance criterion for each screen.
+
 The shipping frontend, training HUD and settings belong to `GameMenu` and
 `GameApp`. The optional Component Gallery exercises the native RmlUi/FreeType
 path. Studio has its own ImGui tools. NovaCore owns the ordered geometry packet,
