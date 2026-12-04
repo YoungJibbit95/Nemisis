@@ -98,6 +98,9 @@ novacore::platform::InputActionMap createDefaultActionMap() {
     bindButton(actionMap, actions::MenuNextTab, keyboard(key_codes::E));
     bindButton(actionMap, actions::MenuConfirm, keyboard(key_codes::Enter));
     bindButton(actionMap, actions::MenuBack, keyboard(key_codes::Escape));
+    bindButton(actionMap, actions::TrainingPause, mouse(mouse_codes::Middle));
+    bindButton(actionMap, actions::TrainingPause, keyboard(key_codes::Escape));
+    bindButton(actionMap, actions::TrainingPause, gamepadButton(gamepad_buttons::Start));
     bindButton(actionMap, actions::MenuPointerPrimary, mouse(mouse_codes::Left));
     bindButton(actionMap, actions::TogglePrototypeTime, keyboard(key_codes::T));
     bindButton(actionMap, actions::ToggleDebug, keyboard(key_codes::F1));

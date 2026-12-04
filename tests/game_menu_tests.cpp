@@ -139,6 +139,42 @@ void testMenuConfirmAndBack() {
     expect(menu.screen() == nemisis::ui::GameScreen::MainMenu, "escape returns to menu");
 }
 
+void testTrainingPauseReturnsToTheLoadedRange() {
+    using namespace nemisis;
+    ui::GameMenu menu(false);
+    auto actions = input::createDefaultActionMap();
+    settings::GameSettings settings;
+    weapons::AttachmentRegistry attachments;
+    auto loadout = weapons::defaultPrototypeLoadout();
+    const auto key = [&](std::uint16_t code) {
+        press(actions, code);
+        menu.update(actions, settings, loadout, attachments);
+        release(actions);
+        menu.update(actions, settings, loadout, attachments);
+    };
+    menu.showDevRange();
+    key(input::key_codes::Escape);
+    expect(menu.screen() == ui::GameScreen::DevRange && !menu.gameplayActive(),
+           "opening local pause keeps the training range loaded and stops gameplay");
+    key(input::key_codes::Down);
+    key(input::key_codes::Enter);
+    const auto initial = settings.mouse.sensitivityX;
+    key(input::key_codes::Right);
+    expect(settings.mouse.sensitivityX > initial && !menu.gameplayActive(),
+           "training settings adjust the live game settings while paused");
+    key(input::key_codes::Escape);
+    expect(menu.selectedIndex() == 1, "closing settings restores focus to its pause row");
+    key(input::key_codes::Up);
+    key(input::key_codes::Enter);
+    expect(menu.screen() == ui::GameScreen::DevRange && menu.gameplayActive(),
+           "resume returns directly to the loaded firing range");
+    key(input::key_codes::Escape);
+    key(input::key_codes::Up);
+    key(input::key_codes::Enter);
+    expect(menu.screen() == ui::GameScreen::MainMenu && menu.tab() == ui::MenuTab::Play,
+           "leave range returns to the Play menu");
+}
+
 void testDebugToggle() {
     auto actions = nemisis::input::createDefaultActionMap();
     nemisis::ui::GameMenu menu;
@@ -147,6 +183,56 @@ void testDebugToggle() {
     press(actions, nemisis::input::key_codes::F1);
     menu.update(actions);
     expect(!menu.debugOverlayEnabled(), "F1 toggles debug overlay");
+}
+
+void testTrainingPauseRoutesAndFocus() {
+    using namespace nemisis;
+    ui::GameMenu menu(false);
+    auto actions = input::createDefaultActionMap();
+    settings::GameSettings settings;
+    weapons::AttachmentRegistry attachments;
+    auto loadout = weapons::defaultPrototypeLoadout();
+    bool local = true;
+    const auto step = [&](novacore::platform::InputSnapshot snapshot, ui::MenuPointerState pointer = {}) {
+        actions.update(snapshot);
+        menu.update(actions, settings, loadout, attachments, pointer, local);
+    };
+    const auto pad = [&](std::uint16_t code) {
+        novacore::platform::InputSnapshot snapshot;
+        snapshot.setButton({novacore::platform::InputControlKind::GamepadButton, code}, true,
+                           novacore::platform::InputDeviceKind::Controller);
+        step(snapshot);
+        step({});
+    };
+    menu.showDevRange();
+    pad(input::gamepad_buttons::B);
+    expect(menu.gameplayActive(), "the local range retains its B dash/slide action");
+    pad(input::gamepad_buttons::Start);
+    expect(menu.trainingPaused() && menu.selectedIndex() == 0, "Start opens pause with resume focused");
+    pad(input::gamepad_buttons::DPadDown);
+    pad(input::gamepad_buttons::A);
+    expect(menu.tab() == ui::MenuTab::Settings && menu.selectedIndex() == 0, "controller opens the first setting");
+    pad(input::gamepad_buttons::B);
+    expect(menu.trainingPaused() && menu.selectedIndex() == 1, "B restores Settings-row focus");
+    pad(input::gamepad_buttons::B);
+    expect(menu.gameplayActive(), "B from the pause root resumes the range");
+    novacore::platform::InputSnapshot middle;
+    middle.setButton({novacore::platform::InputControlKind::MouseButton, input::mouse_codes::Middle},
+                     true, novacore::platform::InputDeviceKind::KeyboardMouse);
+    step(middle);
+    step({}, {130,375,true,true,true});
+    expect(menu.tab() == ui::MenuTab::Settings, "a pointer can open training settings");
+    step({}, {1100,100,true,false});
+    step({}, {1100,100,true,true,true});
+    expect(menu.trainingPaused() && menu.selectedIndex() == 1, "pointer Back restores the pause focus");
+    step({}, {130,312,true,false});
+    step({}, {130,312,true,true,true});
+    expect(menu.gameplayActive(), "the pointer resumes the loaded range");
+    local = false;
+    pad(input::gamepad_buttons::Start);
+    expect(!menu.trainingPaused(), "an external session cannot open local training pause");
+    pad(input::gamepad_buttons::B);
+    expect(menu.screen() == ui::GameScreen::MainMenu, "non-training range preserves its existing exit route");
 }
 
 void testDuelRetryPreservesFocus() {
@@ -687,6 +773,8 @@ void testNetworkDebugOverlayIncludesPredictionTelemetry() {
 } // namespace
 
 int main() {
+    testTrainingPauseReturnsToTheLoadedRange();
+    testTrainingPauseRoutesAndFocus();
     testDirectDevRangeSelection();
     testLoadingWaitsForAssetsAndCanCancel();
     testMenuConfirmAndBack();

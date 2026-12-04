@@ -1323,13 +1323,23 @@ void GameMenu::update(
     settings::GameSettings& settings,
     weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments,
-    MenuPointerState pointer) {
+    MenuPointerState pointer, bool allowTrainingPause) {
     // Keep tracking the pointer while the menu is closed. Only movement on a
     // visible menu should transfer restored keyboard or controller focus.
     const bool pointerMoved = previousPointer_.available &&
         (pointer.x != previousPointer_.x || pointer.y != previousPointer_.y);
     previousPointer_ = pointer;
     if (!pointer.available || !pointer.primaryDown || pointer.primaryPressed || tab_!=MenuTab::Settings) activeSlider_=-1;
+    if (trainingPaused()) {
+        updateTrainingPause(actions, settings, loadout, attachments, pointer, pointerMoved);
+        return;
+    }
+    const bool localRange = allowTrainingPause && screen_ == GameScreen::DevRange;
+    if (localRange && pressed(actions, input::actions::TrainingPause)) {
+        pausePage_ = PausePage::Actions;
+        selectedIndex_ = 0;
+        return;
+    }
     if (pressed(actions, input::actions::ToggleDebug)) {
         debugOverlayEnabled_ = !debugOverlayEnabled_;
     }
@@ -1358,7 +1368,7 @@ void GameMenu::update(
     }
 
     if (screen_ != GameScreen::MainMenu) {
-        if (pressed(actions, input::actions::MenuBack) || pressed(actions, input::actions::SelectMainMenu)) {
+        if (!localRange && (pressed(actions, input::actions::MenuBack) || pressed(actions, input::actions::SelectMainMenu))) {
             setScreen(GameScreen::MainMenu);
         }
         return;
@@ -1429,7 +1439,7 @@ void GameMenu::showMainMenu(MenuTab tab) {
 void GameMenu::showLoadingScreen(GameScreen target, float progress) {
     loadingTarget_ = target;
     loadingProgress_ = std::clamp(progress, 0.0F, 1.0F);
-    screen_ = GameScreen::Loading;
+    setScreen(GameScreen::Loading);
 }
 
 void GameMenu::showDevRange() {
@@ -1494,6 +1504,9 @@ void GameMenu::appendRenderCommands(
         if (tab_ == MenuTab::Gamemodes && duelConnectionError_) {
             addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
         }
+    } else if (trainingPaused()) {
+        appendTrainingPause(frame);
+        if (pausePage_ == PausePage::Settings) renderSettingsTab(frame, selectedIndex_, settings);
     } else if (gameplayActive()) {
         renderDevRangeHud(frame, sample, attachmentSummary, settings, layout, screen_ == GameScreen::OuterFacility,
                           greyboxWorld, physicalSightWeight, navigationVisible && !debugOverlayEnabled_);
@@ -1504,7 +1517,7 @@ void GameMenu::appendRenderCommands(
     if (!gameplayActive()) {
         fitInterfaceCanvas(frame, backendFrameStats, firstRect, firstLine, firstText);
     }
-    if (debugOverlayEnabled_) {
+    if (debugOverlayEnabled_ && !trainingPaused()) {
         renderDebugOverlay(
             frame,
             debugPage_,
@@ -1531,7 +1544,7 @@ MenuTab GameMenu::tab() const {
 }
 
 bool GameMenu::gameplayActive() const {
-    return screen_ == GameScreen::DevRange || screen_ == GameScreen::OuterFacility;
+    return !trainingPaused() && (screen_ == GameScreen::DevRange || screen_ == GameScreen::OuterFacility);
 }
 
 bool GameMenu::loadingPlayableMap() const {
@@ -1565,6 +1578,9 @@ weapons::AttachmentSlot GameMenu::selectedAttachmentSlot() const {
 
 std::string GameMenu::title() const {
     std::string title = "Nemisis - " + std::string(screenName());
+    if (trainingPaused()) {
+        title += pausePage_ == PausePage::Settings ? " / Pause / Settings" : " / Pause";
+    }
     if (screen_ == GameScreen::MainMenu) {
         title += " / ";
         title += tabName();
@@ -1688,6 +1704,7 @@ void GameMenu::activateSelection(
 }
 
 void GameMenu::setScreen(GameScreen screen) {
+    pausePage_ = PausePage::Closed;
     activeSlider_=-1;
     screen_ = screen;
     if (screen_ == GameScreen::MainMenu) {
@@ -1709,9 +1726,7 @@ void GameMenu::showDuelConnectionError() {
 }
 
 void GameMenu::startLoading(GameScreen target) {
-    loadingTarget_ = target;
-    loadingProgress_ = 0.0F;
-    screen_ = GameScreen::Loading;
+    showLoadingScreen(target);
 }
 
 void GameMenu::setTab(MenuTab tab) {
@@ -1812,7 +1827,7 @@ void GameMenu::updatePointer(
     settings::GameSettings& settings,
     weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments) {
-    for (std::size_t index = 0; index < kTabs.size(); ++index) {
+    for (std::size_t index = 0; !trainingPaused() && index < kTabs.size(); ++index) {
         if (!pointerInside(pointer, tabRect(index))) {
             continue;
         }

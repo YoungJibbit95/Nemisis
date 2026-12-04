@@ -1124,6 +1124,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     if (options_.profileMatch) matchProfile_.previousFrame = frameStart;
     auto setupTimer = measureMatchPhase(matchProfile_.cpu.frameSetupMs);
     const auto previousScreen = menu_.screen();
+    const bool wasTrainingPaused = menu_.trainingPaused();
+    const bool localTraining = previousScreen == ui::GameScreen::DevRange && options_.fullGame &&
+        !options_.lockDevRange && !matchRequested() && !greyboxWorld_.authored && !greyboxWorld_.prototype;
     const bool acceptingGameplayInput = menu_.gameplayActive() && !uiConfirmReleasePending_;
     window_.pollEvents(input_);
     if (!fixedFacilityProfile && !options_.scriptedReference()) { actions_.update(window_.inputSnapshot()); }
@@ -1132,8 +1135,10 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     const bool consoleInput = !options_.scriptedReference() &&
         devConsole_.update(actions_, menuPointer, previousScreen == ui::GameScreen::MainMenu);
     if (consoleInput && !devConsole_.isOpen()) uiConfirmReleasePending_ = true;
-    if (uiConfirmReleasePending_ && !actions_.stateOrDefault(input::actions::MenuConfirm).down &&
-        !actions_.stateOrDefault(input::actions::Fire).down) uiConfirmReleasePending_ = false;
+    const bool activationHeld = actions_.stateOrDefault(input::actions::MenuConfirm).down ||
+        actions_.stateOrDefault(input::actions::Fire).down;
+    const bool backHeld = localTraining && actions_.stateOrDefault(input::actions::MenuBack).down;
+    if (uiConfirmReleasePending_ && !activationHeld && !backHeld) uiConfirmReleasePending_ = false;
 #if NEMISIS_HAS_RMLUI
     if (uiShowcase_) {
         const auto action = uiShowcase_->update(context.deltaSeconds, window_.inputSnapshot(), actions_, window_.width(), window_.height());
@@ -1151,7 +1156,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     if (!consoleInput) {
         if (greyboxWorld_.authored) {
             if (actionPressed(actions_, input::actions::MenuBack)) uiQuitRequested_ = true;
-        } else menu_.update(actions_, settings_, activeLoadout_, attachmentRegistry_, menuPointer);
+        } else {
+            menu_.update(actions_, settings_, activeLoadout_, attachmentRegistry_, menuPointer, localTraining);
+        }
     }
     if (menu_.consumeLocalDuelRequest()) {
         options_.matchHost = "127.0.0.1";
@@ -1174,10 +1181,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     advanceMenuFlowSmoke(context);
     if (menu_.gameplayActive() && menu_.screen() != previousScreen) {
         enterPlayableMap();
-        uiConfirmReleasePending_ = actions_.stateOrDefault(input::actions::MenuConfirm).down ||
-            actions_.stateOrDefault(input::actions::Fire).down;
     }
-    if (acceptingGameplayInput && !consoleInput && menu_.screen() == previousScreen && !uiConfirmReleasePending_) {
+    if (menu_.gameplayActive() && (menu_.screen() != previousScreen || wasTrainingPaused)) {
+        uiConfirmReleasePending_ = activationHeld || (wasTrainingPaused && backHeld);
+    }
+    if (acceptingGameplayInput && menu_.gameplayActive() && !consoleInput && menu_.screen() == previousScreen && !uiConfirmReleasePending_) {
         const auto slots = matchRequested() ? input::WeaponSlots::PrimaryAndSidearm : input::WeaponSlots::All;
         gameplayInputBuffer_.captureFrame(actions_, settings_, slots);
     } else {
@@ -1187,14 +1195,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         syncRuntimeLoadout();
         if (!fixedFacilityProfile && !options_.scriptedReference()) { persistUserSettingsIfChanged(); }
     }
-    if (!consoleInput && !matchRequested() && menu_.gameplayActive() && actionPressed(actions_, input::actions::ResetRange)) {
+    if (!wasTrainingPaused && !consoleInput && !matchRequested() && menu_.gameplayActive() && actionPressed(actions_, input::actions::ResetRange)) {
         resetDevRangeState();
     }
     if (!consoleInput && greyboxWorld_.prototype && menu_.gameplayActive() && actionPressed(actions_, input::actions::TogglePrototypeTime)) {
         options_.prototypeNight = !options_.prototypeNight;
         greyboxWorld_.night = options_.prototypeNight;
     }
-    if (!greyboxWorld_.authored && !consoleInput && menu_.screen() == ui::GameScreen::DevRange && actionPressed(actions_, input::actions::CycleDrillVariant)) {
+    if (!wasTrainingPaused && !greyboxWorld_.authored && !consoleInput && menu_.gameplayActive() && menu_.screen() == ui::GameScreen::DevRange && actionPressed(actions_, input::actions::CycleDrillVariant)) {
         dev::cycleDevRangeDrillVariant(devRangeSession_, devRangeTuning_);
         dev::configureDevTargetRangeForDrillVariant(targetRange_, devRangeSession_.drill.variant);
     }
@@ -1239,8 +1247,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck;
     frameInfo.bloomStrength = settings_.video.bloomEnabled ? renderTuning_.bloomStrength : 0.0F;
     frameInfo.bloomThreshold = renderTuning_.bloomThreshold;
-    frameInfo.clearColor = menu_.gameplayActive() ? devSandbox_.clearColor() : menu_.clearColor();
-    if (menu_.gameplayActive()) {
+    const bool showWorld = menu_.gameplayActive() || menu_.trainingPaused();
+    frameInfo.clearColor = showWorld ? devSandbox_.clearColor() : menu_.clearColor();
+    if (showWorld) {
         frameInfo.directionalShadows = renderTuning_.directionalShadows;
         frameInfo.directionalShadows.enabled |= options_.directionalShadows;
         frameInfo.materialTexturesEnabled = options_.materialTextures || renderTuning_.materialTexturesEnabled;

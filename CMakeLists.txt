@@ -85,6 +85,7 @@ add_executable(nemisis_game
     game/src/settings/GameSettings.cpp
     game/src/settings/UserSettingsPersistence.cpp
     game/src/ui/GameMenu.cpp
+    game/src/ui/TrainingPause.cpp
     game/src/ui/UiCanvas.cpp
     game/src/weapons/WeaponAttachments.cpp
 )
@@ -297,6 +298,7 @@ add_executable(nemisis_game_menu_tests
     game/src/player/PlayerProfile.cpp
     game/src/settings/GameSettings.cpp
     game/src/ui/GameMenu.cpp
+    game/src/ui/TrainingPause.cpp
     game/src/ui/UiCanvas.cpp
     game/src/weapons/WeaponAttachments.cpp
     tests/game_menu_tests.cpp
