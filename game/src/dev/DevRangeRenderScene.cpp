@@ -1846,6 +1846,7 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
         return;
     }
 
+    bool hasCookedGeometry = false;
     if (const auto* map = desc.greyboxWorld->prototype) {
         const bool coreReady = appendMesh(frame, desc, map->core, {}, {1,1,1}, 0, {1,1,1,1}, stats,
             0, 0, novacore::render::RenderMeshLayer::World, false);
@@ -1923,10 +1924,12 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
             if (inside)
                 (void)appendMesh(frame, desc, map->detail, {}, {1,1,1}, 0, {1,1,1,1}, stats,
                     0, 0, novacore::render::RenderMeshLayer::World, false);
-            return;
+            if (desc.greyboxWorld->studioObjects.objects.empty()) return;
+            hasCookedGeometry = true;
         }
     }
     for (const auto& primitive : desc.greyboxWorld->primitives) {
+        if (hasCookedGeometry && !primitive.studioAddition) continue;
         if (!desc.greyboxWorld->authored && desc.greyboxWorld->id == kOuterFacilityWorldId && primitive.id.starts_with("grove_trunk_") &&
             findMesh(desc, "map_facility_grove_01").isValid()) {
             continue; // Matching visible trunks are bundled into the grove resource.

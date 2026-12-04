@@ -190,7 +190,10 @@ void GameApp::onStartup() {
     } else if (options_.runDeploymentSmoke) {
         menu_.showLoadingScreen(ui::GameScreen::DevRange);
     } else if (options_.startInFacility) {
-        menu_.selectPrototype(options_.localMatchPort ? nullptr : options_.prototype);
+        if (!options_.prototypeLayout.empty()) {
+            auto layout = dev::loadPrototypeWorld(*options_.prototype, options_.prototypeLayout);
+            menu_.setMatchWorld(layout);
+        } else menu_.selectPrototype(options_.localMatchPort ? nullptr : options_.prototype);
         menu_.showOuterFacility();
         greyboxWorld_ = menu_.prototypePreview() ? *menu_.prototypePreview() : dev::createOuterFacilityWorld();
         greyboxWorld_.night = options_.prototypeNight;
@@ -435,7 +438,7 @@ void GameApp::onShutdown() {
     renderer_.shutdown();
     audio_.close();
     window_.shutdown();
-    if (options_.authoredVulkanSmoke && !authoredVulkanSmokePassed_)
+    if ((options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke) && !authoredVulkanSmokePassed_)
         throw std::runtime_error("Authored Vulkan smoke ended without actual world frame submission");
     if (options_.runPrivateMatchSmoke && privateSmokeStage_ != 3)
         throw std::runtime_error("Private match smoke ended before returning to the menu");
@@ -1428,14 +1431,25 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     renderer_.endFrame();
     if (greyboxWorld_.authored&&!greyboxWorld_.authoredMeshes.instances.empty()&&renderer_.meshResourceStats().failedResources)
         throw std::runtime_error("Authored map mesh GPU upload failed; inspect renderer diagnostics");
-    if (options_.authoredVulkanSmoke && !authoredVulkanSmokePassed_) {
+    if ((options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke) && !authoredVulkanSmokePassed_) {
         const auto stats=renderer_.backendFrameStats();
         if (stats.submittedFrames>=3 && stats.swapchainReady &&
-            (greyboxWorld_.authoredMeshes.instances.empty()||renderer_.meshResourceStats().pendingUploadResources==0)) {
+            ((!options_.prototypeLayoutSmoke && greyboxWorld_.authoredMeshes.instances.empty()) ||
+             renderer_.meshResourceStats().pendingUploadResources==0)) {
+            if (options_.prototypeLayoutSmoke) {
+                const auto draws = [&](std::string_view id) { return std::ranges::any_of(frameInfo.worldMeshes,
+                    [&](const auto& mesh) { return mesh.assetId == id; }); };
+                if (!greyboxWorld_.prototype || renderer_.meshResourceStats().failedResources ||
+                    !stats.worldMeshVisibility.indexedDraws || !stats.worldMeshVisibility.submittedIndices ||
+                    !draws(greyboxWorld_.prototype->core) || !draws(greyboxWorld_.prototype->detail) ||
+                    !draws(greyboxWorld_.prototype->sky))
+                    throw std::runtime_error("Nysa-3 prototype Vulkan smoke: missing full-map draws");
+            }
             if (renderer_.backendName()!="vulkan-world" || stats.pipelineCreateFailureCount ||
                 stats.lastWorldBoxCount!=frameInfo.worldBoxes.size())
                 throw std::runtime_error("Authored Vulkan smoke: actual world draw submission failed");
             for (const auto& box:greyboxWorld_.primitives) {
+                if (options_.prototypeLayoutSmoke && !box.studioAddition) continue;
                 const auto visible=std::ranges::any_of(frameInfo.worldBoxes,[&](const auto& draw) {
                     return (draw.center-box.center).lengthSquared()<0.000001F &&
                            (draw.halfExtents-box.halfExtents).lengthSquared()<0.000001F;
@@ -1473,6 +1487,10 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 " mesh_assets="+std::to_string(greyboxWorld_.authoredMeshes.assets.size())+
                 " color_box_draws="+std::to_string(stats.lastWorldBoxDrawCount)+
                 " mesh_indices_saved_by_lod="+std::to_string(stats.worldMeshVisibility.lodReducedIndices));
+            if (options_.prototypeLayoutSmoke)
+                novacore::core::logInfo("game", "Nysa-3 prototype Vulkan smoke passed: core, detail, sky; indexed_draws="
+                    + std::to_string(stats.worldMeshVisibility.indexedDraws) + " indices=" + std::to_string(stats.worldMeshVisibility.submittedIndices)
+                    + " studio_objects=" + std::to_string(greyboxWorld_.studioObjects.objects.size()));
             uiQuitRequested_=true;
         }
     }
@@ -2054,6 +2072,21 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
         screen == ui::GameScreen::OuterFacility;
     const auto start = std::chrono::steady_clock::now();
     if (!assetCatalogInitialized_) { loadAssetCatalog(); assetCatalogInitialized_ = true; }
+    if (!greyboxWorld_.studioObjects.objects.empty() && greyboxWorld_.authoredMeshes.instances.empty()) {
+        if (auto error = world::loadStudioMeshInstances(greyboxWorld_.studioObjects, assetCatalog_, greyboxWorld_.authoredMeshes))
+            throw std::runtime_error(*error);
+    }
+    if (!greyboxWorld_.authoredMeshes.assets.empty()) {
+        // The CPU adapter imported and validated each distinct mesh once.
+        // Register these as static resources, independently of player rigs.
+        for (const auto& [id,mesh]:greyboxWorld_.authoredMeshes.assets) {
+            const auto key=nemisis::world::authoredMeshResourceId(id);
+            if (devMeshResources_.contains(key)) continue;
+            const auto handle=renderer_.registerSharedStaticMesh(key,mesh);
+            if (!handle.isValid()) throw std::runtime_error("Authored mesh registration failed: "+id);
+            devMeshResources_.emplace(key,handle);
+        }
+    }
     const auto requested = playableAssetIds(facilityOnly);
     if ((rangeResourcesLoaded_ || (facilityOnly && playableResourcesLoaded_)) &&
         std::ranges::all_of(requested, [this](auto id) { return devMeshResources_.contains(std::string(id)); })) return;
@@ -2104,17 +2137,6 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
         }
     } else {
         registerDevMeshResources(missing);
-    }
-    if (greyboxWorld_.authored) {
-        // The CPU adapter imported and validated each distinct mesh once.
-        // Register these as static resources, independently of player rigs.
-        for (const auto& [id,mesh]:greyboxWorld_.authoredMeshes.assets) {
-            const auto key=nemisis::world::authoredMeshResourceId(id);
-            if (devMeshResources_.contains(key)) continue;
-            const auto handle=renderer_.registerSharedStaticMesh(key,mesh);
-            if (!handle.isValid()) throw std::runtime_error("Authored mesh registration failed: "+id);
-            devMeshResources_.emplace(key,handle);
-        }
     }
     novacore::core::logInfo("game", "Map resources ready: " + (greyboxWorld_.authored?greyboxWorld_.id:loadedMapName(facilityOnly, menu_)) +
         " new_meshes=" + std::to_string(batch.renderableAssetCount) + " total_meshes=" + std::to_string(devAssetSummary_.renderableAssetCount) +
@@ -2425,12 +2447,12 @@ void GameApp::syncMatchMap(net::MatchMap map) {
 }
 
 void GameApp::enterPlayableMap(const dev::GreyboxWorld* matchWorld) {
-    loadPlayableResources(menu_.screen());
     if (!greyboxWorld_.authored) {
         greyboxWorld_ = matchWorld ? *matchWorld : (menu_.screen() == ui::GameScreen::OuterFacility
             ? (menu_.prototypePreview() ? *menu_.prototypePreview() : dev::createOuterFacilityWorld()) : dev::createDevRangeGreyboxWorld());
         greyboxWorld_.night = options_.prototypeNight;
     }
+    loadPlayableResources(menu_.screen());
     if (!physicsProps_) { staticCollision_ = dev::buildGreyboxPhysicsWorld(greyboxWorld_); }
     dev::resetDevRangeSession(devRangeSession_);
     devSandbox_ = {};

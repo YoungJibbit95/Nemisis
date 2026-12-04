@@ -39,10 +39,19 @@ int main(int argc, char** argv) {
             std::cerr << "Usage: nemisis_game --map FILE [--check-map | --vulkan-smoke]\n"; return 2;
         }
         try {
+            const bool prototypeLayout = std::filesystem::path(argv[2]).extension() == ".map";
             if (check) {
                 nemisis::assets::GameAssetCatalog catalog;
                 const auto loaded = catalog.loadFromJson("configs/assets/nemisis_assets.json");
                 if (!loaded.ok()) { std::cerr << "Asset catalog unavailable: " << loaded.errors.front() << '\n'; return 1; }
+                if (prototypeLayout) {
+                    auto world = nemisis::dev::loadPrototypeWorld(nemisis::dev::nysaPrototype(), argv[2]);
+                    if (auto error = nemisis::world::loadStudioMeshInstances(world.studioObjects, catalog, world.authoredMeshes))
+                        throw std::runtime_error(*error);
+                    std::cout << "Nysa-3 prototype validated: boxes=" << world.primitives.size() << " models=" << world.models.size()
+                        << " props=" << world.propPositions.size() << " lights=" << world.lights.size() << " studio_objects=" << world.studioObjects.objects.size() << '\n';
+                    return 0;
+                }
                 nemisis::dev::GreyboxWorld world;
                 if (auto error = nemisis::world::loadAuthoredWorld(argv[2],catalog,world)) {
                     std::cerr << *error << '\n'; return 1;
@@ -53,9 +62,17 @@ int main(int argc, char** argv) {
                 return 0;
             }
             nemisis::game::GameAppOptions options{};
-            options.authoredMap=argv[2]; options.autoEnterDevRange=true; options.lockDevRange=true;
+            if (prototypeLayout) {
+                options.prototypeLayout = argv[2];
+                options.prototype = &nemisis::dev::nysaPrototype();
+                options.fullGame = true;
+                options.startInFacility = true;
+                options.prototypeLayoutSmoke = smoke;
+            } else {
+                options.authoredMap=argv[2]; options.autoEnterDevRange=true; options.lockDevRange=true;
+                options.authoredVulkanSmoke=smoke;
+            }
             options.preferVulkanRenderer=true; options.requireVulkanRenderer=true;
-            options.authoredVulkanSmoke=smoke;
             options.materialTextures=true;
 #if defined(NEMISIS_PROJECT_FPS_PREVIEW) && defined(NEMISIS_ENABLE_HAND_IK)
             options.projectRifleReady=true;

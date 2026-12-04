@@ -29,4 +29,6 @@ inline std::string authoredMeshResourceId(std::string_view id) {
     AuthoredMeshes& set,const novacore::world::WorldObject& object,
     const assets::GameAssetCatalog& catalog,const std::filesystem::path& projectRoot);
 
+[[nodiscard]] std::optional<std::string> loadStudioMeshInstances(const novacore::world::WorldDocument& doc,
+    const assets::GameAssetCatalog& catalog, AuthoredMeshes& out);
 } // namespace nemisis::world

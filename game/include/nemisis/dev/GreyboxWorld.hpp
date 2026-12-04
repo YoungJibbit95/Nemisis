@@ -4,6 +4,8 @@
 #include "nemisis/world/AuthoredMeshes.hpp"
 
 #include <array>
+#include <filesystem>
+#include <istream>
 #include <string>
 #include <vector>
 #include <string_view>
@@ -40,6 +42,7 @@ struct GreyboxPrimitive final {
     GreyboxRampDirection rampDirection = GreyboxRampDirection::None;
     float stepOverrideHeight = 0.0F;
     bool rendersAsMesh = false;
+    bool studioAddition = false;
 };
 
 struct PrototypeMap final {
@@ -94,6 +97,7 @@ struct GreyboxWorld final {
     std::vector<novacore::math::Vec3> propPositions;
     std::vector<PrototypeLight> lights;
     std::vector<PrototypeModel> models;
+    novacore::world::WorldDocument studioObjects;
     bool night = false;
     const PrototypeMap* prototype = nullptr;
     std::array<float, 4> zenith{0.035F, 0.09F, 0.21F, 1.F};
@@ -103,7 +107,9 @@ struct GreyboxWorld final {
     nemisis::world::AuthoredMeshes authoredMeshes;
 };
 
-[[nodiscard]] GreyboxWorld loadPrototypeWorld(const PrototypeMap& map);
+[[nodiscard]] GreyboxWorld loadPrototypeWorld(const PrototypeMap& map, const std::filesystem::path& layout = {});
+[[nodiscard]] GreyboxWorld readPrototypeWorld(const PrototypeMap& map, std::istream& input, const std::string& path, bool requireIdentity);
+[[nodiscard]] const PrototypeMap& nysaPrototype();
 [[nodiscard]] GreyboxWorld createDevRangeGreyboxWorld();
 [[nodiscard]] const GreyboxPrimitive* findPrimitive(const GreyboxWorld& world, const std::string& id);
 [[nodiscard]] std::size_t countPrimitivesByKind(const GreyboxWorld& world, GreyboxPrimitiveKind kind);

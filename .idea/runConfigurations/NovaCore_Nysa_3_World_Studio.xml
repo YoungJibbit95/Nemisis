@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="NovaCore World Studio - Nysa-3" type="CMakeRunConfiguration" factoryName="Application" PROJECT_NAME="Nemisis" TARGET_NAME="novacore_world_editor" CONFIG_NAME="Debug" RUN_TARGET_PROJECT_NAME="Nemisis" RUN_TARGET_NAME="novacore_world_editor" PROGRAM_PARAMS="--studio-ui --project-root . --map assets/maps/prototypes/nysa.map --asset-manifest configs/assets/nemisis_assets.json --game cmake-build-debug/nemisis_game.exe --studio-layout cmake-build-debug/novacore-nysa-studio.ini" WORKING_DIR="file://$PROJECT_DIR$">
+    <method v="2"><option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" /></method>
+  </configuration>
+</component>

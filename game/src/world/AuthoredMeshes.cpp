@@ -65,4 +65,14 @@ std::optional<std::string> addAuthoredMesh(AuthoredMeshes& set,
     return {};
 }
 
+std::optional<std::string> loadStudioMeshInstances(const novacore::world::WorldDocument& doc,
+    const assets::GameAssetCatalog& catalog, AuthoredMeshes& out) {
+    AuthoredMeshes meshes;
+    for (const auto& obj : doc.objects) {
+        if (!std::holds_alternative<novacore::world::WorldMeshInstance>(obj.data) && obj.textureAssetId.empty()) continue;
+        if (auto error = addAuthoredMesh(meshes, obj, catalog, ".")) return error;
+    }
+    out = std::move(meshes);
+    return {};
+}
 } // namespace nemisis::world
