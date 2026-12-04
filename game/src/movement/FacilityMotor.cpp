@@ -183,6 +183,9 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
             state.mode = movement::MovementMode::Grounded;
             state.wallRunTimeRemaining = 0.0F;
             state.hasWallRunContact = false;
+            if (state.landedThisTick) {
+                motor.tryBeginBufferedSlide(state, movementCommand);
+            }
         }
     } else if (!wallRunning &&
         (state.mode == movement::MovementMode::Grounded ||
