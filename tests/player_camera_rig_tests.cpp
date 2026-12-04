@@ -120,6 +120,46 @@ void testSprintExpandsFovAndBob() {
     expect(frame.headBobOffset.y > 0.0F, "grounded sprint produces head bob");
 }
 
+void testCameraFollowsSolvedTravelAndJumpOnTheSameTick() {
+    using namespace nemisis;
+    player::CameraRigState state{};
+    player::CameraRigInput input{};
+    input.visualMotionScale = 0.0F;
+    (void)player::updateCameraRig(state, input);
+
+    input.playerVelocity.z = 8.6F;
+    for (int tick = 0; tick < 30; ++tick) {
+        input.playerPosition.z += input.playerVelocity.z * input.fixedDeltaSeconds;
+        (void)player::updateCameraRig(state, input);
+    }
+    expectNear(state.position.z, input.playerPosition.z, 0.0001F,
+        "the running eye reaches the solved feet on the current tick");
+    const auto stopped = state.position;
+    input.playerVelocity = {};
+    (void)player::updateCameraRig(state, input);
+    expectNear(state.position.z, stopped.z, 0.0001F, "the camera stops when the player stops");
+
+    input.movementMode = movement::MovementMode::Airborne;
+    input.playerVelocity.y = 6.0F;
+    input.playerPosition.y = 0.10F;
+    const auto rising = player::updateCameraRig(state, input);
+    expectNear(rising.position.y, 1.75F, 0.0001F, "takeoff moves the eye with the capsule");
+    input.playerVelocity.y = -4.8F;
+    input.playerPosition.y = 0.02F;
+    const auto falling = player::updateCameraRig(state, input);
+    expectNear(falling.position.y, 1.67F, 0.0001F, "descent follows the solved height");
+    input.movementMode = movement::MovementMode::Grounded;
+    input.playerVelocity.y = 0.0F;
+    input.playerPosition.y = 0.0F;
+    const auto landed = player::updateCameraRig(state, input);
+    expectNear(landed.position.y, 1.65F, 0.0001F, "the eye reaches the ground on the contact tick");
+
+    input.playerPosition.y = 0.20F;
+    const auto stepped = player::updateCameraRig(state, input);
+    expect(stepped.position.y > 1.65F && stepped.position.y < 1.85F,
+        "stepping onto a stair retains gradual vertical camera travel");
+}
+
 void testWeaponRecoilAffectsVisualView() {
     nemisis::player::CameraRigState state{};
     nemisis::player::CameraRigInput input{};
@@ -271,6 +311,7 @@ int main() {
     testRenderCameraTravelReplaysOnlyConfirmedGroundMotion();
     testCameraInitializesAtEyeHeight();
     testSprintExpandsFovAndBob();
+    testCameraFollowsSolvedTravelAndJumpOnTheSameTick();
     testWeaponRecoilAffectsVisualView();
     testAdsNarrowsVisualFov();
     testFastLookProducesBoundedWeaponInertia();
