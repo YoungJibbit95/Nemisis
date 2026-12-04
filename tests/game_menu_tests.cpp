@@ -519,6 +519,24 @@ void testFacilityObjectiveTracksLiveTargets() {
         "clearing the dock shows the replay and return controls");
 }
 
+void testMovementLabHudShowsNextActionAndResult() {
+    nemisis::ui::GameMenu menu;
+    menu.showDevRange();
+    nemisis::dev::DevSandboxSample sample{};
+    sample.rangeSession.drill.variant = nemisis::dev::DevRangeDrillVariant::MovementLab;
+    const auto shows = [&](nemisis::dev::DevRangeCourseStage stage, std::string_view text) {
+        sample.rangeSession.drill.courseStage = stage;
+        novacore::render::RenderFrameInfo frame{};
+        menu.appendRenderCommands(frame, sample, {}, "", "", 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+        return std::any_of(frame.debugTexts.begin(), frame.debugTexts.end(),
+            [text](const auto& label) { return label.text == text; });
+    };
+    using enum nemisis::dev::DevRangeCourseStage;
+    expect(shows(Jump, "Jump from the slide and hold Jump"), "slide entry updates the visible course prompt");
+    expect(shows(Finished, "Course complete") && shows(Missed, "Chain broken"),
+        "successful and missed landings show distinct course results");
+}
+
 void testCombatFeedbackBetweenSimulationTicks() {
     nemisis::ui::GameMenu menu;
     menu.showDevRange();
@@ -658,6 +676,7 @@ int main() {
     testDevRangeHudUsesPlayableResponsiveLayout();
     testCombatFeedbackBetweenSimulationTicks();
     testFacilityObjectiveTracksLiveTargets();
+    testMovementLabHudShowsNextActionAndResult();
     testNetworkDebugOverlayIncludesPredictionTelemetry();
 
     if (failures > 0) {

@@ -1021,6 +1021,17 @@ void renderDevRangeHud(
         addHudText(frame, layout, x + 14, y + 52, 1.3F, palette::TextSecondary, detail);
         return;
     }
+    if (sample.rangeSession.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
+        const auto& drill = sample.rangeSession.drill;
+        addHudPanel(frame, layout, 416, layout.safeInsetY, 508, 84, 10, palette::Success, true);
+        addHudText(frame, layout, 434, layout.safeInsetY + 10, 1.15F, palette::TextSecondary,
+            "MOVEMENT LAB  /  LEDGE RUN");
+        addHudText(frame, layout, 434, layout.safeInsetY + 31, 1.65F, palette::TextPrimary,
+            std::string(dev::devRangeCourseInstruction(drill.courseStage)));
+        addHudText(frame, layout, 434, layout.safeInsetY + 61, 1.05F, palette::TextSecondary,
+            fixedOne(drill.elapsedSeconds) + " s     P  Restart     V  Change drill");
+        return;
+    }
     addHudPanel(frame, layout, 386.0F, layout.safeInsetY, 508.0F, 84.0F, 10.0F, palette::Success, true);
     addHudText(
         frame,
