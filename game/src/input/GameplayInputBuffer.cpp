@@ -31,7 +31,7 @@ void GameplayInputBuffer::clear() {
 }
 
 void GameplayInputBuffer::captureFrame(
-    const novacore::platform::InputActionMap& actions, const settings::GameSettings& settings) {
+    const novacore::platform::InputActionMap& actions, const settings::GameSettings& settings, WeaponSlots slots) {
     const auto look = readPlayerLookInput(actions, settings);
     pending_.mouseLookDelta.x += look.mouseDelta.x;
     pending_.mouseLookDelta.y += look.mouseDelta.y;
@@ -44,9 +44,15 @@ void GameplayInputBuffer::captureFrame(
     mergeEdge(pending_.mantlePressed, pressed(actions, actions::Mantle));
     mergeEdge(pending_.reloadPressed, pressed(actions, actions::Reload));
     mergeEdge(pending_.pickupWeaponPressed, pressed(actions, actions::PickupWeapon));
-    mergeEdge(pending_.switchWeaponPrimaryPressed, pressed(actions, actions::SwitchWeaponPrimary));
-    mergeEdge(pending_.switchWeaponSmgPressed, pressed(actions, actions::SwitchWeaponSmg));
-    mergeEdge(pending_.switchWeaponSidearmPressed, pressed(actions, actions::SwitchWeaponSidearm));
+    const bool primary = pressed(actions, actions::SwitchWeaponPrimary);
+    const bool smg = slots == WeaponSlots::All && pressed(actions, actions::SwitchWeaponSmg);
+    const bool sidearm = pressed(actions, actions::SwitchWeaponSidearm);
+    if (primary || smg || sidearm) {
+        // The newest frame with a slot selection supersedes earlier choices before the tick.
+        pending_.switchWeaponPrimaryPressed = primary;
+        pending_.switchWeaponSmgPressed = smg;
+        pending_.switchWeaponSidearmPressed = sidearm;
+    }
 }
 
 player::PlayerInputCommand GameplayInputBuffer::consumeTick(

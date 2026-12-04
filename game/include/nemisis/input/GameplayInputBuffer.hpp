@@ -7,6 +7,8 @@
 
 namespace nemisis::input {
 
+enum class WeaponSlots { All, PrimaryAndSidearm };
+
 struct GameplayInputBufferState final {
     novacore::math::Vec2 mouseLookDelta{};
     bool firePressed = false;
@@ -25,7 +27,8 @@ struct GameplayInputBufferState final {
 class GameplayInputBuffer final {
 public:
     void clear();
-    void captureFrame(const novacore::platform::InputActionMap& actions, const settings::GameSettings& settings = {});
+    void captureFrame(const novacore::platform::InputActionMap& actions, const settings::GameSettings& settings = {},
+                      WeaponSlots slots = WeaponSlots::All);
     [[nodiscard]] player::PlayerInputCommand consumeTick(
         const novacore::platform::InputActionMap& actions, std::uint64_t tick);
 

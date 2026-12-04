@@ -287,6 +287,61 @@ void testGameplayInputBufferCarriesEdgesAcrossFrameBeforeFixedTick() {
     expect(!secondCommand.jumpPressed && !secondCommand.reloadPressed, "consumed input buffer does not repeat edges");
 }
 
+void testLatestWeaponSelectionBeforeFixedTick() {
+    using namespace nemisis::input;
+    using namespace novacore::platform;
+    auto actions = createDefaultActionMap();
+    GameplayInputBuffer buffer;
+    InputSnapshot snapshot;
+    const InputControl primary{InputControlKind::KeyboardKey, key_codes::Digit4};
+    const InputControl smg{InputControlKind::KeyboardKey, key_codes::Digit5};
+    const InputControl sidearm{InputControlKind::KeyboardKey, key_codes::Digit6};
+    const InputControl reload{InputControlKind::KeyboardKey, key_codes::R};
+    const auto capture = [&] {
+        actions.update(snapshot);
+        buffer.captureFrame(actions);
+        snapshot.beginFrame();
+    };
+
+    snapshot.setButton(primary, true, InputDeviceKind::KeyboardMouse);
+    snapshot.setButton(reload, true, InputDeviceKind::KeyboardMouse);
+    capture();
+    snapshot.setButton(smg, true, InputDeviceKind::KeyboardMouse);
+    capture();
+    snapshot.setButton(sidearm, true, InputDeviceKind::KeyboardMouse);
+    capture();
+    capture(); // A quiet render frame must retain the newest choice.
+    const auto first = buffer.consumeTick(actions, 41);
+    expect(first.switchWeaponSidearmPressed && !first.switchWeaponPrimaryPressed && !first.switchWeaponSmgPressed,
+           "only the latest slot selection reaches the fixed tick");
+    expect(first.reloadPressed, "a newer slot selection preserves unrelated input edges");
+    const auto next = buffer.consumeTick(actions, 42);
+    expect(!next.switchWeaponPrimaryPressed && !next.switchWeaponSmgPressed && !next.switchWeaponSidearmPressed,
+           "held slot keys do not repeat their selection in catch-up ticks");
+}
+
+void testSlotSelectionRespectsLoadout() {
+    using namespace nemisis::input;
+    using namespace novacore::platform;
+    auto actions = createDefaultActionMap();
+    GameplayInputBuffer match;
+    GameplayInputBuffer range;
+    InputSnapshot snapshot;
+    for (const auto key : {key_codes::Digit6, key_codes::Digit5}) {
+        snapshot.beginFrame();
+        snapshot.setButton({InputControlKind::KeyboardKey, key}, true, InputDeviceKind::KeyboardMouse);
+        actions.update(snapshot);
+        match.captureFrame(actions, {}, WeaponSlots::PrimaryAndSidearm);
+        range.captureFrame(actions);
+    }
+    const auto matchTick = match.consumeTick(actions, 12);
+    const auto rangeTick = range.consumeTick(actions, 12);
+    expect(matchTick.switchWeaponSidearmPressed && !matchTick.switchWeaponSmgPressed,
+           "the unavailable match SMG cannot cancel a pending sidearm switch");
+    expect(rangeTick.switchWeaponSmgPressed && !rangeTick.switchWeaponSidearmPressed,
+           "the available range SMG supersedes a pending sidearm switch");
+}
+
 void testMouseDisplacementAcrossRenderRates() {
     using namespace nemisis::input;
     using namespace novacore::platform;
@@ -401,6 +456,8 @@ int main() {
     testWeaponInteractionActionsBuildCommand();
     testDevRangeUtilityActionsAreBound();
     testGameplayInputBufferCarriesEdgesAcrossFrameBeforeFixedTick();
+    testLatestWeaponSelectionBeforeFixedTick();
+    testSlotSelectionRespectsLoadout();
     testMouseDisplacementAcrossRenderRates();
     testMixedLookSourcesAndShortTriggerTap();
 
