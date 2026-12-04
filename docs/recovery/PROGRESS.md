@@ -1,5 +1,24 @@
 # Recovery progress
 
+## Movement and animation checkpoint · 4 December 2026
+
+The [capability audit](movement/Movement-Faehigkeiten.md) records the source
+and runtime evidence for physics, presentation, animation and networking.
+The [lab measurements](movement/Movement-Labor/README.md) include six 60 Hz
+routes and a one-parameter friction comparison. The production movement
+configuration retains its existing values. [Implementation roadmap](movement/Movement-Roadmap.md)
+and [skill provenance](movement/Movement-Skills.md) accompany the measurements.
+
+The swept landing buffer, A1 camera and developer trace are in [#118](https://github.com/YoungJibbit95/Nemisis/pull/118),
+[#122](https://github.com/YoungJibbit95/Nemisis/pull/122) and [#121](https://github.com/YoungJibbit95/Nemisis/pull/121).
+The game and Studio pinned the published motor replay fix together in
+[#123](https://github.com/YoungJibbit95/Nemisis/pull/123). Follow the package
+records for the [playable ledge course](https://github.com/YoungJibbit95/Nemisis/pull/127),
+[observer landing](https://github.com/YoungJibbit95/Nemisis/pull/129),
+[first-person contact prototype](https://github.com/YoungJibbit95/Nemisis/pull/130)
+and [ramp physics](https://github.com/YoungJibbit95/Nemisis/pull/131) for their
+individual acceptance evidence and merge status.
+
 ## Native Studio reference workspaces
 
 [Engine #108](https://github.com/YoungJibbit95/Novacore-Engine/pull/108)
