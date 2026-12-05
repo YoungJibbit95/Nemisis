@@ -409,7 +409,7 @@ target_compile_definitions(nemisis_player_skeletal_animator_tests
         NEMISIS_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
-target_link_libraries(nemisis_player_skeletal_animator_tests PRIVATE Novacore::Engine)
+target_link_libraries(nemisis_player_skeletal_animator_tests PRIVATE nemisis_match)
 nemisis_copy_mingw_runtime(nemisis_player_skeletal_animator_tests)
 add_test(NAME nemisis_player_skeletal_animator_tests COMMAND nemisis_player_skeletal_animator_tests)
 
