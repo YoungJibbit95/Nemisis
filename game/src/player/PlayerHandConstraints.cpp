@@ -193,6 +193,44 @@ bool buildPlayerHandConstraintRig(const animation::Skeleton& skeleton, PlayerHan
     return true;
 }
 
+namespace {
+bool braceA1Palm(const A1SupportWall& wall, const UniformFrame& armsWorld,
+                 const UniformFrame& shoulder, const UniformFrame& wrist, float reach,
+                 const animation::Socket& socket, UniformFrame& grip) {
+    const auto normal = wall.normal;
+    const bool xFace = std::abs(normal.x) == 1.0F && normal.y == 0.0F && normal.z == 0.0F;
+    const bool zFace = std::abs(normal.z) == 1.0F && normal.y == 0.0F && normal.x == 0.0F;
+    if ((!xFace && !zFace) || !(wall.weight > 0.0F)) return false;
+    const math::Vec3 up{0, 1, 0};
+    const auto tangent = cross(up, normal);
+    const auto shoulderWorld = armsWorld.position + animation::rotate(armsWorld.rotation, shoulder.position) * armsWorld.scale;
+    const auto facePoint = wall.center + normal * (xFace ? wall.halfExtents.x : wall.halfExtents.z);
+    const float clearance = dot(shoulderWorld - facePoint, normal);
+    if (clearance <= 0.0F) return false;
+    const float scale = wrist.scale * armsWorld.scale;
+    // On the A1 glove the skin reaches 40 mm along hand-local +Z from the wrist.
+    const auto goal = shoulderWorld + tangent * (0.25F * scale) + up * (0.03F * scale)
+        + normal * (0.040F * scale - clearance);
+    const auto pad = goal - wall.center;
+    const float halfLength = xFace ? wall.halfExtents.z : wall.halfExtents.x;
+    // The full open glove, including fingertips, must fit on this finite face.
+    if (std::abs(dot(pad, tangent)) + .20F * scale > halfLength ||
+        std::abs(pad.y) + .20F * scale > wall.halfExtents.y ||
+        (goal - shoulderWorld).lengthSquared() >= reach * reach) return false;
+    const auto y = tangent * .6F + up * .8F;
+    const auto z = normal * -1.0F;
+    const auto x = cross(y, z);
+    animation::Mat4 basis;
+    basis.values = {x.x, y.x, z.x, 0, x.y, y.y, z.y, 0, x.z, y.z, z.z, 0, 0, 0, 0, 1};
+    UniformFrame hand;
+    if (!frameFromMatrix(basis, hand)) return false;
+    const auto weight = std::clamp(wall.weight, 0.0F, 1.0F);
+    grip.position = animation::lerp(grip.position, goal + animation::rotate(hand.rotation, socket.local.translation * scale), weight);
+    grip.rotation = animation::slerp(grip.rotation, animation::multiply(hand.rotation, socket.local.rotation), weight);
+    return true;
+}
+} // namespace
+
 PlayerHandConstraintResult applyPlayerHandConstraints(
     const PlayerHandConstraintRig& rig, const animation::Skeleton& skeleton,
     const animation::LocalPose& baseLocal, const animation::GlobalPose& baseGlobal,
@@ -236,7 +274,7 @@ PlayerHandConstraintResult applyPlayerHandConstraints(
     }
     PlayerHandConstraintResult result;
     result.status = HandConstraintStatus::Applied;
-    const std::array grips{targets.rightGripWorld, targets.leftGripWorld};
+    std::array grips{targets.rightGripWorld, targets.leftGripWorld};
     for (std::size_t side = 0; side < rig.arms.size(); ++side) {
         const auto& arm = rig.arms[side];
         const auto& socket = skeleton.sockets[arm.socketIndex];
@@ -254,6 +292,28 @@ PlayerHandConstraintResult applyPlayerHandConstraints(
         pole = animation::rotate(parent.rotation, pole);
         if (targets.elbowPolesModel && !unit((*targets.elbowPolesModel)[side], pole)) {
             return invalid();
+        }
+        if (side == 1 && targets.supportWall) {
+            const float reach = armsWorld.scale * (std::sqrt((shoulder.position - elbow.position).lengthSquared()) +
+                std::sqrt((elbow.position - wrist.position).lengthSquared())) * .98F;
+            if (braceA1Palm(*targets.supportWall, armsWorld, shoulder, wrist, reach, socket, grip)) {
+                grips[side] = animation::matrixFromTransform({grip.position, grip.rotation});
+                // Bend below the wrist and into free space instead of through the panel.
+                const auto away = targets.supportWall->normal + math::Vec3{0, -1, 0};
+                const auto wallPole = animation::rotate(animation::conjugate(armsWorld.rotation), away);
+                const auto weight = std::clamp(targets.supportWall->weight, 0.0F, 1.0F);
+                pole = animation::lerp(pole, wallPole, weight);
+                for (std::size_t joint = 0; joint < skeleton.joints.size(); ++joint) {
+                    const auto& bone = skeleton.joints[joint];
+                    if (!bone.name.ends_with(".L") || !(bone.name.starts_with("index.") || bone.name.starts_with("middle.") ||
+                        bone.name.starts_with("ring.") || bone.name.starts_with("little.") || bone.name.starts_with("thumb."))) continue;
+                    const auto bind = bone.bindLocal.rotation;
+                    // Retain finger spread in the palm plane while releasing the equipment grip.
+                    const auto open = animation::normalize({0, 0, bind.z, bind.w});
+                    auto& finger = outLocal.joints[joint].rotation;
+                    finger = animation::slerp(finger, open, weight);
+                }
+            }
         }
         const auto desiredHand = animation::multiply(animation::multiply(animation::conjugate(armsWorld.rotation),
             grip.rotation), animation::conjugate(animation::normalize(socket.local.rotation)));

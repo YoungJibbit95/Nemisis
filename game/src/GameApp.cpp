@@ -456,6 +456,7 @@ void GameApp::onShutdown() {
 void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     auto context = frame;
     confirmedCameraTravel_ = {};
+    wallRunPanelId_.clear();
     if (matchRequested() && menu_.gameplayActive()) {
         auto fixedTimer = measureMatchPhase(matchProfile_.cpu.fixedMs);
         if (options_.profileMatch) ++matchProfile_.cpu.fixedTicks;
@@ -567,6 +568,9 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             collisionWorld, movementCommand, forward, static_cast<float>(context.fixedDeltaSeconds));
         confirmedCameraTravel_ = player::confirmedCameraTravel(
             collisionSample, previousFeet, *movementState, previousCrouchFraction);
+        if (movementState->mode == movement::MovementMode::WallRunning && collisionSample.nearWallRunSurface) {
+            wallRunPanelId_ = collisionSample.wallPrimitiveId;
+        }
         if (auto* transform = world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_);
             transform != nullptr) {
             transform->position = movementState->position;
@@ -1065,6 +1069,19 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
             *firstPersonPresentation_->rightGripWorld, *firstPersonPresentation_->leftGripWorld};
         handTargets->projectRifleGrip = projectRig && firstPersonPresentation_->weaponAssetId == dev::kProjectReadyWeaponAssetId;
         handTargets->projectSupportRelease = firstPersonPresentation_->projectSupportRelease;
+        const auto& player = presentationDesc.player;
+        if (a1Rifle && player.movementMode == movement::MovementMode::WallRunning && player.hasWallRunContact &&
+            player.weapon.adsAlpha <= .001F && player.adsAlpha <= .001F && !player.weapon.reloading &&
+            player.animation.reloadAlpha <= .001F && player.animation.fireAlpha <= .001F && !wallRunPanelId_.empty()) {
+            const auto normal = player.movementTech.wallRunNormal;
+            const auto right = player::viewVectors(player.view).horizontalRight;
+            const auto* panel = dev::findPrimitive(greyboxWorld_, wallRunPanelId_);
+            if (panel && panel->kind == dev::GreyboxPrimitiveKind::WallRunPanel && panel->blocksMovement &&
+                normal.x * right.x + normal.z * right.z > .7F) {
+                handTargets->supportWall = player::A1SupportWall{panel->center, panel->halfExtents, normal,
+                    player.animation.wallRunAlpha};
+            }
+        }
         if (presentationDesc.a1MatchPrimary || presentationDesc.projectRifleReady) {
             animator.fitElbowPolesToHands(*handTargets);
         } else if (a1Rifle) {
