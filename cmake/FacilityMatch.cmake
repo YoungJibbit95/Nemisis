@@ -69,6 +69,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_facility_duel.py"
             "$<TARGET_FILE:nemisis_game>")
     set_tests_properties(nemisis_local_facility_duel PROPERTIES TIMEOUT 40)
+    add_test(NAME nemisis_dedicated_facility_duel
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_facility_duel.py"
+            "$<TARGET_FILE:nemisis_game>" "$<TARGET_FILE:nemisis_match_server>")
+    set_tests_properties(nemisis_dedicated_facility_duel PROPERTIES TIMEOUT 40)
     add_test(NAME nemisis_hosted_match
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_match.py"
             "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE_DIR:nemisis_match_server>")

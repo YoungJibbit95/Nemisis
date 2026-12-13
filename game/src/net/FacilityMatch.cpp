@@ -274,7 +274,7 @@ int runFacilityMatchProbe(Endpoint remote) {
     FacilityMatchClient client(remote);
     auto next = Clock::now();
     const auto deadline = next + 45s;
-    bool tracedPrediction = false, tracedAck = false, sawElimination = false, sawRespawn = false;
+    bool tracedPrediction = false, tracedAck = false, wasEliminated = false, sawRespawn = false;
     while (Clock::now() < deadline) {
         player::PlayerInputCommand command{};
         if (!tracedPrediction) command.move.y = 1;
@@ -304,10 +304,21 @@ int runFacilityMatchProbe(Endpoint remote) {
             tracedPrediction = true;
         }
         const auto& self = frame.players[client.slot()];
-        if (frame.players[1].health.eliminated) sawElimination = true;
-        if (sawElimination && !sawRespawn && !frame.players[1].health.eliminated) {
-            sawRespawn = true;
-            std::cout << "MATCH_RESPAWN slot=1" << std::endl;
+        // A probe can skip snapshots. Record the observed tick and the host's
+        // spawn tick separately so both clients can identify the same life.
+        const auto& target = frame.players[1];
+        if (wasEliminated != target.health.eliminated) {
+            wasEliminated = target.health.eliminated;
+            if (frame.rules.mode == MatchMode::Duel) {
+                std::cout << "MATCH_OBSERVED_LIFE actor=1 tick=" << frame.tick
+                          << " spawn_tick=" << target.spawnTick << " dead=" << target.health.eliminated
+                          << " hp=" << target.health.health << " score=" << frame.players[0].score
+                          << " remaining=" << frame.remaining << '\n';
+            }
+            if (!wasEliminated && !sawRespawn) {
+                sawRespawn = true;
+                std::cout << "MATCH_RESPAWN slot=1" << std::endl;
+            }
         }
         if (self.acknowledged && !tracedAck) {
             std::cout << "MATCH_RECONCILE slot=" << client.slot() << " ack=" << self.acknowledged << " z=" << self.movement.position.z << " server=" << frame.tick << std::endl;

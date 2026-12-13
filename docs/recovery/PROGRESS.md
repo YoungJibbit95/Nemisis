@@ -1,5 +1,20 @@
 # Recovery progress
 
+## Outer Facility life replication · 13 December 2026
+
+[nem-7893fa02](../development/nexus/tasks/BASE.md#nem-7893fa02) extends the
+local duel and adds the dedicated host with two independent game processes.
+The old probes reported the final result and one respawn marker. They could
+not establish which life each client saw. The probe now reports authoritative
+transitions, preserving the existing result, prediction and ACK checks.
+
+Run CTest with `-R "nemisis_(local|dedicated)_facility_duel" -V`. Both runs
+require one terminal record per process and the same respawn tick on both
+clients. Observed snapshot ticks may lag the host. A timed-out round cannot
+satisfy the score-limit check. Production engine and UI stay at
+`4957f2de14a10a8a49c74bc18d77e3904e5375bf`. The two-client graphical
+playthrough, HUD/audio comparison and replay profiling remain open.
+
 ## Architecture planning · 13 December 2026
 
 The [game development plan](../development/nexus/README.md) connects 155
