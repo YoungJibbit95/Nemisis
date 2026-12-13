@@ -23,3 +23,6 @@ add_test(NAME nemisis_authored_world_tests COMMAND nemisis_authored_world_tests
 add_test(NAME nemisis_authored_map_check COMMAND nemisis_game
     --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/editor-room.world.json" --check-map)
 set_tests_properties(nemisis_authored_map_check PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)
+add_test(NAME nemisis_material_yard_check COMMAND nemisis_game
+    --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/nysa-material-yard.world.json" --check-map)
+set_tests_properties(nemisis_material_yard_check PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)

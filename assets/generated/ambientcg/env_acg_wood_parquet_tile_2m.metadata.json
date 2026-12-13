@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_wood_parquet_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_wood_parquet_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/WoodFloor051"
+  ],
+  "sha256": "f47b2c70e1d0bf879c9a436ec27f656569cd1a2ae27095c012d00ad17f102ea2",
+  "basecolor_sha256": "134e63c093e92e34e8bba21c77e8891133953ef7bbcbf1b50b735db09a4107f2"
+}

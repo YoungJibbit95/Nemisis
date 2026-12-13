@@ -1,0 +1,30 @@
+{
+  "id": "env_ph_potted_plant_04",
+  "category": "environment",
+  "source": "assets/source/polyhaven/potted_plant_04/potted_plant_04_1k.gltf",
+  "export": "assets/generated/polyhaven/env_ph_potted_plant_04.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    0.16789,
+    0.26746,
+    0.18475
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "James Ray Cock": "All"
+  },
+  "source_url": "https://polyhaven.com/a/potted_plant_04",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "77bcdc0c574c6ba56178ba109d61b196554b404fa2aae167af4df8eb4e9b73e9",
+  "near_triangles": 8929
+}
