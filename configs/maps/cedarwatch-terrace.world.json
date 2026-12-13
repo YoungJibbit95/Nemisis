@@ -71,6 +71,18 @@
     {"id": "border-066", "name": "Shrub 03 A", "kind": "mesh", "assetId": "env_under_ph_shrub_03_a", "position": [4.495, 0, -3.056], "rotationDegrees": [0, -140, 0], "scale": [2, 2, 2]},
     {"id": "border-067", "name": "Shrub 03 C", "kind": "mesh", "assetId": "env_under_ph_shrub_03_c", "position": [4.6094, 0, 2.4899], "rotationDegrees": [0, -3, 0], "scale": [2, 2, 2]},
     {"id": "border-068", "name": "Shrub 03 A", "kind": "mesh", "assetId": "env_under_ph_shrub_03_a", "position": [-4.7986, 0, 5.4707], "rotationDegrees": [0, -54, 0], "scale": [2, 2, 2]},
-    {"id": "border-069", "name": "Shrub 03 A", "kind": "mesh", "assetId": "env_under_ph_shrub_03_a", "position": [4.7592, 0, 10.728], "rotationDegrees": [0, -2, 0], "scale": [2, 2, 2]}
+    {"id": "border-069", "name": "Shrub 03 A", "kind": "mesh", "assetId": "env_under_ph_shrub_03_a", "position": [4.7592, 0, 10.728], "rotationDegrees": [0, -2, 0], "scale": [2, 2, 2]},
+    {"id": "sample-0", "name": "Stone Setts color sample", "kind": "box", "position": [3, 0.36, 13], "halfExtents": [0.94, 0.36, 0.25], "blocksMovement": true, "textureAssetId": "tex_thd_stone_setts_basecolor", "textureTiling": 1},
+    {"id": "sample-1", "name": "Broken Flagstones color sample", "kind": "box", "position": [1, 0.36, 13], "halfExtents": [0.94, 0.36, 0.25], "blocksMovement": true, "textureAssetId": "tex_thd_broken_flagstones_basecolor", "textureTiling": 1},
+    {"id": "sample-2", "name": "Slate Slabs color sample", "kind": "box", "position": [-1, 0.36, 13], "halfExtents": [0.94, 0.36, 0.25], "blocksMovement": true, "textureAssetId": "tex_thd_slate_slabs_basecolor", "textureTiling": 1},
+    {"id": "sample-3", "name": "Meadow Grass color sample", "kind": "box", "position": [-3, 0.36, 13], "halfExtents": [0.94, 0.36, 0.25], "blocksMovement": true, "textureAssetId": "tex_thd_meadow_grass_basecolor", "textureTiling": 1},
+    {"id": "lawn--1-0", "name": "Leaf litter bed", "kind": "mesh", "assetId": "env_thd_leafy_grass", "position": [-5, -0.06, 9.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "lawn--1-1", "name": "Leaf litter bed", "kind": "mesh", "assetId": "env_thd_leafy_grass", "position": [-5, -0.06, 11.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "lawn--1-2", "name": "Leaf litter bed", "kind": "mesh", "assetId": "env_thd_leafy_grass", "position": [-5, -0.06, 13.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "lawn-1-0", "name": "Leaf litter bed", "kind": "mesh", "assetId": "env_thd_leafy_grass", "position": [5, -0.06, 9.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "lawn-1-1", "name": "Leaf litter bed", "kind": "mesh", "assetId": "env_thd_leafy_grass", "position": [5, -0.06, 11.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "lawn-1-2", "name": "Leaf litter bed", "kind": "mesh", "assetId": "env_thd_leafy_grass", "position": [5, -0.06, 13.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "specimen-maple", "name": "Stylized maple", "kind": "mesh", "assetId": "env_under_mint_japanese_maple", "position": [5.25, 0.04, 12.87], "rotationDegrees": [0, 26, 0], "scale": [1, 1, 1]},
+    {"id": "specimen-pine", "name": "Stylized bristlecone", "kind": "mesh", "assetId": "env_under_mint_bristlecone_pine", "position": [-5, 0.04, 12.78], "rotationDegrees": [0, -48, 0], "scale": [0.82, 0.82, 0.82]}
   ]
 }
