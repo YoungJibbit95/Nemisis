@@ -1,5 +1,9 @@
 # Recovery roadmap
 
+The [game development plan](../development/nexus/README.md) connects the
+two-player acceptance criteria below to the engine and Studio work packages.
+Track Nysa compatibility separately from the Facility match result.
+
 Use bounded PRs in this order. Historical roadmaps are reference; PROGRESS.md
 records completed work and exact engine revisions. No automatic merges.
 
