@@ -1294,7 +1294,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             frameInfo.skyEnvironmentReflectionsEnabled = frameInfo.materialTexturesEnabled && renderTuning_.facilitySkyReflections;
         }
         auto renderPlayer = currentPlayerRenderState();
-        if (greyboxWorld_.authored && greyboxWorld_.id == render::sundownWorld) {
+        if (greyboxWorld_.authored && !matchRequested() && render::isLandscapeStudy(greyboxWorld_.id)) {
             // Preserve the actual walk camera without attaching a preview rig to the lens.
             if (renderPlayer.hasCameraRig) {
                 renderPlayer.view = renderPlayer.cameraView;

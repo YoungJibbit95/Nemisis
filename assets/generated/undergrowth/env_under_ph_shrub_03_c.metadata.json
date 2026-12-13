@@ -1,0 +1,62 @@
+{
+  "id": "env_under_ph_shrub_03_c",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/shrub_03",
+  "export": "assets/generated/undergrowth/env_under_ph_shrub_03_c.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.09471,
+    0.30439,
+    0.11256
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/shrub_03"
+  ],
+  "generated_by": "tools/assets/undergrowth/cook.py",
+  "sha256": "742a5828d156998606262556b01937be71216d4af024af6a335b333c8ec65976",
+  "bytes": 4351728,
+  "near_triangles": 10516,
+  "material_count": 1,
+  "textures_2k": 3,
+  "texture_dimensions": {
+    "textures/shrub_03_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/shrub_03_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/shrub_03_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 64.0,
+  "source_node": "shrub_03_c",
+  "cutout_checks": [
+    {
+      "source_triangles": 1790,
+      "mask_coverage": 0.25081,
+      "retained_triangle_centroid_coverage": 0.999144,
+      "cooked_triangles": 10516
+    }
+  ],
+  "source_class": "Textured Poly Haven model",
+  "tags": [
+    "plant",
+    "shrub",
+    "forest"
+  ]
+}

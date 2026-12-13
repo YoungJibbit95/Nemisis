@@ -1,0 +1,89 @@
+{
+  "id": "env_ind_pole_03",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/modular_electricity_poles",
+  "export": "assets/generated/industrial/env_ind_pole_03.glb",
+  "generated_by": "tools/assets/industrial/cook.py",
+  "source_nodes": [
+    "preset_03_bolt_small_01",
+    "preset_03_bolt_small_02",
+    "preset_03_bolt_small_03",
+    "preset_03_bolt_small_04",
+    "preset_03_bolt_small_05",
+    "preset_03_bolt_small_06",
+    "preset_03_cap",
+    "preset_03_connection_large_offset_01",
+    "preset_03_connection_single_01",
+    "preset_03_connection_small_01_02",
+    "preset_03_fuse_01",
+    "preset_03_nail_bent",
+    "preset_03_pole",
+    "preset_03_ring_large_01",
+    "preset_03_ring_large_02",
+    "preset_03_ring_small_01",
+    "preset_03_ring_small_02",
+    "preset_03_ring_small_03",
+    "preset_03_ring_small_04",
+    "preset_03_transformer_01"
+  ],
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "mast base",
+  "dimensions_m": [
+    1.286926,
+    6.130001,
+    0.852242
+  ],
+  "bounds_m": [
+    [
+      -0.85,
+      -0.0,
+      -0.426121
+    ],
+    [
+      0.436926,
+      6.13,
+      0.426121
+    ]
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "author": "James Ray Cock",
+  "external_assets": [
+    "https://polyhaven.com/a/modular_electricity_poles"
+  ],
+  "sha256": "368563005221cb7911489510f443abcca26c85470e59f855a56c86361545a7ca",
+  "bytes": 20484380,
+  "triangles": 35012,
+  "material_count": 2,
+  "texture_dimensions": {
+    "textures/modular_electricity_poles_pieces_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_pieces_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_pieces_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_arm_2k.jpg": [
+      2048,
+      2048
+    ]
+  }
+}

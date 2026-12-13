@@ -1,0 +1,35 @@
+{
+  "id": "env_thd_damp_grass_mat",
+  "source": "tools/assets/terrain_hd/cook.py",
+  "export": "assets/generated/terrain_hd/env_thd_damp_grass_mat.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/view?id=Grass005"
+  ],
+  "surface_pixels": [
+    2048,
+    2048
+  ],
+  "triangles": 2306,
+  "relief_m": 0.023,
+  "sha256": "50009f7559a4c2497def5345b2026d8a2836aeb20a63a864f94cfa7087cd551b",
+  "basecolor_sha256": "36515017f1903d7fa5583c4b57fb7e57a20e8d03a5633a2c43046a2c6efde48f"
+}

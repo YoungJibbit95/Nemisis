@@ -1,0 +1,35 @@
+{
+  "id": "env_arch_service_roller_shutter",
+  "source": "tools/assets/architecture/cook.py",
+  "export": "assets/generated/architecture/env_arch_service_roller_shutter.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.08,
+    2.39997,
+    0.30009
+  ],
+  "target_dimensions_m": [
+    1.08,
+    2.39997,
+    0.30009
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 552,
+  "texture_sizes": [
+    [
+      2048,
+      2048
+    ]
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://polyhaven.com/a/rollershutter_door"
+  ],
+  "sha256": "1c611a8dea54f22a5d89691597b4761fe6b4e35c4d231eb72636c295b76f936a"
+}

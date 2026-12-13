@@ -29,6 +29,23 @@ void testShowcaseAtmosphere() {
     novacore::world::WorldObject log{};
     log.id = "hearth-log-cross";
     log.position = {8, 0, 7};
+    RenderFrameInfo pond;
+    pond.worldMeshes.resize(2);
+    pond.worldMeshes[0].assetId = "env_thd_pond_water";
+    pond.worldMeshes[1].assetId = "shore";
+    applyShowcaseAtmosphere(pond, pondWorld, {}, 2.5F, true);
+    expect(pond.skyEnvironmentReflectionsEnabled && pond.directionalShadows.enabled, "pond receives sunlight");
+#if defined(NOVACORE_RENDER_HAS_SURFACE_RIPPLES)
+    expect(pond.worldMeshes[0].surfaceRippleSeconds == 2.5F && pond.worldMeshes[1].surfaceRippleSeconds < 0,
+           "ripples only affect water placed in the pond study");
+    applyShowcaseAtmosphere(pond, pondWorld, {}, 7.0F, false);
+    expect(pond.worldMeshes[0].surfaceRippleSeconds == 0, "weather switch freezes pond ripples");
+#endif
+    RenderFrameInfo meadow;
+    applyShowcaseAtmosphere(meadow, meadowWorld, {}, 2.5F, false);
+    expect(meadow.materialTexturesEnabled && meadow.skyEnvironmentReflectionsEnabled &&
+           meadow.directionalShadows.enabled && meadow.directionalShadows.distance == 12.0F,
+           "blades use a tight shadow volume and sky reflection");
     RenderFrameInfo frame;
     const auto anchor = std::span{&log, 1U};
     applyShowcaseAtmosphere(frame, "other", anchor, 8.0F, true);

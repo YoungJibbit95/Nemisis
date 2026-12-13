@@ -1,0 +1,56 @@
+{
+  "id": "env_botany_grass_medium_02_c",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/grass_medium_02",
+  "export": "assets/generated/botany/env_botany_grass_medium_02_c.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.24722,
+    0.22846,
+    0.24565
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/grass_medium_02"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "1868a47c061494a9fc58fdbb8792442a5eef91b69ab3eeb594823d6ce583522d",
+  "bytes": 2656772,
+  "near_triangles": 6012,
+  "material_count": 1,
+  "textures_2k": 3,
+  "texture_dimensions": {
+    "textures/grass_medium_02_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/grass_medium_02_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/grass_medium_02_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 64.0,
+  "source_node": "grass_medium_02_c",
+  "cutout_checks": [
+    {
+      "source_triangles": 1215,
+      "mask_coverage": 0.101261,
+      "retained_triangle_centroid_coverage": 0.993846,
+      "cooked_triangles": 6012
+    }
+  ]
+}

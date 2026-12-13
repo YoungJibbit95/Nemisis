@@ -1,0 +1,35 @@
+{
+  "id": "env_arch_a_frame_cabin",
+  "source": "tools/assets/architecture/cook.py",
+  "export": "assets/generated/architecture/env_arch_a_frame_cabin.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    5.8,
+    6.96292,
+    5.169
+  ],
+  "target_dimensions_m": [
+    5.8,
+    6.96292,
+    5.169
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 19726,
+  "texture_sizes": [
+    [
+      2048,
+      2048
+    ]
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/a-frame-cabin"
+  ],
+  "sha256": "d0feea10ace22447e3fbdcd19f3bcc3c4cd47cb14ad052b55d7c02f07cc51bb2"
+}

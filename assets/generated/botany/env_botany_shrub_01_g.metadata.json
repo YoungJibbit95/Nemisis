@@ -1,0 +1,56 @@
+{
+  "id": "env_botany_shrub_01_g",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/shrub_01",
+  "export": "assets/generated/botany/env_botany_shrub_01_g.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.11145,
+    0.24759,
+    0.11262
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/shrub_01"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "5607b244d0c3cd819cb9ca2eaa04146be56fde3387b7ce2235e509d2b896d51a",
+  "bytes": 5581556,
+  "near_triangles": 11336,
+  "material_count": 1,
+  "textures_2k": 3,
+  "texture_dimensions": {
+    "textures/shrub_01_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/shrub_01_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/shrub_01_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 64.0,
+  "source_node": "shrub_01_g_LOD2",
+  "cutout_checks": [
+    {
+      "source_triangles": 9753,
+      "mask_coverage": 0.409971,
+      "retained_triangle_centroid_coverage": 1.0,
+      "cooked_triangles": 11336
+    }
+  ]
+}

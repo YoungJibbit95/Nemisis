@@ -1,0 +1,35 @@
+{
+  "id": "env_thd_weathered_concrete",
+  "source": "tools/assets/terrain_hd/cook.py",
+  "export": "assets/generated/terrain_hd/env_thd_weathered_concrete.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://polyhaven.com/a/hacked_concrete"
+  ],
+  "surface_pixels": [
+    2048,
+    2048
+  ],
+  "triangles": 2306,
+  "relief_m": 0.02,
+  "sha256": "835085defd3c7eebd8aab7100cb8d179b1c2502537c83ee6cc838efad649b75e",
+  "basecolor_sha256": "c3dbca937ceb9fef55fb98b3622046b3cc4d028cdb360453ef75a1fac67ded47"
+}

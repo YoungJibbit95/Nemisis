@@ -1,0 +1,58 @@
+{
+  "id": "env_under_mint_holly_berries",
+  "category": "environment",
+  "source": "https://mint.gg/free-3d-models/holly-branch-with-berries",
+  "export": "assets/generated/undergrowth/env_under_mint_holly_berries.glb",
+  "generated_by": "tools/assets/undergrowth/cook.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.41395,
+    0.48,
+    0.38558
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/holly-branch-with-berries"
+  ],
+  "source_class": "AI-generated Mint original",
+  "material_count": 1,
+  "sha256": "5f62e236a187e6a7874236864d86f00f5ba1b3640700450a3d74b83a5fb3db00",
+  "bytes": 1505532,
+  "near_triangles": 18782,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      1024,
+      1024
+    ],
+    "orm.jpg": [
+      1024,
+      1024
+    ],
+    "normal.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 16.0,
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 3,
+    "largest_component_fraction": 0.93217,
+    "components_with_at_least_30_triangles": 3,
+    "removed_isolated_triangles": 0
+  },
+  "tags": [
+    "plant",
+    "berry",
+    "holly"
+  ]
+}

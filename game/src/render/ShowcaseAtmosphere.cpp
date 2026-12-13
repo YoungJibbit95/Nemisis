@@ -45,6 +45,9 @@ void sunset(RenderFrameInfo& frame, float seconds) {
     light.ambientRadiance = {0.71F, 0.84F, 1.06F};
     light.heightFog = {{0.68F, 0.46F, 0.31F}, 0.023F, 1.0F, 0.32F, 3.8F, 0.44F};
 #endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_FOG)
+    light.heightFog.solarScattering = true;
+#endif
     frame.materialTexturesEnabled = true;
     frame.skyEnvironmentReflectionsEnabled = true;
     frame.directionalShadows.enabled = true;
@@ -67,9 +70,50 @@ void addLight(RenderFrameInfo& frame, Vec3 origin, float radius, Vec3 color, flo
 void applyShowcaseAtmosphere(RenderFrameInfo& frame, std::string_view worldId,
     std::span<const novacore::world::WorldObject> objects, float seconds, bool effects) {
     const bool forest = worldId == sundownWorld;
-    if (!forest && worldId != "nysa-signal-lab") return;
+    if (!isLandscapeStudy(worldId) && worldId != "nysa-signal-lab") return;
     if (!std::isfinite(seconds) || seconds < 0) seconds = 0;
-    if (forest) sunset(frame, effects ? seconds : 0.0F);
+    if (isLandscapeStudy(worldId)) sunset(frame, effects ? seconds : 0.0F);
+    if (isStreetStudy(worldId)) {
+        frame.lighting.sunDirection = {-0.62F, 0.81F, -0.63F};
+        frame.sky.zenithColor = {0.037F, 0.21F, 0.49F, 1};
+        frame.sky.horizonColor = {0.59F, 0.70F, 0.80F, 1};
+        frame.sky.cloudStrength = 0.56F;
+        frame.lighting.ambientIntensity = 0.32F;
+        frame.directionalShadows.distance = 34.0F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+        frame.lighting.heightFog.radiance = {0.51F, 0.66F, 0.88F};
+        frame.lighting.heightFog.density = 0.006F;
+        frame.lighting.keyRadiance = {2.32F, 2.12F, 1.84F};
+#endif
+        return;
+    }
+    if (worldId == pondWorld) {
+        frame.sky.horizonColor = {0.76F, 0.64F, 0.53F, 1};
+        frame.sky.groundColor = {0.034F, 0.08F, 0.07F, 1};
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+        frame.lighting.heightFog.radiance = {0.44F, 0.54F, 0.68F};
+        frame.lighting.heightFog.density = 0.017F;
+        frame.lighting.keyRadiance = {2.41F, 1.92F, 1.45F};
+#endif
+        frame.lighting.sunDirection = {0.19F, 0.29F, 1.0F};
+#if defined(NOVACORE_RENDER_HAS_SURFACE_RIPPLES)
+        for (auto& draw : frame.worldMeshes) {
+            if (draw.assetId == "env_thd_pond_water") draw.surfaceRippleSeconds = effects ? seconds : 0.0F;
+        }
+#endif
+        return;
+    }
+    if (worldId == meadowWorld || worldId == terraceWorld) {
+        frame.lighting.sunDirection = {0.68F, 0.63F, 0.73F};
+        frame.directionalShadows.distance = 12.0F;
+        frame.lighting.ambientIntensity = 0.32F;
+        frame.sky.cloudStrength = 0.55F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+        frame.lighting.heightFog.density = 0.008F;
+        frame.lighting.keyRadiance = {2.1F, 1.9F, 1.6F};
+#endif
+        return;
+    }
     if (!effects) return;
 
 #if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)

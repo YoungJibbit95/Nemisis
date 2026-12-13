@@ -1,0 +1,35 @@
+{
+  "id": "env_arch_metal_warehouse",
+  "source": "tools/assets/architecture/cook.py",
+  "export": "assets/generated/architecture/env_arch_metal_warehouse.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    18.0,
+    7.67934,
+    13.22134
+  ],
+  "target_dimensions_m": [
+    18.0,
+    7.67934,
+    13.22134
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 19356,
+  "texture_sizes": [
+    [
+      2048,
+      2048
+    ]
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/industrial-metal-warehouse"
+  ],
+  "sha256": "c93f0326fa3bce5b5fbad42ea15aee518c1defad9d4532dbe7fddb3e9925f01c"
+}

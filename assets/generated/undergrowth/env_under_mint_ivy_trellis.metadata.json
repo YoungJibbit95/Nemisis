@@ -1,0 +1,58 @@
+{
+  "id": "env_under_mint_ivy_trellis",
+  "category": "environment",
+  "source": "https://mint.gg/free-3d-models/climbing-ivy-vine",
+  "export": "assets/generated/undergrowth/env_under_mint_ivy_trellis.glb",
+  "generated_by": "tools/assets/undergrowth/cook.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    1.01015,
+    1.8,
+    0.30061
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/climbing-ivy-vine"
+  ],
+  "source_class": "AI-generated Mint original",
+  "material_count": 1,
+  "sha256": "e560d95de36288f1dc382f3e66f3cf6531c254441baaab1421144ae5324d1980",
+  "bytes": 2108548,
+  "near_triangles": 18696,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      1024,
+      1024
+    ],
+    "orm.jpg": [
+      1024,
+      1024
+    ],
+    "normal.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 16.0,
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 4,
+    "largest_component_fraction": 0.99936,
+    "components_with_at_least_30_triangles": 1,
+    "removed_isolated_triangles": 0
+  },
+  "tags": [
+    "plant",
+    "ivy",
+    "trellis"
+  ]
+}

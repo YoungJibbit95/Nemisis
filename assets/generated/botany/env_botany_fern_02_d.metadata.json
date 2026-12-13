@@ -1,0 +1,57 @@
+{
+  "id": "env_botany_fern_02_d",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/fern_02",
+  "export": "assets/generated/botany/env_botany_fern_02_d.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.55025,
+    0.19789,
+    0.57125
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "Modeling",
+    "Rob Tuytel": "Scanning"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/fern_02"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "12b648cd5240674eaf53b599f03096550d1bff74f160066b2f456d8c6fff278e",
+  "bytes": 3323400,
+  "near_triangles": 8413,
+  "material_count": 1,
+  "textures_2k": 3,
+  "texture_dimensions": {
+    "textures/fern_02_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/fern_02_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/fern_02_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 64.0,
+  "source_node": "fern_02_d",
+  "cutout_checks": [
+    {
+      "source_triangles": 816,
+      "mask_coverage": 0.153631,
+      "retained_triangle_centroid_coverage": 0.99168,
+      "cooked_triangles": 8413
+    }
+  ]
+}

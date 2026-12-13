@@ -1,0 +1,35 @@
+{
+  "id": "env_thd_meadow_grass",
+  "source": "tools/assets/terrain_hd/cook.py",
+  "export": "assets/generated/terrain_hd/env_thd_meadow_grass.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/view?id=Grass003"
+  ],
+  "surface_pixels": [
+    2048,
+    2048
+  ],
+  "triangles": 2306,
+  "relief_m": 0.022,
+  "sha256": "1cc0e58691b43c2c42b0b1261ede8b3961d33869866070c1dbafd6cf57047253",
+  "basecolor_sha256": "8f54ded7b086480ec20ea61edfb8031f38020fe72040768596a06ee578591907"
+}
