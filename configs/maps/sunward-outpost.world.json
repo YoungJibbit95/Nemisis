@@ -10,7 +10,7 @@
       "position": [
         0,
         -0.01,
-        7.4
+        -9.4
       ]
     },
     {
@@ -43,7 +43,7 @@
       ],
       "rotationDegrees": [
         0,
-        0,
+        180,
         0
       ],
       "scale": [
@@ -59,9 +59,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        0.0,
+        -0.0,
         1.72,
-        -2.57
+        2.57
       ],
       "halfExtents": [
         3.4,
@@ -77,9 +77,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        -3.23,
+        3.23,
         1.72,
-        0.0
+        -0.0
       ],
       "halfExtents": [
         0.15,
@@ -95,9 +95,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        -2.12,
+        2.12,
         1.72,
-        2.57
+        -2.57
       ],
       "halfExtents": [
         1.28,
@@ -113,9 +113,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        -0.93,
+        0.93,
         0.9,
-        2.76
+        -2.76
       ],
       "halfExtents": [
         0.125,
@@ -131,9 +131,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        3.23,
+        -3.23,
         1.72,
-        0.0
+        -0.0
       ],
       "halfExtents": [
         0.15,
@@ -149,9 +149,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        2.12,
+        -2.12,
         1.72,
-        2.57
+        -2.57
       ],
       "halfExtents": [
         1.28,
@@ -167,9 +167,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        0.93,
+        -0.93,
         0.9,
-        2.76
+        -2.76
       ],
       "halfExtents": [
         0.125,
@@ -185,9 +185,9 @@
       "textureAssetId": "tex_acg_wood_parquet_basecolor",
       "textureTiling": 1,
       "position": [
-        -2.7,
+        2.7,
         1.4,
-        4.55
+        -4.55
       ],
       "halfExtents": [
         0.11,
@@ -203,9 +203,9 @@
       "textureAssetId": "tex_acg_wood_parquet_basecolor",
       "textureTiling": 1,
       "position": [
-        2.7,
+        -2.7,
         1.4,
-        4.55
+        -4.55
       ],
       "halfExtents": [
         0.11,
@@ -221,9 +221,9 @@
       "textureAssetId": "tex_acg_wood_parquet_basecolor",
       "textureTiling": 1,
       "position": [
-        2.15,
+        -2.15,
         0.65,
-        -0.58
+        0.58
       ],
       "halfExtents": [
         0.65,
@@ -239,9 +239,9 @@
       "textureAssetId": "tex_acg_wood_parquet_basecolor",
       "textureTiling": 1,
       "position": [
-        -2.15,
+        2.15,
         0.27,
-        0.3
+        -0.3
       ],
       "halfExtents": [
         0.55,
@@ -257,9 +257,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        -3.9,
+        3.9,
         0.65,
-        3.05
+        -3.05
       ],
       "halfExtents": [
         0.4515,
@@ -275,9 +275,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        3.8,
+        -3.8,
         0.65,
-        2.98
+        -2.98
       ],
       "halfExtents": [
         0.4945,
@@ -293,9 +293,9 @@
       "textureAssetId": "tex_acg_pale_concrete_basecolor",
       "textureTiling": 1,
       "position": [
-        4.08,
+        -4.08,
         0.65,
-        -1.8
+        1.8
       ],
       "halfExtents": [
         0.5375,
