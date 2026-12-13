@@ -23,6 +23,61 @@ void expect(bool condition, std::string_view message) {
     std::cerr << "[fail] " << message << '\n';
 }
 
+void testNysaWalkthrough() {
+    using namespace nemisis::render;
+    using novacore::render::RenderFrameInfo;
+    novacore::world::WorldObject tree{};
+    tree.id = "tradepost-arrival-tree";
+    tree.position = {7, 0, 3};
+    RenderFrameInfo day;
+    day.lighting.sunDirection = {0, 1, 0};
+    day.sky.horizonColor[2] = .73F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    day.worldMeshes.resize(3);
+    day.worldMeshes[0].assetId = "map_nysa_sky_night";
+    day.worldMeshes[1].assetId = "foliage";
+    day.worldMeshes[2].assetId = "map_nysa_sky";
+    day.worldMeshes[2].skyPanorama = true;
+#endif
+    applyNysaWalkthrough(day, {&tree, 1}, 2.5F, false, true);
+    expect(day.materialTexturesEnabled && day.skyEnvironmentReflectionsEnabled &&
+           day.directionalShadows.enabled && day.directionalShadows.resolution == 2048,
+           "Nysa inspection uses the detailed material and shadow paths");
+    expect(day.lighting.sunDirection.y == 1 && day.sky.horizonColor[2] == .73F,
+           "Nysa retains the authored sky and sun direction");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(day.worldMeshes.size() == 2 && day.worldMeshes.front().assetId == "foliage" &&
+           day.worldMeshes.back().skyPanorama, "a placed panorama cannot intersect the camera sky");
+#endif
+    RenderFrameInfo night, still, empty;
+    empty.worldMeshes.resize(1);
+    empty.worldMeshes.front().assetId = "map_nysa_sky";
+    applyNysaWalkthrough(night, {&tree, 1}, 2.5F, true, true);
+    applyNysaWalkthrough(still, {&tree, 1}, 2.5F, false, false);
+    applyNysaWalkthrough(empty, {}, -1.0F, false, true);
+    expect(empty.worldMeshes.size() == 1, "preserve placement if the native panorama is missing");
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    expect(day.sky.solarAtmosphere && day.sky.cloudSeconds == 2.5F && !night.sky.solarAtmosphere &&
+           still.sky.cloudSeconds == 0 && empty.sky.cloudSeconds == 0, "day and weather control solar animation");
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_FOG)
+    expect(day.lighting.heightFog.solarScattering && !night.lighting.heightFog.solarScattering,
+           "sun scattering only in daylight");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    expect(day.atmosphericEffects.size() == 1 && day.atmosphericEffects.front().position.z == 3 &&
+           day.atmosphericEffects.front().seconds == 2.5F && night.atmosphericEffects.empty() &&
+           still.atmosphericEffects.empty() && empty.atmosphericEffects.empty(),
+           "windblown pollen follows the editable tree, daylight and the effects switch");
+#endif
+    nemisis::settings::VideoSettings video{};
+    video.skyReflectionsEnabled = false;
+    video.shadowResolution = 512;
+    applyVideoSettings(day, video, true, true);
+    expect(!day.skyEnvironmentReflectionsEnabled && day.directionalShadows.resolution == 512,
+           "video overrides also apply to Nysa");
+}
+
 void testShowcaseAtmosphere() {
     using namespace nemisis::render;
     using novacore::render::RenderFrameInfo;
@@ -397,6 +452,7 @@ int main() {
                "post-process controls stay within their shader domain");
         expect(nemisis::render::DevRenderTuning{}.bloomStrength == 0.0F, "default profile avoids the bloom pass");
     }
+    testNysaWalkthrough();
     testShowcaseAtmosphere();
     testDirectionalShadowQualityBounds();
     testVideoSettingsUseRenderedFrameContracts();

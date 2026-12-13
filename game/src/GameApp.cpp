@@ -1280,10 +1280,13 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     frameInfo.worldMeshRangeCulling = !options_.profileNoRanges;
     frameInfo.gpuTimingEnabled = fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
     frameInfo.cpuTimingEnabled = options_.profileMatch;
-    frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck || options_.authoredVulkanSmoke;
+    frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck ||
+        options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke;
     frameInfo.bloomStrength = renderTuning_.bloomStrength;
     frameInfo.bloomThreshold = renderTuning_.bloomThreshold;
     const bool showWorld = menu_.gameplayActive() || menu_.trainingPaused();
+    const bool nysaWalkthrough = !options_.prototypeLayout.empty() && greyboxWorld_.id == "nysa" &&
+        !matchRequested() && !options_.cameraSurvey();
     frameInfo.clearColor = showWorld ? devSandbox_.clearColor() : menu_.clearColor();
     if (showWorld) {
         frameInfo.directionalShadows = renderTuning_.directionalShadows;
@@ -1294,7 +1297,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             frameInfo.skyEnvironmentReflectionsEnabled = frameInfo.materialTexturesEnabled && renderTuning_.facilitySkyReflections;
         }
         auto renderPlayer = currentPlayerRenderState();
-        if (greyboxWorld_.authored && !matchRequested() && render::isLandscapeStudy(greyboxWorld_.id)) {
+        if (nysaWalkthrough || (greyboxWorld_.authored && !matchRequested() && render::isLandscapeStudy(greyboxWorld_.id))) {
             // Preserve the actual walk camera without attaching a preview rig to the lens.
             if (renderPlayer.hasCameraRig) {
                 renderPlayer.view = renderPlayer.cameraView;
@@ -1348,7 +1351,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             frameInfo.lighting.heightFog = renderTuning_.facilityHeightFog;
         }
 #endif
-        if (greyboxWorld_.authored && !matchRequested()) {
+        if (nysaWalkthrough) {
+            render::applyNysaWalkthrough(frameInfo, greyboxWorld_.studioObjects.objects,
+                static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
+                greyboxWorld_.night, settings_.video.atmosphericEffectsEnabled);
+        } else if (greyboxWorld_.authored && !matchRequested()) {
             render::applyShowcaseAtmosphere(frameInfo, greyboxWorld_.id, greyboxWorld_.authoredMeshes.instances,
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
                 settings_.video.atmosphericEffectsEnabled);
@@ -1378,7 +1385,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
 #if NEMISIS_HAS_RMLUI
     if (!uiShowcase_)
 #endif
-    if (greyboxWorld_.authored) {
+    if (nysaWalkthrough && menu_.gameplayActive() && !menu_.debugOverlayEnabled()) {
+        // Keep the playable inspection view clear without changing the map picker or pause screen.
+        frameInfo.debugRects.push_back({18, 18, 221, 41, {0.037F, 0.036F, 0.068F, .78F}});
+        frameInfo.debugRects.push_back({18, 18, 3, 41, {0.63F, 0.42F, 0.94F, 1}});
+        frameInfo.debugTexts.push_back({30, 25, 1.5F, {1, 1, 1, 1},
+            greyboxWorld_.night ? "NYSA-3  /  NIGHT" : "NYSA-3  /  DAY"});
+        frameInfo.debugTexts.push_back({30, 43, 1, {.84F, .80F, .96F, 1}, "T LIGHT   P RESPAWN   ESC MAPS"});
+    } else if (greyboxWorld_.authored) {
         const auto w = static_cast<float>(std::max(1, window_.width()));
         const auto h = static_cast<float>(std::max(1, window_.height()));
         frameInfo.debugRects.push_back({w*0.5F-4,h*0.5F,9,1,{1,1,1,1}});
@@ -1485,6 +1499,16 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 if (found==devMeshResources_.end()||!found->second.isValid()||
                     ((!box || !box->rendersAsMesh) && staticCollision_.findStaticCollider(object.id)))
                     throw std::runtime_error("Authored static mesh resource/collision contract failed: "+object.id);
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+                if (nysaWalkthrough && render::isNysaPanorama(mesh.assetId)) {
+                    const auto background = [](const auto& draw) { return render::isNysaPanorama(draw.assetId); };
+                    const auto sky = std::ranges::find_if(frameInfo.worldMeshes, background);
+                    if (sky == frameInfo.worldMeshes.end() || !sky->skyPanorama ||
+                        std::ranges::count_if(frameInfo.worldMeshes, background) != 1)
+                        throw std::runtime_error("Nysa preview requires exactly one camera panorama");
+                    continue;
+                }
+#endif
                 const auto visible=std::ranges::any_of(frameInfo.worldMeshes,[&](const auto& draw) {
                     return draw.mesh==found->second&&draw.assetId==mesh.assetId&&
                         (draw.position-object.position).lengthSquared()<0.000001F&&
@@ -1508,6 +1532,12 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
 #if defined(NOVACORE_RENDER_HAS_FXAA)
             novacore::core::logInfo("game", "FXAA supported=" + std::to_string(stats.fxaaSupported) +
                 " requested=" + std::to_string(stats.fxaaRequested) + " active=" + std::to_string(stats.fxaaActive));
+#endif
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+            novacore::core::logInfo("game", "Material anisotropy supported=" +
+                std::to_string(stats.materialAnisotropySupported) + " enabled=" +
+                std::to_string(stats.materialAnisotropyEnabled) + " draws=" +
+                std::to_string(stats.lastMaterialAnisotropicDrawCount));
 #endif
             authoredVulkanSmokePassed_=true;
             novacore::core::logInfo("game","Authored Vulkan smoke passed: world="+greyboxWorld_.id+
