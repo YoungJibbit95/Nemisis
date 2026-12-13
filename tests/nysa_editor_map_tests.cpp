@@ -1,5 +1,6 @@
 #include "novacore/editor/ProjectMapFormat.hpp"
 #include "nemisis/dev/GreyboxWorld.hpp"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -23,13 +24,30 @@ WorldObject& object(WorldDocument& doc, std::string_view id) {
 }
 
 int main() try {
-    const auto original = read("assets/maps/prototypes/nysa.map");
+    constexpr auto path = "assets/maps/prototypes/nysa.map";
+    const auto original = read(path);
+    const auto& prototype = nemisis::dev::nysaPrototype();
+    const auto baseline = nemisis::dev::loadPrototypeWorld(prototype, path);
     WorldDocument doc;
     success(editor::decodeProjectMap(original, doc));
-    require(doc.objects.size() == 414, "Expected 363 proxies, 17 props/models, 24 lights, spawn, 5 layers and 4 network slots");
+    const auto& placements = baseline.studioObjects.objects;
+    require(doc.objects.size() == 414 + placements.size(),
+            "Expected native Nysa records and every Studio placement");
+    const auto placementCount = std::ranges::count_if(placements, [](const auto& placement) {
+        return placement.id.starts_with("tradepost-") && std::holds_alternative<WorldMeshInstance>(placement.data);
+    });
+    require(placementCount > 0 && std::ranges::none_of(baseline.primitives, [](const auto& primitive) {
+        return primitive.id.starts_with("tradepost-");
+    }), "Tradepost scenery must be present in the default map and leave collision to the native proxies");
+    constexpr std::string_view arrivalId = "tradepost-arrival-wall-panel";
+    auto& arrivalPanel = object(doc, arrivalId);
+    require(std::get<WorldMeshInstance>(arrivalPanel.data).assetId == "env_acg_steel_tread_tile_2m",
+            "The arrival panel must resolve to the shared Studio asset");
     std::string saved;
     success(editor::encodeProjectMap(original,doc,saved));
     require(saved == original, "No-edit round trip changed source bytes");
+    arrivalPanel.position.x -= .25F;
+    const float editedX = arrivalPanel.position.x;
     object(doc,"nysa.model.4").position.x += 1;
     std::get<WorldMeshInstance>(object(doc,"nysa.model.5").data).rotationDegrees.y = 25;
     object(doc,"nysa.light.3").position.y += 1;
@@ -42,10 +60,14 @@ int main() try {
     require(object(reopened,"new-wall").position.x == 10 && object(reopened,"nysa.light.3").position.y == object(doc,"nysa.light.3").position.y,
             "Object placement lost on reopen");
     std::istringstream input(saved);
-    const auto live = nemisis::dev::readPrototypeWorld(nemisis::dev::nysaPrototype(),input,"saved-copy.map",true);
-    require(live.prototype && live.primitives.size()==364 && live.models.size()==12 && live.propPositions.size()==5 && live.lights.size()==24
-        && live.models[4].yawDegrees==25 && live.primitives.back().studioAddition && live.studioObjects.objects.size()==2,
+    const auto live = nemisis::dev::readPrototypeWorld(prototype,input,"saved-copy.map",true);
+    require(live.prototype && live.primitives.size()==baseline.primitives.size()+1 && live.models.size()==12
+        && live.propPositions.size()==5 && live.lights.size()==24 && live.models[4].yawDegrees==25
+        && live.primitives.back().studioAddition && live.studioObjects.objects.size()==placements.size()+2,
         "Runtime lost authored or native entities");
+    const auto* livePanel = findWorldObject(live.studioObjects, arrivalId);
+    require(livePanel && livePanel->position.x == editedX,
+            "The game did not read the edited arrival panel from the saved copy");
     std::string stable;
     success(editor::encodeProjectMap(saved,reopened,stable));
     require(stable == saved, "Secondary round trip changed saved content");
@@ -57,13 +79,14 @@ int main() try {
     std::string promotedBytes;
     success(editor::encodeProjectMap(saved,promoted,promotedBytes));
     std::istringstream promotedInput(promotedBytes);
-    const auto promotedWorld = nemisis::dev::readPrototypeWorld(nemisis::dev::nysaPrototype(), promotedInput, "copy.map",true);
-    require(promotedWorld.models.size()==11 && promotedWorld.studioObjects.objects.size()==3 &&
+    const auto promotedWorld = nemisis::dev::readPrototypeWorld(prototype, promotedInput, "copy.map",true);
+    require(promotedWorld.models.size()==11 && promotedWorld.studioObjects.objects.size()==placements.size()+3 &&
             promotedWorld.studioObjects.objects.front().textureTiling==3 && promotedWorld.studioObjects.objects.front().textureAssetId==vault.textureAssetId,
             "Promoted textured model must be present exactly once");
     object(reopened,"nysa.layer.core").position.x = 1;
     require(editor::encodeProjectMap(saved,reopened,stable).has_value() && stable==saved,"Cooked layer transform silently lost");
     require(editor::decodeProjectMap(read("assets/maps/prototypes/helion.map"),reopened).has_value(),"Accepted unsupported project map");
-    std::cout << "Nysa editor roundtrip passed: 414 projected objects, 4 network slots, cooked layers, original source, edited copy and player reader\n";
+    std::cout << "Nysa editor roundtrip passed: 414 native objects including 4 network slots, " << placements.size()
+              << " Studio placements, original source, edited copy and player reader\n";
     return 0;
 } catch(const std::exception& e) { std::cerr<<e.what()<<'\n'; return 1; }
