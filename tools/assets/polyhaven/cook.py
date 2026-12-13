@@ -1,40 +1,85 @@
 """Cook the curated Poly Haven environment models with Python bpy 5.1.2.
 
 Example from Nemisis root:
-  python tools/assets/polyhaven/cook.py --source-root assets/source/polyhaven --output-root assets/generated/polyhaven --report build/polyhaven-cook.json
+  python tools/assets/polyhaven/cook.py --source-root assets/source/polyhaven --output-root build/polyhaven-near --report build/polyhaven-cook.json
 
-The source root contains each original glTF and its referenced files.
+Use a separate source cache and --download to retrieve missing, pinned files.
 """
 import argparse
 import hashlib
 import json
 from pathlib import Path
-import bpy
+import shutil
+import tempfile
+import urllib.request
 
-IDS=('boulder_01','concrete_road_barrier','old_military_crate','dead_tree_trunk','potted_plant_04')
+import bpy
+from PIL import Image
+
+MANIFEST = Path(__file__).with_name("provenance.json")
+
+
+def source_path(root, ident, info, download):
+    for name, item in info["source_files"].items():
+        source = root / ident / name
+        if not source.resolve().is_relative_to((root / ident).resolve()):
+            raise ValueError(f"Outside asset folder: {name}")
+        if download and not source.exists():
+            if not item["url"].startswith("https://dl.polyhaven.org/file/ph-assets/Models/"):
+                raise ValueError(f"Unexpected download host for {name}")
+            req = urllib.request.Request(item["url"], headers={"User-Agent":"Nemisis-NovaCore/1.0 (offline environment cook)"})
+            with urllib.request.urlopen(req, timeout=60) as response:
+                raw = response.read(item["size"] + 1)
+        else:
+            raw = source.read_bytes()
+        if len(raw) != item["size"] or hashlib.sha256(raw).hexdigest() != item["sha256"]:
+            raise ValueError(f"Unexpected source bytes: {source}")
+        if not source.exists():
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_bytes(raw)
+    return root / ident / (ident + "_1k.gltf")
+
+
+def import_source(path, ident):
+    if ident != "quiver_tree_01":
+        return bpy.ops.import_scene.gltf(filepath=str(path.resolve()), import_pack_images=True)
+    # The leaf uses BLEND but has no alpha data. Verify the actual material
+    # before normalizing this one source in an isolated copy for the opaque pin.
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / ident
+        shutil.copytree(path.parent, target)
+        path = target / path.name
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        leaf = doc["materials"][1]
+        pbr = leaf["pbrMetallicRoughness"]
+        uri = doc["images"][doc["textures"][pbr["baseColorTexture"]["index"]]["source"]]["uri"]
+        with Image.open(target / uri) as image:
+            if (image.format != "JPEG" or image.getbands() != ("R", "G", "B")
+                    or pbr.get("baseColorFactor", [1, 1, 1, 1])[3] != 1
+                    or any("COLOR_0" in p["attributes"] for mesh in doc["meshes"] for p in mesh["primitives"])):
+                raise ValueError("Leaf surface is not fully opaque")
+        leaf["alphaMode"] = "OPAQUE"
+        path.write_text(json.dumps(doc), encoding="utf-8")
+        return bpy.ops.import_scene.gltf(filepath=str(path), import_pack_images=True)
 
 
 def main():
+    metadata = {x["id"]: x for x in json.loads(MANIFEST.read_text(encoding="utf-8"))}
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--source-root',type=Path,required=True)
     p.add_argument('--output-root',type=Path,required=True)
     p.add_argument('--report',type=Path,required=True)
-    p.add_argument('--ids',nargs='+',choices=IDS,default=IDS)
+    p.add_argument('--ids', nargs='+', choices=metadata, default=list(metadata))
+    p.add_argument('--download', action='store_true', help='Fetch missing sources and verify hashes')
     args=p.parse_args()
     if bpy.app.version[:2]!=(5,1):
         raise RuntimeError(f'This cook was audited with Blender 5.1, got {bpy.app.version_string}')
     args.output_root.mkdir(parents=True,exist_ok=True)
-    manifest=json.loads((Path(__file__).parent/'provenance.json').read_text(encoding='utf-8'))
-    metadata={x['id']:x for x in manifest}
     records=[]
     for ident in args.ids:
-        for name, item in metadata[ident]['source_files'].items():
-            source=args.source_root/ident/name
-            if hashlib.sha256(source.read_bytes()).hexdigest()!=item['sha256']:
-                raise ValueError(f'Source hash mismatch: {source}')
+        path = source_path(args.source_root, ident, metadata[ident], args.download)
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        path=args.source_root/ident/(ident+'_1k.gltf')
-        result=bpy.ops.import_scene.gltf(filepath=str(path),import_pack_images=True)
+        result = import_source(path, ident)
         if 'FINISHED' not in result: raise RuntimeError(f'Import failed {ident}')
         objs=[o for o in bpy.context.scene.objects if o.type=='MESH']
         if not objs: raise ValueError(f'No meshes in {ident}')
@@ -71,6 +116,10 @@ def main():
         result=bpy.ops.export_scene.gltf(filepath=str(output),export_format='GLB',
             export_apply=True,export_animations=False,export_yup=True,export_image_format='AUTO')
         if 'FINISHED' not in result: raise RuntimeError(f'Export failed {ident}')
+        near_sha = hashlib.sha256(output.read_bytes()).hexdigest()
+        expected = metadata[ident].get("near_sha256", metadata[ident]["output_sha256"])
+        if near_sha != expected:
+            raise ValueError(f"Review changed near mesh before using any LOD recipe: {ident}")
         records.append({'id':ident,'before_triangles':before,'after_triangles':after,
             'vertices':len(obj.data.vertices),'source_bounds_blender_m':bounds,
             'uv_layers':len(obj.data.uv_layers),'materials':[m.name for m in obj.data.materials if m],

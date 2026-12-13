@@ -1,0 +1,45 @@
+{
+  "id": "env_ph_moon_rock_04",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_moon_rock_04.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    0.11978,
+    0.05382,
+    0.17377
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Greg Zaal": "Photography",
+    "Rico Cilliers": "Photography",
+    "Jenelle van Heerden": "Processing"
+  },
+  "source_url": "https://polyhaven.com/a/moon_rock_04",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "95c1896bb9a7aaddeffba773b0b7d64436fa5ade43c9e5d61899de17ab62dc6d",
+  "near_triangles": 7636,
+  "near_sha256": "d442d28beab44eea7cbee7de1a2b86ca95f1bc4dc245b406608f0ecb61918a32",
+  "index_lods": {
+    "near_triangles": 7636,
+    "medium_triangles": 6576,
+    "far_triangles": 4348,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_moon_rock_04.indices.zlib",
+    "recipe_sha256": "3478de91af272889f758b280451289d73706cd27391d916d09c6156a2de326bf",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.999632,
+      0.997064
+    ]
+  }
+}

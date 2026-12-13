@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_computer_terminal",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_computer_terminal.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.0096687078475952,
+    1.7599999904632568,
+    1.0820847749710083
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 19760,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-computer-terminal"
+  ],
+  "sha256": "86cbaf97b839b20f373f05e4760cb2541e37370d92d81ae77d70c6e5d1351205"
+}

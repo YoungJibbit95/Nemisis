@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_hazard_stripes_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_hazard_stripes_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/PaintedMetal016"
+  ],
+  "sha256": "969ced9f8fcf89f46b2226b441ca4aadee0bc7f5339ace66e7a9ec1fd32121b8",
+  "basecolor_sha256": "ff073558938eee8e5c5c5d1edfe59d861b58afc030f120b6e50c9b0501d49123"
+}

@@ -1,5 +1,43 @@
 # Recovery progress
 
+## Studio environment library · 13 December 2026
+
+The second owner-requested content set adds 55 records to the 194-entry
+catalog from [#140](https://github.com/YoungJibbit95/Nemisis/pull/140). The
+[Nysa authoring task](../development/nexus/tasks/BASE.md#nem-49af50ae)
+continues on game/UI pin `4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+Open Content Browser with `tools/Launch-NovaCoreStudio.ps1 -Workspace content`.
+Use an example under `configs/maps` to see the pieces in context.
+
+| Editable example | Browser search | What to expect |
+| --- | --- | --- |
+| nysa-field-depot.world.json | `polyhaven` | Trees, roots, stones and industrial props. Eleven meshes have two additional index levels. |
+| nysa-signal-lab.world.json | `mint` | Twelve stylized sci-fi props. These are AI-generated decorative models without gameplay behavior. |
+| nysa-finish-gallery.world.json | `ambientcg` | Eight more pairs of 2 m PBR panels and base-color textures. |
+| cedarwatch-cabin.world.json and sunward-outpost.world.json | `building` | Two furnished buildings with separate visible box colliders. The standalone GLBs are visual only. |
+
+Search `panorama` for the six 2K backgrounds and their matching JPEGs.
+Center one sky mesh around the scene. The radius is 64 m at unit scale.
+The emissive surface stays fixed in the world. The native sun, reflections
+and environment lighting are independent of this visual backdrop.
+
+Source URLs, credits, checksums and CC0 scope accompany each offline cook.
+See [Poly Haven](../../tools/assets/polyhaven/README.md),
+[ambientCG](../../tools/assets/ambientcg_sources.json),
+[SceneCrate](../../tools/assets/scenecrate_sources.json),
+[Mint](../../tools/assets/mint_scifi/sources.json) and
+[sky sources](../../tools/assets/skies.json). SceneCrate archive viewers
+and third-party libraries are excluded. Downloading is never part of boot.
+
+The five examples passed Studio and game smoke on RTX 3070 Ti in MSVC
+Debug. The field depot saved 158,007 indices versus zero before LODs in
+the same build at 699,343,872 resident material bytes in both runs. The
+five games reported zero material budget rejections and the same six
+fallback draws as the Sample Bay control. Studio reported no unsupported
+material. Six isolated sky tests checked both the sphere and flat texture.
+Run CTest with `-R nemisis_map_` to repeat the example imports.
+Manual traversal, distant transitions and lighting review remain open.
+
 ## Nysa material yard · 13 December 2026
 
 AST-PBR-01 and AST-MESH-01 are owner-requested content work for

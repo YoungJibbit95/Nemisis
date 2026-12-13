@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 3,
+  "id": "sunward-outpost",
+  "objects": [
+    {
+      "id": "spawn",
+      "name": "Approach",
+      "kind": "marker",
+      "markerType": "spawn",
+      "position": [
+        0,
+        -0.01,
+        7.4
+      ]
+    },
+    {
+      "id": "ground",
+      "name": "Walkable ground",
+      "kind": "box",
+      "position": [
+        0,
+        -0.11,
+        0
+      ],
+      "halfExtents": [
+        10,
+        0.1,
+        10
+      ],
+      "blocksMovement": true,
+      "textureAssetId": "tex_acg_brown_soil_basecolor",
+      "textureTiling": 10
+    },
+    {
+      "id": "building",
+      "name": "Sunward Outpost",
+      "kind": "mesh",
+      "assetId": "env_sc_sunward_outpost",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "solid-00",
+      "name": "Station rear wall",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        0.0,
+        1.72,
+        -2.57
+      ],
+      "halfExtents": [
+        3.4,
+        1.72,
+        0.15
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-01",
+      "name": "Station side wall",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -3.23,
+        1.72,
+        0.0
+      ],
+      "halfExtents": [
+        0.15,
+        1.72,
+        2.7
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-02",
+      "name": "Door-side adobe fa\u00e7ade",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -2.12,
+        1.72,
+        2.57
+      ],
+      "halfExtents": [
+        1.28,
+        1.72,
+        0.15
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-03",
+      "name": "Open door plaster jamb",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -0.93,
+        0.9,
+        2.76
+      ],
+      "halfExtents": [
+        0.125,
+        0.9,
+        0.215
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-04",
+      "name": "Station side wall",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        3.23,
+        1.72,
+        0.0
+      ],
+      "halfExtents": [
+        0.15,
+        1.72,
+        2.7
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-05",
+      "name": "Door-side adobe fa\u00e7ade",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        2.12,
+        1.72,
+        2.57
+      ],
+      "halfExtents": [
+        1.28,
+        1.72,
+        0.15
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-06",
+      "name": "Open door plaster jamb",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        0.93,
+        0.9,
+        2.76
+      ],
+      "halfExtents": [
+        0.125,
+        0.9,
+        0.215
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-07",
+      "name": "Awning timber post",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -2.7,
+        1.4,
+        4.55
+      ],
+      "halfExtents": [
+        0.11,
+        1.4,
+        0.11
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-08",
+      "name": "Awning timber post",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        2.7,
+        1.4,
+        4.55
+      ],
+      "halfExtents": [
+        0.11,
+        1.4,
+        0.11
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-09",
+      "name": "Quartermaster counter",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        2.15,
+        0.65,
+        -0.58
+      ],
+      "halfExtents": [
+        0.65,
+        0.65,
+        1.25
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-10",
+      "name": "Interior low bench",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -2.15,
+        0.27,
+        0.3
+      ],
+      "halfExtents": [
+        0.55,
+        0.27,
+        1.1
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-11",
+      "name": "Terracotta cactus planter",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -3.9,
+        0.65,
+        3.05
+      ],
+      "halfExtents": [
+        0.4515,
+        0.65,
+        0.4515
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-12",
+      "name": "Terracotta cactus planter",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        3.8,
+        0.65,
+        2.98
+      ],
+      "halfExtents": [
+        0.4945,
+        0.65,
+        0.4945
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-13",
+      "name": "Terracotta cactus planter",
+      "kind": "box",
+      "textureAssetId": "tex_acg_pale_concrete_basecolor",
+      "textureTiling": 1,
+      "position": [
+        4.08,
+        0.65,
+        -1.8
+      ],
+      "halfExtents": [
+        0.5375,
+        0.65,
+        0.5375
+      ],
+      "blocksMovement": true
+    }
+  ]
+}

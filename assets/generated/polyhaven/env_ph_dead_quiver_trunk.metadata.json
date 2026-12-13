@@ -1,0 +1,36 @@
+{
+  "id": "env_ph_dead_quiver_trunk",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_dead_quiver_trunk.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of cooked bounds",
+  "dimensions_m": [
+    0.30647,
+    1.994,
+    0.26809
+  ],
+  "target_dimensions_m": [
+    0.30647,
+    1.994,
+    0.26809
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "James Ray Cock": "Photography",
+    "Dario Barresi": "Photography",
+    "Rico Cilliers": "modeling"
+  },
+  "source_url": "https://polyhaven.com/a/dead_quiver_trunk",
+  "sockets": [],
+  "lods": [],
+  "external_assets": true,
+  "sha256": "99b3470ce3684e31e478649e0c781dc195f9b9cf0c2422ca6a0118ca7b447b97",
+  "near_triangles": 12500
+}

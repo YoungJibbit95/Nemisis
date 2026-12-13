@@ -115,7 +115,12 @@ def main():
     payload = bytearray(b"NCTH1\n")
     for item in records:
         path = args.root / item.get("cooked", "")
-        if item["kind"] == "texture" and path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
+        # A panorama is viewed from its center. Use the same exposure as the
+        # embedded emissive texture, not the unlit exterior of its sphere.
+        if item["kind"] == "mesh" and "panorama" in item.get("tags", []):
+            with Image.open(path.with_suffix(".jpg")) as image:
+                tile = ImageOps.fit(image.convert("RGB"), (TILE, TILE), method=Image.Resampling.LANCZOS)
+        elif item["kind"] == "texture" and path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
             with Image.open(path) as image:
                 tile = ImageOps.fit(image.convert("RGB"), (TILE, TILE), method=Image.Resampling.LANCZOS)
         elif item["kind"] == "mesh" and path.suffix.lower() == ".glb":

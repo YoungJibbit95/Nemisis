@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_slate_roof_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_slate_roof_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/RoofingTiles003"
+  ],
+  "sha256": "ffb9075b71636bb502fb50831fcc6063e18531d3626df8a2f7a2848ae3abbdb0",
+  "basecolor_sha256": "b6485959e9a6e1555c60bcaa2cf97f623272bc8f23b0934b4e89c3e0429bd3c1"
+}
