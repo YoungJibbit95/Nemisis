@@ -1,4 +1,5 @@
 """Check the first-person approach in both cooked building examples."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -27,6 +28,11 @@ def check(path):
 
 
 if __name__ == "__main__":
-    maps = Path(__file__).resolve().parents[2] / "configs/maps"
+    root = Path(__file__).resolve().parents[2]
+    manifest = json.loads((root / "tools/assets/scenecrate_sources.json").read_text(encoding="utf-8"))
+    expected = {item["name"]: item["world_sha256"] for item in manifest["sources"]}
     for name in ("cedarwatch-cabin", "sunward-outpost"):
-        check(maps / (name + ".world.json"))
+        path = root / "configs/maps" / (name + ".world.json")
+        check(path)
+        if hashlib.sha256(path.read_bytes()).hexdigest() != expected[name]:
+            raise ValueError(f"{path.name}: check the cook and its recorded world digest")
