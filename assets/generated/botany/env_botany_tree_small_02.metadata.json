@@ -14,7 +14,11 @@
   ],
   "collision": "visual_only",
   "sockets": [],
-  "lods": [],
+  "lods": [
+    "env_botany_tree_small_02_lod0",
+    "env_botany_tree_small_02_lod1",
+    "env_botany_tree_small_02_lod2"
+  ],
   "license": "CC0-1.0",
   "license_url": "https://polyhaven.com/license",
   "authors": {
@@ -24,8 +28,8 @@
     "https://polyhaven.com/a/tree_small_02"
   ],
   "generated_by": "tools/assets/botany/cook.py",
-  "sha256": "00a09c3d0336bfd4dca1ad36c65d5d82a624f0a3815435cde2531c6156413257",
-  "bytes": 17289240,
+  "sha256": "5e83b84113ef3996f021ba3248d620f82be635865bca3212ff877c5534ee7f46",
+  "bytes": 20135804,
   "near_triangles": 144540,
   "material_count": 3,
   "textures_2k": 3,
@@ -84,5 +88,39 @@
       "source_triangles": 695,
       "cooked_triangles": 695
     }
-  ]
+  ],
+  "near_sha256": "00a09c3d0336bfd4dca1ad36c65d5d82a624f0a3815435cde2531c6156413257",
+  "index_lod_triangles": [
+    144540,
+    124536,
+    115963
+  ],
+  "index_lods": {
+    "profile": "tools/assets/tree_lods/profiles.json",
+    "recipe": "tools/assets/tree_lods/recipes/env_botany_tree_small_02.indices.zlib",
+    "recipe_sha256": "6debf72c60cc1512dfcb9ef125855d7c5579586787b14edf7ce416033858948c",
+    "near_generated_by": "tools/assets/botany/cook.py",
+    "lod_generated_by": "tools/assets/tree_lods/apply_lods.py",
+    "mode": "NovaCore projected size; preserved near vertex and material streams",
+    "triangles_by_primitive": [
+      [
+        961,
+        961,
+        961
+      ],
+      [
+        142884,
+        122880,
+        114307
+      ],
+      [
+        695,
+        695,
+        695
+      ]
+    ],
+    "added_index_bin_bytes": 2846244,
+    "minimum_scene_iou": 0.9932126,
+    "minimum_primitive_iou": 0.9901535
+  }
 }

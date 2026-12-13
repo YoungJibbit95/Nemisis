@@ -1,0 +1,44 @@
+{
+  "env_botany_tree_small_02": {
+    "path": "assets/generated/botany/env_botany_tree_small_02.glb",
+    "near_sha256": "00a09c3d0336bfd4dca1ad36c65d5d82a624f0a3815435cde2531c6156413257",
+    "primitives": {
+      "1": [
+        [
+          0.86,
+          0.0007
+        ],
+        [
+          0.8,
+          0.0015
+        ]
+      ]
+    }
+  },
+  "env_botany_fir_tree_01_c": {
+    "path": "assets/generated/botany/env_botany_fir_tree_01_c.glb",
+    "near_sha256": "59864a114a62e51932e2391337e4515460b900f1ddffca4ff8475be5113eb1a8",
+    "primitives": {
+      "1": [
+        [
+          0.86,
+          0.0007
+        ],
+        [
+          0.82,
+          0.0015
+        ]
+      ],
+      "3": [
+        [
+          0.7,
+          0.0007
+        ],
+        [
+          0.55,
+          0.0015
+        ]
+      ]
+    }
+  }
+}

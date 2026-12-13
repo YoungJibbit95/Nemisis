@@ -2637,7 +2637,7 @@
       "cooked": "assets/generated/botany/env_botany_tree_small_02.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 17289240,
+      "estimated_bytes": 20135804,
       "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "tree", "forest", "baum", "2k", "category:Nature/Trees"]
     },
     {
@@ -2647,7 +2647,7 @@
       "cooked": "assets/generated/botany/env_botany_fir_tree_01_c.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 11353852,
+      "estimated_bytes": 12042556,
       "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "tree", "conifer", "forest", "baum", "2k", "category:Nature/Trees"]
     },
     {
