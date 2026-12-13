@@ -6,6 +6,11 @@
 
 This file mirrors the active work locally while GitHub Projects also track the larger repo-level milestones.
 
+The [Nexus work packages](development/nexus/README.md) include a
+[match and playtest backlog](development/nexus/tasks/BASE.md) and
+[regression register](development/nexus/reference/Befunde.md). Use the
+linked task IDs when recording evidence for those items.
+
 ## Done
 
 - [x] Split NovaCore engine and Nemisis game repositories.

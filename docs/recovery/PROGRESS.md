@@ -1,5 +1,14 @@
 # Recovery progress
 
+## Architecture planning · 13 December 2026
+
+The [game development plan](../development/nexus/README.md) connects 155
+game tasks to the shared engineering backlog. The source baseline is
+`2abcee7e51987c221c7bb60c9b6f2874d54ce116` with both NovaCore pins set to
+`4957f2de14a10a8a49c74bc18d77e3904e5375bf`. The [native run](https://github.com/YoungJibbit95/Nemisis/actions/runs/47352905858)
+stopped at X11 startup before construction. Repeat that workflow separately
+from the complete Facility match test and manual two-client playthrough.
+
 ## Movement and animation checkpoint · 4 December 2026
 
 The [capability audit](movement/Movement-Faehigkeiten.md) records the source
