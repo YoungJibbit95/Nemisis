@@ -115,6 +115,10 @@ target_link_libraries(nemisis_game PRIVATE Novacore::Engine Threads::Threads)
 option(NEMISIS_LATEST_DEV_PROFILE "Expose the Latest Dev playtest target to the IDE" OFF)
 if(NEMISIS_LATEST_DEV_PROFILE)
     add_custom_target(nemisis_latest_dev DEPENDS nemisis_game)
+    if(TARGET novacore_world_editor)
+        # Play Map must launch the game built against the same engine as the editor.
+        add_custom_target(nemisis_studio_dev DEPENDS novacore_world_editor nemisis_game)
+    endif()
 endif()
 set_target_properties(nemisis_game PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"

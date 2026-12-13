@@ -1,0 +1,59 @@
+"""Keep Nysa Studio and Play Map on the same CLion profile and working tree."""
+import json
+from pathlib import Path
+import shlex
+import unittest
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parents[2]
+PRESET = "playtest-vulkan"
+MAP = "assets/maps/prototypes/nysa.map"
+MANIFEST = "configs/assets/nemisis_assets.json"
+
+
+class DevelopmentLaunch(unittest.TestCase):
+    def config(self, name, target, binary):
+        file = ROOT / ".idea/runConfigurations" / (name + ".xml")
+        config = ElementTree.parse(file).find("configuration")
+        self.assertIsNotNone(config)
+        self.assertEqual(config.get("WORKING_DIR"), "file://$PROJECT_DIR$")
+        self.assertEqual(config.get("CONFIG_NAME"), PRESET)
+        self.assertEqual(config.get("TARGET_NAME"), target)
+        self.assertEqual(config.get("RUN_TARGET_NAME"), binary)
+        self.assertIsNotNone(config.find("method/option[@enabled='true']"))
+        return shlex.split(config.get("PROGRAM_PARAMS", ""))
+
+    def test_native_profile(self):
+        presets = json.loads((ROOT / "CMakePresets.json").read_bytes())
+        release = next(p for p in presets["configurePresets"] if p["name"] == PRESET)
+        self.assertEqual(release["binaryDir"].replace("${presetName}", PRESET), "${sourceDir}/build/" + PRESET)
+        self.assertEqual(release["generator"], "Ninja")
+        options = release["cacheVariables"]
+        self.assertEqual(options["CMAKE_BUILD_TYPE"], "Release")
+        for key in ("NEMISIS_LATEST_DEV_PROFILE", "NOVACORE_BUILD_WORLD_EDITOR",
+                    "NOVACORE_EDITOR_IMGUI", "NOVACORE_REQUIRE_EDITOR_NATIVE",
+                    "NOVACORE_ENABLE_SDL3", "NOVACORE_ENABLE_VULKAN"):
+            self.assertEqual(options.get(key), "ON", key)
+
+    def test_nysa_playtest_and_studio(self):
+        self.assertTrue((ROOT / MAP).is_file())
+        self.assertTrue((ROOT / MANIFEST).is_file())
+        run = self.config("Nemisis_Nysa_3_Playtest", "nemisis_latest_dev", "nemisis_game")
+        self.assertEqual(run, ["--map", MAP])
+        for file, workspace, scene in (
+            ("NovaCore_Nysa_3_World_Studio", "world", MAP),
+            ("NovaCore_Content_Browser", "content", MAP),
+            ("NovaCore_World_Editor", "world", "configs/maps/nysa-sample-bay.world.json"),
+        ):
+            with self.subTest(file=file):
+                args = self.config(file, "nemisis_studio_dev", "novacore_world_editor")
+                self.assertIn("--studio-ui", args)
+                for flag, value in (("--workspace", workspace), ("--project-root", "."),
+                                    ("--asset-manifest", MANIFEST), ("--map", scene),
+                                    ("--game", f"build/{PRESET}/nemisis_game.exe")):
+                    self.assertEqual(args.count(flag), 1)
+                    self.assertEqual(args[args.index(flag) + 1], value)
+
+
+if __name__ == "__main__":
+    unittest.main()

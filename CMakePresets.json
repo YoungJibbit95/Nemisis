@@ -9,6 +9,9 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "NEMISIS_LATEST_DEV_PROFILE": "ON",
+        "NOVACORE_BUILD_WORLD_EDITOR": "ON",
+        "NOVACORE_EDITOR_IMGUI": "ON",
+        "NOVACORE_REQUIRE_EDITOR_NATIVE": "ON",
         "NOVACORE_ENABLE_SDL3": "ON",
         "NOVACORE_ENABLE_VULKAN": "ON",
         "NOVACORE_ENABLE_JOLT": "ON",

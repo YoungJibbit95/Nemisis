@@ -1,6 +1,8 @@
 # Included from the game root to preserve executable and CTest identities.
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME nemisis_clion_launch
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/clion_launch.py")
     add_test(NAME nemisis_landscape_catalog
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/landscape_catalog.py")
     add_test(NAME nemisis_scenecrate_approach
