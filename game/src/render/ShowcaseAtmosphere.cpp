@@ -1,0 +1,112 @@
+#include "nemisis/render/ShowcaseAtmosphere.hpp"
+
+#include "novacore/render/Renderer.hpp"
+#include "novacore/world/WorldDocument.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+namespace nemisis::render {
+namespace {
+using novacore::math::Vec3;
+using novacore::render::RenderFrameInfo;
+
+void sunset(RenderFrameInfo& frame, float seconds) {
+    auto& sky = frame.sky;
+    sky.enabled = true;
+    sky.zenithColor = {0.037F, 0.13F, 0.30F, 1};
+    sky.horizonColor = {0.98F, 0.53F, 0.26F, 1};
+    sky.groundColor = {0.12F, 0.077F, 0.04F, 1};
+    sky.gradientPower = 0.62F;
+    sky.horizonHeight = 0.485F;
+    sky.hazeStrength = 0.26F;
+    sky.cloudStrength = 0.78F;
+    sky.exposure = 1.16F;
+    sky.sunAngularRadiusDegrees = 0.72F;
+    sky.sunIntensity = 4.8F;
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    sky.solarAtmosphere = true;
+    sky.cloudSeconds = seconds;
+#else
+    (void)seconds;
+#endif
+    // Keep baked sky inputs stable. The same key lights the scene and
+    // projects its shadows. The secondary bounce faces the cabin entrance.
+    auto& light = frame.lighting;
+    light.sunDirection = {0.55F, 0.32F, 1.0F};
+    light.ambientIntensity = 0.39F;
+    light.fillDirection = {-0.42F, 0.45F, -0.75F};
+    light.fillIntensity = 0.30F;
+    light.contrast = 1.07F;
+    light.saturation = 1.03F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    light.keyRadiance = {2.20F, 1.26F, 0.65F};
+    light.fillRadiance = {0.91F, 0.92F, 1.03F};
+    light.ambientRadiance = {0.71F, 0.84F, 1.06F};
+    light.heightFog = {{0.68F, 0.46F, 0.31F}, 0.023F, 1.0F, 0.32F, 3.8F, 0.44F};
+#endif
+    frame.skyEnvironmentReflectionsEnabled = frame.materialTexturesEnabled;
+    frame.directionalShadows.enabled = true;
+    frame.directionalShadows.distance = 27.0F;
+    frame.directionalShadows.resolution = 2048;
+    frame.bloomStrength = 0.23F;
+    frame.bloomThreshold = 0.72F;
+}
+
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+void addLight(RenderFrameInfo& frame, Vec3 origin, float radius, Vec3 color, float intensity) {
+    auto& light = frame.lighting;
+    if (light.pointLightCount < light.pointLights.size()) {
+        light.pointLights[light.pointLightCount++] = {origin, radius, color, intensity};
+    }
+}
+#endif
+} // namespace
+
+void applyShowcaseAtmosphere(RenderFrameInfo& frame, std::string_view worldId,
+    std::span<const novacore::world::WorldObject> objects, float seconds, bool effects) {
+    const bool forest = worldId == sundownWorld;
+    if (!forest && worldId != "nysa-signal-lab") return;
+    if (!std::isfinite(seconds) || seconds < 0) seconds = 0;
+    if (forest) sunset(frame, effects ? seconds : 0.0F);
+    if (!effects) return;
+
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    using Kind = novacore::render::RenderAtmosphericEffectKind;
+    if (forest) {
+        frame.atmosphericEffects.push_back({.kind = Kind::Dust, .position = {0, 1.9F, -5.3F},
+            .halfExtents = {5.9F, 1.7F, 3.9F}, .tint = {1, 0.87F, 0.58F},
+            .scale = 0.88F, .intensity = 0.75F, .seconds = seconds, .seed = 21});
+    }
+#endif
+    // Bind to the editable object's ID. Moving or removing it also moves or
+    // removes the light and emitter. Never bake game semantics into the GLB.
+    const std::string_view anchor = forest ? "hearth-log-cross" : "holo-projector";
+    const auto found = std::ranges::find(objects, anchor, &novacore::world::WorldObject::id);
+    if (found == objects.end()) return;
+    if (forest) {
+        const auto fire = found->position + Vec3{0, 0.095F, 0};
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+        const float pulse = 1.0F + 0.085F * std::sin(seconds * 12.3F) + 0.055F * std::sin(seconds * 19.7F);
+        addLight(frame, fire + Vec3{0, 0.44F, 0}, 4.8F, {1, 0.31F, 0.065F}, 6.2F * pulse);
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+        frame.atmosphericEffects.push_back({.kind = Kind::Fire, .position = fire,
+            .scale = 1.05F, .seconds = seconds, .seed = 77});
+#endif
+    } else {
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+        // The hologram loops only in the local exhibit. Match effects would
+        // instead consume the age of an actual replicated presentation event.
+        const float age = std::fmod(seconds, 6.0F);
+        if (age >= 1.5F) return;
+        const auto source = found->position + Vec3{0, 1.08F, 0};
+        frame.atmosphericEffects.push_back({.kind = Kind::EnergyBurst, .position = source,
+            .tint = {0.51F, 1.1F, 2.2F}, .scale = 0.66F, .intensity = 0.90F, .seconds = age, .seed = 39});
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+        addLight(frame, source, 3.8F, {0.18F, 0.63F, 1.0F}, 8.0F * std::exp(-4.2F * age));
+#endif
+#endif
+    }
+}
+} // namespace nemisis::render

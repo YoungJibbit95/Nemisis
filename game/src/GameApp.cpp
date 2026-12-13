@@ -3,6 +3,7 @@
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
+#include "nemisis/render/ShowcaseAtmosphere.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
 
 #include "nemisis/dev/DebugTarget.hpp"
@@ -1293,6 +1294,15 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             frameInfo.skyEnvironmentReflectionsEnabled = frameInfo.materialTexturesEnabled && renderTuning_.facilitySkyReflections;
         }
         auto renderPlayer = currentPlayerRenderState();
+        if (greyboxWorld_.authored && greyboxWorld_.id == render::sundownWorld) {
+            // Preserve the actual walk camera without attaching a preview rig to the lens.
+            if (renderPlayer.hasCameraRig) {
+                renderPlayer.view = renderPlayer.cameraView;
+                renderPlayer.position = renderPlayer.cameraPosition - novacore::math::Vec3{0, 1.65F, 0};
+            }
+            renderPlayer.hasCameraRig = false;
+            renderPlayer.hasMovementState = false;
+        }
         if (options_.cameraSurvey()) {
             const auto camera = options_.a1ShowcaseSurvey ? dev::a1ShowcaseCamera(context.tickIndex) : dev::loreSurveyCamera(
                 options_.prototype->slug, context.tickIndex, options_.prototypeColonySurvey).value();
@@ -1338,6 +1348,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             frameInfo.lighting.heightFog = renderTuning_.facilityHeightFog;
         }
 #endif
+        if (greyboxWorld_.authored && !matchRequested()) {
+            render::applyShowcaseAtmosphere(frameInfo, greyboxWorld_.id, greyboxWorld_.authoredMeshes.instances,
+                static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
+                settings_.video.atmosphericEffectsEnabled);
+        }
         projectFPSBodySubmitted_ |= latestDevRangeRenderStats_.projectFPSBodyActive;
         projectFPSArmsSubmitted_ |= latestDevRangeRenderStats_.projectFPSArmsActive;
         if (options_.projectFPSPreview) { ++projectFPSRenderFrames_; }
@@ -1481,6 +1496,16 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             }
             if (stats.lastWorldMeshCount!=frameInfo.worldMeshes.size())
                 throw std::runtime_error("Authored mesh submission count mismatch");
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+            if (!frameInfo.atmosphericEffects.empty() && !stats.lastAtmosphericParticleCount)
+                throw std::runtime_error("Authored effects were requested without a particle draw");
+            novacore::core::logInfo("game", "Atmospheric particles recorded=" +
+                std::to_string(stats.lastAtmosphericParticleCount));
+#endif
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+            novacore::core::logInfo("game", "FXAA supported=" + std::to_string(stats.fxaaSupported) +
+                " requested=" + std::to_string(stats.fxaaRequested) + " active=" + std::to_string(stats.fxaaActive));
+#endif
             authoredVulkanSmokePassed_=true;
             novacore::core::logInfo("game","Authored Vulkan smoke passed: world="+greyboxWorld_.id+
                 " spawn="+greyboxWorld_.playerSpawnId+" frames="+std::to_string(stats.submittedFrames)+
