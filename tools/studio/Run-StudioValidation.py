@@ -93,7 +93,8 @@ def main():
         if a.tier == "native":
             if not sys.platform.startswith("linux"):
                 raise RuntimeError("native tier requires Linux X11/Xvfb")
-            for tool in ("xvfb-run", "xdotool", "import", "timeout"):
+            from studio_x11 import suite_command
+            for tool in ("xvfb-run", "xprop", "xdotool", "import", "timeout"):
                 if not shutil.which(tool):
                     raise RuntimeError("Missing native dependency: " + tool)
             icds = sorted(Path("/usr/share/vulkan/icd.d").glob("lvp_icd*.json"))
@@ -101,8 +102,12 @@ def main():
                 raise RuntimeError("Software Vulkan ICD unavailable")
             env = dict(os.environ, VK_ICD_FILENAMES=str(icds[0]),
                        VK_INSTANCE_LAYERS="VK_LAYER_KHRONOS_validation", SDL_VIDEODRIVER="x11")
-            run("studio-project-smoke", ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", *smoke],
-                env=env, expected_line=expected)
+            def native(name, command, seconds, expected_line=None):
+                wrapped = suite_command(command, out / (name + "-xvfb.log"), seconds)
+                run(name, wrapped, seconds + 15, env, expected_line)
+
+            report["backend"] = "Linux X11/Xvfb software Vulkan (lavapipe)"
+            native("studio-project-smoke", smoke, 120, expected)
             suites = [
                 ("editor-roundtrip", "tests/editor_native_roundtrip.py", True, 420),
                 ("studio-roundtrip", "tests/world/studio_native_roundtrip.py", True, 420),
@@ -111,18 +116,15 @@ def main():
                 ("studio-construction", "tests/world/studio_wall_construction.py", True, 240),
                 ("studio-workspaces", "tests/world/studio_workspace_roundtrip.py", True, 240),
             ]
-            report["backend"] = "Linux X11/Xvfb software Vulkan (lavapipe)"
-            run("studio-project-roundtrip", ["timeout", "--kill-after=5s", "240", "xvfb-run", "-a", "-s",
-                "-screen 0 1280x800x24", sys.executable, root / "tests/world/studio_project_roundtrip.py",
+            native("studio-project-roundtrip", [sys.executable, root / "tests/world/studio_project_roundtrip.py",
                 "--editor", editor, "--game", game, "--map", map_path, "--output", out / "studio-project-roundtrip"],
-                255, env)
+                240)
             for name, script, needs_game, seconds in suites:
-                cmd = ["timeout", "--kill-after=5s", str(seconds), "xvfb-run", "-a", "-s",
-                       "-screen 0 1280x800x24", sys.executable, str(root / script),
+                cmd = [sys.executable, str(root / script),
                        "--editor", str(editor), "--output", str(out / name)]
                 if needs_game:
                     cmd += ["--game", str(game)]
-                run(name, cmd, seconds + 15, env)
+                native(name, cmd, seconds)
             report["skipped"].append("Windows desktop, physical GPU and human visual/walking acceptance")
         else:
             report["backend"] = "local native Vulkan (device identity in logs)"
