@@ -77,7 +77,7 @@ constexpr std::size_t kHudSafeAreaSetting = 8;
 constexpr std::array<unsigned,9> kSettingGroups{0,0,1,0,1,1,2,2,1};
 
 enum class GraphicsSetting {
-    Shadows, ShadowResolution, AntiAliasing, ImageBudget, Bloom,
+    Shadows, ShadowResolution, AntiAliasing, ImageBudget, Bloom, Anisotropy,
     FrustumCulling, MeshRangeCulling, SkyReflections, TrainingFog, TrainingAtmosphere,
 };
 
@@ -104,6 +104,11 @@ constexpr std::array kGraphicsEntries{
         "The renderer sets the limit for resident material and sky images.", false},
 #endif
     GraphicsEntry{GraphicsSetting::Bloom, "Bloom", "Glow around bright scene highlights."},
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    GraphicsEntry{GraphicsSetting::Anisotropy, "Anisotropic filtering", "Sharper textures at an angle. Restart to apply."},
+#else
+    GraphicsEntry{GraphicsSetting::Anisotropy, "Anisotropic filtering", "This renderer version uses fixed texture filtering.", false},
+#endif
     GraphicsEntry{GraphicsSetting::FrustumCulling, "Frustum culling", "Skip geometry outside the view when drawing the world."},
     GraphicsEntry{GraphicsSetting::MeshRangeCulling, "Mesh range culling", "Skip out-of-view spans within meshes that have spatial ranges."},
     GraphicsEntry{GraphicsSetting::SkyReflections, "Sky reflections", "Use environment reflections where the map provides them."},
@@ -119,9 +124,11 @@ constexpr std::array kGraphicsEntries{
 constexpr UiRect kGraphicsBack{1004, 192, 230, 33};
 
 constexpr UiRect graphicsSettingRect(std::size_t index) {
-    constexpr std::size_t columnRows = 5;
-    const float x = index < columnRows ? 248.0F : 749.0F;
-    return {x, 273.0F + static_cast<float>(index % columnRows) * 55.0F, 487.0F, 46.0F};
+    // Both columns end above the help divider even with every optional effect present.
+    constexpr std::size_t imageRows = 6;
+    static_assert(kGraphicsEntries.size() <= imageRows + 5);
+    if (index < imageRows) return {248.F, 273.F + static_cast<float>(index) * 46.F, 487.F, 40.F};
+    return {749.F, 273.F + static_cast<float>(index - imageRows) * 55.F, 487.F, 50.F};
 }
 
 template <typename Choice, std::size_t Size>
@@ -153,6 +160,8 @@ std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSetti
         return entry.adjustable ? (video.fxaaEnabled ? "FXAA" : "Off") : "Unavailable";
     case GraphicsSetting::ImageBudget:
         return entry.adjustable && video.materialImageBudgetMiB ? std::to_string(video.materialImageBudgetMiB) + " MiB" : "Automatic";
+    case GraphicsSetting::Anisotropy:
+        return entry.adjustable ? std::to_string(video.materialAnisotropy) + "x" : "Unavailable";
     case GraphicsSetting::Bloom: return stateLabel(video.bloomEnabled);
     case GraphicsSetting::FrustumCulling: return stateLabel(video.frustumCullingEnabled);
     case GraphicsSetting::MeshRangeCulling: return stateLabel(video.meshRangeCullingEnabled);
@@ -820,13 +829,14 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
         const auto row = graphicsSettingRect(i);
         const auto& entry = kGraphicsEntries[i];
         glass(frame, row, i == active ? UiColor{.15F,.075F,.24F,.95F} : kInk, i == active ? kViolet : kEdge, 4);
-        addText(frame, row.x + 14, row.y + 15, 1.74F, kIvory, std::string(entry.label));
+        const float textY = row.y + row.height * .5F - 8.F;
+        addText(frame, row.x + 14, textY, 1.74F, kIvory, std::string(entry.label));
         const auto value = graphicsValue(entry, video);
         const auto valueScale = UiCanvas::fitTextScale(value, 101.0F, 1.65F);
-        addText(frame, row.x + row.width - 132, row.y + 15, valueScale, kLilac, value);
+        addText(frame, row.x + row.width - 132, textY, valueScale, kLilac, value);
         if (entry.adjustable) {
-            addText(frame, row.x + row.width - 154, row.y + 15, 1.55F, kLilac, "<");
-            addText(frame, row.x + row.width - 21, row.y + 15, 1.55F, kLilac, ">");
+            addText(frame, row.x + row.width - 154, textY, 1.55F, kLilac, "<");
+            addText(frame, row.x + row.width - 21, textY, 1.55F, kLilac, ">");
         }
     }
 
@@ -839,6 +849,15 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
             "Resident " + std::to_string(backend.residentMaterialImageBytes / bytesPerMiB) + " / " +
             std::to_string(backend.materialImageBudgetBytes / bytesPerMiB) + " MiB active");
     }
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    if (entry.setting == GraphicsSetting::Anisotropy) {
+        std::ostringstream status;
+        if (backend.materialAnisotropySupported <= 1.F) status << "Anisotropy is unavailable on this device.";
+        else status << "Active " << backend.materialAnisotropyEnabled << "x    Device limit "
+                    << backend.materialAnisotropySupported << "x";
+        addText(frame, 250, 587, 1.54F, kIvory, status.str());
+    }
+#endif
     if (entry.adjustable) addText(frame, 1050, 587, 1.55F, kLilac, "Left / Right    Adjust");
 }
 
@@ -1941,6 +1960,9 @@ void GameMenu::adjustCurrentValue(
             case GraphicsSetting::AntiAliasing: video.fxaaEnabled = !video.fxaaEnabled; break;
             case GraphicsSetting::ImageBudget:
                 video.materialImageBudgetMiB = cycleChoice(settings::kMaterialImageBudgetsMiB, video.materialImageBudgetMiB, direction);
+                break;
+            case GraphicsSetting::Anisotropy:
+                video.materialAnisotropy = cycleChoice(settings::kMaterialAnisotropyLevels, video.materialAnisotropy, direction);
                 break;
             case GraphicsSetting::Bloom: video.bloomEnabled = !video.bloomEnabled; break;
             case GraphicsSetting::FrustumCulling: video.frustumCullingEnabled = !video.frustumCullingEnabled; break;

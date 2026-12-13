@@ -199,7 +199,11 @@ DevRenderTuning devRenderTuningFromConfig(
 void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video) {
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     renderer.materialImageBudgetBytes = std::uint64_t{video.materialImageBudgetMiB} * 1024 * 1024;
-#else
+#endif
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    renderer.materialAnisotropy = video.materialAnisotropy;
+#endif
+#if !defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET) && !defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
     (void)renderer;
     (void)video;
 #endif

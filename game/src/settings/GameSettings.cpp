@@ -75,6 +75,8 @@ GameSettings gameSettingsFromConfig(
     video.fxaaEnabled = boolOr(document, "video.fxaa_enabled", video.fxaaEnabled);
     video.materialImageBudgetMiB = videoNumberOr(document, "video.material_image_budget_mib",
         video.materialImageBudgetMiB, kMaterialImageBudgetsMiB);
+    video.materialAnisotropy = videoNumberOr(document, "video.material_anisotropy",
+        video.materialAnisotropy, kMaterialAnisotropyLevels);
     video.frustumCullingEnabled = boolOr(document, "video.frustum_culling_enabled", video.frustumCullingEnabled);
     video.meshRangeCullingEnabled = boolOr(document, "video.mesh_range_culling_enabled", video.meshRangeCullingEnabled);
     video.skyReflectionsEnabled = boolOr(document, "video.sky_reflections_enabled", video.skyReflectionsEnabled);
