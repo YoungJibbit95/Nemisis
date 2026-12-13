@@ -9,6 +9,18 @@ namespace novacore::world { struct WorldObject; }
 namespace nemisis::render {
 inline constexpr std::string_view sundownWorld = "cedarwatch-sundown";
 
+inline constexpr std::string_view pondWorld = "terrain-hd-pond-study";
+inline constexpr std::string_view meadowWorld = "cedarwatch-meadow";
+inline constexpr std::string_view terraceWorld = "cedarwatch-terrace";
+
+[[nodiscard]] constexpr bool isStreetStudy(std::string_view id) noexcept {
+    return id == "architecture-study" || id == "nysa-service-yard";
+}
+
+[[nodiscard]] constexpr bool isLandscapeStudy(std::string_view id) noexcept {
+    return id == sundownWorld || id == pondWorld || id == meadowWorld || id == terraceWorld || isStreetStudy(id);
+}
+
 // Visual policy for local authored walkthroughs. No map format or tick state changes.
 void applyShowcaseAtmosphere(novacore::render::RenderFrameInfo& frame, std::string_view worldId,
     std::span<const novacore::world::WorldObject> objects, float seconds, bool effects);
