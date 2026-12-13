@@ -1,0 +1,23 @@
+{
+  "id": "sky_ph_mist",
+  "source": "tools/assets/cook_panoramas.py",
+  "export": "assets/generated/panoramas/sky_ph_mist.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "sphere_center",
+  "dimensions_m": [
+    128,
+    128,
+    128
+  ],
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://polyhaven.com/a/kloofendal_misty_morning_puresky"
+  ],
+  "sha256": "34ef280ed45143bff0acb5dcaa6d106c24618d4d2c04f89df77ec39d76ac7767"
+}

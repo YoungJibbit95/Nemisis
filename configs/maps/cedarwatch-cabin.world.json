@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 3,
+  "id": "cedarwatch-cabin",
+  "objects": [
+    {
+      "id": "spawn",
+      "name": "Approach",
+      "kind": "marker",
+      "markerType": "spawn",
+      "position": [
+        0,
+        -0.01,
+        6.8
+      ]
+    },
+    {
+      "id": "ground",
+      "name": "Walkable ground",
+      "kind": "box",
+      "position": [
+        0,
+        -0.11,
+        0
+      ],
+      "halfExtents": [
+        10,
+        0.1,
+        10
+      ],
+      "blocksMovement": true,
+      "textureAssetId": "tex_acg_mossy_forest_basecolor",
+      "textureTiling": 10
+    },
+    {
+      "id": "building",
+      "name": "Cedarwatch Cabin",
+      "kind": "mesh",
+      "assetId": "env_sc_cedarwatch_cabin",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "solid-00",
+      "name": "Rear wall",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        0.0,
+        1.5,
+        -2.3
+      ],
+      "halfExtents": [
+        3.0,
+        1.5,
+        0.11
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-01",
+      "name": "Door-side solid wall",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -1.96,
+        1.5,
+        2.3
+      ],
+      "halfExtents": [
+        1.04,
+        1.5,
+        0.11
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-02",
+      "name": "Open door side frame",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -0.89,
+        1.18,
+        2.45
+      ],
+      "halfExtents": [
+        0.07,
+        1.18,
+        0.13
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-03",
+      "name": "Door-side solid wall",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        1.96,
+        1.5,
+        2.3
+      ],
+      "halfExtents": [
+        1.04,
+        1.5,
+        0.11
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-04",
+      "name": "Open door side frame",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        0.89,
+        1.18,
+        2.45
+      ],
+      "halfExtents": [
+        0.07,
+        1.18,
+        0.13
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-05",
+      "name": "Side wall panel",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -2.9,
+        1.5,
+        1.55
+      ],
+      "halfExtents": [
+        0.1,
+        1.5,
+        0.75
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-06",
+      "name": "Side wall panel",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -2.9,
+        1.5,
+        -1.55
+      ],
+      "halfExtents": [
+        0.1,
+        1.5,
+        0.75
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-07",
+      "name": "Side window lower wall",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -2.9,
+        0.59,
+        0.0
+      ],
+      "halfExtents": [
+        0.1,
+        0.59,
+        0.8
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-08",
+      "name": "Side wall panel",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        2.9,
+        1.5,
+        1.55
+      ],
+      "halfExtents": [
+        0.1,
+        1.5,
+        0.75
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-09",
+      "name": "Side wall panel",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        2.9,
+        1.5,
+        -1.55
+      ],
+      "halfExtents": [
+        0.1,
+        1.5,
+        0.75
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-10",
+      "name": "Side window lower wall",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        2.9,
+        0.59,
+        0.0
+      ],
+      "halfExtents": [
+        0.1,
+        0.59,
+        0.8
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-11",
+      "name": "Interior sleeping platform",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        1.9,
+        0.35,
+        -0.6
+      ],
+      "halfExtents": [
+        0.825,
+        0.35,
+        1.05
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-12",
+      "name": "Interior workbench top",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -1.92,
+        0.85,
+        -0.8
+      ],
+      "halfExtents": [
+        0.61,
+        0.065,
+        1.0
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-13",
+      "name": "Interior workbench",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -1.92,
+        0.45,
+        -0.8
+      ],
+      "halfExtents": [
+        0.625,
+        0.45,
+        1.025
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-14",
+      "name": "Firewood stack",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -3.4,
+        0.38,
+        -0.75
+      ],
+      "halfExtents": [
+        0.325,
+        0.38,
+        1.075
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-15",
+      "name": "Tree trunk",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        -4.65,
+        0.75,
+        -2.3
+      ],
+      "halfExtents": [
+        0.135,
+        0.75,
+        0.135
+      ],
+      "blocksMovement": true
+    },
+    {
+      "id": "solid-16",
+      "name": "Tree trunk",
+      "kind": "box",
+      "textureAssetId": "tex_acg_wood_parquet_basecolor",
+      "textureTiling": 1,
+      "position": [
+        4.75,
+        0.75,
+        -2.9
+      ],
+      "halfExtents": [
+        0.135,
+        0.75,
+        0.135
+      ],
+      "blocksMovement": true
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "env_ph_metal_toolbox",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_metal_toolbox.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    0.40001,
+    0.30472,
+    0.27053
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Mateusz Sadek": "All"
+  },
+  "source_url": "https://polyhaven.com/a/metal_toolbox",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "fd9d91989aac7b61cbc11e01ff29c5e5b9cc25ad171ca837a36c9bb683106592",
+  "near_triangles": 14228,
+  "near_sha256": "0919c5faed7c751034b470c8be53a530d71ae84d9fa8d199689135b972e9fd7a",
+  "index_lods": {
+    "near_triangles": 14228,
+    "medium_triangles": 4268,
+    "far_triangles": 1705,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_metal_toolbox.indices.zlib",
+    "recipe_sha256": "83c127bf970994a21c673f04c6d9f8c4f4c6ae51eb514617707e2b275dadb50a",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.999666,
+      0.996992
+    ]
+  }
+}

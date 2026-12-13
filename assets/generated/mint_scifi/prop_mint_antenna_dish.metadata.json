@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_antenna_dish",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_antenna_dish.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.6404306888580322,
+    2.200000047683716,
+    1.1081448793411255
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 19396,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-antenna-dish"
+  ],
+  "sha256": "0288331db617d95866eadccb0dc2a82e885951fa3197dbbe91233c28a24ee7bf"
+}

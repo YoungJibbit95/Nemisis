@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 3,
+  "id": "nysa-finish-gallery",
+  "objects": [
+    {"id": "entry", "name": "Arrival", "kind": "marker", "markerType": "spawn", "position": [0, 0, -5.75]},
+    {"id": "apron", "name": "Apron", "kind": "box", "textureAssetId": "tex_acg_pale_concrete_basecolor", "textureTiling": 8, "position": [0, -0.15, 0], "halfExtents": [9, 0.15, 9], "blocksMovement": true},
+    {"id": "sky", "name": "Sky", "kind": "mesh", "assetId": "sky_ph_fair", "position": [0, 0, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "panel-1", "name": "Panel 1", "kind": "mesh", "assetId": "env_acg_blue_corrugated_tile_2m", "position": [-3.0, -0.095, -1.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-1", "name": "Finish 1", "kind": "box", "textureAssetId": "tex_acg_blue_corrugated_basecolor", "textureTiling": 1, "position": [-3.0, 1.05, 3.2], "halfExtents": [0.999, 1, 0.12], "blocksMovement": true},
+    {"id": "panel-2", "name": "Panel 2", "kind": "mesh", "assetId": "env_acg_steel_tread_tile_2m", "position": [-1.0, -0.095, -1.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-2", "name": "Finish 2", "kind": "box", "textureAssetId": "tex_acg_steel_tread_basecolor", "textureTiling": 1, "position": [-1.0, 1.05, 3.2], "halfExtents": [0.999, 1, 0.12], "blocksMovement": true},
+    {"id": "panel-3", "name": "Panel 3", "kind": "mesh", "assetId": "env_acg_hazard_stripes_tile_2m", "position": [1.0, -0.095, -1.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-3", "name": "Finish 3", "kind": "box", "textureAssetId": "tex_acg_hazard_stripes_basecolor", "textureTiling": 1, "position": [1.0, 1.05, 3.2], "halfExtents": [0.999, 1, 0.12], "blocksMovement": true},
+    {"id": "panel-4", "name": "Panel 4", "kind": "mesh", "assetId": "env_acg_damaged_plaster_tile_2m", "position": [3.0, -0.095, -1.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-4", "name": "Finish 4", "kind": "box", "textureAssetId": "tex_acg_damaged_plaster_basecolor", "textureTiling": 1, "position": [3.0, 1.05, 3.2], "halfExtents": [0.999, 1, 0.12], "blocksMovement": true},
+    {"id": "panel-5", "name": "Panel 5", "kind": "mesh", "assetId": "env_acg_factory_brick_tile_2m", "position": [-3.0, -0.095, 1.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-5", "name": "Finish 5", "kind": "box", "textureAssetId": "tex_acg_factory_brick_basecolor", "textureTiling": 1, "position": [-3.0, 3.05, 3.2], "halfExtents": [0.999, 1, 0.12], "blocksMovement": true},
+    {"id": "panel-6", "name": "Panel 6", "kind": "mesh", "assetId": "env_acg_slate_roof_tile_2m", "position": [-1.0, -0.095, 1.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-6", "name": "Finish 6", "kind": "box", "textureAssetId": "tex_acg_slate_roof_basecolor", "textureTiling": 1, "position": [-1.0, 3.05, 3.2], "halfExtents": [0.999, 1, 0.12], "blocksMovement": true},
+    {"id": "panel-7", "name": "Panel 7", "kind": "mesh", "assetId": "env_acg_subway_white_tile_2m", "position": [1.0, -0.095, 1.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-7", "name": "Finish 7", "kind": "box", "textureAssetId": "tex_acg_subway_white_basecolor", "textureTiling": 1, "position": [1.0, 3.05, 3.2], "halfExtents": [0.999, 1, 0.12], "blocksMovement": true},
+    {"id": "panel-8", "name": "Panel 8", "kind": "mesh", "assetId": "env_acg_limestone_check_tile_2m", "position": [3.0, -0.095, 1.0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-8", "name": "Finish 8", "kind": "box", "textureAssetId": "tex_acg_limestone_check_basecolor", "textureTiling": 1, "position": [3.0, 3.05, 3.2], "halfExtents": [0.999, 1, 0.12], "blocksMovement": true}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "sky_ph_overcast",
+  "source": "tools/assets/cook_panoramas.py",
+  "export": "assets/generated/panoramas/sky_ph_overcast.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "sphere_center",
+  "dimensions_m": [
+    128,
+    128,
+    128
+  ],
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://polyhaven.com/a/kloofendal_overcast_puresky"
+  ],
+  "sha256": "e178213777b0880545f4b991a921697ecfbf566de6d7a6dbf49dc059e4612c6f"
+}

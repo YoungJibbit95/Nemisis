@@ -1,0 +1,44 @@
+{
+  "id": "env_ph_root_cluster_01",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_root_cluster_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    4.12233,
+    1.50682,
+    2.68516
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Jenelle van Heerden": "Photography",
+    "Rico Cilliers": "photography, processing"
+  },
+  "source_url": "https://polyhaven.com/a/root_cluster_01",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "501eab0742ccee1ba88a619fe6692ba3fed7ef856712b7fe981a0331c0fa088d",
+  "near_triangles": 12500,
+  "near_sha256": "65087ede1961a4cbd2c5ce5b3536f5412f352b53e55e9c2f5e9e318ac93e51eb",
+  "index_lods": {
+    "near_triangles": 12500,
+    "medium_triangles": 10965,
+    "far_triangles": 7727,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_root_cluster_01.indices.zlib",
+    "recipe_sha256": "601d4151fed0ba7c9cb1464925b8204d625b17dc0121e538d5dfb63a90f97016",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.999418,
+      0.993134
+    ]
+  }
+}

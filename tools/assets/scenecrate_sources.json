@@ -1,0 +1,42 @@
+{
+  "provider": "SceneCrate",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "scope": "Free scene GLBs, scene.json, report and checksums only",
+  "terms": "https://scenecrate.com/terms",
+  "retrieved": "2026-12-13",
+  "surface_credits": "ambientcg_sources.json",
+  "ambientcg_tiles": {
+    "wood_parquet": "f47b2c70e1d0bf879c9a436ec27f656569cd1a2ae27095c012d00ad17f102ea2",
+    "pale_concrete": "338e8b3601ad47d0c99c08bce5b24ce1240e433b764681003a47dcd80842bb53",
+    "rusted_plates": "f71e9833b7d3d1974863668c481df0689d61dc3069bd1d0d5e939f3ccc483a25"
+  },
+  "sources": [
+    {
+      "name": "cedarwatch-cabin",
+      "slug": "forest-cabin",
+      "title": "Cedarwatch Cabin",
+      "page": "https://scenecrate.com/scenes/forest-cabin",
+      "download": "https://scenecrate.com/worlds/buildings/forest-cabin/delivery.zip",
+      "sha256": "6bbdcf783ca1f7baa391f555e5e73823fe00112701ab0982b8b9160e6cd28a84",
+      "model_sha256": "08dfd8d9cdec521d70a2730b05d2c339d33b2fdcc3611d9682d31e357f8e66d2",
+      "scene_sha256": "a4a0dbd930db1e26bc24a198b6a82bc8e76258ed9f1e961a980c0670260d65e7",
+      "cooked_sha256": "15217e62b725c76fd7dd6b55a1ad24f34b1257b73fd79a326626661ad8a3a832",
+      "world_sha256": "d5f413ed7911c00cce0913d5ee3347619598f75837500b79b0615eaeb835b1b3",
+      "triangles": 10512
+    },
+    {
+      "name": "sunward-outpost",
+      "slug": "desert-outpost",
+      "title": "Sunward Outpost",
+      "page": "https://scenecrate.com/scenes/desert-outpost",
+      "download": "https://scenecrate.com/worlds/buildings/desert-outpost/delivery.zip",
+      "sha256": "78e0b1f8117bed871fe5952adf6c36c8ff28f210b9819f98b15dc34fa92c0077",
+      "model_sha256": "62879a9b1533837e437605bad3f63c84be5d06f1ce999e8c7eb73c30b1313df5",
+      "scene_sha256": "f4c64c13e5beb41f97d19ec8a8414f04b0a7ee795fadc302c2d9e7128199d030",
+      "cooked_sha256": "83e1a20a6d6dbd25b1a17756a2719f2e12dac166b3103cd500a472f22f72fd9f",
+      "world_sha256": "1a40c47d4105d4c9c89cee682ad18988e23b06e91f42e294a00b095f573a4a9e",
+      "triangles": 8482
+    }
+  ]
+}

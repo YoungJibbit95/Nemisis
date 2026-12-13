@@ -1,0 +1,43 @@
+{
+  "id": "env_ph_garden_hose_wall_mounted_01",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_garden_hose_wall_mounted_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    0.46673,
+    0.557,
+    0.25031
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Kuutti Siitonen": "All"
+  },
+  "source_url": "https://polyhaven.com/a/garden_hose_wall_mounted_01",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "ad330460b771f5b93c7950537005d3118d4a2bcab1bff1757be6711e47df3824",
+  "near_triangles": 11684,
+  "near_sha256": "b5f3df11f4eb4a43c92e0cecacbbbe7a091b489f816b820b4183cf0925a6a210",
+  "index_lods": {
+    "near_triangles": 11684,
+    "medium_triangles": 10778,
+    "far_triangles": 9266,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_garden_hose_wall_mounted_01.indices.zlib",
+    "recipe_sha256": "e80cdd1ba6ed7b737ae3d5ef164d224eeafd92a6bce26dc7043dba0e4edde34c",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.999256,
+      0.996833
+    ]
+  }
+}

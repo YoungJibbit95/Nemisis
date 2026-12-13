@@ -1,4 +1,4 @@
-"""Exercise the existing crate and a potted plant in the Studio asset browser.
+"""Exercise real catalog previews over both empty and populated Studio projects.
 The preview must not modify the authored map or game executable.
 """
 import argparse
@@ -19,6 +19,9 @@ def main():
     args=parser.parse_args()
     preview(args.editor, args.output, "editor-room", "map_cover_crate_01", "crate", 0, 0)
     preview(args.editor, args.output / "yard", "nysa-material-yard", "env_ph_potted_plant_04", "plant", 26, 25)
+    preview(args.editor, args.output / "depot", "nysa-field-depot", "env_ph_quiver_tree_01", "tree", 17, 16)
+    preview(args.editor, args.output / "lab", "nysa-signal-lab", "prop_mint_server_rack", "rack", 16, 16)
+    preview(args.editor, args.output / "cabin", "cedarwatch-cabin", "env_sc_cedarwatch_cabin", "cabin", 19, 3)
 
 
 def preview(editor, output, world, asset, label, instances, resources):
@@ -77,8 +80,8 @@ def preview(editor, output, world, asset, label, instances, resources):
                     proc.wait(timeout=5)
     evidence=log.read_text(errors="replace")
     assert "Vulkan world mesh draw submission active:" in evidence
-    if world=="nysa-material-yard":
-        assert "explicit opaque factor fallback" not in evidence, "Yard requires supported materials"
+    if instances:
+        assert "explicit opaque factor fallback" not in evidence, f"{world} requires supported materials"
     assert not re.search(r"Validation Error|ERROR / SPEC|VUID-|X Error of failed request",evidence,re.I)
     print(f"{asset} GLB preview, GPU resource and unchanged map contract passed",flush=True)
 

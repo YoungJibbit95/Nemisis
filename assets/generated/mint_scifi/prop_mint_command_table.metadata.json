@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_command_table",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_command_table.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.8600000143051147,
+    1.1857773065567017,
+    1.8567078113555908
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 19404,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-command-table"
+  ],
+  "sha256": "4481e5e63b6244f52c4cb1fd686e2a1d835755c264ca89678bd195aac963db0d"
+}

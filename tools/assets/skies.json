@@ -1,0 +1,102 @@
+[
+  {
+    "id": "kloofendal_48d_partly_cloudy_puresky",
+    "slug": "fair",
+    "title": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+    "authors": {
+      "Greg Zaal": "Original",
+      "Jarod Guest": "Sky edits"
+    },
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+    "api": "https://api.polyhaven.com/files/kloofendal_48d_partly_cloudy_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+    "size": 5451493,
+    "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+    "retrieved": "2026-12-13"
+  },
+  {
+    "id": "kloofendal_misty_morning_puresky",
+    "slug": "mist",
+    "title": "Kloofendal Misty Morning (Pure Sky)",
+    "authors": {
+      "Greg Zaal": "All"
+    },
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/kloofendal_misty_morning_puresky",
+    "api": "https://api.polyhaven.com/files/kloofendal_misty_morning_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_misty_morning_puresky_2k.hdr",
+    "size": 2958072,
+    "sha256": "a59683cd08861fb18d69ee8f3938f50ec81c6feda5381e8b8576f340d5a25bb1",
+    "retrieved": "2026-12-13"
+  },
+  {
+    "id": "qwantani_dawn_puresky",
+    "slug": "dawn",
+    "title": "Qwantani Dawn (Pure Sky)",
+    "authors": {
+      "Greg Zaal": "Photography",
+      "Jarod Guest": "Processing"
+    },
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/qwantani_dawn_puresky",
+    "api": "https://api.polyhaven.com/files/qwantani_dawn_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_dawn_puresky_2k.hdr",
+    "size": 4257506,
+    "sha256": "4058e43a7c38d74ff2c85a440ac7171cf807c92c90a1dd248b83753ebe383726",
+    "retrieved": "2026-12-13"
+  },
+  {
+    "id": "qwantani_dusk_2_puresky",
+    "slug": "dusk",
+    "title": "Qwantani Dusk 2 (Pure Sky)",
+    "authors": {
+      "Greg Zaal": "Photography",
+      "Jarod Guest": "Processing"
+    },
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+    "api": "https://api.polyhaven.com/files/qwantani_dusk_2_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/qwantani_dusk_2_puresky_2k.hdr",
+    "size": 4612798,
+    "sha256": "440d1b5d29c79bea0985a13777642df6829e80399602a9d5f39bc20203ae6d1b",
+    "retrieved": "2026-12-13"
+  },
+  {
+    "id": "kloofendal_overcast_puresky",
+    "slug": "overcast",
+    "title": "Kloofendal Overcast (Pure Sky)",
+    "authors": {
+      "Greg Zaal": "All"
+    },
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/kloofendal_overcast_puresky",
+    "api": "https://api.polyhaven.com/files/kloofendal_overcast_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_overcast_puresky_2k.hdr",
+    "size": 4335717,
+    "sha256": "312b1b04b7f10057a4f1418abc59d1166c8933cc93fc72051502edaf8d6b2fcd",
+    "retrieved": "2026-12-13"
+  },
+  {
+    "id": "industrial_sunset_02_puresky",
+    "slug": "sunset",
+    "title": "Industrial Sunset 02 (Pure Sky)",
+    "authors": {
+      "Jarod Guest": "Sky Edits",
+      "Sergej Majboroda": "Original"
+    },
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/industrial_sunset_02_puresky",
+    "api": "https://api.polyhaven.com/files/industrial_sunset_02_puresky",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/industrial_sunset_02_puresky_2k.hdr",
+    "size": 4132592,
+    "sha256": "439d7e99b34bd3727896d9a06247d4bd80d8276f208f4fdefce919ce74b602c3",
+    "retrieved": "2026-12-13"
+  }
+]

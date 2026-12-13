@@ -1935,6 +1935,540 @@
       "priority": 44,
       "estimated_bytes": 2117956,
       "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "vegetation", "plant"]
+    },
+    {
+      "id": "env_ph_cardboard_box_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_cardboard_box_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2100552,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial"]
+    },
+    {
+      "id": "env_ph_concrete_road_barrier_02",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_concrete_road_barrier_02.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2755336,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial"]
+    },
+    {
+      "id": "env_ph_garden_hose_wall_mounted_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_garden_hose_wall_mounted_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2708812,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial"]
+    },
+    {
+      "id": "env_ph_industrial_storage_cart",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_industrial_storage_cart.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2475608,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial"]
+    },
+    {
+      "id": "env_ph_metal_toolbox",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_metal_toolbox.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2782980,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial"]
+    },
+    {
+      "id": "env_ph_moon_rock_04",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_moon_rock_04.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1597120,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "rock"]
+    },
+    {
+      "id": "env_ph_rock_07",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_rock_07.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2189044,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "rock"]
+    },
+    {
+      "id": "env_ph_rock_09",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_rock_09.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2055928,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "rock"]
+    },
+    {
+      "id": "env_ph_root_cluster_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_root_cluster_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3421964,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "vegetation"]
+    },
+    {
+      "id": "env_ph_tree_stump_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_tree_stump_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3418156,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "vegetation"]
+    },
+    {
+      "id": "env_ph_wooden_crate_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_wooden_crate_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2322748,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial"]
+    },
+    {
+      "id": "env_ph_dead_quiver_trunk",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_dead_quiver_trunk.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2143816,
+      "tags": ["environment", "polyhaven", "cc0", "nature", "tree", "deadwood", "quiver"]
+    },
+    {
+      "id": "env_ph_quiver_tree_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_quiver_tree_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 4859748,
+      "tags": ["environment", "polyhaven", "cc0", "nature", "tree", "foliage", "quiver"]
+    },
+    {
+      "id": "env_acg_blue_corrugated_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_blue_corrugated_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1263068,
+      "tags": ["environment", "ambientcg", "industrial", "blue", "corrugated", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_blue_corrugated_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_blue_corrugated_basecolor.jpg",
+      "estimated_bytes": 72877,
+      "tags": ["environment", "ambientcg", "industrial", "blue", "corrugated", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_steel_tread_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_steel_tread_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3376124,
+      "tags": ["environment", "ambientcg", "industrial", "steel", "tread", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_steel_tread_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_steel_tread_basecolor.jpg",
+      "estimated_bytes": 449141,
+      "tags": ["environment", "ambientcg", "industrial", "steel", "tread", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_hazard_stripes_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_hazard_stripes_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3664304,
+      "tags": ["environment", "ambientcg", "industrial", "hazard", "stripes", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_hazard_stripes_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_hazard_stripes_basecolor.jpg",
+      "estimated_bytes": 560653,
+      "tags": ["environment", "ambientcg", "industrial", "hazard", "stripes", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_damaged_plaster_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_damaged_plaster_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2959436,
+      "tags": ["environment", "ambientcg", "wall", "damaged", "plaster", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_damaged_plaster_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_damaged_plaster_basecolor.jpg",
+      "estimated_bytes": 253040,
+      "tags": ["environment", "ambientcg", "wall", "damaged", "plaster", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_factory_brick_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_factory_brick_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2313768,
+      "tags": ["environment", "ambientcg", "wall", "factory", "brick", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_factory_brick_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_factory_brick_basecolor.jpg",
+      "estimated_bytes": 361876,
+      "tags": ["environment", "ambientcg", "wall", "factory", "brick", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_slate_roof_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_slate_roof_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2280348,
+      "tags": ["environment", "ambientcg", "architecture", "slate", "roof", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_slate_roof_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_slate_roof_basecolor.jpg",
+      "estimated_bytes": 298028,
+      "tags": ["environment", "ambientcg", "architecture", "slate", "roof", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_subway_white_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_subway_white_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 843072,
+      "tags": ["environment", "ambientcg", "interior", "subway", "white", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_subway_white_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_subway_white_basecolor.jpg",
+      "estimated_bytes": 132795,
+      "tags": ["environment", "ambientcg", "interior", "subway", "white", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_limestone_check_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_limestone_check_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1154140,
+      "tags": ["environment", "ambientcg", "interior", "limestone", "check", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_limestone_check_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_limestone_check_basecolor.jpg",
+      "estimated_bytes": 261008,
+      "tags": ["environment", "ambientcg", "interior", "limestone", "check", "surface", "basecolor"]
+    },
+    {
+      "id": "env_sc_cedarwatch_cabin",
+      "kind": "mesh",
+      "source": "tools/assets/cook_scenecrate.py",
+      "cooked": "assets/generated/scenecrate/env_sc_cedarwatch_cabin.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 5712368,
+      "tags": ["environment", "building", "architecture", "cc0", "cedarwatch", "cabin"]
+    },
+    {
+      "id": "env_sc_sunward_outpost",
+      "kind": "mesh",
+      "source": "tools/assets/cook_scenecrate.py",
+      "cooked": "assets/generated/scenecrate/env_sc_sunward_outpost.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 5498900,
+      "tags": ["environment", "building", "architecture", "cc0", "sunward", "outpost"]
+    },
+    {
+      "id": "prop_mint_ray_pop",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_ray_pop.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 877784,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "ray", "blaster", "stylized"]
+    },
+    {
+      "id": "prop_mint_flux_blaster",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_flux_blaster.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1138504,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "energy", "blaster", "exhibit"]
+    },
+    {
+      "id": "prop_mint_ion_sword",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_ion_sword.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 968580,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "energy", "sword", "stylized"]
+    },
+    {
+      "id": "prop_mint_phase_shield",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_phase_shield.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1193952,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "energy", "shield", "exhibit"]
+    },
+    {
+      "id": "prop_mint_command_table",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_command_table.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1162560,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "console", "table", "command"]
+    },
+    {
+      "id": "prop_mint_holo_projector",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_holo_projector.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1155668,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "projector", "hologram"]
+    },
+    {
+      "id": "prop_mint_storage_locker",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_storage_locker.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1058660,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "furniture", "locker"]
+    },
+    {
+      "id": "prop_mint_computer_terminal",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_computer_terminal.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1385288,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "computer", "terminal"]
+    },
+    {
+      "id": "prop_mint_server_rack",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_server_rack.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1607420,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "server", "rack"]
+    },
+    {
+      "id": "prop_mint_cargo_crate",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_cargo_crate.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1417772,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "cargo", "crate"]
+    },
+    {
+      "id": "prop_mint_antenna_dish",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_antenna_dish.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1452236,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "antenna", "dish"]
+    },
+    {
+      "id": "prop_mint_teleporter_pad",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_teleporter_pad.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1026552,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "teleporter", "pad"]
+    },
+    {
+      "id": "tex_sky_ph_fair",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_fair.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 301460,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "fair", "cc0"]
+    },
+    {
+      "id": "sky_ph_fair",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_fair.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 394988,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "fair", "cc0"]
+    },
+    {
+      "id": "tex_sky_ph_mist",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_mist.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 112826,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "mist", "cc0"]
+    },
+    {
+      "id": "sky_ph_mist",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_mist.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 206356,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "mist", "cc0"]
+    },
+    {
+      "id": "tex_sky_ph_dawn",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_dawn.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 147345,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "dawn", "cc0"]
+    },
+    {
+      "id": "sky_ph_dawn",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_dawn.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 240876,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "dawn", "cc0"]
+    },
+    {
+      "id": "tex_sky_ph_dusk",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_dusk.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 155683,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "dusk", "cc0"]
+    },
+    {
+      "id": "sky_ph_dusk",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_dusk.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 249212,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "dusk", "cc0"]
+    },
+    {
+      "id": "tex_sky_ph_overcast",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_overcast.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 165243,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "overcast", "cc0"]
+    },
+    {
+      "id": "sky_ph_overcast",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_overcast.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 258772,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "overcast", "cc0"]
+    },
+    {
+      "id": "tex_sky_ph_sunset",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_sunset.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 203410,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "sunset", "cc0"]
+    },
+    {
+      "id": "sky_ph_sunset",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_sunset.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 296940,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "sunset", "cc0"]
     }
   ]
 }

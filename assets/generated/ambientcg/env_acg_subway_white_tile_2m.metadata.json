@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_subway_white_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_subway_white_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/Tiles036"
+  ],
+  "sha256": "54b71935b75052ed9ce907c6c0cbcff4f5bd20f7a6c7cbb033cf4bf2908441e8",
+  "basecolor_sha256": "dcdce2fe9cb60b0a4ee27cdab0fac2045e7b78de95fcb626e7baf2576e7d25a2"
+}
