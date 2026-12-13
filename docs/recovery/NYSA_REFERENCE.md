@@ -16,7 +16,7 @@ foreach ($period in @('day', 'night')) {
 }
 ```
 
-Use the full game and NovaCore source revisions that built the executable. For an out-of-tree engine override, record its revision instead of the game's default engine pin. Pass the original binary path recorded in both audits. The analysis hashes the inputs, the executable and the map, catalog and survey source at the supplied checkout. Retain the capture checkout or its exact inputs with the logs so that those hashes still describe the run.
+Set the build label to the compiler and configuration that produced the binary. Use the full game and NovaCore source revisions that built the executable. For an out-of-tree engine override, record its revision instead of the game's default engine pin. Pass the original binary path recorded in both audits. The analysis hashes the inputs, the executable and the map, catalog and survey source at the supplied checkout. Retain the capture checkout or its exact inputs with the logs so that those hashes still describe the run.
 
 ```powershell
 py -3 -B tools/analyze_nysa_reference.py `
@@ -24,7 +24,7 @@ py -3 -B tools/analyze_nysa_reference.py `
     --night (Join-Path $captureOut 'night\game.log') `
     --binary $captureGame --project-root $captureProject `
     --game-revision $captureGameRevision --engine-revision $captureEngineRevision `
-    --build 'MSVC x64 Release' --json (Join-Path $captureOut 'report.json')
+    --build 'CLion MinGW x64 Release' --json (Join-Path $captureOut 'report.json')
 ```
 
 The console table marks the two sample lab portals and the optical bench. The JSON includes all 13 stations, per-pass GPU time, host wall timings, world draws and submitted indices, directional shadow indices and other work counters. Each series uses its median and nearest-rank p95/p99. The pass sum adds the recorded shadow, world, post and UI intervals. It measures the instrumented passes. It does not measure total GPU latency or display cadence.
