@@ -1,4 +1,4 @@
-"""Exercise a real shipped project GLB in the Studio asset browser.
+"""Exercise the existing crate and a potted plant in the Studio asset browser.
 The preview must not modify the authored map or game executable.
 """
 import argparse
@@ -17,16 +17,21 @@ def main():
     parser.add_argument("--editor",type=pathlib.Path,required=True)
     parser.add_argument("--output",type=pathlib.Path,required=True)
     args=parser.parse_args()
-    out=args.output.resolve()
+    preview(args.editor, args.output, "editor-room", "map_cover_crate_01", "crate")
+    preview(args.editor, args.output / "yard", "nysa-material-yard", "env_ph_potted_plant_04", "plant")
+
+
+def preview(editor, output, world, asset, label):
+    out=output.resolve()
     out.mkdir(parents=True,exist_ok=True)
-    source=pathlib.Path("configs/maps/editor-room.world.json").resolve()
+    source=pathlib.Path(f"configs/maps/{world}.world.json").resolve()
     saved=out/"preview-unchanged.world.json"
-    screenshot=out/"native-crate-preview.png"
+    screenshot=out/f"native-{label}-preview.png"
     log=out/"asset-preview.log"
     for path in (saved,screenshot,log):
         assert not path.exists(),path
     with log.open("w",encoding="utf-8") as stream:
-        proc=subprocess.Popen([str(args.editor.resolve()),"--studio-ui","--studio-probe",
+        proc=subprocess.Popen([str(editor.resolve()),"--studio-ui","--studio-probe",
             "--map",str(source),"--save-as",str(saved),"--project-root",".",
             "--asset-manifest","configs/assets/nemisis_assets.json"],stdout=stream,stderr=subprocess.STDOUT)
         try:
@@ -37,13 +42,16 @@ def main():
             wid=wait_for(live_window)
             xdo("windowfocus","--sync",wid)
             wait_for(lambda:"NOVACORE_STUDIO_READY " in log.read_text(errors="replace"))
+            if world=="nysa-material-yard":
+                wait_for(lambda:"NOVACORE_STUDIO_MAP_MESHES instances=26 resources=25" in log.read_text(errors="replace"))
+                snapshot(wid,out/"material-yard.png")
             press_widget(wid,log,"asset-browser")
             press_widget(wid,log,"asset-search",field=True)
-            xdo("type","--delay",70,"map_cover_crate_01")
-            press_widget(wid,log,"asset.map_cover_crate_01")
+            xdo("type","--delay",70,asset)
+            press_widget(wid,log,"asset."+asset)
             press_widget(wid,log,"asset-preview")
             def uploaded():
-                match=re.search(r"^NOVACORE_STUDIO_ASSET_PREVIEW asset=map_cover_crate_01 resident=1 vertices=(\d+) indices=(\d+)$",
+                match=re.search(rf"^NOVACORE_STUDIO_ASSET_PREVIEW asset={re.escape(asset)} resident=1 vertices=(\d+) indices=(\d+)$",
                                 log.read_text(errors="replace"),re.M)
                 return match and int(match.group(1))>0 and int(match.group(2))>0
             wait_for(uploaded)
@@ -67,8 +75,10 @@ def main():
                     proc.wait(timeout=5)
     evidence=log.read_text(errors="replace")
     assert "Vulkan world mesh draw submission active:" in evidence
+    if world=="nysa-material-yard":
+        assert "explicit opaque factor fallback" not in evidence, "Yard requires supported materials"
     assert not re.search(r"Validation Error|ERROR / SPEC|VUID-|X Error of failed request",evidence,re.I)
-    print("Real project crate GLB preview, GPU resource and unchanged map contract passed",flush=True)
+    print(f"{asset} GLB preview, GPU resource and unchanged map contract passed",flush=True)
 
 
 if __name__=="__main__":

@@ -1,5 +1,35 @@
 # Recovery progress
 
+## Nysa material yard · 13 December 2026
+
+AST-PBR-01 and AST-MESH-01 are owner-requested content work for
+[Nysa authoring](../development/nexus/tasks/BASE.md#nem-49af50ae).
+The shared loader migration remains open. Production engine and UI stay at
+`4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+
+Open `configs/maps/nysa-material-yard.world.json` in Studio. Search
+`polyhaven` for five props and `ambientcg` for nine 2 m surface modules
+and their nine matching base colors. Place GLBs to retain normal and ORM
+maps. Apply a texture to change base color only. Each prop and tile is
+visual. The yard uses explicit solid boxes for the floor and sample wall.
+The playable rotation is unchanged.
+
+The [model sources and cook](../../tools/assets/polyhaven/README.md) and
+[surface sources](../../tools/assets/ambientcg_sources.json) are CC0.
+Rebuild surfaces with `python tools/assets/cook_ambientcg.py --download --output-root build/ambientcg`
+using curl, Pillow and NumPy. Downloads are opt-in and size/hash checked.
+Use `python tools/assets/bake_studio_thumbnails.py --check` for the binary
+catalog sidecar. Run CTest `nemisis_material_yard_check` for CPU import.
+
+In Windows MSVC Debug on RTX 3070 Ti, Studio drew 26 instances from 25
+resources with 194 catalog records. A masked fern triggered the opaque
+fallback on its own and was excluded. The replacement plant uses opaque
+geometry. The game smoke on the yard used 702,128,640 material bytes,
+versus 520,315,392 on Nysa Sample Bay in the same build. Both runs had
+six fallback draws and zero budget rejections. These are whole-scene
+figures with different geometry, not an isolated per-asset memory cost.
+No automatic LOD switching or human visual approval is implied.
+
 ## Studio native display lifetime · 13 December 2026
 
 [stu-a1b082a7](https://github.com/YoungJibbit95/Novacore-Engine/blob/main/docs/development/nexus/studio/tasks/STU.md#stu-a1b082a7)

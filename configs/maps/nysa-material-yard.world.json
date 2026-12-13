@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 3,
+  "id": "nysa-material-yard",
+  "objects": [
+    {"id": "entry", "name": "South apron", "kind": "marker", "markerType": "spawn", "position": [0, 0, -4]},
+    {"id": "deck", "name": "Load bearing apron", "kind": "box", "position": [0, -0.15, 0], "halfExtents": [6, 0.15, 6], "blocksMovement": true, "textureAssetId": "tex_acg_road_asphalt_basecolor", "textureTiling": 5},
+    {"id": "sample-1", "name": "Road asphalt slab", "kind": "mesh", "assetId": "env_acg_road_asphalt_tile_2m", "position": [0, -0.095, -2], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-1", "name": "Road asphalt finish", "kind": "box", "position": [-5.0, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_road_asphalt_basecolor", "textureTiling": 1},
+    {"id": "sample-2", "name": "Black brick slab", "kind": "mesh", "assetId": "env_acg_black_brick_tile_2m", "position": [-2, -0.095, 2], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-2", "name": "Black brick finish", "kind": "box", "position": [-3.75, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_black_brick_basecolor", "textureTiling": 1},
+    {"id": "sample-3", "name": "Pale concrete slab", "kind": "mesh", "assetId": "env_acg_pale_concrete_tile_2m", "position": [-2, -0.095, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-3", "name": "Pale concrete finish", "kind": "box", "position": [-2.5, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_pale_concrete_basecolor", "textureTiling": 1},
+    {"id": "sample-4", "name": "Dark gravel slab", "kind": "mesh", "assetId": "env_acg_dark_gravel_tile_2m", "position": [2, -0.095, -2], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-4", "name": "Dark gravel finish", "kind": "box", "position": [-1.25, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_dark_gravel_basecolor", "textureTiling": 1},
+    {"id": "sample-5", "name": "Mossy forest slab", "kind": "mesh", "assetId": "env_acg_mossy_forest_tile_2m", "position": [2, -0.095, 2], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-5", "name": "Mossy forest finish", "kind": "box", "position": [0.0, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_mossy_forest_basecolor", "textureTiling": 1},
+    {"id": "sample-6", "name": "Brown soil slab", "kind": "mesh", "assetId": "env_acg_brown_soil_tile_2m", "position": [2, -0.095, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-6", "name": "Brown soil finish", "kind": "box", "position": [1.25, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_brown_soil_basecolor", "textureTiling": 1},
+    {"id": "sample-7", "name": "Rusted plates slab", "kind": "mesh", "assetId": "env_acg_rusted_plates_tile_2m", "position": [0, -0.095, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-7", "name": "Rusted plates finish", "kind": "box", "position": [2.5, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_rusted_plates_basecolor", "textureTiling": 1},
+    {"id": "sample-8", "name": "Mossy pavers slab", "kind": "mesh", "assetId": "env_acg_mossy_pavers_tile_2m", "position": [0, -0.095, 2], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-8", "name": "Mossy pavers finish", "kind": "box", "position": [3.75, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_mossy_pavers_basecolor", "textureTiling": 1},
+    {"id": "sample-9", "name": "Wood parquet slab", "kind": "mesh", "assetId": "env_acg_wood_parquet_tile_2m", "position": [-2, -0.095, -2], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "finish-9", "name": "Wood parquet finish", "kind": "box", "position": [5.0, 1.03, 4.55], "halfExtents": [0.62, 1.05, 0.125], "blocksMovement": true, "textureAssetId": "tex_acg_wood_parquet_basecolor", "textureTiling": 1},
+    {"id": "cap", "name": "Weathered wall coping", "kind": "box", "position": [0, 2.14, 4.55], "halfExtents": [5.72, 0.06, 0.19], "blocksMovement": true, "textureAssetId": "tex_acg_rusted_plates_basecolor", "textureTiling": 4},
+    {"id": "barrier", "name": "Road divider", "kind": "mesh", "assetId": "env_ph_concrete_road_barrier", "position": [-2, 0, 0.7], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "crate", "name": "Transit case", "kind": "mesh", "assetId": "env_ph_old_military_crate", "position": [-2, 0, -0.95], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "rock", "name": "Glacial boulder", "kind": "mesh", "assetId": "env_ph_boulder_01", "position": [2, 0, 1.88], "rotationDegrees": [0, -20, 0], "scale": [1, 1, 1]},
+    {"id": "log", "name": "Storm fall", "kind": "mesh", "assetId": "env_ph_dead_tree_trunk", "position": [3.73, -0.01, 0.55], "rotationDegrees": [0, 71, 0], "scale": [1, 1, 1]},
+    {"id": "plant", "name": "Nursery sample", "kind": "mesh", "assetId": "env_ph_potted_plant_04", "position": [-2.42, 0.302, -0.95], "rotationDegrees": [0, 32, 0], "scale": [1, 1, 1]},
+    {"id": "plant-small", "name": "Seedling", "kind": "mesh", "assetId": "env_ph_potted_plant_04", "position": [-2.14, 0.302, -0.93], "rotationDegrees": [0, 140, 0], "scale": [0.82, 0.82, 0.82]}
+  ]
+}

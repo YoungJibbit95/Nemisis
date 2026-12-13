@@ -1723,6 +1723,218 @@
       "priority": 84,
       "estimated_bytes": 10546648,
       "tags": ["environment", "skybox", "sky_dome", "project_assets", "imported_glb", "dev_sandbox"]
+    },
+    {
+      "id": "env_acg_road_asphalt_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_road_asphalt_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3306700,
+      "tags": ["environment", "ambientcg", "road", "asphalt", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_road_asphalt_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_road_asphalt_basecolor.jpg",
+      "estimated_bytes": 318683,
+      "tags": ["environment", "ambientcg", "road", "asphalt", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_black_brick_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_black_brick_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2506664,
+      "tags": ["environment", "ambientcg", "wall", "black", "brick", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_black_brick_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_black_brick_basecolor.jpg",
+      "estimated_bytes": 333774,
+      "tags": ["environment", "ambientcg", "wall", "black", "brick", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_pale_concrete_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_pale_concrete_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1385948,
+      "tags": ["environment", "ambientcg", "wall", "pale", "concrete", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_pale_concrete_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_pale_concrete_basecolor.jpg",
+      "estimated_bytes": 270806,
+      "tags": ["environment", "ambientcg", "wall", "pale", "concrete", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_dark_gravel_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_dark_gravel_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3434000,
+      "tags": ["environment", "ambientcg", "terrain", "dark", "gravel", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_dark_gravel_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_dark_gravel_basecolor.jpg",
+      "estimated_bytes": 357870,
+      "tags": ["environment", "ambientcg", "terrain", "dark", "gravel", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_mossy_forest_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_mossy_forest_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3961364,
+      "tags": ["environment", "ambientcg", "terrain", "mossy", "forest", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_mossy_forest_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_mossy_forest_basecolor.jpg",
+      "estimated_bytes": 855805,
+      "tags": ["environment", "ambientcg", "terrain", "mossy", "forest", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_brown_soil_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_brown_soil_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 4044724,
+      "tags": ["environment", "ambientcg", "terrain", "brown", "soil", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_brown_soil_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_brown_soil_basecolor.jpg",
+      "estimated_bytes": 760344,
+      "tags": ["environment", "ambientcg", "terrain", "brown", "soil", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_rusted_plates_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_rusted_plates_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2598096,
+      "tags": ["environment", "ambientcg", "industrial", "rusted", "plates", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_rusted_plates_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_rusted_plates_basecolor.jpg",
+      "estimated_bytes": 411803,
+      "tags": ["environment", "ambientcg", "industrial", "rusted", "plates", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_mossy_pavers_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_mossy_pavers_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3025124,
+      "tags": ["environment", "ambientcg", "road", "mossy", "pavers", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_mossy_pavers_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_mossy_pavers_basecolor.jpg",
+      "estimated_bytes": 540158,
+      "tags": ["environment", "ambientcg", "road", "mossy", "pavers", "surface", "basecolor"]
+    },
+    {
+      "id": "env_acg_wood_parquet_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_wood_parquet_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1105356,
+      "tags": ["environment", "ambientcg", "interior", "wood", "parquet", "tile", "pbr"]
+    },
+    {
+      "id": "tex_acg_wood_parquet_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_wood_parquet_basecolor.jpg",
+      "estimated_bytes": 246534,
+      "tags": ["environment", "ambientcg", "interior", "wood", "parquet", "surface", "basecolor"]
+    },
+    {
+      "id": "env_ph_boulder_01",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/boulder_01/boulder_01_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_boulder_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3173084,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "rock", "nature"]
+    },
+    {
+      "id": "env_ph_concrete_road_barrier",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_concrete_road_barrier.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2670492,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "barrier"]
+    },
+    {
+      "id": "env_ph_old_military_crate",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/old_military_crate/old_military_crate_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_old_military_crate.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2610868,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "container"]
+    },
+    {
+      "id": "env_ph_dead_tree_trunk",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/dead_tree_trunk/dead_tree_trunk_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_dead_tree_trunk.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2793408,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "wood", "nature"]
+    },
+    {
+      "id": "env_ph_potted_plant_04",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/potted_plant_04/potted_plant_04_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_potted_plant_04.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2117956,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "vegetation", "plant"]
     }
   ]
 }

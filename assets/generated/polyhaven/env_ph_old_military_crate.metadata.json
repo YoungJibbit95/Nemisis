@@ -1,0 +1,30 @@
+{
+  "id": "env_ph_old_military_crate",
+  "category": "environment",
+  "source": "assets/source/polyhaven/old_military_crate/old_military_crate_1k.gltf",
+  "export": "assets/generated/polyhaven/env_ph_old_military_crate.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    1.81545,
+    0.30093,
+    0.97562
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Jack Mava": "All"
+  },
+  "source_url": "https://polyhaven.com/a/old_military_crate",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "fde58411401b1bdae10bbcc6c1dd09e46966770a33d97b5910b0505323e03119",
+  "near_triangles": 12500
+}
