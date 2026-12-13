@@ -91,6 +91,7 @@ add_executable(nemisis_game
     game/src/player/PlayerSkeletalAnimator.cpp
     game/src/player/PlayerSpawn.cpp
     game/src/render/RenderTuning.cpp
+    game/src/render/ShowcaseAtmosphere.cpp
     game/src/settings/GameSettings.cpp
     game/src/settings/UserSettingsPersistence.cpp
     game/src/ui/GameMenu.cpp
@@ -429,6 +430,7 @@ add_test(NAME nemisis_player_first_person_rig_tests COMMAND nemisis_player_first
 
 add_executable(nemisis_render_tuning_tests
     game/src/render/RenderTuning.cpp
+    game/src/render/ShowcaseAtmosphere.cpp
     tests/render_tuning_tests.cpp
 )
 

@@ -1,4 +1,6 @@
 #include "nemisis/render/RenderTuning.hpp"
+#include "nemisis/render/ShowcaseAtmosphere.hpp"
+#include "novacore/world/WorldDocument.hpp"
 
 #include <cstdlib>
 #include <cmath>
@@ -19,6 +21,48 @@ void expect(bool condition, std::string_view message) {
 
     ++failures;
     std::cerr << "[fail] " << message << '\n';
+}
+
+void testShowcaseAtmosphere() {
+    using namespace nemisis::render;
+    using novacore::render::RenderFrameInfo;
+    novacore::world::WorldObject log{};
+    log.id = "hearth-log-cross";
+    log.position = {8, 0, 7};
+    RenderFrameInfo frame;
+    const auto anchor = std::span{&log, 1U};
+    applyShowcaseAtmosphere(frame, "other", anchor, 8.0F, true);
+    expect(!frame.sky.enabled && !frame.directionalShadows.enabled, "other authored maps remain unchanged");
+    applyShowcaseAtmosphere(frame, sundownWorld, anchor, 8.0F, true);
+    expect(frame.materialTexturesEnabled && frame.sky.enabled && frame.directionalShadows.enabled &&
+               frame.skyEnvironmentReflectionsEnabled,
+           "the clearing shares one solar key with shadows and the sky reflection");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(frame.lighting.heightFog.density > 0 && frame.lighting.pointLightCount == 1 &&
+           frame.lighting.pointLights[0].position.x == 8, "visible light follows the edited log");
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    expect(frame.sky.solarAtmosphere && frame.sky.cloudSeconds == 8.0F, "clouds follow presentation time");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    expect(frame.atmosphericEffects.size() == 2 && frame.atmosphericEffects.back().position.z == 7,
+           "dust and anchored fire submitted");
+    RenderFrameInfo disabled;
+    applyShowcaseAtmosphere(disabled, sundownWorld, anchor, 1.0F, false);
+    expect(disabled.atmosphericEffects.empty() && disabled.lighting.pointLightCount == 0,
+           "effects disabled removes both the fire and its glow");
+    RenderFrameInfo missing;
+    applyShowcaseAtmosphere(missing, sundownWorld, {}, 3.0F, true);
+    expect(missing.atmosphericEffects.size() == 1 && missing.lighting.pointLightCount == 0,
+           "removing the log leaves only drifting dust");
+    log.id = "holo-projector";
+    RenderFrameInfo lab;
+    applyShowcaseAtmosphere(lab, "nysa-signal-lab", anchor, 1.5F, true);
+    expect(lab.atmosphericEffects.empty(), "pulse expires");
+    applyShowcaseAtmosphere(lab, "nysa-signal-lab", anchor, 6.125F, true);
+    expect(lab.atmosphericEffects.size() == 1 && lab.atmosphericEffects[0].seconds == 0.125F,
+           "projector starts another pulse in the next cycle");
+#endif
 }
 
 void testRenderTuningLoadsLightingAndCamera() {
@@ -327,6 +371,7 @@ int main() {
                "post-process controls stay within their shader domain");
         expect(nemisis::render::DevRenderTuning{}.bloomStrength == 0.0F, "default profile avoids the bloom pass");
     }
+    testShowcaseAtmosphere();
     testDirectionalShadowQualityBounds();
     testVideoSettingsUseRenderedFrameContracts();
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
