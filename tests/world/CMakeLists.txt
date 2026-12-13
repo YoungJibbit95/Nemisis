@@ -7,6 +7,8 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/landscape_catalog.py")
     add_test(NAME nemisis_scenecrate_approach
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/scenecrate_approach.py")
+    add_test(NAME nemisis_nysa_reference_analysis
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/nysa_reference_analysis.py")
 endif()
 
 add_executable(nemisis_authored_world_tests
