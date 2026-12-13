@@ -821,7 +821,9 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
         const auto& entry = kGraphicsEntries[i];
         glass(frame, row, i == active ? UiColor{.15F,.075F,.24F,.95F} : kInk, i == active ? kViolet : kEdge, 4);
         addText(frame, row.x + 14, row.y + 15, 1.74F, kIvory, std::string(entry.label));
-        addText(frame, row.x + row.width - 132, row.y + 15, 1.65F, kLilac, graphicsValue(entry, video));
+        const auto value = graphicsValue(entry, video);
+        const auto valueScale = UiCanvas::fitTextScale(value, 101.0F, 1.65F);
+        addText(frame, row.x + row.width - 132, row.y + 15, valueScale, kLilac, value);
         if (entry.adjustable) {
             addText(frame, row.x + row.width - 154, row.y + 15, 1.55F, kLilac, "<");
             addText(frame, row.x + row.width - 21, row.y + 15, 1.55F, kLilac, ">");
@@ -957,6 +959,7 @@ void renderMainMenuShell(
     novacore::render::RenderFrameInfo& frame,
     MenuTab tab,
     std::size_t selectedIndex,
+    bool graphicsPage,
     const weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& attachmentSummary,
@@ -980,7 +983,7 @@ void renderMainMenuShell(
     addRect(frame,0,663,1280,57,{.035F,.025F,.068F,.89F});
     addLine(frame,0,663,1280,663,kEdge);
     addText(frame,56,683,1.42F,kLilac,"Q / E   or   LB / RB     Tabs");
-    if (tab != MenuTab::Settings || selectedIndex != kAimAssistSetting)
+    if (tab != MenuTab::Settings || graphicsPage || selectedIndex != kAimAssistSetting)
         addText(frame,322,683,1.42F,kLilac,"Enter / A     Select");
     addText(frame,548,683,1.42F,kLilac,"Esc / B     Back");
 
@@ -1659,7 +1662,7 @@ void GameMenu::appendRenderCommands(
     if (screen_ == GameScreen::Loading) {
         renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary, prototypePreview());
     } else if (screen_ == GameScreen::MainMenu) {
-        renderMainMenuShell(frame, tab_, selectedIndex_, loadout, attachments, attachmentSummary, accountStats, prototypePreview());
+        renderMainMenuShell(frame, tab_, selectedIndex_, graphicsSettingsOpen_, loadout, attachments, attachmentSummary, accountStats, prototypePreview());
         if (tab_ == MenuTab::Gamemodes && duelConnectionError_) {
             addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
         }
