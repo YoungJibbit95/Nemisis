@@ -196,4 +196,46 @@ DevRenderTuning devRenderTuningFromConfig(
     return fallback;
 }
 
+void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video) {
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
+    renderer.materialImageBudgetBytes = std::uint64_t{video.materialImageBudgetMiB} * 1024 * 1024;
+#else
+    (void)renderer;
+    (void)video;
+#endif
+}
+
+void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
+    bool showWorld, bool localSession) {
+    if (!video.bloomEnabled) frame.bloomStrength = 0.0F;
+    if (!showWorld) return;
+
+    using settings::ShadowMethod;
+    if (video.shadowMethod != ShadowMethod::SceneDefault) {
+        frame.directionalShadows.enabled = video.shadowMethod == ShadowMethod::Sun ||
+            video.shadowMethod == ShadowMethod::SunAndContact;
+        frame.lighting.contactShadowsEnabled = video.shadowMethod == ShadowMethod::Contact ||
+            video.shadowMethod == ShadowMethod::SunAndContact;
+    }
+    if (video.shadowResolution) frame.directionalShadows.resolution = video.shadowResolution;
+    frame.worldMeshFrustumCulling &= video.frustumCullingEnabled;
+    frame.worldBoxFrustumCulling &= video.frustumCullingEnabled;
+    frame.worldMeshRangeCulling &= video.meshRangeCullingEnabled;
+    frame.skyEnvironmentReflectionsEnabled &= video.skyReflectionsEnabled;
+
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+    frame.antiAliasing = video.fxaaEnabled ? novacore::render::RenderAntiAliasing::Fxaa
+                                          : novacore::render::RenderAntiAliasing::Off;
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    if (localSession && !video.trainingFogEnabled) frame.lighting.heightFog.density = 0.0F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    if (localSession && !video.atmosphericEffectsEnabled) frame.sky.cloudSeconds = 0.0F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    if (localSession && !video.atmosphericEffectsEnabled) frame.atmosphericEffects.clear();
+#endif
+}
+
 } // namespace nemisis::render

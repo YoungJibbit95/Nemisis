@@ -73,6 +73,7 @@ public:
         MenuPointerState pointer, bool allowTrainingPause = true);
     void updateFrame(double deltaSeconds, bool playableResourcesReady = true);
     void showMainMenu(MenuTab tab = MenuTab::Play);
+    void setVulkanGraphicsAvailable(bool available) { vulkanGraphicsAvailable_ = available; }
     void showLoadingScreen(GameScreen target, float progress = 0.0F);
     void showDevRange();
     void showOuterFacility();
@@ -137,6 +138,7 @@ private:
     void setScreen(GameScreen screen);
     void startLoading(GameScreen target);
     void setTab(MenuTab tab);
+    void showGraphicsSettings(bool show);
     void adjustSelection(int delta);
     void adjustCurrentValue(
         int direction,
@@ -159,6 +161,8 @@ private:
     float loadingProgress_ = 0.0F;
     MenuPointerState previousPointer_{};
     int activeSlider_ = -1;
+    bool graphicsSettingsOpen_ = false;
+    bool vulkanGraphicsAvailable_ = false;
     bool quitRequested_ = false;
     bool localDuelRequested_ = false;
     bool privateMatchRequested_ = false;

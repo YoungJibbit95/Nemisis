@@ -68,6 +68,22 @@ void testSettingsParseAndClamp() {
     expect(settings.video.hudScale == 1.35F, "hud scale clamps high");
     expect(settings.video.menuSafeArea == 0.80F, "menu safe area clamps low");
     expect(!settings.video.showDebugWorldLines, "debug world line toggle parses");
+    expect(settings.video.shadowMethod == nemisis::settings::ShadowMethod::SceneDefault &&
+        settings.video.shadowResolution == 0 && !settings.video.fxaaEnabled && settings.video.materialImageBudgetMiB == 0,
+        "legacy profiles keep the existing map and hardware rendering defaults");
+}
+
+void testInvalidGraphicsChoicesPreserveFallback() {
+    nemisis::settings::GameSettings fallback;
+    fallback.video.shadowMethod = nemisis::settings::ShadowMethod::Contact;
+    fallback.video.shadowResolution = 512;
+    fallback.video.materialImageBudgetMiB = 1536;
+    novacore::core::ConfigDocument document;
+    document.set("video.shadow_method", "unknown");
+    document.set("video.shadow_resolution", "1024.5");
+    document.set("video.material_image_budget_mib", "-512");
+    expect(nemisis::settings::gameSettingsFromConfig(document, fallback).video == fallback.video,
+        "unknown methods, fractional resolutions, and negative budgets leave the fallback intact");
 }
 
 void testSettingsAdjustmentsAndLookScale() {
@@ -96,6 +112,7 @@ void testSettingsAdjustmentsAndLookScale() {
 
 int main() {
     testSettingsParseAndClamp();
+    testInvalidGraphicsChoicesPreserveFallback();
     testSettingsAdjustmentsAndLookScale();
 
     if (failures > 0) {

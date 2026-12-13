@@ -145,6 +145,15 @@ std::string serializeUserSettingsSnapshot(const UserSettingsSnapshot& snapshot) 
     stream << "    \"hud_scale\": " << snapshot.settings.video.hudScale << ",\n";
     stream << "    \"menu_safe_area\": " << snapshot.settings.video.menuSafeArea << ",\n";
     stream << "    \"bloom_enabled\": " << boolText(snapshot.settings.video.bloomEnabled) << ",\n";
+    stream << "    \"shadow_method\": " << quoted(shadowMethodId(snapshot.settings.video.shadowMethod)) << ",\n";
+    stream << "    \"shadow_resolution\": " << snapshot.settings.video.shadowResolution << ",\n";
+    stream << "    \"fxaa_enabled\": " << boolText(snapshot.settings.video.fxaaEnabled) << ",\n";
+    stream << "    \"material_image_budget_mib\": " << snapshot.settings.video.materialImageBudgetMiB << ",\n";
+    stream << "    \"frustum_culling_enabled\": " << boolText(snapshot.settings.video.frustumCullingEnabled) << ",\n";
+    stream << "    \"mesh_range_culling_enabled\": " << boolText(snapshot.settings.video.meshRangeCullingEnabled) << ",\n";
+    stream << "    \"sky_reflections_enabled\": " << boolText(snapshot.settings.video.skyReflectionsEnabled) << ",\n";
+    stream << "    \"training_fog_enabled\": " << boolText(snapshot.settings.video.trainingFogEnabled) << ",\n";
+    stream << "    \"atmospheric_effects_enabled\": " << boolText(snapshot.settings.video.atmosphericEffectsEnabled) << ",\n";
     stream << "    \"show_debug_world_lines\": " << boolText(snapshot.settings.video.showDebugWorldLines) << "\n";
     stream << "  },\n";
     stream << "  \"loadout\": {\n";

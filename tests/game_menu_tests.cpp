@@ -222,6 +222,10 @@ void testTrainingPauseRoutesAndFocus() {
     step(middle);
     step({}, {130,375,true,true,true});
     expect(menu.tab() == ui::MenuTab::Settings, "a pointer can open training settings");
+    step({}, {80,374,true,true,true});
+    pad(input::gamepad_buttons::B);
+    expect(menu.trainingPaused() && menu.tab() == ui::MenuTab::Settings && menu.selectedIndex() == 7,
+        "back from training Graphics preserves the preferences focus and pause state");
     step({}, {1100,100,true,false});
     step({}, {1100,100,true,true,true});
     expect(menu.trainingPaused() && menu.selectedIndex() == 1, "pointer Back restores the pause focus");
@@ -363,6 +367,7 @@ void testMenuTabsSettingsAndLoadoutMutateRuntimeData() {
 void testPointerNavigationActivatesMenuRows() {
     auto actions = nemisis::input::createDefaultActionMap();
     nemisis::ui::GameMenu menu;
+    menu.setVulkanGraphicsAvailable(true);
     nemisis::settings::GameSettings settings{};
     nemisis::weapons::AttachmentRegistry attachments;
     attachments.registerPrototypeAttachments();
@@ -420,15 +425,22 @@ void testPointerNavigationActivatesMenuRows() {
     expect(menu.selectedIndex() == 6U && settings.gameplay.screenShakeScale > initialMotion,
         "camera motion can be adjusted in the playable settings menu");
     menu.update(actions, settings, loadout, attachments, {710.0F, 539.0F, true, true, true, false});
-    expect(menu.selectedIndex() == 7U && !settings.video.bloomEnabled, "bloom can be disabled from the settings menu");
+    expect(menu.selectedIndex() == 0U, "the graphics row opens the graphics page");
+    menu.update(actions, settings, loadout, attachments, {450.0F, 511.0F, true, true, true, false});
+    expect(menu.selectedIndex() == 4U && !settings.video.bloomEnabled, "bloom can be disabled from graphics settings");
 
     novacore::platform::InputSnapshot controllerBack;
     controllerBack.setButton({novacore::platform::InputControlKind::GamepadButton, nemisis::input::gamepad_buttons::B},
         true, novacore::platform::InputDeviceKind::Controller);
     actions.update(controllerBack);
     menu.update(actions, settings, loadout, attachments);
+    expect(menu.tab() == nemisis::ui::MenuTab::Settings && menu.selectedIndex() == 7,
+        "controller B returns from Graphics to the preference row that opened it");
+    release(actions);
+    actions.update(controllerBack);
+    menu.update(actions, settings, loadout, attachments);
     expect(menu.tab() == nemisis::ui::MenuTab::Play && menu.selectedIndex() == 0,
-        "controller B returns from settings to the map row");
+        "the second controller B returns from settings to the map row");
     release(actions);
     menu.update(actions, settings, loadout, attachments, {970, 500, true, true, true, false});
     expect(menu.prototypePreview() && menu.prototypePreview()->id == "umbra",
@@ -499,7 +511,60 @@ void testArmoryCardsAndSettingsControls() {
            "dragging beyond the slider reaches its persisted upper bound");
     menu.update(actions,settings,loadout,attachments,{1000,310,true,false,false,true});
     click(80,374);
-    expect(menu.selectedIndex()==6,"the Graphics category focuses camera motion");
+    expect(menu.selectedIndex()==0,"the Graphics category opens its first graphics setting");
+}
+
+void testGraphicsMenuAppliesOnlyAvailableChoices() {
+    using namespace nemisis;
+    ui::GameMenu menu(false);
+    auto actions = input::createDefaultActionMap();
+    settings::GameSettings settings;
+    auto loadout = weapons::defaultPrototypeLoadout();
+    weapons::AttachmentRegistry attachments;
+    novacore::render::RenderBackendFrameStats stats;
+    stats.materialImageBudgetBytes = 1024ULL * 1024 * 1024;
+    stats.residentMaterialImageBytes = 512ULL * 1024 * 1024;
+    const auto click = [&](float x, float y) {
+        menu.update(actions, settings, loadout, attachments, {x,y,true,true,true,false});
+    };
+    const auto shows = [&](std::string_view text) {
+        novacore::render::RenderFrameInfo frame;
+        menu.appendRenderCommands(frame,{},{},{},{},0,{},{},stats,{},settings,loadout,attachments,{},{});
+        return std::ranges::find(frame.debugTexts, text, &novacore::render::DebugText::text) != frame.debugTexts.end();
+    };
+    menu.showMainMenu(ui::MenuTab::Settings);
+    click(80, 374);
+    click(430, 290);
+    expect(shows("Graphics options require an active Vulkan renderer.") &&
+        settings.video.shadowMethod == settings::ShadowMethod::SceneDefault, "inactive Vulkan options cannot change the profile");
+
+    menu.setVulkanGraphicsAvailable(true);
+    click(430, 290);
+    expect(settings.video.shadowMethod == settings::ShadowMethod::Off && shows("Shadow method"),
+        "clicking the sun and contact method row cycles the method");
+    press(actions, input::key_codes::Down);
+    menu.update(actions, settings, loadout, attachments);
+    press(actions, input::key_codes::Right);
+    menu.update(actions, settings, loadout, attachments);
+    expect(settings.video.shadowResolution == 512, "keyboard adjusts real shadow map resolution");
+    release(actions);
+    click(430, 400);
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+    expect(settings.video.fxaaEnabled && shows("FXAA"), "an FXAA-capable renderer exposes the working control");
+#else
+    expect(!settings.video.fxaaEnabled && shows("Unavailable"), "the pinned renderer shows AA as read-only and unavailable");
+#endif
+    click(430, 455);
+    expect(shows("Resident 512 / 1024 MiB active"), "the budget row shows actual renderer residency and capacity");
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
+    expect(settings.video.materialImageBudgetMiB == 512 && shows("512 MiB"), "a capable renderer can request a startup budget");
+#else
+    expect(settings.video.materialImageBudgetMiB == 0 && shows("Automatic"), "the pinned renderer provides budget status only");
+#endif
+    click(940, 290);
+    expect(!settings.video.frustumCullingEnabled, "the frustum optimization can be toggled directly");
+    click(1120, 205);
+    expect(menu.selectedIndex() == 7 && shows("GAME PREFERENCES"), "the graphics back button returns to preferences");
 }
 
 void testUnavailableAimAssistKeepsProfilePreference() {
@@ -855,6 +920,7 @@ int main() {
     testMenuTabsSettingsAndLoadoutMutateRuntimeData();
     testPointerNavigationActivatesMenuRows();
     testArmoryCardsAndSettingsControls();
+    testGraphicsMenuAppliesOnlyAvailableChoices();
     testHudSafeAreaCalibration();
     testUnavailableAimAssistKeepsProfilePreference();
     testDevRangeHudUsesPlayableResponsiveLayout();

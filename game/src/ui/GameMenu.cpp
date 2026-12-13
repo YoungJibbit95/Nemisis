@@ -72,8 +72,96 @@ enum class Symbol { Deploy, Target, Case, Squad, Settings, Exit, Controller, Int
 
 constexpr std::array<std::size_t,3> kSettingsFirst{0,2,6};
 constexpr std::size_t kAimAssistSetting = 3;
+constexpr std::size_t kGraphicsPageSetting = 7;
 constexpr std::size_t kHudSafeAreaSetting = 8;
 constexpr std::array<unsigned,9> kSettingGroups{0,0,1,0,1,1,2,2,1};
+
+enum class GraphicsSetting {
+    Shadows, ShadowResolution, AntiAliasing, ImageBudget, Bloom,
+    FrustumCulling, MeshRangeCulling, SkyReflections, TrainingFog, TrainingAtmosphere,
+};
+
+struct GraphicsEntry final {
+    GraphicsSetting setting;
+    std::string_view label;
+    std::string_view detail;
+    bool adjustable = true;
+};
+
+constexpr std::array kGraphicsEntries{
+    GraphicsEntry{GraphicsSetting::Shadows, "Shadow method", "Choose sun shadow maps, contact shadows, or the map default."},
+    GraphicsEntry{GraphicsSetting::ShadowResolution, "Sun shadow resolution", "Higher resolutions sharpen edges when sun shadows are active."},
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+    GraphicsEntry{GraphicsSetting::AntiAliasing, "Antialiasing", "FXAA smooths world edges before the HUD is drawn."},
+#else
+    GraphicsEntry{GraphicsSetting::AntiAliasing, "Antialiasing", "This renderer version has no antialiasing pass.", false},
+#endif
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
+    GraphicsEntry{GraphicsSetting::ImageBudget, "Material image budget",
+        "Resident material and sky images. Restart to apply, up to the hardware limit."},
+#else
+    GraphicsEntry{GraphicsSetting::ImageBudget, "Material image budget",
+        "The renderer sets the limit for resident material and sky images.", false},
+#endif
+    GraphicsEntry{GraphicsSetting::Bloom, "Bloom", "Glow around bright scene highlights."},
+    GraphicsEntry{GraphicsSetting::FrustumCulling, "Frustum culling", "Skip geometry outside the view when drawing the world."},
+    GraphicsEntry{GraphicsSetting::MeshRangeCulling, "Mesh range culling", "Skip out-of-view spans within meshes that have spatial ranges."},
+    GraphicsEntry{GraphicsSetting::SkyReflections, "Sky reflections", "Use environment reflections where the map provides them."},
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    GraphicsEntry{GraphicsSetting::TrainingFog, "Training fog", "Show the map's height fog in local sessions. Match visibility is set by the map."},
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY) || defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    GraphicsEntry{GraphicsSetting::TrainingAtmosphere, "Training weather effects",
+        "Allow map-authored cloud motion and atmospheric effects in local sessions."},
+#endif
+};
+
+constexpr UiRect kGraphicsBack{1004, 192, 230, 33};
+
+constexpr UiRect graphicsSettingRect(std::size_t index) {
+    constexpr std::size_t columnRows = 5;
+    const float x = index < columnRows ? 248.0F : 749.0F;
+    return {x, 273.0F + static_cast<float>(index % columnRows) * 55.0F, 487.0F, 46.0F};
+}
+
+template <typename Choice, std::size_t Size>
+Choice cycleChoice(const std::array<Choice, Size>& choices, Choice current, int direction) {
+    const auto found = std::ranges::find(choices, current);
+    const auto index = found == choices.end() ? 0 : static_cast<int>(found - choices.begin());
+    const auto count = static_cast<int>(Size);
+    return choices[static_cast<std::size_t>((index + direction + count) % count)];
+}
+
+std::string_view shadowMethodLabel(settings::ShadowMethod method) {
+    switch (method) {
+    case settings::ShadowMethod::SceneDefault: return "Map default";
+    case settings::ShadowMethod::Off: return "Off";
+    case settings::ShadowMethod::Contact: return "Contact only";
+    case settings::ShadowMethod::Sun: return "Sun only";
+    case settings::ShadowMethod::SunAndContact: return "Sun + contact";
+    }
+    return "Map default";
+}
+
+std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSettings& video) {
+    const auto stateLabel = [](bool enabled) { return enabled ? "On" : "Off"; };
+    switch (entry.setting) {
+    case GraphicsSetting::Shadows: return std::string(shadowMethodLabel(video.shadowMethod));
+    case GraphicsSetting::ShadowResolution:
+        return video.shadowResolution ? std::to_string(video.shadowResolution) : "Map default";
+    case GraphicsSetting::AntiAliasing:
+        return entry.adjustable ? (video.fxaaEnabled ? "FXAA" : "Off") : "Unavailable";
+    case GraphicsSetting::ImageBudget:
+        return entry.adjustable && video.materialImageBudgetMiB ? std::to_string(video.materialImageBudgetMiB) + " MiB" : "Automatic";
+    case GraphicsSetting::Bloom: return stateLabel(video.bloomEnabled);
+    case GraphicsSetting::FrustumCulling: return stateLabel(video.frustumCullingEnabled);
+    case GraphicsSetting::MeshRangeCulling: return stateLabel(video.meshRangeCullingEnabled);
+    case GraphicsSetting::SkyReflections: return stateLabel(video.skyReflectionsEnabled);
+    case GraphicsSetting::TrainingFog: return stateLabel(video.trainingFogEnabled);
+    case GraphicsSetting::TrainingAtmosphere: return stateLabel(video.atmosphericEffectsEnabled);
+    }
+    return {};
+}
 
 constexpr UiRect categoryRect(std::size_t index) { return {38,246+index*59.F,174,48}; }
 
@@ -713,27 +801,67 @@ void renderSafeAreaPreview(novacore::render::RenderFrameInfo& frame, float safeA
     addText(frame, right - 32, bottom - 13, 1.18F, kIvory, "AMMO");
 }
 
+void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex,
+    const settings::VideoSettings& video, bool vulkanAvailable, const novacore::render::RenderBackendFrameStats& backend) {
+    glass(frame, {232,180,1022,440}, {.055F,.047F,.105F,.93F});
+    addText(frame, 250, 203, 2.42F, kIvory, "GRAPHICS");
+    addLine(frame, 247, 233, 1236, 233, kEdge);
+    glass(frame, kGraphicsBack, kInk, kEdge, 4);
+    addText(frame, kGraphicsBack.x + 14, kGraphicsBack.y + 9, 1.55F, kLilac, "Preferences    Esc / B");
+    if (!vulkanAvailable) {
+        addText(frame, 250, 266, 1.8F, kLilac, "Graphics options require an active Vulkan renderer.");
+        return;
+    }
+
+    addText(frame, 250, 246, 1.55F, kViolet, "SHADOWS & IMAGE");
+    addText(frame, 752, 246, 1.55F, kViolet, "WORLD & VISIBILITY");
+    const auto active = std::min(selectedIndex, kGraphicsEntries.size() - 1);
+    for (std::size_t i = 0; i < kGraphicsEntries.size(); ++i) {
+        const auto row = graphicsSettingRect(i);
+        const auto& entry = kGraphicsEntries[i];
+        glass(frame, row, i == active ? UiColor{.15F,.075F,.24F,.95F} : kInk, i == active ? kViolet : kEdge, 4);
+        addText(frame, row.x + 14, row.y + 15, 1.74F, kIvory, std::string(entry.label));
+        addText(frame, row.x + row.width - 132, row.y + 15, 1.65F, kLilac, graphicsValue(entry, video));
+        if (entry.adjustable) {
+            addText(frame, row.x + row.width - 154, row.y + 15, 1.55F, kLilac, "<");
+            addText(frame, row.x + row.width - 21, row.y + 15, 1.55F, kLilac, ">");
+        }
+    }
+
+    const auto& entry = kGraphicsEntries[active];
+    addLine(frame, 247, 550, 1236, 550, kEdge);
+    addText(frame, 250, 562, 1.62F, kLilac, std::string(entry.detail));
+    if (entry.setting == GraphicsSetting::ImageBudget && backend.materialImageBudgetBytes) {
+        constexpr std::uint64_t bytesPerMiB = 1024 * 1024;
+        addText(frame, 250, 587, 1.54F, kIvory,
+            "Resident " + std::to_string(backend.residentMaterialImageBytes / bytesPerMiB) + " / " +
+            std::to_string(backend.materialImageBudgetBytes / bytesPerMiB) + " MiB active");
+    }
+    if (entry.adjustable) addText(frame, 1050, 587, 1.55F, kLilac, "Left / Right    Adjust");
+}
+
 void renderSettingsTab(
     novacore::render::RenderFrameInfo& frame,
     std::size_t selectedIndex,
-    const settings::GameSettings& settings) {
+    const settings::GameSettings& settings,
+    bool graphicsPage, bool vulkanAvailable, const novacore::render::RenderBackendFrameStats& backend) {
     constexpr std::array labels{"Mouse sensitivity","Controller sensitivity","HUD scale","Aim assist",
-                                "Damage numbers","Hit markers","Camera motion","Bloom","HUD safe area"};
+                                "Damage numbers","Hit markers","Camera motion","Graphics options","HUD safe area"};
     constexpr std::array notes{
         "Horizontal and vertical mouse response.", "Right-stick turning response.",
         "Size of the in-game HUD.", "Controller aiming is manual in this build.",
         "Show damage after a confirmed hit.", "Mark a confirmed hit at the reticle.",
-        "Strength of camera motion effects.", "Glow around bright scene highlights.",
+        "Strength of camera motion effects.", "Open graphics preferences.",
         "Move the HUD closer to or farther from the edges."};
     const std::array values{fixedTwo(settings.mouse.sensitivityX),fixedTwo(settings.controller.lookSensitivityX),
         percent(settings.video.hudScale),std::string("Unavailable"),
         std::string(yesNo(settings.gameplay.showDamageNumbers)),std::string(yesNo(settings.gameplay.showHitMarkers)),
-        percent(settings.gameplay.screenShakeScale),std::string(yesNo(settings.video.bloomEnabled)),
+        percent(settings.gameplay.screenShakeScale),std::string("Open"),
         percent(settings.video.menuSafeArea)};
     const std::array<float,kSettingGroups.size()> fractions{(settings.mouse.sensitivityX-.05F)/7.95F,
         (settings.controller.lookSensitivityX-.05F)/7.95F,(settings.video.hudScale-.75F)/.60F,
         0.F,float(settings.gameplay.showDamageNumbers),
-        float(settings.gameplay.showHitMarkers),settings.gameplay.screenShakeScale/2,float(settings.video.bloomEnabled),
+        float(settings.gameplay.showHitMarkers),settings.gameplay.screenShakeScale/2,0.F,
         (settings.video.menuSafeArea - .80F) / .20F};
     const auto active=std::min(selectedIndex,labels.size()-1);
     constexpr std::array categories{"Controls","Interface","Graphics"};
@@ -742,9 +870,13 @@ void renderSettingsTab(
     addText(frame,43,207,1.38F,kLilac,"PREFERENCES");
     for(std::size_t i=0;i<categories.size();++i) {
         const auto r=categoryRect(i);
-        if(kSettingGroups[active]==i) illuminated(frame,r); else glass(frame,r);
+        if ((graphicsPage ? 2 : kSettingGroups[active]) == i) illuminated(frame,r); else glass(frame,r);
         icon(frame,symbols[i],r.x+12,r.y+15,19,kLilac);
         addText(frame,r.x+43,r.y+15,1.78F,kIvory,categories[i]);
+    }
+    if (graphicsPage) {
+        renderGraphicsSettings(frame, selectedIndex, settings.video, vulkanAvailable, backend);
+        return;
     }
     renderSafeAreaPreview(frame, settings.video.menuSafeArea);
     glass(frame,{232,180,734,440},{.055F,.047F,.105F,.93F});
@@ -761,6 +893,10 @@ void renderSettingsTab(
         addText(frame,r.x+14,r.y+(slider?9:18),1.75F,kIvory,labels[i]);
         if (i == kAimAssistSetting) {
             addText(frame, r.x + r.width - 125, r.y + 18, 1.55F, kLilac, values[i]);
+            continue;
+        }
+        if (i == kGraphicsPageSetting) {
+            addText(frame, r.x + r.width - 61, r.y + 18, 1.55F, kLilac, "Open >");
             continue;
         }
         addText(frame,r.x+r.width-(slider?59:107),r.y+(slider?9:18),1.55F,kLilac,values[i]);
@@ -783,6 +919,8 @@ void renderSettingsTab(
     if (active == kAimAssistSetting) {
         addText(frame,998,492,1.45F,kViolet,"AVAILABILITY");
         addText(frame,998,525,2.35F,kIvory,values[active]);
+    } else if (active == kGraphicsPageSetting) {
+        addText(frame,998,580,1.37F,kLilac,"Enter / A     Open");
     } else {
         addText(frame,998,492,1.45F,kViolet,"CURRENT VALUE");
         addText(frame,998,525,2.85F,kIvory,values[active]);
@@ -819,7 +957,6 @@ void renderMainMenuShell(
     novacore::render::RenderFrameInfo& frame,
     MenuTab tab,
     std::size_t selectedIndex,
-    const settings::GameSettings& settings,
     const weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& attachmentSummary,
@@ -862,7 +999,6 @@ void renderMainMenuShell(
         renderCharacterTab(frame, selectedIndex);
         break;
     case MenuTab::Settings:
-        renderSettingsTab(frame, selectedIndex, settings);
         break;
     case MenuTab::Account:
         renderAccountTab(frame, selectedIndex, accountStats);
@@ -1397,7 +1533,8 @@ void GameMenu::update(
     }
 
     if (tab_ != MenuTab::Play && pressed(actions, input::actions::MenuBack)) {
-        setTab(MenuTab::Play);
+        if (graphicsSettingsOpen_) showGraphicsSettings(false);
+        else setTab(MenuTab::Play);
         return;
     }
     if (pressed(actions, input::actions::MenuDown)) {
@@ -1522,18 +1659,20 @@ void GameMenu::appendRenderCommands(
     if (screen_ == GameScreen::Loading) {
         renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary, prototypePreview());
     } else if (screen_ == GameScreen::MainMenu) {
-        renderMainMenuShell(frame, tab_, selectedIndex_, settings, loadout, attachments, attachmentSummary, accountStats, prototypePreview());
+        renderMainMenuShell(frame, tab_, selectedIndex_, loadout, attachments, attachmentSummary, accountStats, prototypePreview());
         if (tab_ == MenuTab::Gamemodes && duelConnectionError_) {
             addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
         }
     } else if (trainingPaused()) {
         appendTrainingPause(frame);
-        if (pausePage_ == PausePage::Settings) renderSettingsTab(frame, selectedIndex_, settings);
     } else if (gameplayActive()) {
         renderDevRangeHud(frame, sample, attachmentSummary, settings, layout, screen_ == GameScreen::OuterFacility,
                           greyboxWorld, physicalSightWeight, navigationVisible && !debugOverlayEnabled_);
     } else {
         renderPlaceholderMode(frame, screen_);
+    }
+    if ((screen_ == GameScreen::MainMenu && tab_ == MenuTab::Settings) || pausePage_ == PausePage::Settings) {
+        renderSettingsTab(frame, selectedIndex_, settings, graphicsSettingsOpen_, vulkanGraphicsAvailable_, backendFrameStats);
     }
 
     if (!gameplayActive()) {
@@ -1727,6 +1866,7 @@ void GameMenu::activateSelection(
 
 void GameMenu::setScreen(GameScreen screen) {
     pausePage_ = PausePage::Closed;
+    graphicsSettingsOpen_ = false;
     activeSlider_=-1;
     screen_ = screen;
     if (screen_ == GameScreen::MainMenu) {
@@ -1753,8 +1893,15 @@ void GameMenu::startLoading(GameScreen target) {
 
 void GameMenu::setTab(MenuTab tab) {
     activeSlider_=-1;
+    graphicsSettingsOpen_ = false;
     tab_ = tab;
     selectedIndex_ = 0U;
+}
+
+void GameMenu::showGraphicsSettings(bool show) {
+    activeSlider_ = -1;
+    graphicsSettingsOpen_ = show;
+    selectedIndex_ = show ? 0 : kGraphicsPageSetting;
 }
 
 void GameMenu::adjustSelection(int delta) {
@@ -1775,6 +1922,32 @@ void GameMenu::adjustCurrentValue(
     weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments) {
     if (tab_ == MenuTab::Settings) {
+        if (graphicsSettingsOpen_) {
+            if (!vulkanGraphicsAvailable_ || selectedIndex_ >= kGraphicsEntries.size()) return;
+            const auto& entry = kGraphicsEntries[selectedIndex_];
+            if (!entry.adjustable) return;
+
+            auto& video = settings.video;
+            switch (entry.setting) {
+            case GraphicsSetting::Shadows:
+                video.shadowMethod = cycleChoice(settings::kShadowMethods, video.shadowMethod, direction);
+                break;
+            case GraphicsSetting::ShadowResolution:
+                video.shadowResolution = cycleChoice(settings::kShadowResolutions, video.shadowResolution, direction);
+                break;
+            case GraphicsSetting::AntiAliasing: video.fxaaEnabled = !video.fxaaEnabled; break;
+            case GraphicsSetting::ImageBudget:
+                video.materialImageBudgetMiB = cycleChoice(settings::kMaterialImageBudgetsMiB, video.materialImageBudgetMiB, direction);
+                break;
+            case GraphicsSetting::Bloom: video.bloomEnabled = !video.bloomEnabled; break;
+            case GraphicsSetting::FrustumCulling: video.frustumCullingEnabled = !video.frustumCullingEnabled; break;
+            case GraphicsSetting::MeshRangeCulling: video.meshRangeCullingEnabled = !video.meshRangeCullingEnabled; break;
+            case GraphicsSetting::SkyReflections: video.skyReflectionsEnabled = !video.skyReflectionsEnabled; break;
+            case GraphicsSetting::TrainingFog: video.trainingFogEnabled = !video.trainingFogEnabled; break;
+            case GraphicsSetting::TrainingAtmosphere: video.atmosphericEffectsEnabled = !video.atmosphericEffectsEnabled; break;
+            }
+            return;
+        }
         switch (selectedIndex_) {
         case 0:
             settings::adjustMouseSensitivity(settings, 0.05F * static_cast<float>(direction));
@@ -1795,8 +1968,8 @@ void GameMenu::adjustCurrentValue(
             settings.gameplay.screenShakeScale = std::clamp(
                 settings.gameplay.screenShakeScale + 0.1F * static_cast<float>(direction), 0.0F, 2.0F);
             break;
-        case 7:
-            settings.video.bloomEnabled = !settings.video.bloomEnabled;
+        case kGraphicsPageSetting:
+            showGraphicsSettings(true);
             break;
         case kHudSafeAreaSetting:
             settings.video.menuSafeArea = std::clamp(settings.video.menuSafeArea + .01F * direction, .80F, 1.F);
@@ -1871,9 +2044,31 @@ void GameMenu::updatePointer(
     if (tab_==MenuTab::Settings) {
         if (pointer.primaryPressed) {
             for(std::size_t i=0;i<kSettingsFirst.size();++i) if(pointerInside(pointer,categoryRect(i))) {
-                selectedIndex_=kSettingsFirst[i];
+                showGraphicsSettings(i == 2);
+                if (!graphicsSettingsOpen_) selectedIndex_ = kSettingsFirst[i];
                 return;
             }
+        }
+        if (graphicsSettingsOpen_) {
+            if (pointer.primaryPressed && pointerInside(pointer, kGraphicsBack)) {
+                showGraphicsSettings(false);
+                return;
+            }
+            if (!vulkanGraphicsAvailable_) return;
+            for (std::size_t i = 0; i < kGraphicsEntries.size(); ++i) {
+                const auto row = graphicsSettingRect(i);
+                if (!pointerInside(pointer, row)) continue;
+                selectedIndex_ = i;
+                if (pointer.primaryPressed) {
+                    const float leftArrowX = row.x + row.width - 154;
+                    const auto previous = pointer.x >= leftArrowX - 10 && pointer.x <= leftArrowX + 14;
+                    adjustCurrentValue(previous ? -1 : 1, settings, loadout, attachments);
+                }
+                return;
+            }
+            return;
+        }
+        if (pointer.primaryPressed) {
             for(std::size_t i=0;i<kSettingGroups.size();++i) if(isSlider(i) && pointerInside(pointer,sliderTrack(i))) {
                 activeSlider_=static_cast<int>(i);
                 break;
@@ -1917,6 +2112,7 @@ std::size_t GameMenu::itemCountForTab() const {
     case MenuTab::Character:
         return 4U;
     case MenuTab::Settings:
+        if (graphicsSettingsOpen_) return vulkanGraphicsAvailable_ ? kGraphicsEntries.size() : 0U;
         return kSettingGroups.size();
     case MenuTab::Account:
         return 4U;

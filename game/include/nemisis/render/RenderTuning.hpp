@@ -1,5 +1,6 @@
 #pragma once
 
+#include "nemisis/settings/GameSettings.hpp"
 #include "novacore/core/ConfigDocument.hpp"
 #include "novacore/render/Renderer.hpp"
 
@@ -50,5 +51,9 @@ struct DevRenderTuning final {
 [[nodiscard]] DevRenderTuning devRenderTuningFromConfig(
     const novacore::core::ConfigDocument& document,
     DevRenderTuning fallback = {});
+
+void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video);
+void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
+    bool showWorld, bool localSession);
 
 } // namespace nemisis::render

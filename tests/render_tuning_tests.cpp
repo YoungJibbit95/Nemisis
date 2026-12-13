@@ -216,6 +216,86 @@ void testDirectionalShadowQualityBounds() {
         "invalid resolution/nonfinite bias falls back and finite values stay in engine limits");
 }
 
+void testVideoSettingsUseRenderedFrameContracts() {
+    using nemisis::settings::ShadowMethod;
+    nemisis::settings::VideoSettings video;
+    novacore::render::RenderFrameInfo authored;
+    authored.directionalShadows = {true, 256, 45, .001F, .002F};
+    authored.lighting.contactShadowsEnabled = true;
+    authored.skyEnvironmentReflectionsEnabled = true;
+    authored.worldMeshRangeCulling = false; // Explicit profiling override.
+    authored.bloomStrength = .16F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    authored.lighting.heightFog.density = .01F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    authored.sky.solarAtmosphere = true;
+    authored.sky.cloudSeconds = 12.0F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    authored.atmosphericEffects.emplace_back();
+#endif
+    auto defaults = authored;
+    nemisis::render::applyVideoSettings(defaults, video, true, true);
+    expect(defaults.directionalShadows.enabled && defaults.directionalShadows.resolution == 256 &&
+        defaults.lighting.contactShadowsEnabled && defaults.skyEnvironmentReflectionsEnabled &&
+        !defaults.worldMeshRangeCulling && defaults.bloomStrength == .16F,
+        "defaults retain the scene's authored effects and explicit profiling overrides");
+
+    video.shadowResolution = 512;
+    video.bloomEnabled = false;
+    video.fxaaEnabled = true;
+    video.materialImageBudgetMiB = 1536;
+    video.frustumCullingEnabled = false;
+    video.meshRangeCullingEnabled = false;
+    video.skyReflectionsEnabled = false;
+    video.trainingFogEnabled = false;
+    video.atmosphericEffectsEnabled = false;
+    for (const auto method : {ShadowMethod::Off, ShadowMethod::Contact, ShadowMethod::Sun, ShadowMethod::SunAndContact}) {
+        video.shadowMethod = method;
+        auto frame = authored;
+        frame.worldMeshRangeCulling = true;
+        nemisis::render::applyVideoSettings(frame, video, true, true);
+        expect(frame.directionalShadows.enabled == (method == ShadowMethod::Sun || method == ShadowMethod::SunAndContact) &&
+            frame.lighting.contactShadowsEnabled == (method == ShadowMethod::Contact || method == ShadowMethod::SunAndContact),
+            "shadow methods select the correct independent render passes");
+        expect(frame.directionalShadows.resolution == 512 && frame.directionalShadows.distance == 45 &&
+            frame.directionalShadows.depthBias == .001F,
+            "resolution changes retain the authored projection and bias");
+        expect(!frame.worldMeshFrustumCulling && !frame.worldBoxFrustumCulling && !frame.worldMeshRangeCulling &&
+            !frame.skyEnvironmentReflectionsEnabled && frame.bloomStrength == 0,
+            "optimization and effect choices reach the real rendering controls");
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+        expect(frame.antiAliasing == novacore::render::RenderAntiAliasing::Fxaa, "FXAA selects the real world pass");
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+        expect(frame.lighting.heightFog.density == 0, "local sessions respect the training fog toggle");
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+        expect(frame.sky.solarAtmosphere && frame.sky.cloudSeconds == 0, "training weather can pause authored cloud motion");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+        expect(frame.atmosphericEffects.empty(), "training weather can suppress the optional effects pass");
+#endif
+    }
+    auto online = authored;
+    nemisis::render::applyVideoSettings(online, video, true, false);
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(online.lighting.heightFog.density == .01F, "match visibility keeps the authored height fog");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    expect(online.atmosphericEffects.size() == 1, "matches retain the map's atmospheric effects");
+#endif
+    novacore::render::RenderFrameInfo menu;
+    nemisis::render::applyVideoSettings(menu, video, false, false);
+    expect(!menu.directionalShadows.enabled, "the graphics menu does not start a world shadow pass");
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
+    novacore::render::RendererCreateInfo startup;
+    nemisis::render::applyVideoStartupSettings(startup, video);
+    expect(startup.materialImageBudgetBytes == 1536ULL * 1024 * 1024, "material image budget is supplied in bytes at startup");
+#endif
+}
+
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
 void testAtmosphereBounds() {
     novacore::core::ConfigDocument document;
@@ -248,6 +328,7 @@ int main() {
         expect(nemisis::render::DevRenderTuning{}.bloomStrength == 0.0F, "default profile avoids the bloom pass");
     }
     testDirectionalShadowQualityBounds();
+    testVideoSettingsUseRenderedFrameContracts();
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     testAtmosphereBounds();
 #endif

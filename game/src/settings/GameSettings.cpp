@@ -18,7 +18,26 @@ namespace {
     return std::clamp(value, minValue, maxValue);
 }
 
+template <std::size_t Size>
+[[nodiscard]] std::uint32_t videoNumberOr(const novacore::core::ConfigDocument& document,
+    std::string_view key, std::uint32_t fallback, const std::array<std::uint32_t, Size>& choices) {
+    const auto value = document.numberOr(key, fallback);
+    const auto choice = std::ranges::find(choices, value);
+    return choice != choices.end() ? *choice : fallback;
+}
+
 } // namespace
+
+std::string_view shadowMethodId(ShadowMethod method) {
+    switch (method) {
+    case ShadowMethod::SceneDefault: return "scene_default";
+    case ShadowMethod::Off: return "off";
+    case ShadowMethod::Contact: return "contact";
+    case ShadowMethod::Sun: return "sun";
+    case ShadowMethod::SunAndContact: return "sun_and_contact";
+    }
+    return "scene_default";
+}
 
 GameSettings gameSettingsFromConfig(
     const novacore::core::ConfigDocument& document,
@@ -47,6 +66,20 @@ GameSettings gameSettingsFromConfig(
     fallback.video.menuSafeArea = numberOr(document, "video.menu_safe_area", fallback.video.menuSafeArea);
     fallback.video.showDebugWorldLines = boolOr(document, "video.show_debug_world_lines", fallback.video.showDebugWorldLines);
     fallback.video.bloomEnabled = boolOr(document, "video.bloom_enabled", fallback.video.bloomEnabled);
+    auto& video = fallback.video;
+    if (const auto id = document.stringValue("video.shadow_method")) {
+        const auto method = std::ranges::find(kShadowMethods, *id, shadowMethodId);
+        if (method != kShadowMethods.end()) video.shadowMethod = *method;
+    }
+    video.shadowResolution = videoNumberOr(document, "video.shadow_resolution", video.shadowResolution, kShadowResolutions);
+    video.fxaaEnabled = boolOr(document, "video.fxaa_enabled", video.fxaaEnabled);
+    video.materialImageBudgetMiB = videoNumberOr(document, "video.material_image_budget_mib",
+        video.materialImageBudgetMiB, kMaterialImageBudgetsMiB);
+    video.frustumCullingEnabled = boolOr(document, "video.frustum_culling_enabled", video.frustumCullingEnabled);
+    video.meshRangeCullingEnabled = boolOr(document, "video.mesh_range_culling_enabled", video.meshRangeCullingEnabled);
+    video.skyReflectionsEnabled = boolOr(document, "video.sky_reflections_enabled", video.skyReflectionsEnabled);
+    video.trainingFogEnabled = boolOr(document, "video.training_fog_enabled", video.trainingFogEnabled);
+    video.atmosphericEffectsEnabled = boolOr(document, "video.atmospheric_effects_enabled", video.atmosphericEffectsEnabled);
 
     fallback.mouse.sensitivityX = clamped(fallback.mouse.sensitivityX, 0.05F, 8.0F);
     fallback.mouse.sensitivityY = clamped(fallback.mouse.sensitivityY, 0.05F, 8.0F);
