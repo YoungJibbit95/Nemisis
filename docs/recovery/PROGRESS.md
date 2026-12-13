@@ -1,5 +1,23 @@
 # Recovery progress
 
+## Studio native display lifetime · 13 December 2026
+
+[stu-a1b082a7](https://github.com/YoungJibbit95/Novacore-Engine/blob/main/docs/development/nexus/studio/tasks/STU.md#stu-a1b082a7)
+reproduced before SDL window creation in
+[Asset Preview](https://github.com/YoungJibbit95/Nemisis/actions/runs/49104099883)
+after four successful steps. Construction was the earlier failure point.
+The failing run did not capture an X server reset. A short-lived X client
+can disconnect before SDL opens its display. Each suite now keeps its own
+Xvfb generation alive across that gap and proves it with a root property
+across separate connections before executing the original command once.
+
+Run the native tier with x11-utils installed. Inspect each suite log for
+the display, PID, authority-file presence, requested SDL driver, validation
+layer, ICD and readiness. Xvfb stderr is separate. The report exit code
+belongs to the wrapped command, not the server. Check all eight steps
+including construction and workspaces at the unchanged pin below.
+Per-phase editor startup timing and hardware acceptance remain separate.
+
 ## Outer Facility life replication · 13 December 2026
 
 [nem-7893fa02](../development/nexus/tasks/BASE.md#nem-7893fa02) extends the
