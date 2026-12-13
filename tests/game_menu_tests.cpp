@@ -426,7 +426,7 @@ void testPointerNavigationActivatesMenuRows() {
         "camera motion can be adjusted in the playable settings menu");
     menu.update(actions, settings, loadout, attachments, {710.0F, 539.0F, true, true, true, false});
     expect(menu.selectedIndex() == 0U, "the graphics row opens the graphics page");
-    menu.update(actions, settings, loadout, attachments, {450.0F, 511.0F, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {450.0F, 477.0F, true, true, true, false});
     expect(menu.selectedIndex() == 4U && !settings.video.bloomEnabled, "bloom can be disabled from graphics settings");
 
     novacore::platform::InputSnapshot controllerBack;
@@ -522,6 +522,12 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     auto loadout = weapons::defaultPrototypeLoadout();
     weapons::AttachmentRegistry attachments;
     novacore::render::RenderBackendFrameStats stats;
+    stats.swapchainWidth = 1280;
+    stats.swapchainHeight = 720;
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    stats.materialAnisotropyEnabled = 4;
+    stats.materialAnisotropySupported = 7.5F;
+#endif
     stats.materialImageBudgetBytes = 1024ULL * 1024 * 1024;
     stats.residentMaterialImageBytes = 512ULL * 1024 * 1024;
     const auto click = [&](float x, float y) {
@@ -548,21 +554,63 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     menu.update(actions, settings, loadout, attachments);
     expect(settings.video.shadowResolution == 512, "keyboard adjusts real shadow map resolution");
     release(actions);
-    click(430, 400);
+    click(430, 385);
 #if defined(NOVACORE_RENDER_HAS_FXAA)
     expect(settings.video.fxaaEnabled && shows("FXAA"), "an FXAA-capable renderer exposes the working control");
 #else
-    expect(!settings.video.fxaaEnabled && shows("Unavailable"), "the pinned renderer shows AA as read-only and unavailable");
+    expect(!settings.video.fxaaEnabled && shows("Unavailable") &&
+        shows("This renderer version has no antialiasing pass."), "the pinned renderer shows AA as read-only and unavailable");
 #endif
-    click(430, 455);
+    click(430, 431);
     expect(shows("Resident 512 / 1024 MiB active"), "the budget row shows actual renderer residency and capacity");
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     expect(settings.video.materialImageBudgetMiB == 512 && shows("512 MiB"), "a capable renderer can request a startup budget");
 #else
     expect(settings.video.materialImageBudgetMiB == 0 && shows("Automatic"), "the pinned renderer provides budget status only");
 #endif
+    click(430, 477);
+    expect(!settings.video.bloomEnabled, "the bloom row remains reachable above the filtering row");
+    click(430, 523);
+    expect(shows("Anisotropic filtering"), "filtering has its own row in the image column");
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    expect(settings.video.materialAnisotropy == 8 && shows("8x") &&
+        shows("Sharper textures at an angle. Restart to apply.") && shows("Active 4x    Device limit 7.5x"),
+        "the selected startup cap is separate from the current and supported filtering limits");
+    for (const auto next : {16U, 1U, 4U}) {
+        click(430, 523);
+        expect(settings.video.materialAnisotropy == next, "filter tiers wrap from 16x to 1x");
+    }
+    press(actions, input::key_codes::Left);
+    menu.update(actions, settings, loadout, attachments);
+    expect(settings.video.materialAnisotropy == 1 && shows("1x"), "keyboard can disable anisotropy");
+    release(actions);
+    stats.materialAnisotropySupported = 1;
+    stats.materialAnisotropyEnabled = 1;
+    expect(shows("Anisotropy is unavailable on this device."), "a device without anisotropy reports its fallback");
+#else
+    expect(settings.video.materialAnisotropy == 4 && shows("This renderer version uses fixed texture filtering.") &&
+        !shows("Left / Right    Adjust"), "the pinned renderer leaves the profile preference unchanged");
+#endif
+    click(430, 555);
+    expect(menu.selectedIndex() == 5 && !settings.video.bloomEnabled, "the help area does not overlap a graphics row");
     click(940, 290);
     expect(!settings.video.frustumCullingEnabled, "the frustum optimization can be toggled directly");
+    click(940, 350);
+    expect(!settings.video.meshRangeCullingEnabled, "the second visibility row remains reachable");
+    click(940, 405);
+    expect(!settings.video.skyReflectionsEnabled, "the sky reflection row remains reachable");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    click(940, 460);
+    expect(!settings.video.trainingFogEnabled, "the training fog row remains reachable");
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY) || defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    press(actions, input::key_codes::Down);
+    menu.update(actions, settings, loadout, attachments);
+    press(actions, input::key_codes::Right);
+    menu.update(actions, settings, loadout, attachments);
+    expect(!settings.video.atmosphericEffectsEnabled, "the last weather row remains reachable by keyboard");
+    release(actions);
+#endif
     click(1120, 205);
     expect(menu.selectedIndex() == 7 && shows("GAME PREFERENCES"), "the graphics back button returns to preferences");
 }

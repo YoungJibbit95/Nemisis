@@ -355,6 +355,15 @@ void testVideoSettingsUseRenderedFrameContracts() {
     nemisis::render::applyVideoStartupSettings(startup, video);
     expect(startup.materialImageBudgetBytes == 1536ULL * 1024 * 1024, "material image budget is supplied in bytes at startup");
 #endif
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    for (const auto tier : {1U, 4U, 8U, 16U}) {
+        novacore::render::RendererCreateInfo info;
+        info.materialAnisotropy = 0;
+        video.materialAnisotropy = tier;
+        nemisis::render::applyVideoStartupSettings(info, video);
+        expect(info.materialAnisotropy == tier, "renderer startup receives the saved anisotropy cap");
+    }
+#endif
 }
 
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)

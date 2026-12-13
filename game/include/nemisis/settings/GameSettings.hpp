@@ -45,6 +45,7 @@ inline constexpr std::array kShadowMethods{
     ShadowMethod::Sun, ShadowMethod::SunAndContact};
 inline constexpr std::array<std::uint32_t, 4> kShadowResolutions{0, 512, 1024, 2048};
 inline constexpr std::array<std::uint32_t, 6> kMaterialImageBudgetsMiB{0, 512, 768, 1024, 1536, 2048};
+inline constexpr std::array<std::uint32_t, 4> kMaterialAnisotropyLevels{1, 4, 8, 16};
 
 [[nodiscard]] std::string_view shadowMethodId(ShadowMethod method);
 
@@ -62,6 +63,7 @@ struct VideoSettings final {
     bool skyReflectionsEnabled = true;
     bool trainingFogEnabled = true;
     bool atmosphericEffectsEnabled = true;
+    std::uint32_t materialAnisotropy = 4; // Startup cap for trilinear material maps. 1 keeps ordinary filtering.
     bool operator==(const VideoSettings&) const = default;
 };
 

@@ -37,6 +37,7 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.video.shadowResolution = 2048;
     snapshot.settings.video.fxaaEnabled = true;
     snapshot.settings.video.materialImageBudgetMiB = 1536;
+    snapshot.settings.video.materialAnisotropy = 16;
     snapshot.settings.video.frustumCullingEnabled = false;
     snapshot.settings.video.meshRangeCullingEnabled = false;
     snapshot.settings.video.skyReflectionsEnabled = false;
@@ -77,6 +78,7 @@ void testSerializeSaveAndLoadUserSettings() {
     expect(nemisis::weapons::selectedAttachmentId(loaded.snapshot.loadout, nemisis::weapons::AttachmentSlot::Magazine) == "mag_ext_45_01", "loaded magazine attachment survives round trip");
 
     auto edited = snapshot;
+    edited.settings.video.materialAnisotropy = 1;
     edited.settings.controller.aimAssistEnabled = true;
     edited.settings.gameplay.showHitMarkers = true;
     expect(nemisis::settings::saveUserSettingsSnapshot(path, edited).saved, "editing replaces the existing profile");
