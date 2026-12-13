@@ -39,7 +39,10 @@ def main():
     executable = sys.argv[1]
     with contextlib.ExitStack() as cleanup:
         def start(program, *flags):
-            proc = subprocess.Popen([program, *flags], text=True, stdout=subprocess.PIPE,
+            # POSIX communicate(timeout=...) drains the descriptor directly.
+            # A text/buffered readline can already hold MATCH_ROUND when the
+            # host writes it immediately after MATCH_LISTEN.
+            proc = subprocess.Popen([program, *flags], bufsize=0, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT)
             def finish():
                 if proc.poll() is None:
@@ -51,11 +54,11 @@ def main():
 
         host = sys.argv[2] if len(sys.argv) > 2 else executable
         server = start(host, "--match-test-server=0", f"--round=outer-facility,duel,1,2,{DUEL_SECONDS}")
-        port_line = server.stdout.readline().strip()
+        port_line = server.stdout.readline().decode("utf-8").strip()
         assert port_line.startswith("MATCH_LISTEN "), port_line
         port = int(port_line.split()[1])
         clients = [start(executable, f"--match-probe={port}") for _ in range(2)]
-        reports = [process.communicate(timeout=30)[0] for process in [*clients, server]]
+        reports = [process.communicate(timeout=30)[0].decode("utf-8") for process in [*clients, server]]
         for report in reports:
             print(report, end="")
         assert all(process.returncode == 0 for process in [*clients, server])
