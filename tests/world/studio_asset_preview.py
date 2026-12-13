@@ -17,11 +17,11 @@ def main():
     parser.add_argument("--editor",type=pathlib.Path,required=True)
     parser.add_argument("--output",type=pathlib.Path,required=True)
     args=parser.parse_args()
-    preview(args.editor, args.output, "editor-room", "map_cover_crate_01", "crate")
-    preview(args.editor, args.output / "yard", "nysa-material-yard", "env_ph_potted_plant_04", "plant")
+    preview(args.editor, args.output, "editor-room", "map_cover_crate_01", "crate", 0, 0)
+    preview(args.editor, args.output / "yard", "nysa-material-yard", "env_ph_potted_plant_04", "plant", 26, 25)
 
 
-def preview(editor, output, world, asset, label):
+def preview(editor, output, world, asset, label, instances, resources):
     out=output.resolve()
     out.mkdir(parents=True,exist_ok=True)
     source=pathlib.Path(f"configs/maps/{world}.world.json").resolve()
@@ -42,16 +42,18 @@ def preview(editor, output, world, asset, label):
             wid=wait_for(live_window)
             xdo("windowfocus","--sync",wid)
             wait_for(lambda:"NOVACORE_STUDIO_READY " in log.read_text(errors="replace"))
-            if world=="nysa-material-yard":
-                wait_for(lambda:"NOVACORE_STUDIO_MAP_MESHES instances=26 resources=25" in log.read_text(errors="replace"))
-                snapshot(wid,out/"material-yard.png")
+            if instances:
+                marker=f"NOVACORE_STUDIO_MAP_MESHES instances={instances} resources={resources}"
+                wait_for(lambda:marker in log.read_text(errors="replace").splitlines())
+                snapshot(wid,out/(world+".png"))
             press_widget(wid,log,"asset-browser")
             press_widget(wid,log,"asset-search",field=True)
             xdo("type","--delay",70,asset)
             press_widget(wid,log,"asset."+asset)
             press_widget(wid,log,"asset-preview")
             def uploaded():
-                match=re.search(rf"^NOVACORE_STUDIO_ASSET_PREVIEW asset={re.escape(asset)} resident=1 vertices=(\d+) indices=(\d+)$",
+                # The renderer retains the map resources while showing one preview.
+                match=re.search(rf"^NOVACORE_STUDIO_ASSET_PREVIEW asset={re.escape(asset)} resident={resources+1} vertices=(\d+) indices=(\d+)$",
                                 log.read_text(errors="replace"),re.M)
                 return match and int(match.group(1))>0 and int(match.group(2))>0
             wait_for(uploaded)
