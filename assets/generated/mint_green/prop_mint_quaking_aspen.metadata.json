@@ -1,0 +1,32 @@
+{
+  "id": "prop_mint_quaking_aspen",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_green/prop_mint_quaking_aspen.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    3.4760162830352783,
+    6.699999809265137,
+    3.8766212463378906
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "prop_mint_quaking_aspen_lod0",
+    "prop_mint_quaking_aspen_lod1",
+    "prop_mint_quaking_aspen_lod2"
+  ],
+  "near_triangles": 19592,
+  "index_lod_triangles": [
+    19140,
+    16804
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/quaking-aspen-tree"
+  ],
+  "sha256": "f5310f49fdeb574a1af907b83a6bc44ec8deb90491f9d9e2313fc8bc32d91113"
+}
