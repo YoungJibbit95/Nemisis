@@ -45,7 +45,8 @@ void sunset(RenderFrameInfo& frame, float seconds) {
     light.ambientRadiance = {0.71F, 0.84F, 1.06F};
     light.heightFog = {{0.68F, 0.46F, 0.31F}, 0.023F, 1.0F, 0.32F, 3.8F, 0.44F};
 #endif
-    frame.skyEnvironmentReflectionsEnabled = frame.materialTexturesEnabled;
+    frame.materialTexturesEnabled = true;
+    frame.skyEnvironmentReflectionsEnabled = true;
     frame.directionalShadows.enabled = true;
     frame.directionalShadows.distance = 27.0F;
     frame.directionalShadows.resolution = 2048;

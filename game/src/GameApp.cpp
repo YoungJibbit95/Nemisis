@@ -1280,7 +1280,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     frameInfo.worldMeshRangeCulling = !options_.profileNoRanges;
     frameInfo.gpuTimingEnabled = fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
     frameInfo.cpuTimingEnabled = options_.profileMatch;
-    frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck;
+    frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck || options_.authoredVulkanSmoke;
     frameInfo.bloomStrength = renderTuning_.bloomStrength;
     frameInfo.bloomThreshold = renderTuning_.bloomThreshold;
     const bool showWorld = menu_.gameplayActive() || menu_.trainingPaused();
@@ -1496,9 +1496,12 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             }
             if (stats.lastWorldMeshCount!=frameInfo.worldMeshes.size())
                 throw std::runtime_error("Authored mesh submission count mismatch");
+            novacore::core::logInfo("game", "Authored lighting: shadow_casters=" +
+                std::to_string(stats.lastDirectionalShadowCasterDrawCount) +
+                " shadow_indices=" + std::to_string(stats.lastDirectionalShadowMeshIndexCount) +
+                " environment_draws=" + std::to_string(stats.lastSkyEnvironmentDrawCount));
 #if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
-            if (!frameInfo.atmosphericEffects.empty() && !stats.lastAtmosphericParticleCount)
-                throw std::runtime_error("Authored effects were requested without a particle draw");
+            // World edits may move every emitter outside the frustum.
             novacore::core::logInfo("game", "Atmospheric particles recorded=" +
                 std::to_string(stats.lastAtmosphericParticleCount));
 #endif

@@ -30,12 +30,12 @@ void testShowcaseAtmosphere() {
     log.id = "hearth-log-cross";
     log.position = {8, 0, 7};
     RenderFrameInfo frame;
-    frame.materialTexturesEnabled = true;
     const auto anchor = std::span{&log, 1U};
     applyShowcaseAtmosphere(frame, "other", anchor, 8.0F, true);
     expect(!frame.sky.enabled && !frame.directionalShadows.enabled, "other authored maps remain unchanged");
     applyShowcaseAtmosphere(frame, sundownWorld, anchor, 8.0F, true);
-    expect(frame.sky.enabled && frame.directionalShadows.enabled && frame.skyEnvironmentReflectionsEnabled,
+    expect(frame.materialTexturesEnabled && frame.sky.enabled && frame.directionalShadows.enabled &&
+               frame.skyEnvironmentReflectionsEnabled,
            "the clearing shares one solar key with shadows and the sky reflection");
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     expect(frame.lighting.heightFog.density > 0 && frame.lighting.pointLightCount == 1 &&
