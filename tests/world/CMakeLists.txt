@@ -1,4 +1,10 @@
 # Included from the game root to preserve executable and CTest identities.
+find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME nemisis_scenecrate_approach
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/scenecrate_approach.py")
+endif()
+
 add_executable(nemisis_authored_world_tests
     game/src/world/AuthoredWorld.cpp
     game/src/world/AuthoredMeshes.cpp

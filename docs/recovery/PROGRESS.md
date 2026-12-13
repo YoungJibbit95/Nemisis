@@ -57,7 +57,7 @@ See [Poly Haven](../../tools/assets/polyhaven/README.md),
 [sky sources](../../tools/assets/skies.json). SceneCrate archive viewers
 and third-party libraries are excluded. Downloading is never part of boot.
 
-The five examples passed Studio and game smoke on RTX 3070 Ti in MSVC
+The five examples in #142 passed Studio and game smoke on RTX 3070 Ti in MSVC
 Debug. The field depot saved 158,007 indices versus zero before LODs in
 the same build at 699,343,872 resident material bytes in both runs. The
 five games reported zero material budget rejections and the same six
@@ -65,6 +65,18 @@ fallback draws as the Sample Bay control. Studio reported no unsupported
 material. Six isolated sky tests checked both the sphere and flat texture.
 Run CTest with `-R nemisis_map_` to repeat the example imports.
 Manual traversal, distant transitions and lighting review remain open.
+
+**Building entry correction · nem-49af50ae.** Frame captures showed that
+the default +Z view faced away from the cabin and the outpost. The offline
+cook now turns each building and its box centres by 180 degrees and starts
+the player at Z = -9.4 m. Both GLBs and all collider sizes remain unchanged.
+Run `ctest -R nemisis_scenecrate_approach` with Python 3.10+ detected to
+check the orientation and the clear standing corridor for both entrances.
+After the correction, private Vulkan captures show both entrances at spawn.
+The cabin and outpost now have 49 and 46 textured draws respectively.
+Their 9 and 11 fallback draws include the three and five factor-only
+materials on the now visible buildings. Neither map exceeded the texture
+budget. The existing first-person arms obscure part of the lower frame.
 
 ## Nysa material yard · 13 December 2026
 

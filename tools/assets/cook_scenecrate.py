@@ -168,14 +168,19 @@ def world(scene, name, ident):
     # reference colliders and recess the ground to avoid coplanar faces.
     is_cabin = name == "cedarwatch-cabin"
     ground = "mossy_forest" if is_cabin else "brown_soil"
+    # PlayerView starts along +Z. Turn the whole example around Y so the
+    # entrance faces the player. A half-turn preserves the box extents.
+    spawn_x, spawn_z = walk["spawn"]
+    if spawn_z <= 0:
+        raise ValueError(f"{name}: expected the approach on the positive Z side")
     objects = [
         dict(id="spawn", name="Approach", kind="marker", markerType="spawn",
-             position=[walk["spawn"][0], -.01, walk["spawn"][1]]),
+             position=[-spawn_x, -.01, -9.4]),
         dict(id="ground", name="Walkable ground", kind="box", position=[0, -.11, 0],
              halfExtents=[10, .1, 10], blocksMovement=True,
              textureAssetId=f"tex_acg_{ground}_basecolor", textureTiling=10),
         dict(id="building", name=scene["name"], kind="mesh", assetId=ident,
-             position=[0, 0, 0], rotationDegrees=[0, 0, 0], scale=[1, 1, 1]),
+             position=[0, 0, 0], rotationDegrees=[0, 180, 0], scale=[1, 1, 1]),
     ]
     for i, box in enumerate(walk["boxes"]):
         lo, hi = np.array(box["min"]), np.array(box["max"])
@@ -183,7 +188,7 @@ def world(scene, name, ident):
         surface = "wood_parquet" if timber else "pale_concrete"
         objects.append(dict(id=f"solid-{i:02}", name=box["name"], kind="box",
                             textureAssetId=f"tex_acg_{surface}_basecolor", textureTiling=1,
-                            position=((lo+hi)/2).round(6).tolist(),
+                            position=(((lo+hi)/2) * [-1, 1, -1]).round(6).tolist(),
                             halfExtents=((hi-lo)/2).round(6).tolist(), blocksMovement=True))
     return dict(schemaVersion=3, id=name, objects=objects)
 
