@@ -21,6 +21,10 @@ void GameMenu::updateTrainingPause(const novacore::platform::InputActionMap& act
     const bool back = pressed(input::actions::MenuBack) || pressed(input::actions::TrainingPause);
     if (pausePage_ == PausePage::Settings) {
         if (back || (pointer.primaryPressed && contains(backButton, pointer))) {
+            if (graphicsSettingsOpen_) {
+                showGraphicsSettings(false);
+                return;
+            }
             pausePage_ = PausePage::Actions;
             setTab(MenuTab::Play);
             selectedIndex_ = 1;
@@ -82,7 +86,7 @@ void GameMenu::appendTrainingPause(novacore::render::RenderFrameInfo& frame) con
     if (pausePage_ == PausePage::Settings) {
         canvas.text(53, 62, 1.65F, violet, "TRAINING PAUSED");
         canvas.text(52, 94, 3.2F, ivory, "Settings");
-        canvas.button(backButton, "Back to pause", "", false, style);
+        canvas.button(backButton, graphicsSettingsOpen_ ? "Back to settings" : "Back to pause", "", false, style);
     } else {
         canvas.panel({72,164,455,361}, {.fill={.043F,.034F,.065F,.97F}, .accent=violet, .showAccent=true});
         canvas.text(99, 194, 1.5F, violet, "FIRING RANGE");

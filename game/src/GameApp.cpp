@@ -234,7 +234,9 @@ void GameApp::onStartup() {
     novacore::render::RendererCreateInfo rendererInfo{};
     rendererInfo.preferVulkan = options_.preferVulkanRenderer;
     rendererInfo.requireVulkan = options_.requireVulkanRenderer;
+    render::applyVideoStartupSettings(rendererInfo, settings_.video);
     renderer_.create(window_, rendererInfo);
+    menu_.setVulkanGraphicsAvailable(renderer_.backendName() == "vulkan-world");
     if (options_.facilityProfileTicks != 0 || options_.profileMatch || options_.matchCombatCheck) {
         if (window_.isHeadless() || renderer_.backendName() != "vulkan-world") {
             throw std::runtime_error("Profiling requires an active Vulkan renderer");
@@ -1278,7 +1280,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     frameInfo.gpuTimingEnabled = fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
     frameInfo.cpuTimingEnabled = options_.profileMatch;
     frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck;
-    frameInfo.bloomStrength = settings_.video.bloomEnabled ? renderTuning_.bloomStrength : 0.0F;
+    frameInfo.bloomStrength = renderTuning_.bloomStrength;
     frameInfo.bloomThreshold = renderTuning_.bloomThreshold;
     const bool showWorld = menu_.gameplayActive() || menu_.trainingPaused();
     frameInfo.clearColor = showWorld ? devSandbox_.clearColor() : menu_.clearColor();
@@ -1389,6 +1391,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     const bool practiceTargets = menu_.gameplayActive() && !matchRequested() && !greyboxWorld_.prototype && !greyboxWorld_.authored;
     const auto* privateFrame = facilityMatch_ && facilityMatch_->isPrivateMatch() ? &facilityMatch_->authoritative() : nullptr;
     const auto originalLineCount = frameInfo.worldLines.size();
+    render::applyVideoSettings(frameInfo, settings_.video, showWorld, !matchRequested());
     devConsole_.apply(frameInfo, practiceTargets ? &targetRange_ : nullptr, privateFrame,
                       privateFrame ? facilityMatch_->slot() : 0);
     if (options_.runPrivateMatchSmoke && privateFrame && consoleSmokeStep_ == 8) {

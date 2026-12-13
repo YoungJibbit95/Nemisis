@@ -33,6 +33,15 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.video.hudScale = 1.15F;
     snapshot.settings.video.menuSafeArea = .84F;
     snapshot.settings.video.bloomEnabled = false;
+    snapshot.settings.video.shadowMethod = nemisis::settings::ShadowMethod::Sun;
+    snapshot.settings.video.shadowResolution = 2048;
+    snapshot.settings.video.fxaaEnabled = true;
+    snapshot.settings.video.materialImageBudgetMiB = 1536;
+    snapshot.settings.video.frustumCullingEnabled = false;
+    snapshot.settings.video.meshRangeCullingEnabled = false;
+    snapshot.settings.video.skyReflectionsEnabled = false;
+    snapshot.settings.video.trainingFogEnabled = false;
+    snapshot.settings.video.atmosphericEffectsEnabled = false;
     snapshot.loadout = nemisis::weapons::defaultPrototypeLoadout("smg_01");
     nemisis::weapons::setAttachment(snapshot.loadout, nemisis::weapons::AttachmentSlot::Magazine, "mag_ext_45_01");
     return snapshot;
@@ -54,8 +63,8 @@ void testSerializeSaveAndLoadUserSettings() {
     expect(std::filesystem::exists(path), "user settings file exists after save");
 
     const auto loaded = nemisis::settings::loadUserSettingsSnapshot(path, {}, attachments);
-    expect(loaded.snapshot.settings.video.menuSafeArea == snapshot.settings.video.menuSafeArea,
-        "HUD safe area survives the profile save and load");
+    expect(loaded.snapshot.settings.video == snapshot.settings.video,
+        "all video preferences survive the profile save and load");
     expect(loaded.ok() && loaded.loaded, "user settings load succeeds");
     expect(loaded.snapshot.settings.mouse.sensitivityX > 1.74F, "loaded mouse sensitivity survives round trip");
     expect(!loaded.snapshot.settings.controller.aimAssistEnabled, "loaded aim assist toggle survives round trip");
