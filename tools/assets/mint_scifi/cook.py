@@ -1,4 +1,4 @@
-"""Rebuild the decorative Mint kit from verified GLBs with the Nemisis GLB writer."""
+"""Rebuild the decorative Mint kits from verified GLBs with the Nemisis GLB writer."""
 
 import argparse
 import hashlib
@@ -9,15 +9,16 @@ import re
 import struct
 import subprocess
 import sys
+import tempfile
 
 import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from cook_frontier_kit import GROUND, Mesh, SPEC, write_mesh
+import static_prop_lods
 
 ROOT = Path(__file__).resolve().parents[3]
-KIT = Path("assets/generated/mint_scifi")
 SOURCE = "tools/assets/mint_scifi/cook.py"
 
 
@@ -48,7 +49,7 @@ def verified_source(item, cache, download):
 
 
 def maps(images):
-    # All twelve originals use JPEG base color, packed metallic/roughness and normal.
+    # Both kits use JPEG base color, packed metallic/roughness and normal.
     result = []
     for channel in ("diffuse", "normal", "orm"):
         with Image.open(io.BytesIO(images[channel]), formats=["JPEG"]) as image:
@@ -65,7 +66,7 @@ def maps(images):
     return result
 
 
-def cook(item, source, output):
+def cook(item, source, output, kit, evidence):
     # This is a fixed-layout cook for the hash-pinned originals, not a general importer.
     length = struct.unpack_from("<I", source, 12)[0]
     doc = json.loads(source[20:20 + length])
@@ -90,36 +91,62 @@ def cook(item, source, output):
     pivot = (low + high) / 2
     pivot[1] = low[1]
     positions = (positions - pivot) * (item["span_m"] / (high - low).max())
+    # Intervals describe entire disconnected leaf clusters in the hash-pinned
+    # originals. Move each rigidly into contact with its branch after scaling.
+    previous = 0
+    for first, stop, dx, dy, dz in item.get("foliage_offsets_m", []):
+        if not (previous <= first < stop <= len(positions) and dx*dx + dy*dy + dz*dz <= .25**2):
+            raise ValueError(f"Invalid foliage interval or offset: {item['id']}")
+        positions[first:stop] += (dx, dy, dz)
+        previous = stop
     mesh = Mesh(bevels=False)
     mesh.batches[GROUND] = (positions, normals, uv, triangles[keep].ravel().tolist())
     images = {image["name"]: view(image["bufferView"]) for image in doc["images"]}
     name = item["id"]
-    path = KIT / (name + ".glb")
-    count = write_mesh(output / path, mesh, SPEC, {GROUND: maps(images)})
+    path = Path("assets/generated") / ("mint_" + kit) / (name + ".glb")
+    levels = []
+    with tempfile.TemporaryDirectory(dir=(output / path).parent) as tmp:
+        near = Path(tmp) / path.name
+        count = write_mesh(near, mesh, SPEC, {GROUND: maps(images)})
+        if kit == "green":
+            recipe = Path(__file__).resolve().parents[1] / "mint_green" / "lod" / (name + ".indices.zlib")
+            candidate = Path(tmp) / "indexed.glb"
+            levels = static_prop_lods.attach(near, candidate, recipe)
+            static_prop_lods.validate(near, candidate, evidence / name)
+        else:
+            candidate = near
+        candidate.replace(output / path)
+    stats = {"index_lod_triangles": levels} if levels else {}
     write_json((output / path).with_suffix(".metadata.json"), dict(
         id=name, category="environment", source=SOURCE, export=path.as_posix(),
         scale_meters=True, runtime_up_axis="Y", gameplay_forward_axis="+Z",
         origin="base_center", dimensions_m=np.ptp(positions, axis=0).tolist(),
-        collision="visual_only", sockets=[], lods=[], near_triangles=count,
+        collision="visual_only", sockets=[], lods=[f"{name}_lod{i}" for i in range(3)] if levels else [],
+        near_triangles=count, **stats,
         license="CC0-1.0", external_assets=[item["page"]],
         sha256=hashlib.sha256((output / path).read_bytes()).hexdigest()))
     return dict(id=name, kind="mesh", source=SOURCE, cooked=path.as_posix(),
                 streamable=True, priority=40, estimated_bytes=(output / path).stat().st_size,
-                tags=["environment", "prop", "scifi", "mint", "cc0", *item["tags"]])
+                tags=["environment", "prop", kit, "mint", "cc0", *item["tags"]])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kit", choices=("scifi", "green"), default="scifi")
+    parser.add_argument("--evidence", type=Path, default=ROOT / "build/mint-lod-evidence")
     parser.add_argument("--cache", type=Path, default=ROOT / "build/mint-cache")
     parser.add_argument("--download", action="store_true", help="Fetch missing originals via curl")
     parser.add_argument("--output-root", type=Path, default=ROOT)
     parser.add_argument("--records", type=Path)
     args = parser.parse_args()
-    manifest = json.loads(Path(__file__).with_name("sources.json").read_text(encoding="utf-8"))
-    (args.output_root / KIT).mkdir(parents=True, exist_ok=True)
+    folder = "mint_" + args.kit
+    sources = Path(__file__).resolve().parents[1] / folder / "sources.json"
+    manifest = json.loads(sources.read_text(encoding="utf-8"))
+    (args.output_root / "assets/generated" / folder).mkdir(parents=True, exist_ok=True)
     records = []
     for item in manifest["models"]:
-        record = cook(item, verified_source(item, args.cache, args.download), args.output_root)
+        source = verified_source(item, args.cache, args.download)
+        record = cook(item, source, args.output_root, args.kit, args.evidence)
         records.append(record)
         print(record["id"], record["estimated_bytes"])
     if args.records:
