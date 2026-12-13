@@ -67,6 +67,61 @@ void addLight(RenderFrameInfo& frame, Vec3 origin, float radius, Vec3 color, flo
 #endif
 } // namespace
 
+void applyNysaWalkthrough(RenderFrameInfo& frame, std::span<const novacore::world::WorldObject> objects,
+    float seconds, bool night, bool effects) {
+    // The projected panorama and local lights come from the playable map.
+    // Keep the reflection source fixed while its visible atmosphere moves.
+    frame.materialTexturesEnabled = true;
+    frame.skyEnvironmentReflectionsEnabled = true;
+    frame.directionalShadows.enabled = true;
+    frame.directionalShadows.distance = 34.0F;
+    frame.directionalShadows.resolution = 2048;
+    const float clock = effects && std::isfinite(seconds) && seconds > 0 ? seconds : 0.0F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    frame.sky.panoramaSeconds = clock;
+    // A second placed copy intersects the camera-centred sphere and leaves
+    // a seam that moves with the viewer. Keep the editable placement intact.
+    if (std::ranges::any_of(frame.worldMeshes, [](const auto& draw) {
+            return draw.skyPanorama && isNysaPanorama(draw.assetId);
+        })) {
+        std::erase_if(frame.worldMeshes, [](const auto& draw) {
+            return !draw.skyPanorama && isNysaPanorama(draw.assetId);
+        });
+    }
+    if (!night) {
+        frame.lighting.keyRadiance = {2.16F, 1.87F, 1.42F};
+        frame.lighting.fillRadiance = {0.76F, 0.94F, 1.08F};
+        frame.lighting.ambientIntensity = 0.37F;
+        frame.lighting.contrast = 1.06F;
+        frame.lighting.saturation = 1.04F;
+    }
+#else
+    (void)clock;
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    frame.sky.solarAtmosphere = !night;
+    frame.sky.cloudSeconds = clock;
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_FOG)
+    frame.lighting.heightFog.solarScattering = !night;
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    if (!effects || night) return;
+    for (const auto& object : objects) {
+        const bool arrival = object.id == "tradepost-arrival-tree";
+        if (!arrival && object.id != "tradepost-levee-tree") continue;
+        frame.atmosphericEffects.push_back({
+            .kind = novacore::render::RenderAtmosphericEffectKind::Dust,
+            .position = object.position + Vec3{0, 1.55F, 0},
+            .halfExtents = {3.8F, 1.42F, 3.2F}, .tint = {1, 0.87F, 0.57F},
+            .scale = 0.65F, .intensity = 0.56F, .seconds = clock, .seed = arrival ? 23U : 67U});
+    }
+#else
+    (void)objects;
+    (void)night;
+#endif
+}
+
 void applyShowcaseAtmosphere(RenderFrameInfo& frame, std::string_view worldId,
     std::span<const novacore::world::WorldObject> objects, float seconds, bool effects) {
     const bool forest = worldId == sundownWorld;
