@@ -1,0 +1,35 @@
+{
+  "id": "env_arch_brick_train_station",
+  "source": "tools/assets/architecture/cook.py",
+  "export": "assets/generated/architecture/env_arch_brick_train_station.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    17.0,
+    9.02687,
+    9.2676
+  ],
+  "target_dimensions_m": [
+    17.0,
+    9.02687,
+    9.2676
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 19374,
+  "texture_sizes": [
+    [
+      2048,
+      2048
+    ]
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/brick-train-station"
+  ],
+  "sha256": "a85f9df9e7798ba17f0fe8f7e325ba16ea61c9bcbd97ffec5ecf63194b56bbb1"
+}

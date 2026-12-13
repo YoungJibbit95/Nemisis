@@ -1,0 +1,290 @@
+{
+  "task": "AST-ARCH-13",
+  "retrieved": "2026-12-13",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "models": [
+    {
+      "key": "a-frame-cabin",
+      "id": "env_arch_a_frame_cabin",
+      "title": "A-Frame Cabin",
+      "provider": "Mint",
+      "creator": "Mint Modeler (AI-generated)",
+      "page": "https://mint.gg/free-3d-models/a-frame-cabin",
+      "license_source": "https://mint.gg/free-3d-models/a-frame-cabin",
+      "license": "CC0-1.0",
+      "model": "a-frame-cabin.glb",
+      "nodes": [
+        "Mesh"
+      ],
+      "width_m": 5.8,
+      "yaw_degrees": 0,
+      "source_triangles": 19732,
+      "tags": [
+        "cabin",
+        "residential",
+        "wood"
+      ],
+      "files": {
+        "a-frame-cabin.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/af6b13c0943e667b6294a3466651a52123632e747f9fc784bd654e558faca197",
+          "bytes": 2445088,
+          "sha256": "0761306cbe621481a96e560693b332feb9da76811a6288219a3798e82a316965"
+        }
+      }
+    },
+    {
+      "key": "british-terraced-house",
+      "id": "env_arch_terraced_houses",
+      "title": "British Terraced House",
+      "provider": "Mint",
+      "creator": "Mint Modeler (AI-generated)",
+      "page": "https://mint.gg/free-3d-models/british-terraced-house",
+      "license_source": "https://mint.gg/free-3d-models/british-terraced-house",
+      "license": "CC0-1.0",
+      "model": "british-terraced-house.glb",
+      "nodes": [
+        "Mesh"
+      ],
+      "width_m": 13.5,
+      "yaw_degrees": 0,
+      "source_triangles": 19744,
+      "tags": [
+        "house",
+        "residential",
+        "brick",
+        "row"
+      ],
+      "files": {
+        "british-terraced-house.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/f7932780960b6438caa1b2e9a721fbe457e5b50bb8f79665a0cf1505512e948f",
+          "bytes": 3343872,
+          "sha256": "a0688016e01d086cce937bd14e3da82c4d0fc78b6a571ecd4257cde36863ab10"
+        }
+      }
+    },
+    {
+      "key": "brutalist-concrete-house",
+      "id": "env_arch_brutalist_house",
+      "title": "Brutalist Concrete House",
+      "provider": "Mint",
+      "creator": "Mint Modeler (AI-generated)",
+      "page": "https://mint.gg/free-3d-models/brutalist-concrete-house",
+      "license_source": "https://mint.gg/free-3d-models/brutalist-concrete-house",
+      "license": "CC0-1.0",
+      "model": "brutalist-concrete-house.glb",
+      "nodes": [
+        "Mesh"
+      ],
+      "width_m": 14.5,
+      "yaw_degrees": 0,
+      "source_triangles": 19016,
+      "tags": [
+        "house",
+        "residential",
+        "concrete",
+        "brutalist"
+      ],
+      "files": {
+        "brutalist-concrete-house.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/7bde6232ca5c365e285496ba2423b04f9c67b8de1f2dcc694bb9583647f5a43d",
+          "bytes": 2767148,
+          "sha256": "bd31c12ec2f3aa548c09484f04adcc3d445fb6e7ac7d6ebbbeb508d8e048cfa7"
+        }
+      }
+    },
+    {
+      "key": "abandoned-gas-station",
+      "id": "env_arch_roadside_fuel_stop",
+      "title": "Abandoned Gas Station",
+      "provider": "Mint",
+      "creator": "Mint Modeler (AI-generated)",
+      "page": "https://mint.gg/free-3d-models/abandoned-gas-station",
+      "license_source": "https://mint.gg/free-3d-models/abandoned-gas-station",
+      "license": "CC0-1.0",
+      "model": "abandoned-gas-station.glb",
+      "nodes": [
+        "Mesh"
+      ],
+      "width_m": 11,
+      "yaw_degrees": 0,
+      "source_triangles": 18780,
+      "tags": [
+        "roadside",
+        "commercial",
+        "fuel",
+        "weathered"
+      ],
+      "files": {
+        "abandoned-gas-station.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/4103b17f66bfc712c695a3aa30549aad83f442dbe6e5f88c66b90dce467a7974",
+          "bytes": 2937644,
+          "sha256": "e860b1a55d05de8990377f4749d06ec005e795765fdbf8a28ecbcbcdabcad1b5"
+        }
+      }
+    },
+    {
+      "key": "brick-train-station",
+      "id": "env_arch_brick_train_station",
+      "title": "Brick Train Station",
+      "provider": "Mint",
+      "creator": "Mint Modeler (AI-generated)",
+      "page": "https://mint.gg/free-3d-models/brick-train-station",
+      "license_source": "https://mint.gg/free-3d-models/brick-train-station",
+      "license": "CC0-1.0",
+      "model": "brick-train-station.glb",
+      "nodes": [
+        "Mesh"
+      ],
+      "width_m": 17,
+      "yaw_degrees": 0,
+      "source_triangles": 19376,
+      "tags": [
+        "station",
+        "rail",
+        "public",
+        "brick"
+      ],
+      "files": {
+        "brick-train-station.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/60a6fa986ad502b599a176424c7a9dc33696545f1e7cf51752f780c4b0f33685",
+          "bytes": 2624528,
+          "sha256": "887f22c36f02e2e6e95b138974c87bfe46414acc1bf8c833f65869a773b13a12"
+        }
+      }
+    },
+    {
+      "key": "industrial-metal-warehouse",
+      "id": "env_arch_metal_warehouse",
+      "title": "Industrial Metal Warehouse",
+      "provider": "Mint",
+      "creator": "Mint Modeler (AI-generated)",
+      "page": "https://mint.gg/free-3d-models/industrial-metal-warehouse",
+      "license_source": "https://mint.gg/free-3d-models/industrial-metal-warehouse",
+      "license": "CC0-1.0",
+      "model": "industrial-metal-warehouse.glb",
+      "nodes": [
+        "Mesh"
+      ],
+      "width_m": 18,
+      "yaw_degrees": 0,
+      "source_triangles": 19362,
+      "tags": [
+        "warehouse",
+        "industrial",
+        "metal",
+        "corrugated"
+      ],
+      "files": {
+        "industrial-metal-warehouse.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/1362ea0e251fc8d42c38025e6acfee6ef4029f38a0058409a5dd23436cc2d3f3",
+          "bytes": 2486944,
+          "sha256": "0a0570a5310c02b26bf926d7d904e1241e2fa9dee645770ddacdca178e6960f4"
+        }
+      }
+    },
+    {
+      "key": "modular_fire_escape",
+      "id": "env_arch_fire_escape_stair",
+      "title": "Modular Fire Escape",
+      "provider": "Poly Haven",
+      "creator": {
+        "Juniix": "All"
+      },
+      "page": "https://polyhaven.com/a/modular_fire_escape",
+      "license_source": "https://polyhaven.com/license",
+      "license": "CC0-1.0",
+      "released": "2023-09-13",
+      "model": "modular_fire_escape_2k.gltf",
+      "nodes": [
+        "modular_fire_escape_stairs"
+      ],
+      "yaw_degrees": 0,
+      "source_triangles": 5810,
+      "tags": [
+        "fire_escape",
+        "stairs",
+        "steel",
+        "modular"
+      ],
+      "files": {
+        "modular_fire_escape_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/modular_fire_escape/modular_fire_escape_2k.gltf",
+          "bytes": 13672,
+          "sha256": "f928224d622e2e518ae917ab92fcef341693a2c32a839f6c814b1f8dff531133"
+        },
+        "modular_fire_escape.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/modular_fire_escape/modular_fire_escape.bin",
+          "bytes": 515356,
+          "sha256": "5173033f47b33cbfe47fb38fb18ad99e6d78070ab7e1faf6fcc5a002afe98728"
+        },
+        "textures/modular_fire_escape_01_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_01_arm_2k.jpg",
+          "bytes": 2727166,
+          "sha256": "afabe05d73d27cb7079f9acf8bf05ba21460dd92ecea7b6eca4d2b395644b8e6"
+        },
+        "textures/modular_fire_escape_01_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_01_diff_2k.jpg",
+          "bytes": 2123381,
+          "sha256": "6890195b554f7d3bc9caa098be30673b7c21d08af8ce49f8379d93e56dd3438a"
+        },
+        "textures/modular_fire_escape_01_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/modular_fire_escape/modular_fire_escape_01_nor_gl_2k.jpg",
+          "bytes": 2451897,
+          "sha256": "967001955d1a3049ac90e26c87920199c281e709749961bb83838fa0e7cf4614"
+        }
+      }
+    },
+    {
+      "key": "rollershutter_door",
+      "id": "env_arch_service_roller_shutter",
+      "title": "Rollershutter Door",
+      "provider": "Poly Haven",
+      "creator": {
+        "MP": "All"
+      },
+      "page": "https://polyhaven.com/a/rollershutter_door",
+      "license_source": "https://polyhaven.com/license",
+      "license": "CC0-1.0",
+      "released": "2023-10-11",
+      "model": "rollershutter_door_2k.gltf",
+      "nodes": [
+        "rollershutter_door"
+      ],
+      "yaw_degrees": 0,
+      "source_triangles": 552,
+      "tags": [
+        "roller_shutter",
+        "industrial",
+        "service",
+        "steel"
+      ],
+      "files": {
+        "rollershutter_door_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rollershutter_door/rollershutter_door_2k.gltf",
+          "bytes": 5378,
+          "sha256": "2e577ec6e0cd3535a49039f3ce5dd50e5358fe7475d77b64104a1addb886a673"
+        },
+        "rollershutter_door.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rollershutter_door/rollershutter_door.bin",
+          "bytes": 46192,
+          "sha256": "155cd44e199d4edd19769503c7ed22b0b4007869166d0193a7e2d5e3134dc38d"
+        },
+        "textures/rollershutter_door_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_arm_2k.jpg",
+          "bytes": 2284955,
+          "sha256": "10bdbc409d48981b3acb6616303c0479d10243cedb1890ef8dbe8e1d36afde18"
+        },
+        "textures/rollershutter_door_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_diff_2k.jpg",
+          "bytes": 2321049,
+          "sha256": "1e7c6f6caf3d3cdcdcb3c7ae589ee536cf015c2fc6acfa34a2a08d3f9902dda4"
+        },
+        "textures/rollershutter_door_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_nor_gl_2k.jpg",
+          "bytes": 1471465,
+          "sha256": "77ad1ba5b657f0d76422dd820eb32301059f00c27087d172d451338d3b6791bc"
+        }
+      }
+    }
+  ]
+}

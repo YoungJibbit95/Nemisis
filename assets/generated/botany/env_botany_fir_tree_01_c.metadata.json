@@ -1,0 +1,85 @@
+{
+  "id": "env_botany_fir_tree_01_c",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/fir_tree_01",
+  "export": "assets/generated/botany/env_botany_fir_tree_01_c.glb",
+  "generated_by": "tools/assets/botany_fir/cook_fir.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    6.2764,
+    14.50087,
+    5.91575
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "Modeling",
+    "Rob Tuytel": "Photography"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/fir_tree_01"
+  ],
+  "source_node": "fir_tree_01_c_LOD2",
+  "sha256": "59864a114a62e51932e2391337e4515460b900f1ddffca4ff8475be5113eb1a8",
+  "bytes": 11353852,
+  "near_triangles": 83191,
+  "material_count": 4,
+  "primitives": [
+    {
+      "name": "fir_tree_01_bark",
+      "source_triangles": 8050,
+      "triangles": 8050
+    },
+    {
+      "name": "fir_tree_01_twig",
+      "source_triangles": 5016,
+      "triangles": 56695
+    },
+    {
+      "name": "fir_tree_01_dead_branches",
+      "source_triangles": 2900,
+      "triangles": 2900
+    },
+    {
+      "name": "fir_tree_01_trunk_c",
+      "source_triangles": 15546,
+      "triangles": 15546
+    }
+  ],
+  "texture_dimensions": {
+    "textures/fir_tree_01_bark_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/fir_tree_01_bark_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/fir_tree_01_bark_arm_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/fir_tree_01_twig_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/fir_tree_01_twig_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/fir_tree_01_twig_arm_2k.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 80.0,
+  "twig_mask_resolution": 192,
+  "twig_atlas_silhouette_iou": 0.78261,
+  "original_mask_area_retained": 0.93162
+}

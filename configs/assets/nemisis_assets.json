@@ -2519,6 +2519,656 @@
       "priority": 40,
       "estimated_bytes": 1710116,
       "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "bush", "berry", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_botany_celandine_01_c",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_celandine_01_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4523708,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "wildflower", "ground-cover", "wildblume", "2k", "category:Nature/Wildflowers"]
+    },
+    {
+      "id": "env_botany_celandine_01_e",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_celandine_01_e.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4311672,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "wildflower", "ground-cover", "wildblume", "2k", "category:Nature/Wildflowers"]
+    },
+    {
+      "id": "env_botany_fern_02_a",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_fern_02_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3370932,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "fern", "forest", "farn", "2k", "category:Nature/Ferns"]
+    },
+    {
+      "id": "env_botany_fern_02_d",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_fern_02_d.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3323400,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "fern", "forest", "farn", "2k", "category:Nature/Ferns"]
+    },
+    {
+      "id": "env_botany_grass_medium_02_a",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_grass_medium_02_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2554652,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "gras", "2k", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_grass_medium_02_c",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_grass_medium_02_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2656772,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "gras", "2k", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_meadow_mat_1m",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook_meadow.py",
+      "cooked": "assets/generated/botany/env_botany_meadow_mat_1m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 920192,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "tileable", "grasmatte", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_meadow_mat_1m_far",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook_meadow.py",
+      "cooked": "assets/generated/botany/env_botany_meadow_mat_1m_far.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 376472,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "tileable", "grasmatte", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_meadow_mat_1m_mid",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook_meadow.py",
+      "cooked": "assets/generated/botany/env_botany_meadow_mat_1m_mid.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 481304,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "tileable", "grasmatte", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_shrub_01_a",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_shrub_01_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 5659260,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "bush", "shrub", "forest", "strauch", "2k", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_botany_shrub_01_g",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_shrub_01_g.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 5581556,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "bush", "shrub", "forest", "strauch", "2k", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_botany_tree_small_02",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_tree_small_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 17289240,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "tree", "forest", "baum", "2k", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_botany_fir_tree_01_c",
+      "kind": "mesh",
+      "source": "tools/assets/botany_fir/cook_fir.py",
+      "cooked": "assets/generated/botany/env_botany_fir_tree_01_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 11353852,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "tree", "conifer", "forest", "baum", "2k", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_thd_forest_moss",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_forest_moss.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 19327024,
+      "tags": ["environment", "terrain_hd", "poly haven", "forest", "moss", "leaf_litter", "tile", "pbr", "2k", "waldboden", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_thd_forest_moss_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_forest_moss_basecolor.jpg",
+      "estimated_bytes": 1668009,
+      "tags": ["environment", "terrain_hd", "poly haven", "forest", "moss", "leaf_litter", "surface", "basecolor", "2k", "waldboden", "category:Textures/Forest floor"]
+    },
+    {
+      "id": "env_thd_meadow_grass",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_meadow_grass.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 17773504,
+      "tags": ["environment", "terrain_hd", "ambientcg", "grass", "meadow", "green", "tile", "pbr", "2k", "wiese", "category:Surfaces/Grass"]
+    },
+    {
+      "id": "tex_thd_meadow_grass_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_meadow_grass_basecolor.jpg",
+      "estimated_bytes": 2522323,
+      "tags": ["environment", "terrain_hd", "ambientcg", "grass", "meadow", "green", "surface", "basecolor", "2k", "wiese", "category:Textures/Grass"]
+    },
+    {
+      "id": "env_thd_woodland_path",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_woodland_path.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 14849560,
+      "tags": ["environment", "terrain_hd", "ambientcg", "forest", "path", "earth", "rock", "tile", "pbr", "2k", "waldboden", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_thd_woodland_path_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_woodland_path_basecolor.jpg",
+      "estimated_bytes": 2896884,
+      "tags": ["environment", "terrain_hd", "ambientcg", "forest", "path", "earth", "rock", "surface", "basecolor", "2k", "waldboden", "category:Textures/Forest floor"]
+    },
+    {
+      "id": "env_thd_riverbank_soil",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_riverbank_soil.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 15656152,
+      "tags": ["environment", "terrain_hd", "ambientcg", "riverbank", "soil", "mud", "tile", "pbr", "2k", "waldboden", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_thd_riverbank_soil_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_riverbank_soil_basecolor.jpg",
+      "estimated_bytes": 2532905,
+      "tags": ["environment", "terrain_hd", "ambientcg", "riverbank", "soil", "mud", "surface", "basecolor", "2k", "waldboden", "category:Textures/Forest floor"]
+    },
+    {
+      "id": "env_thd_broken_flagstones",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_broken_flagstones.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 7450160,
+      "tags": ["environment", "terrain_hd", "ambientcg", "paving", "flagstone", "broken", "tile", "pbr", "2k", "bodenplatten", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_thd_broken_flagstones_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_broken_flagstones_basecolor.jpg",
+      "estimated_bytes": 1202593,
+      "tags": ["environment", "terrain_hd", "ambientcg", "paving", "flagstone", "broken", "surface", "basecolor", "2k", "bodenplatten", "category:Textures/Paving"]
+    },
+    {
+      "id": "env_thd_stone_setts",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_stone_setts.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 13431608,
+      "tags": ["environment", "terrain_hd", "ambientcg", "paving", "cobblestone", "stone", "tile", "pbr", "2k", "bodenplatten", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_thd_stone_setts_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_stone_setts_basecolor.jpg",
+      "estimated_bytes": 3184747,
+      "tags": ["environment", "terrain_hd", "ambientcg", "paving", "cobblestone", "stone", "surface", "basecolor", "2k", "bodenplatten", "category:Textures/Paving"]
+    },
+    {
+      "id": "env_thd_slate_slabs",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_slate_slabs.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 14956152,
+      "tags": ["environment", "terrain_hd", "poly haven", "paving", "slab", "slate", "architecture", "tile", "pbr", "2k", "bodenplatten", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_thd_slate_slabs_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_slate_slabs_basecolor.jpg",
+      "estimated_bytes": 1982779,
+      "tags": ["environment", "terrain_hd", "poly haven", "paving", "slab", "slate", "architecture", "surface", "basecolor", "2k", "bodenplatten", "category:Textures/Paving"]
+    },
+    {
+      "id": "env_thd_weathered_concrete",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_weathered_concrete.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 14508616,
+      "tags": ["environment", "terrain_hd", "poly haven", "concrete", "patina", "weathered", "tile", "pbr", "2k", "bodenplatten", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_thd_weathered_concrete_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_weathered_concrete_basecolor.jpg",
+      "estimated_bytes": 2673462,
+      "tags": ["environment", "terrain_hd", "poly haven", "concrete", "patina", "weathered", "surface", "basecolor", "2k", "bodenplatten", "category:Textures/Paving"]
+    },
+    {
+      "id": "env_thd_leafy_grass",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_leafy_grass.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 23170432,
+      "tags": ["environment", "terrain_hd", "poly haven", "grass", "forest", "understory", "green", "tile", "pbr", "2k", "wiese", "category:Surfaces/Grass"]
+    },
+    {
+      "id": "tex_thd_leafy_grass_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_leafy_grass_basecolor.jpg",
+      "estimated_bytes": 4766204,
+      "tags": ["environment", "terrain_hd", "poly haven", "grass", "forest", "understory", "green", "surface", "basecolor", "2k", "wiese", "category:Textures/Grass"]
+    },
+    {
+      "id": "env_thd_damp_grass_mat",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_damp_grass_mat.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 19036720,
+      "tags": ["environment", "terrain_hd", "ambientcg", "grass", "meadow", "dense", "damp", "green", "tile", "pbr", "2k", "wiese", "category:Surfaces/Grass"]
+    },
+    {
+      "id": "tex_thd_damp_grass_mat_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_damp_grass_mat_basecolor.jpg",
+      "estimated_bytes": 3365906,
+      "tags": ["environment", "terrain_hd", "ambientcg", "grass", "meadow", "dense", "damp", "green", "surface", "basecolor", "2k", "wiese", "category:Textures/Grass"]
+    },
+    {
+      "id": "env_thd_pond_water",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook_pond_water.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_pond_water.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1066128,
+      "tags": ["environment", "terrain_hd", "water", "pond", "tile", "pbr", "category:Nature/Water"]
+    },
+    {
+      "id": "env_under_mint_japanese_maple",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_japanese_maple.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2903952,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "tree", "maple", "autumn", "stylized", "stilisiert", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_under_mint_bristlecone_pine",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_bristlecone_pine.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3150656,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "tree", "pine", "conifer", "stylized", "stilisiert", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_under_mint_autumn_birch",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_autumn_birch.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3715124,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "tree", "birch", "autumn", "stylized", "stilisiert", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_under_mint_porcini",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_porcini.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 761812,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "fungus", "mushroom", "forest-floor", "category:Nature/Fungi"]
+    },
+    {
+      "id": "env_under_mint_shelf_fungus_log",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_shelf_fungus_log.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1763544,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "fungus", "deadwood", "forest-floor", "category:Nature/Fungi"]
+    },
+    {
+      "id": "env_under_mint_holly_berries",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_holly_berries.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1505532,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "plant", "berry", "holly", "category:Nature/Plants"]
+    },
+    {
+      "id": "env_under_mint_pine_cone",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_pine_cone.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1024568,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "cone", "pine", "forest-floor", "category:Nature/Plants"]
+    },
+    {
+      "id": "env_under_mint_ivy_trellis",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_ivy_trellis.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2108548,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "plant", "ivy", "trellis", "category:Nature/Plants"]
+    },
+    {
+      "id": "env_under_ph_shrub_03_a",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_ph_shrub_03_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4523176,
+      "tags": ["environment", "undergrowth", "cc0", "poly haven", "plant", "shrub", "forest", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_under_ph_shrub_03_c",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_ph_shrub_03_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4351728,
+      "tags": ["environment", "undergrowth", "cc0", "poly haven", "plant", "shrub", "forest", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_under_ph_dead_trunk_02",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_ph_dead_trunk_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 13849128,
+      "tags": ["environment", "undergrowth", "cc0", "poly haven", "deadwood", "log", "trunk", "category:Nature/Logs and roots"]
+    },
+    {
+      "id": "env_arch_a_frame_cabin",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_a_frame_cabin.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2649456,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "cabin", "residential", "wood", "2k", "haus", "category:Buildings/Houses"]
+    },
+    {
+      "id": "env_arch_terraced_houses",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_terraced_houses.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3524164,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "house", "residential", "brick", "row", "2k", "haus", "category:Buildings/Houses"]
+    },
+    {
+      "id": "env_arch_brutalist_house",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_brutalist_house.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2944892,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "house", "residential", "concrete", "brutalist", "2k", "haus", "category:Buildings/Houses"]
+    },
+    {
+      "id": "env_arch_roadside_fuel_stop",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_roadside_fuel_stop.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3114584,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "roadside", "commercial", "fuel", "weathered", "2k", "architektur", "category:Buildings/Commercial"]
+    },
+    {
+      "id": "env_arch_brick_train_station",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_brick_train_station.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2797200,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "station", "rail", "public", "brick", "2k", "architektur", "category:Buildings/Commercial"]
+    },
+    {
+      "id": "env_arch_metal_warehouse",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_metal_warehouse.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2672956,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "warehouse", "industrial", "metal", "corrugated", "2k", "architektur", "category:Buildings/Commercial"]
+    },
+    {
+      "id": "env_arch_fire_escape_stair",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_fire_escape_stair.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 7642096,
+      "tags": ["environment", "architecture", "building", "polyhaven", "cc0", "fire_escape", "stairs", "steel", "modular", "2k", "architektur", "category:Buildings/Details"]
+    },
+    {
+      "id": "env_arch_service_roller_shutter",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_service_roller_shutter.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 6114748,
+      "tags": ["environment", "architecture", "building", "polyhaven", "cc0", "roller_shutter", "industrial", "service", "steel", "2k", "architektur", "category:Buildings/Details"]
+    },
+    {
+      "id": "env_ind_barrel_02",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_barrel_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1211692,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "barrel", "storage", "category:Props/Storage"]
+    },
+    {
+      "id": "env_ind_cable_double_alt_long",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_double_alt_long.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1876336,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_cable_double_turn_long",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_double_turn_long.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1836428,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_cable_box_4way",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_box_4way.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2036416,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_cable_plug_covered_2",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_plug_covered_2.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2008120,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_cable_switch",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_switch.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2100860,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_span_6m",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_span_6m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 288324,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "wire", "street", "overhead", "cable", "pole", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_span_10m",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_span_10m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 403528,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "wire", "street", "overhead", "cable", "pole", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_pole_01",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_pole_01.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 20282920,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "pole", "street", "overhead", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_pole_02",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_pole_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 20039504,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "pole", "street", "overhead", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_pole_03",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_pole_03.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 20484380,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "pole", "street", "overhead", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_power_box_01",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_power_box_01.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 8740608,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "electrical", "cabinet", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_utility_box_01",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_utility_box_01.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 7111860,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "electrical", "cabinet", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_utility_box_02",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_utility_box_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 7177248,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "electrical", "cabinet", "category:Props/Utilities"]
     }
   ]
 }

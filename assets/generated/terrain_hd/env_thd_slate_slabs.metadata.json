@@ -1,0 +1,35 @@
+{
+  "id": "env_thd_slate_slabs",
+  "source": "tools/assets/terrain_hd/cook.py",
+  "export": "assets/generated/terrain_hd/env_thd_slate_slabs.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://polyhaven.com/a/slab_tiles"
+  ],
+  "surface_pixels": [
+    2048,
+    2048
+  ],
+  "triangles": 2306,
+  "relief_m": 0.017,
+  "sha256": "c2d2b4752d9fee91630244947df3840f55a2697299973a18ca3563f291eb939d",
+  "basecolor_sha256": "4d783b04cbe612f292871cd98514e9d13db1892cb0378e65aeefddff47524d1e"
+}

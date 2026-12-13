@@ -1,0 +1,37 @@
+{
+  "id": "env_thd_pond_water",
+  "source": "tools/assets/terrain_hd/cook_pond_water.py",
+  "export": "assets/generated/terrain_hd/env_thd_pond_water.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "origin": "water_surface_center",
+  "dimensions_m": [
+    4.0,
+    0.020253,
+    4.0
+  ],
+  "target_dimensions_m": [
+    4.0,
+    0.020253,
+    4.0
+  ],
+  "provenance": "original procedural material and mesh",
+  "external_assets": [],
+  "wave_height_range_m": [
+    -0.008447,
+    0.011807
+  ],
+  "surface_pixels": {
+    "basecolor": 1024,
+    "normal": 2048,
+    "orm": 1024
+  },
+  "triangles": 2048,
+  "source_sha256": "22542ece00d28a3752d25fac4839502c1f01264a525589702675ac98b6a37cce",
+  "sha256": "89bcb81fe3bfdb1942c21f5adf52e1999c3e241224f362c19c4ff63935b9165f"
+}

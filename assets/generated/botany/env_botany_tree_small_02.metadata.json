@@ -1,0 +1,88 @@
+{
+  "id": "env_botany_tree_small_02",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/tree_small_02",
+  "export": "assets/generated/botany/env_botany_tree_small_02.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    2.83029,
+    4.54402,
+    4.24318
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/tree_small_02"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "00a09c3d0336bfd4dca1ad36c65d5d82a624f0a3815435cde2531c6156413257",
+  "bytes": 17289240,
+  "near_triangles": 144540,
+  "material_count": 3,
+  "textures_2k": 3,
+  "texture_dimensions": {
+    "textures/tree_small_02_arm_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_branch_arm_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_branch_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_branch_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_leaves_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/tree_small_02_leaves_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/tree_small_02_leaves_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/tree_small_02_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 96.0,
+  "source_node": "tree_small_02_LOD1",
+  "cutout_checks": [
+    {
+      "source_triangles": 961,
+      "cooked_triangles": 961
+    },
+    {
+      "source_triangles": 18146,
+      "mask_coverage": 0.532104,
+      "retained_triangle_centroid_coverage": 0.996718,
+      "cooked_triangles": 142884
+    },
+    {
+      "source_triangles": 695,
+      "cooked_triangles": 695
+    }
+  ]
+}

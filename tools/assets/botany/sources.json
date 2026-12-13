@@ -1,0 +1,324 @@
+{
+  "sources": [
+    {
+      "source_key": "fern_02",
+      "authors": {
+        "Rico Cilliers": "Modeling",
+        "Rob Tuytel": "Scanning"
+      },
+      "page": "https://polyhaven.com/a/fern_02",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "geometry": "fern_02_2k.gltf",
+      "alpha": {
+        "fern_02": "textures/fern_02_alpha_2k.png"
+      },
+      "files": {
+        "fern_02_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/fern_02/fern_02_2k.gltf",
+          "bytes": 6899,
+          "sha256": "50540d37531f93fd693d5340d5b3095c9d6d2834fa05c74bea797d54f290cb6a"
+        },
+        "textures/fern_02_alpha_2k.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/fern_02/fern_02_alpha_2k.png",
+          "bytes": 230089,
+          "sha256": "f51eb9b8f9f4b25a882f8fe12d1ef53ba69448bac7e71396ec1f05b684e9ea75"
+        },
+        "fern_02.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
+          "bytes": 176176,
+          "sha256": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c"
+        },
+        "textures/fern_02_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_nor_gl_2k.jpg",
+          "bytes": 1365615,
+          "sha256": "dfe1ac4a428d21f7c134411500177d66b8dd800c8fec6f0040c50f44414a777b"
+        },
+        "textures/fern_02_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_diff_2k.jpg",
+          "bytes": 993703,
+          "sha256": "9ee18172170728050871772e2cd6d8d37b52f9138e61b49b04486623f9caf84b"
+        },
+        "textures/fern_02_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/fern_02/fern_02_arm_2k.jpg",
+          "bytes": 850856,
+          "sha256": "1eaf9bd29e2d83a77ca5d89bdddebcd9216b8b4ba244644580fe5b89bbe713f1"
+        }
+      },
+      "recipes": [
+        {
+          "id": "env_botany_fern_02_a",
+          "node": "fern_02_a",
+          "triangle_budget": 12000
+        },
+        {
+          "id": "env_botany_fern_02_d",
+          "node": "fern_02_d",
+          "triangle_budget": 12000
+        }
+      ]
+    },
+    {
+      "source_key": "grass_medium_02",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "page": "https://polyhaven.com/a/grass_medium_02",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "geometry": "grass_medium_02_2k.gltf",
+      "alpha": {
+        "grass_medium_02": "textures/grass_medium_02_alpha_2k.png"
+      },
+      "files": {
+        "grass_medium_02_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/grass_medium_02/grass_medium_02_2k.gltf",
+          "bytes": 8864,
+          "sha256": "6966503de862fd46d5525ac56e0e3f7ca6a45cc8989c80af97d39f1b37ef480f"
+        },
+        "textures/grass_medium_02_alpha_2k.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_medium_02/grass_medium_02_alpha_2k.png",
+          "bytes": 303260,
+          "sha256": "c96abf8da86aa750ff6425b8ded78aa98cf61858834e3557ad2dcc5348359337"
+        },
+        "grass_medium_02.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/grass_medium_02/grass_medium_02.bin",
+          "bytes": 272048,
+          "sha256": "aa8493bc1544a89e08bf440c7ba361042bfe6ea48b1fefc7e4af2dfff42fdf4a"
+        },
+        "textures/grass_medium_02_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_medium_02/grass_medium_02_nor_gl_2k.jpg",
+          "bytes": 353362,
+          "sha256": "98ab154f35798b1e28660c28016e9a9f768859efbe86dbcb2c5bff1aebcd6318"
+        },
+        "textures/grass_medium_02_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_medium_02/grass_medium_02_diff_2k.jpg",
+          "bytes": 456989,
+          "sha256": "70c0e294fd94b980d01ed91bde30ab19fe7eeed1f2717088cc88ab20bb115c87"
+        },
+        "textures/grass_medium_02_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_medium_02/grass_medium_02_arm_2k.jpg",
+          "bytes": 698115,
+          "sha256": "8878f8c5a6287c265231f0818c437a6f9dcf1d9fc01d085decf07324ecba1fd9"
+        }
+      },
+      "recipes": [
+        {
+          "id": "env_botany_grass_medium_02_a",
+          "node": "grass_medium_02_a",
+          "triangle_budget": 12000
+        },
+        {
+          "id": "env_botany_grass_medium_02_c",
+          "node": "grass_medium_02_c",
+          "triangle_budget": 14000
+        }
+      ]
+    },
+    {
+      "source_key": "celandine_01",
+      "authors": {
+        "Rico Cilliers": "Modeling",
+        "Rob Tuytel": "Photography"
+      },
+      "page": "https://polyhaven.com/a/celandine_01",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "geometry": "celandine_01_2k.gltf",
+      "alpha": {
+        "celandine_01": "textures/celandine_01_alpha_2k.png"
+      },
+      "files": {
+        "celandine_01_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/celandine_01/celandine_01_2k.gltf",
+          "bytes": 8770,
+          "sha256": "c4506e16ee6cb87556f5834cb222e0e4f495b582b6010710e1083e6e6dd58101"
+        },
+        "textures/celandine_01_alpha_2k.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/celandine_01/celandine_01_alpha_2k.png",
+          "bytes": 631611,
+          "sha256": "432b365cb400044ccfd51965084f68b67b05e64f5a4ee3722d16111c946865b5"
+        },
+        "celandine_01.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/celandine_01/celandine_01.bin",
+          "bytes": 325768,
+          "sha256": "7d2c6d2cc44da3a0c08e0fea725af42becdcbb06635d968f42892a1a3dfae7d6"
+        },
+        "textures/celandine_01_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/celandine_01/celandine_01_nor_gl_2k.jpg",
+          "bytes": 1316330,
+          "sha256": "4d28da6f9939d55ddc1ed03bf8e3188014ff09a2f6feda9c1452e1cf370afe24"
+        },
+        "textures/celandine_01_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/celandine_01/celandine_01_diff_2k.jpg",
+          "bytes": 1245607,
+          "sha256": "2f602608fcc2d00da1ba65043c6c125f93db226b952db22add1e9396fde3c60e"
+        },
+        "textures/celandine_01_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/celandine_01/celandine_01_arm_2k.jpg",
+          "bytes": 1252878,
+          "sha256": "7c3b0d3ef3a1352a95453c900903f31a0d7649cbad126438d46841f8ca1fca9b"
+        }
+      },
+      "recipes": [
+        {
+          "id": "env_botany_celandine_01_c",
+          "node": "celandine_01_c_LOD0",
+          "triangle_budget": 22000
+        },
+        {
+          "id": "env_botany_celandine_01_e",
+          "node": "celandine_01_e_LOD0",
+          "triangle_budget": 11000
+        }
+      ]
+    },
+    {
+      "source_key": "shrub_01",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "page": "https://polyhaven.com/a/shrub_01",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "geometry": "shrub_01_2k.gltf",
+      "alpha": {
+        "shrub_01": "textures/shrub_01_alpha_2k.png"
+      },
+      "files": {
+        "shrub_01_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/shrub_01/shrub_01_2k.gltf",
+          "bytes": 2895,
+          "sha256": "21f6db42b2e8948b44f635cfc26bdd8c00b91f11c6a3bd46c7c27d789168009b"
+        },
+        "textures/shrub_01_alpha_2k.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_01/shrub_01_alpha_2k.png",
+          "bytes": 297762,
+          "sha256": "238e65642075a5317d5a68b509dfef4f369fd6e76b84528bc37eac95587edd24"
+        },
+        "shrub_01_1k.blend": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/shrub_01/shrub_01_1k.blend",
+          "bytes": 6535174,
+          "sha256": "a6ba7e56937853891eae84dc875fcc653d1ac38d50364b32a250025d7d4a80b0"
+        },
+        "textures/shrub_01_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_01/shrub_01_nor_gl_2k.jpg",
+          "bytes": 2628947,
+          "sha256": "1b2f8631a66ef35c876238d6269f2cd2d1603102b7422f2cc57e3ec9ab209b62"
+        },
+        "textures/shrub_01_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_01/shrub_01_diff_2k.jpg",
+          "bytes": 1651989,
+          "sha256": "d464a823982b28832a92d3edacc62461adfb3f99117829127e79eb253051e940"
+        },
+        "textures/shrub_01_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_01/shrub_01_arm_2k.jpg",
+          "bytes": 1232008,
+          "sha256": "0c984bae6f587aba20eadc44e5a4de8c950c8246d1c0da234a4d6043d5a688e4"
+        }
+      },
+      "recipes": [
+        {
+          "id": "env_botany_shrub_01_a",
+          "node": "shrub_01_a_LOD0",
+          "triangle_budget": 32000,
+          "blend": "shrub_01_1k.blend"
+        },
+        {
+          "id": "env_botany_shrub_01_g",
+          "node": "shrub_01_g_LOD2",
+          "triangle_budget": 58000,
+          "blend": "shrub_01_1k.blend"
+        }
+      ]
+    },
+    {
+      "source_key": "tree_small_02",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "page": "https://polyhaven.com/a/tree_small_02",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "geometry": "tree_small_02_2k.gltf",
+      "alpha": {
+        "tree_small_02_leaves": "textures/tree_small_02_leaves_alpha_2k.png"
+      },
+      "files": {
+        "tree_small_02_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/tree_small_02/tree_small_02_2k.gltf",
+          "bytes": 9075,
+          "sha256": "a1a7c8a145c811392457c111bff8192146f655a75b5de163ec659cd32af17726"
+        },
+        "textures/tree_small_02_leaves_alpha_2k.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/tree_small_02/tree_small_02_leaves_alpha_2k.png",
+          "bytes": 636661,
+          "sha256": "566484c7047ce67af5a4435c1e4da2b773578d73f83ae45dfad0fd442df7b9d5"
+        },
+        "tree_small_02_1k.blend": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/tree_small_02/tree_small_02_1k.blend",
+          "bytes": 63805841,
+          "sha256": "af3fef6da3eb97057d9d4d3c4281c5944696b8d518715deddd8500482d30b1bd"
+        },
+        "textures/tree_small_02_branch_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_branch_nor_gl_2k.jpg",
+          "bytes": 1781975,
+          "sha256": "368505992d867bb50eccc00d77940a7a3eaf32f42de9f536d105407b0d6df3fd"
+        },
+        "textures/tree_small_02_branch_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_branch_diff_2k.jpg",
+          "bytes": 1425692,
+          "sha256": "9032de9e063ee7e3763a6b10d19d89302f5776e85a966b6dd1c3a5634b2a80e1"
+        },
+        "textures/tree_small_02_branch_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_branch_arm_2k.jpg",
+          "bytes": 1147503,
+          "sha256": "82da928cc4e8a45c559f6abe8053227c7ae6cc14eb8d026a30c203aedd087042"
+        },
+        "textures/tree_small_02_leaves_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_leaves_nor_gl_2k.jpg",
+          "bytes": 2395771,
+          "sha256": "40c956e345430562cdb4d0470c7d499aa160f1fa3dd7555d88be2dedf0d7ff2e"
+        },
+        "textures/tree_small_02_leaves_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_leaves_diff_2k.jpg",
+          "bytes": 961870,
+          "sha256": "6c984a46861562f2a20381c54106aa5e07ce0d3fce785907f8d263157e7561af"
+        },
+        "textures/tree_small_02_leaves_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_leaves_arm_2k.jpg",
+          "bytes": 2191542,
+          "sha256": "a126c0d92b60c44c0664e4d3651831970e259b0d5a1fb39ebb67081cbecaca96"
+        },
+        "textures/tree_small_02_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_nor_gl_2k.jpg",
+          "bytes": 4555311,
+          "sha256": "cb7897fc0aea602964836116ecf631614ece2970f579647fe1070bccb428fe89"
+        },
+        "textures/tree_small_02_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_diff_2k.jpg",
+          "bytes": 3170612,
+          "sha256": "4ab3210b6ec6bb1181145500bca71d1c1f81ead6baaa8600f5979c2cec50c6a4"
+        },
+        "textures/tree_small_02_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/tree_small_02/tree_small_02_arm_2k.jpg",
+          "bytes": 2586815,
+          "sha256": "e96b4e84e9786b982d01562e0d249f6e58db1b656dd511db7c034d6ed60b1c92"
+        }
+      },
+      "recipes": [
+        {
+          "id": "env_botany_tree_small_02",
+          "node": "tree_small_02_LOD1",
+          "triangle_budget": 175000,
+          "blend": "tree_small_02_1k.blend",
+          "decimate_ratio": 0.04,
+          "epsilon": 0.8,
+          "mask_resolution": 512,
+          "wood_texture_side": 1024,
+          "cutoff": 0.54
+        }
+      ]
+    }
+  ]
+}

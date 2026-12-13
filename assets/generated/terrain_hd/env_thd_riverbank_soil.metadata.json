@@ -1,0 +1,35 @@
+{
+  "id": "env_thd_riverbank_soil",
+  "source": "tools/assets/terrain_hd/cook.py",
+  "export": "assets/generated/terrain_hd/env_thd_riverbank_soil.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/view?id=Ground106"
+  ],
+  "surface_pixels": [
+    2048,
+    2048
+  ],
+  "triangles": 2306,
+  "relief_m": 0.028,
+  "sha256": "836533685cd86cc0d6beaeada3c35277447b491a58a5d8c89ee495ffa280d83d",
+  "basecolor_sha256": "a8e3d67fed605af834c9227782f267794a7f91c2dfef9fee9fb89c08f717caac"
+}
