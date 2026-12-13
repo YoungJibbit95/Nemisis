@@ -1,0 +1,32 @@
+{
+  "id": "prop_mint_hydrangea",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_green/prop_mint_hydrangea.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.115109920501709,
+    1.090100884437561,
+    1.1169971227645874
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "prop_mint_hydrangea_lod0",
+    "prop_mint_hydrangea_lod1",
+    "prop_mint_hydrangea_lod2"
+  ],
+  "near_triangles": 18868,
+  "index_lod_triangles": [
+    18116,
+    15778
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/flowering-hydrangea-shrub"
+  ],
+  "sha256": "5e0e662162c33b4a5f211290de6b071d9739bed01b4f4ac7a1a1630a7aa15d4a"
+}

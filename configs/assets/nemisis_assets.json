@@ -2469,6 +2469,56 @@
       "priority": 40,
       "estimated_bytes": 296940,
       "tags": ["environment", "panorama", "polyhaven", "sky", "sunset", "cc0"]
+    },
+    {
+      "id": "prop_mint_fir",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_fir.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1977284,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "tree", "evergreen", "conifer"]
+    },
+    {
+      "id": "prop_mint_quaking_aspen",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_quaking_aspen.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 2260796,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "tree", "aspen", "deciduous"]
+    },
+    {
+      "id": "prop_mint_lemongrass",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_lemongrass.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1762104,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "grass", "herb"]
+    },
+    {
+      "id": "prop_mint_hydrangea",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_hydrangea.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1606732,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "shrub", "flower"]
+    },
+    {
+      "id": "prop_mint_blueberry",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_blueberry.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1710116,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "bush", "berry"]
     }
   ]
 }

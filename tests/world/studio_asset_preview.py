@@ -22,6 +22,7 @@ def main():
     preview(args.editor, args.output / "depot", "nysa-field-depot", "env_ph_quiver_tree_01", "tree", 17, 16)
     preview(args.editor, args.output / "lab", "nysa-signal-lab", "prop_mint_server_rack", "rack", 16, 16)
     preview(args.editor, args.output / "cabin", "cedarwatch-cabin", "env_sc_cedarwatch_cabin", "cabin", 19, 3)
+    preview(args.editor, args.output / "grove", "cedarwatch-clearing", "prop_mint_quaking_aspen", "aspen", 55, 14)
 
 
 def preview(editor, output, world, asset, label, instances, resources):

@@ -1,5 +1,33 @@
 # Recovery progress
 
+## Cedarwatch clearing · 13 December 2026
+
+AST-GREEN-03 extends [nem-49af50ae](../development/nexus/tasks/BASE.md#nem-49af50ae)
+on the unchanged game and UI pin `4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+Open `configs/maps/cedarwatch-clearing.world.json` or search for `vegetation`.
+The original cabin example and the playable rotation are unchanged.
+Five opaque [Mint models](../../tools/assets/mint_green/sources.json) add a fir,
+aspen, two shrubs and lemongrass. These AI-generated CC0 props are best at
+medium distance. The meshes are visual. The clearing has separate editable
+trunk boxes, a path and an open approach facing the cabin.
+
+Run `python tools/assets/mint_scifi/cook.py --kit green --download --output-root build/green`
+once. Subsequent runs use the cache without `--download`. The unmodified
+default selection rebuilds the sci-fi kit. The green cook places 28 detached
+leaf clusters against their branches using source-specific rigid translations.
+It preserves the trunk, axes and UVs. The included recipes bind two index
+levels to the SHA-256 of each corrected near mesh. The validator writes eight
+silhouette comparisons per level to `build/mint-lod-evidence`. The minimum
+intersection over union measured across all five models was 0.990365.
+
+The pinned Studio and game ran the 55-instance clearing on an RTX 3070 Ti
+in MSVC Debug. The game reported 51,948 indices saved, 696,539,136 resident
+material bytes and zero budget rejections. Six fallback draws remained when
+the cabin mesh alone was removed. Adding just the cabin to the same boxes
+raised that count to nine, matching the complete clearing. Its window and
+two foliage materials use factors without maps. The plants alone introduced
+no additional fallbacks. This smoke does not establish traversal or frame time.
+
 ## Studio environment library · 13 December 2026
 
 The second owner-requested content set adds 55 records to the 194-entry

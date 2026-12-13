@@ -33,7 +33,7 @@ add_test(NAME nemisis_material_yard_check COMMAND nemisis_game
     --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/nysa-material-yard.world.json" --check-map)
 set_tests_properties(nemisis_material_yard_check PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)
 
-foreach(scene IN ITEMS nysa-field-depot nysa-signal-lab nysa-finish-gallery cedarwatch-cabin sunward-outpost)
+foreach(scene IN ITEMS nysa-field-depot nysa-signal-lab nysa-finish-gallery cedarwatch-cabin sunward-outpost cedarwatch-clearing)
     add_test(NAME "nemisis_map_${scene}" COMMAND nemisis_game
         --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/${scene}.world.json" --check-map)
     set_tests_properties("nemisis_map_${scene}" PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)
