@@ -98,7 +98,7 @@ constexpr std::array kGraphicsEntries{
 #endif
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     GraphicsEntry{GraphicsSetting::ImageBudget, "Material image budget",
-        "Resident material and sky images. Restart to apply, up to the hardware limit."},
+        "Applies next start. Below 1 GiB may reduce texture detail."},
 #else
     GraphicsEntry{GraphicsSetting::ImageBudget, "Material image budget",
         "The renderer sets the limit for resident material and sky images.", false},
@@ -843,11 +843,22 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
     const auto& entry = kGraphicsEntries[active];
     addLine(frame, 247, 550, 1236, 550, kEdge);
     addText(frame, 250, 562, 1.62F, kLilac, std::string(entry.detail));
-    if (entry.setting == GraphicsSetting::ImageBudget && backend.materialImageBudgetBytes) {
+    if (entry.setting == GraphicsSetting::ImageBudget) {
         constexpr std::uint64_t bytesPerMiB = 1024 * 1024;
-        addText(frame, 250, 587, 1.54F, kIvory,
-            "Resident " + std::to_string(backend.residentMaterialImageBytes / bytesPerMiB) + " / " +
-            std::to_string(backend.materialImageBudgetBytes / bytesPerMiB) + " MiB active");
+        if (backend.materialImageBudgetBytes) {
+            const auto resident = "Resident " + std::to_string(backend.residentMaterialImageBytes / bytesPerMiB) +
+                " / " + std::to_string(backend.materialImageBudgetBytes / bytesPerMiB) + " MiB active";
+            addText(frame, 250, 587, UiCanvas::fitTextScale(resident, 300, 1.54F, 0.1F), kIvory, resident);
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION)
+            const auto counts = "Reduced images " + std::to_string(backend.residentReducedMaterialImageCount) +
+                "   Total rejections " + std::to_string(backend.materialImageBudgetRejectCount);
+#else
+            const auto counts = "Total rejections " + std::to_string(backend.materialImageBudgetRejectCount);
+#endif
+            addText(frame, 570, 587, UiCanvas::fitTextScale(counts, 460, 1.54F, 0.1F), kIvory, counts);
+        } else {
+            addText(frame, 250, 587, 1.54F, kIvory, "Waiting for image budget status");
+        }
     }
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
     if (entry.setting == GraphicsSetting::Anisotropy) {
