@@ -1,5 +1,26 @@
 # Recovery progress
 
+## Material budgets · 14 December 2026
+
+GAME-VIS14 follows [the editable Nysa test](../development/nexus/tasks/BASE.md#nem-49af50ae).
+[Nemisis #154](https://github.com/YoungJibbit95/Nemisis/pull/154) added 22
+placements behind the eastern wreck. In the Nysa-3 playtest, approach the
+wreck from the east to find the cart, stacked crates and understory.
+The public map contains 188 Studio placements on schema 3. Both engine pins
+remain at `4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+
+In Settings / Graphics, select Material image budget. The status shows current
+residency and cumulative rejections. A requested limit takes effect at the
+next start on capable engines. With a NovaCore checkout advertising
+`NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION`, the menu also counts resident
+images using one coarser mip. A small budget can still exhaust available space.
+The pinned renderer keeps automatic budgeting and shows the supported counters.
+
+MSVC passed the pin-compatible menu, game settings, persistence, tuning and
+CLion tests. Native menu probes exercised a pending 768 MiB selection and a
+separate active cap at 1280×720 and 960×540. Next, measure retention over
+repeated map changes before considering any lifecycle change.
+
 ## Cedarwatch clearing · 13 December 2026
 
 AST-GREEN-03 extends [nem-49af50ae](../development/nexus/tasks/BASE.md#nem-49af50ae)
