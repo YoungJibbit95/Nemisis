@@ -1,5 +1,21 @@
 # Recovery progress
 
+## Nysa private match and local duel · 14 December 2026
+
+[NET14](../development/nexus/tasks/BASE.md#nem-7893fa02) separates the
+[two launch paths](../HOSTING.md). #156 corrected a blocked start, #157
+added 26 visual placements in the west and #158 removed the extra training
+load when entering the private match. The public scene has 214 Studio
+placements. Both engine pins remain at `4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+
+On game `9f3a422060351079297946f4e38b405ac5b85a48` with the local development
+overlay and sibling engine `371cfa2ac92b79afb1b05867a2cb41c635c6183c`, the
+Vulkan private match reached tick 960 with three bots in Debug and Release.
+Both returned to Play with no active sessions or remote meshes. A loopback
+server and two Release clients entered Nysa and displayed the opposite
+player slot. The launch tests check the preset, paths, roles and flags.
+Next, repeat the two-window check from the IDE after a clean profile reload.
+
 ## Material budgets · 14 December 2026
 
 GAME-VIS14 follows [the editable Nysa test](../development/nexus/tasks/BASE.md#nem-49af50ae).

@@ -1,4 +1,4 @@
-"""Keep Nysa Studio and Play Map on the same CLion profile and working tree."""
+"""Keep Nysa Studio, Play Map and both duel roles on the same CLion preset and working tree."""
 import json
 from pathlib import Path
 import shlex
@@ -12,7 +12,7 @@ MANIFEST = "configs/assets/nemisis_assets.json"
 
 
 class DevelopmentLaunch(unittest.TestCase):
-    def config(self, name, target, binary):
+    def config(self, name, target, binary, *, singleton=None):
         file = ROOT / ".idea/runConfigurations" / (name + ".xml")
         config = ElementTree.parse(file).find("configuration")
         self.assertIsNotNone(config)
@@ -20,6 +20,8 @@ class DevelopmentLaunch(unittest.TestCase):
         self.assertEqual(config.get("CONFIG_NAME"), PRESET)
         self.assertEqual(config.get("TARGET_NAME"), target)
         self.assertEqual(config.get("RUN_TARGET_NAME"), binary)
+        if singleton is not None:
+            self.assertEqual(config.get("singleton"), "true" if singleton else "false")
         self.assertIsNotNone(config.find("method/option[@enabled='true']"))
         return shlex.split(config.get("PROGRAM_PARAMS", ""))
 
@@ -34,6 +36,16 @@ class DevelopmentLaunch(unittest.TestCase):
                     "NOVACORE_EDITOR_IMGUI", "NOVACORE_REQUIRE_EDITOR_NATIVE",
                     "NOVACORE_ENABLE_SDL3", "NOVACORE_ENABLE_VULKAN"):
             self.assertEqual(options.get(key), "ON", key)
+
+    def test_nysa_local_duel(self):
+        server = self.config("Nemisis_Nysa_3_Duel_Server", "nemisis_match_server",
+                             "nemisis_match_server", singleton=True)
+        client = self.config("Nemisis_Nysa_3_Duel_Client", "nemisis_latest_dev",
+                             "nemisis_game", singleton=False)
+        self.assertEqual(server, ["--bind=127.0.0.1", "--match-server=27015", "--round=nysa,duel,1,10,180"])
+        self.assertEqual(client, ["--join-local=27015"])
+        layout = (ROOT / "assets/maps/multiplayer/nysa.match").read_text(encoding="utf-8")
+        self.assertIn("mode duel 1", layout.splitlines())
 
     def test_nysa_playtest_and_studio(self):
         self.assertTrue((ROOT / MAP).is_file())
