@@ -169,9 +169,10 @@ void GameApp::drivePrivateSmokeInput(ui::MenuPointerState& pointer, std::uint64_
 
 void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     if (!facilityMatch_) {
-        // Load the existing shared asset superset before admission.
-        // A slower disk must not stall network heartbeats after a map is announced.
-        loadPlayableResources(ui::GameScreen::DevRange);
+        // Only a network join has an unknown destination. Preload before the
+        // handshake so disk latency cannot interrupt its heartbeats. Private
+        // play has already loaded the selected map and player kit in the menu.
+        if (!privateMap_) loadPlayableResources(ui::GameScreen::DevRange);
         if (options_.a1MatchPresentation) {
             const std::array ids{dev::kA1ObserverAssetId, dev::kVesperAssetId};
             const auto binding = devAssetBindings_.bindMissingAssets(assetCatalog_, ids, ".");
