@@ -13,6 +13,7 @@
 
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -35,6 +36,8 @@ enum class MenuTab {
     Settings,
     Account
 };
+
+enum class MatchError { DuelServer, PrivateSession, PrivateSpawn };
 
 enum class DebugPage {
     Gameplay,
@@ -87,6 +90,7 @@ public:
     bool consumeLocalDuelRequest();
     bool consumePrivateMatchRequest();
     void showDuelConnectionError();
+    void showMatchError(MatchError error);
     void appendRenderCommands(
         novacore::render::RenderFrameInfo& frame,
         const nemisis::dev::DevSandboxSample& sample,
@@ -168,7 +172,7 @@ private:
     bool privateMatchRequested_ = false;
     dev::GreyboxWorld prototypePreview_;
     void cyclePrototype(int direction);
-    bool duelConnectionError_ = false;
+    std::optional<MatchError> matchError_;
     bool debugOverlayEnabled_ = true;
 };
 

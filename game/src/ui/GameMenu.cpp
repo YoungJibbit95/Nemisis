@@ -697,7 +697,7 @@ void renderPlayTab(
     const auto mapType = prototype ? "Solo exploration   "+std::to_string(index)+" / "+std::to_string(dev::kPrototypeMaps.size()) :
         std::string("Freight dock / Target practice");
     const std::array<std::string,6> values{mapType,"Training drills","Weapons & attachments",
-                                           helion?"Helion  /  2 vs 2":"Nysa-3  /  2 vs 2","",""};
+                                           helion?"Helion / 2v2 / 3 bots":"Nysa-3 / 2v2 / 3 bots","",""};
     constexpr std::array glyphs{Symbol::Deploy,Symbol::Target,Symbol::Case,Symbol::Squad,Symbol::Settings,Symbol::Exit};
     for (std::size_t i=0; i<labels.size(); ++i) {
         const auto r=menuRowRect(MenuTab::Play,i);
@@ -1693,8 +1693,12 @@ void GameMenu::appendRenderCommands(
         renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary, prototypePreview());
     } else if (screen_ == GameScreen::MainMenu) {
         renderMainMenuShell(frame, tab_, selectedIndex_, graphicsSettingsOpen_, loadout, attachments, attachmentSummary, accountStats, prototypePreview());
-        if (tab_ == MenuTab::Gamemodes && duelConnectionError_) {
+        if (tab_ == MenuTab::Gamemodes && matchError_ == MatchError::DuelServer) {
             addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
+        } else if (tab_ == MenuTab::Play && matchError_) {
+            glass(frame, {56, 628, 432, 28}, kInk, kEdge, 3);
+            addText(frame, 66, 636, 1.4F, palette::Warning, *matchError_ == MatchError::PrivateSpawn
+                ? "Team spawn blocked. Check the map in Studio." : "Private match failed. Check the game log.");
         }
     } else if (trainingPaused()) {
         appendTrainingPause(frame);
@@ -1878,7 +1882,6 @@ void GameMenu::activateSelection(
         break;
     case MenuTab::Gamemodes:
         if (selectedIndex_ == 0U) {
-            duelConnectionError_ = false;
             selectPrototype(nullptr);
             localDuelRequested_ = true;
             startLoading(GameScreen::OuterFacility);
@@ -1898,6 +1901,7 @@ void GameMenu::activateSelection(
 }
 
 void GameMenu::setScreen(GameScreen screen) {
+    matchError_.reset();
     pausePage_ = PausePage::Closed;
     graphicsSettingsOpen_ = false;
     activeSlider_=-1;
@@ -1916,8 +1920,14 @@ bool GameMenu::consumePrivateMatchRequest() {
 }
 
 void GameMenu::showDuelConnectionError() {
-    showMainMenu(MenuTab::Gamemodes);
-    duelConnectionError_ = true;
+    showMatchError(MatchError::DuelServer);
+}
+
+void GameMenu::showMatchError(MatchError error) {
+    const bool duel = error == MatchError::DuelServer;
+    showMainMenu(duel ? MenuTab::Gamemodes : MenuTab::Play);
+    selectedIndex_ = duel ? 0U : 3U;
+    matchError_ = error;
 }
 
 void GameMenu::startLoading(GameScreen target) {
@@ -1925,6 +1935,7 @@ void GameMenu::startLoading(GameScreen target) {
 }
 
 void GameMenu::setTab(MenuTab tab) {
+    matchError_.reset();
     activeSlider_=-1;
     graphicsSettingsOpen_ = false;
     tab_ = tab;

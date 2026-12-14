@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <optional>
+#include <stdexcept>
 #include <string_view>
 
 namespace nemisis::net {
@@ -32,6 +33,11 @@ struct MatchRules {
 
 struct Duelist;
 struct MatchFrame;
+
+class InvalidMatchSpawn final : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
+};
 
 class MatchArena final {
 public:

@@ -1,5 +1,6 @@
 #include "nemisis/GameApp.hpp"
 #include "nemisis/net/LoreProfile.hpp"
+#include "nemisis/net/MatchRules.hpp"
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
@@ -487,8 +488,13 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
         } catch (const std::runtime_error& error) {
             if (options_.profileMatch || options_.matchCombatCheck || options_.runPrivateMatchSmoke) throw;
             novacore::core::logWarning("match", error.what());
+            auto failure = ui::MatchError::DuelServer;
+            if (privateMap_) {
+                failure = dynamic_cast<const net::InvalidMatchSpawn*>(&error)
+                    ? ui::MatchError::PrivateSpawn : ui::MatchError::PrivateSession;
+            }
             leaveFacilityMatch();
-            menu_.showDuelConnectionError();
+            menu_.showMatchError(failure);
         }
         return;
     }

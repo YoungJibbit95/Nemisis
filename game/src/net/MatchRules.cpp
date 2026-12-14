@@ -14,6 +14,7 @@
 #include <cmath>
 #include <numbers>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace nemisis::net {
@@ -99,12 +100,14 @@ MatchArena::MatchArena(MatchMap map)
       collision_(dev::buildGreyboxPhysicsWorld(world_)) {
     if (world_.prototype) {
         loreLayout_ = loadLoreMatchLayout(*world_.prototype);
-        for (const auto& spawn : loreLayout_->spawns) {
+        for (std::size_t slot = 0; slot < loreLayout_->spawns.size(); ++slot) {
+            const auto& spawn = loreLayout_->spawns[slot];
             dev::GreyboxCollisionQuery query;
             query.position = query.previousPosition = spawn.position;
             const auto contact = dev::resolveGreyboxPlayerCollision(world_, collision_, query);
             if (!contact.grounded || contact.ceilingHit || (contact.position - spawn.position).lengthSquared() > 0.0001F)
-                throw std::runtime_error("Invalid team spawn in map collision: " + world_.id);
+                throw InvalidMatchSpawn("Invalid team spawn in map collision: " + world_.id +
+                    " team=" + std::to_string(slot % 2 + 1) + " slot=" + std::to_string(slot / 2 + 1));
         }
         layoutFingerprint_ = fingerprint(world_, *loreLayout_);
     }
