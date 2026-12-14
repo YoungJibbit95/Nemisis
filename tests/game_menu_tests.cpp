@@ -477,7 +477,28 @@ void testPointerNavigationActivatesMenuRows() {
     expect(menu.consumePrivateMatchRequest() && !menu.consumePrivateMatchRequest() &&
         menu.loadingPlayableMap() && menu.prototypePreview() && menu.prototypePreview()->prototype->slug == "nysa",
         "private match schedules one local roster on Nysa from the normal Play menu");
+    const auto shows = [&](std::string_view text) {
+        novacore::render::RenderFrameInfo frame;
+        menu.appendRenderCommands(frame, {}, {}, {}, {}, 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+        return std::ranges::any_of(frame.debugTexts, [text](const auto& label) { return label.text == text; });
+    };
+    menu.showMatchError(nemisis::ui::MatchError::PrivateSpawn);
+    expect(menu.screen() == nemisis::ui::GameScreen::MainMenu && menu.tab() == nemisis::ui::MenuTab::Play &&
+           menu.selectedIndex() == 3 && shows("Team spawn blocked. Check the map in Studio."),
+           "blocked private spawns explain the map problem and focus retry");
+    press(actions, nemisis::input::key_codes::Enter);
+    menu.update(actions);
+    expect(menu.loadingPlayableMap() && menu.consumePrivateMatchRequest() && !menu.consumeLocalDuelRequest(),
+           "retry stays in the private session");
+    release(actions);
+    menu.showMatchError(nemisis::ui::MatchError::PrivateSession);
+    expect(shows("Private match failed. Check the game log."), "private failures do not suggest a server");
+    menu.showDuelConnectionError();
+    expect(menu.tab() == nemisis::ui::MenuTab::Gamemodes &&
+           shows("Local server unavailable. Start the server and join again."), "network errors keep duel guidance");
     menu.showMainMenu();
+    expect(!shows("Private match failed. Check the game log.") && shows("Nysa-3 / 2v2 / 3 bots"),
+           "returning to Play clears transient errors and explains the roster");
     menu.update(actions, settings, loadout, attachments, {470.0F, 513.0F, true, true, true, false});
     expect(menu.quitRequested(), "Exit to desktop requests an orderly shutdown");
 }
