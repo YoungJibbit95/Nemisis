@@ -1360,7 +1360,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         // Share the Studio daylight and panorama treatment without taking
         // over the play camera, character, HUD or network presentation.
         const bool nysaLocalPlay = options_.fullGame && greyboxWorld_.id == "nysa" &&
-            !options_.localMatchPort && !options_.cameraSurvey() && !options_.prototypeReferenceRun;
+            !options_.localMatchPort && !options_.profileRange && !options_.cameraSurvey() && !options_.prototypeReferenceRun;
         if (nysaWalkthrough || nysaLocalPlay) {
             render::applyNysaWalkthrough(frameInfo, greyboxWorld_.studioObjects.objects,
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
