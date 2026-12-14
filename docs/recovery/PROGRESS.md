@@ -1,5 +1,22 @@
 # Recovery progress
 
+## Repeated training and Nysa loads · 14 December 2026
+
+GAME14C follows [the shared training and match baseline](../development/nexus/tasks/GPL.md#nem-50be4ffe).
+From Play enter the range, leave via the pause menu, start a private Nysa
+match, wait for three remote models, then return to Play. Repeat in the same
+process. On #159 with the local development scene, two cycles accumulated
+177 rejected material requests at 1024 MiB and 117 at 512 MiB. Both counts
+fell to zero after retiring unused mesh handles between maps and restoring
+cached meshes through the existing upload path. The deployment smoke now
+checks the exact range and facility sets on both return trips.
+
+The measurements used MinGW Release and sibling NovaCore
+`371cfa2ac92b79afb1b05867a2cb41c635c6183c` on a GeForce RTX 3070 Ti.
+The production pins are unchanged. This is a loading-screen policy.
+It retains CPU data and does not evict visible textures during play.
+Next, measure load time and system memory over longer mixed-map rotations.
+
 ## Nysa private match and local duel · 14 December 2026
 
 [NET14](../development/nexus/tasks/BASE.md#nem-7893fa02) separates the

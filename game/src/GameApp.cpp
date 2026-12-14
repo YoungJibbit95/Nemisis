@@ -17,6 +17,7 @@
 #include "nemisis/weapons/WeaponSimulation.hpp"
 #include "nemisis/weapons/WeaponMetrics.hpp"
 #include "nemisis/weapons/WeaponShot.hpp"
+#include "assets/PlayableMeshResidency.hpp"
 #include "player/HandPoseTrace.hpp"
 
 #include "novacore/core/Log.hpp"
@@ -1704,14 +1705,31 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 }
                 menu_.showLoadingScreen(ui::GameScreen::DevRange);
                 deploymentSmokeStage_ = 3;
-            } else if (deploymentSmokeStage_ == 3) {
+            } else if (deploymentSmokeStage_ == 3 || deploymentSmokeStage_ == 5) {
+                for (const auto id : assets::requiredDevSandboxRenderableAssetIds()) {
+                    if (!devMeshResources_.contains(std::string(id)))
+                        throw std::runtime_error("Missing mesh after entering Range: " + std::string(id));
+                }
                 menu_.showLoadingScreen(ui::GameScreen::OuterFacility);
-                deploymentSmokeStage_ = 4;
-            } else if (deploymentSmokeStage_ == 4) {
-                novacore::core::logInfo("game", "Deployment smoke complete: loading_frames=" +
-                    std::to_string(deploymentLoadingFrames_) + " worker_frames=" +
-                    std::to_string(deploymentWorkerFrames_) + " cancelled=1 range_only_deferred=1 switched=1 returned=1 map=" + greyboxWorld_.id);
-                uiQuitRequested_ = true;
+                ++deploymentSmokeStage_;
+            } else if (deploymentSmokeStage_ == 4 || deploymentSmokeStage_ == 6) {
+                const auto facility = assets::outerFacilityRenderableAssetIds();
+                for (const auto id : assets::requiredDevSandboxRenderableAssetIds()) {
+                    if (devMeshResources_.contains(std::string(id)) !=
+                        (std::ranges::find(facility, id) != facility.end())) {
+                        throw std::runtime_error("Incorrect mesh after returning to Facility: " + std::string(id));
+                    }
+                }
+                if (deploymentSmokeStage_ == 4) {
+                    menu_.showLoadingScreen(ui::GameScreen::DevRange);
+                    deploymentSmokeStage_ = 5;
+                } else {
+                    novacore::core::logInfo("game", "Deployment smoke complete: loading_frames=" +
+                        std::to_string(deploymentLoadingFrames_) + " worker_frames=" +
+                        std::to_string(deploymentWorkerFrames_) + " cancelled=1 range_only_deferred=1 switched=1 returned=1 map=" +
+                        greyboxWorld_.id + " cached_return=1");
+                    uiQuitRequested_ = true;
+                }
             }
         }
     }
@@ -2016,18 +2034,39 @@ bool GameApp::updatePlayableResourceLoading() {
 
     const bool facilityOnly = target == ui::GameScreen::OuterFacility;
     const auto requested = playableAssetIds(facilityOnly);
+    // The import worker has joined and this frame only draws the loading UI.
+    if (!greyboxWorld_.authored) {
+        const bool leavingGallery = rangeResourcesLoaded_ && prototype;
+        const PlayableMeshTransition transition{
+            .requested = requested,
+            .samePrototype = prototype && greyboxWorld_.prototype == prototype,
+            .leavingGallery = leavingGallery,
+            .refreshPreview = leavingGallery && options_.projectFPSPreview,
+        };
+        if (const auto retired = transition.retireUnused(devMeshResources_, devAssetBindings_.meshCatalog(), renderer_)) {
+            if (transition.refreshPreview) previewResourcesRegistered_ = false;
+            rangeResourcesLoaded_ = playableResourcesLoaded_ = false;
+            novacore::core::logInfo("game", "Retired map mesh handles: " + std::to_string(retired));
+            return false;
+        }
+    }
     // Keep CPU work from an abandoned map cached, but upload only assets needed
     // by the current destination; unrelated pending meshes stay deferred.
     const auto next = std::ranges::find_if(pendingMeshRegistrations_, [&requested](std::string_view id) {
         return std::ranges::find(requested, id) != requested.end();
     });
-    if (next != pendingMeshRegistrations_.end()) {
-        const auto id = *next;
+    // Returning to a cached scene needs GPU registration, not a second
+    // import. Preserve the existing one-registration-per-frame pacing.
+    const auto cached = std::ranges::find_if(requested, [this](std::string_view id) {
+        return !devMeshResources_.contains(std::string(id)) && devAssetBindings_.meshCatalog().findByAssetId(id);
+    });
+    if (next != pendingMeshRegistrations_.end() || cached != requested.end()) {
+        const auto id = next != pendingMeshRegistrations_.end() ? *next : *cached;
         registerDevMeshResources(std::span<const std::string_view>{&id, 1}, false);
         if (!devMeshResources_.contains(std::string(id))) {
             throw std::runtime_error("Playable map mesh registration failed: " + std::string(id));
         }
-        pendingMeshRegistrations_.erase(next);
+        if (next != pendingMeshRegistrations_.end()) pendingMeshRegistrations_.erase(next);
         return false;
     }
     if ((rangeResourcesLoaded_ || (facilityOnly && playableResourcesLoaded_)) &&
