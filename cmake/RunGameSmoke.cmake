@@ -5,8 +5,11 @@ if(NOT REQUIRE_VULKAN)
     list(PREPEND smoke_arguments --no-vulkan)
 endif()
 
+list(FIND smoke_arguments "--private-match-smoke" private_match_index)
 if(REQUIRE_DEPLOYMENT)
     set(smoke_timeout 220)
+elseif(NOT private_match_index EQUAL -1)
+    set(smoke_timeout 140)
 else()
     set(smoke_timeout 110)
 endif()
@@ -36,6 +39,19 @@ if(REQUIRE_DEPLOYMENT AND NOT smoke_output MATCHES
 endif()
 if(REQUIRE_VULKAN AND NOT smoke_output MATCHES "Vulkan backend active:")
     message(FATAL_ERROR "Graphics smoke requires an active Vulkan backend; headless/null fallback is not graphics validation")
+endif()
+
+if(NOT private_match_index EQUAL -1)
+    if(smoke_output MATCHES "Map resources ready: firing_range")
+        message(FATAL_ERROR "Private play loaded unrelated training scenery")
+    endif()
+    foreach(expected IN ITEMS "PRIVATE_MATCH_MENU submitted=" "Map resources ready: nysa"
+            "PRIVATE_MATCH_PLAY map=nysa tick=[0-9]+ remote=3 bot_hits=[1-9][0-9]*"
+            "PRIVATE_MATCH_EXIT menu=1 active_sessions=0 active_remote_meshes=0")
+        if(NOT smoke_output MATCHES "${expected}")
+            message(FATAL_ERROR "Private match smoke did not reach ${expected}")
+        endif()
+    endforeach()
 endif()
 
 list(FIND smoke_arguments "--menu-flow-smoke-test" menu_flow_index)

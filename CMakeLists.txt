@@ -244,6 +244,9 @@ nemisis_add_runtime_smoke(nemisis_game_smoke --smoke-test OFF)
 nemisis_add_runtime_smoke(nemisis_game_vulkan_smoke --vulkan-smoke-test ON)
 nemisis_add_runtime_smoke(nemisis_game_vulkan_dev_range_smoke --vulkan-dev-range-smoke-test ON)
 nemisis_add_runtime_smoke(nemisis_game_menu_flow_smoke "--game;--menu-flow-smoke-test" ON)
+nemisis_add_runtime_smoke(nemisis_game_private_match_smoke "--game;--private-match-smoke" ON)
+set_tests_properties(nemisis_game_private_match_smoke PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 150 LABELS "gpu")
 
 # These exercise real cooked assets/configs without copying the authoring tree.
 set_tests_properties(
