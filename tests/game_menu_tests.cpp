@@ -530,6 +530,10 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
 #endif
     stats.materialImageBudgetBytes = 1024ULL * 1024 * 1024;
     stats.residentMaterialImageBytes = 512ULL * 1024 * 1024;
+    stats.materialImageBudgetRejectCount = 37;
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION)
+    stats.residentReducedMaterialImageCount = 3;
+#endif
     const auto click = [&](float x, float y) {
         menu.update(actions, settings, loadout, attachments, {x,y,true,true,true,false});
     };
@@ -563,8 +567,18 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
 #endif
     click(430, 431);
     expect(shows("Resident 512 / 1024 MiB active"), "the budget row shows actual renderer residency and capacity");
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION)
+    expect(shows("1 mip reduced 3   Rejections total 37"), "the budget reports reduced resident images and cumulative rejections");
+#else
+    expect(shows("Rejections total 37"), "the older renderer reports cumulative rejections without a reduction counter");
+#endif
+    stats.materialImageBudgetBytes = 0;
+    expect(shows("Waiting for image budget status"), "missing renderer status is not shown as a zero cap");
+    stats.materialImageBudgetBytes = 1024ULL * 1024 * 1024;
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
-    expect(settings.video.materialImageBudgetMiB == 512 && shows("512 MiB"), "a capable renderer can request a startup budget");
+    expect(settings.video.materialImageBudgetMiB == 512 && shows("512 MiB") &&
+        shows("Applies next start. Below 1 GiB may reduce texture detail."),
+        "a capable renderer explains the startup budget and reduced detail");
 #else
     expect(settings.video.materialImageBudgetMiB == 0 && shows("Automatic"), "the pinned renderer provides budget status only");
 #endif
