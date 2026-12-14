@@ -850,10 +850,10 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
                 " / " + std::to_string(backend.materialImageBudgetBytes / bytesPerMiB) + " MiB active";
             addText(frame, 250, 587, UiCanvas::fitTextScale(resident, 300, 1.54F, 0.1F), kIvory, resident);
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION)
-            const auto counts = "1 mip reduced " + std::to_string(backend.residentReducedMaterialImageCount) +
-                "   Rejections total " + std::to_string(backend.materialImageBudgetRejectCount);
+            const auto counts = "Reduced images " + std::to_string(backend.residentReducedMaterialImageCount) +
+                "   Total rejections " + std::to_string(backend.materialImageBudgetRejectCount);
 #else
-            const auto counts = "Rejections total " + std::to_string(backend.materialImageBudgetRejectCount);
+            const auto counts = "Total rejections " + std::to_string(backend.materialImageBudgetRejectCount);
 #endif
             addText(frame, 570, 587, UiCanvas::fitTextScale(counts, 460, 1.54F, 0.1F), kIvory, counts);
         } else {

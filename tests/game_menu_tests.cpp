@@ -568,9 +568,9 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     click(430, 431);
     expect(shows("Resident 512 / 1024 MiB active"), "the budget row shows actual renderer residency and capacity");
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION)
-    expect(shows("1 mip reduced 3   Rejections total 37"), "the budget reports reduced resident images and cumulative rejections");
+    expect(shows("Reduced images 3   Total rejections 37"), "the budget reports reduced resident images and cumulative rejections");
 #else
-    expect(shows("Rejections total 37"), "the older renderer reports cumulative rejections without a reduction counter");
+    expect(shows("Total rejections 37"), "the older renderer reports cumulative rejections without a reduction counter");
 #endif
     stats.materialImageBudgetBytes = 0;
     expect(shows("Waiting for image budget status"), "missing renderer status is not shown as a zero cap");
