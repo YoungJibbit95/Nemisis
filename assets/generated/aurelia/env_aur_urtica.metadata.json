@@ -1,0 +1,69 @@
+{
+  "id": "env_aur_urtica",
+  "category": "environment",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/env_aur_urtica.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.07576,
+    0.13135,
+    0.08757
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_urtica_lod0",
+    "env_aur_urtica_lod1",
+    "env_aur_urtica_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "Photography",
+    "Rico Cilliers": "modeling"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/nettle_plant"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "fcda9ce5a5851d1bd963ac93f3560e415c470d79960691a7807cd8a630b2f2c5",
+  "bytes": 1818000,
+  "near_triangles": 11622,
+  "material_count": 1,
+  "textures_2k": 0,
+  "texture_dimensions": {
+    "textures/nettle_plant_arm_2k.jpg": [
+      512,
+      512
+    ],
+    "textures/nettle_plant_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/nettle_plant_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 12.0,
+  "source_node": "nettle_plant_medium_a_LOD0",
+  "cutout_checks": [
+    {
+      "source_triangles": 5896,
+      "mask_coverage": 0.378399,
+      "retained_triangle_centroid_coverage": 0.988212,
+      "cooked_triangles": 11622
+    }
+  ],
+  "near_sha256": "99bd87f3cde05dbf9771d3a9d0efe1fcaea2f5b2989c194e3172e4ab33ef1d28",
+  "index_lod_triangles": [
+    11622,
+    8956,
+    8138
+  ],
+  "index_lod_recipe": "tools/assets/aurelia/parco_recipes/env_aur_urtica.indices.zlib",
+  "index_lod_recipe_sha256": "26b134a7a02f6d507aa221a4dd5b4fb4cac97faff40eb080874abb5fd59f302e"
+}

@@ -1,19 +1,20 @@
 # Aurelia study assets
 
-The Poly Haven subset in the shared Nemisis catalog contains five independently placeable GLBs and five
+The Poly Haven subset in the shared Nemisis catalog contains eleven independently placeable GLBs and five
 2K base colors for Studio box surfaces. The meshes retain their PBR images.
 The box colors are the original sRGB JPEGs. They provide no normal or height
 channel when applied to a box.
 
-The eight [Poly Haven](https://polyhaven.com) sources are
+The fourteen [Poly Haven](https://polyhaven.com) sources are
 [CC0 1.0](https://polyhaven.com/license). [The source recipes](sources.json)
 record the artist, asset page, license, individual file URLs, upstream MD5
-and local SHA-256 digests. Preserve the 24 source files in a private cache
+and local SHA-256 digests. Preserve the 60 source files in a private cache
 outside the tracked tree. Runtime and CI use only the committed outputs.
 
 ## Market kit
 
-Search for **aurelia** in Content Browser for the 20 catalog entries.
+Search for **aurelia** in the Content Browser. Filter by Architecture or Nature
+to find the architectural parts and the planting kit.
 The red and ochre fabric canopies share a crossbeam pivot. Each roof is a
 single selectable GLB. The 24 roofs replace the old decorative stripe,
 valance and roof boxes. Each row keeps its existing solid posts. The
@@ -71,16 +72,53 @@ py -3 -B tools/assets/aurelia/verify.py --root build/aurelia-check --catalog bui
 ```
 
 The industrial importer applies the original rigid rotations and translations.
-The architecture packer separates the cafÃ© furniture and bust. The botany
+The architecture packer separates the café furniture and bust. The botany
 cooker clips each shrub against its alpha mask, preserving the silhouette
 with opaque triangles. The terrain source verifier supplies the original
 base colors. Every cooked payload must match its pinned hash before export.
 The records file is for comparison with the shared catalog.
 
-One copy of each mesh totals 76,021 triangles. The ten runtime files occupy
-30,611,876 bytes on disk. Neither value measures GPU residency or frame time.
+One copy of each Poly Haven mesh totals 159,497 near triangles. The sixteen runtime files occupy
+40,537,000 bytes on disk. Neither value measures GPU residency or frame time.
 The meshes use ground-level pivots and visual-only geometry. Author collision
-in the level. No additional mesh LODs are included in this study.
+in the level.
+
+## Park and market details
+
+The six new Poly Haven plants use two lower index levels in each GLB.
+The offline cooker reapplies the reviewed recipes in `parco_recipes` to
+the exact near geometry. Recipes are tied to the SHA-256 of the entire
+near GLB. The three levels share the same vertices, normals, UVs and
+embedded PBR images. At full mip coverage the estimated RGBA8 cost is
+12 MiB per species with 1K base and normal maps and a 512² packed map.
+
+The maple, birch and hydrangea reuse the existing Mint CC0 kit. They
+retain vertex buffers, triangle indices and any existing index levels.
+The derived maps use 1K color and 512² data channels. The two trees are
+AI-generated originals from Mint. They have one geometry level each.
+The source metadata and exact source GLB digest are in each sidecar.
+
+The fluted column surrounds the existing pavilion support. The wooden trim
+fits the three counter sizes using the per-instance scale. The masonry
+surround projects beyond the sash, leaving the backing wall closed.
+These parts have no additional geometry levels. To regenerate them and
+the three compact plant variants in a separate directory, run
+
+```powershell
+py -3 -B tools/assets/aurelia/column.py --output-root build/park-check
+py -3 -B tools/assets/aurelia/market_detail.py --output-root build/park-check
+py -3 -B tools/assets/aurelia/window_reveal.py --output-root build/park-check
+py -3 -B tools/assets/aurelia/garden_canopy.py --source-root . --output-root build/park-check
+```
+
+The two original park plants are separate, selectable meshes. The cypress
+uses 11,016 triangles and the flowering myrtle uses 13,800. Both have a
+single level. Reproduce the geometry and texture payloads independently.
+
+```powershell
+py -3 -B tools/assets/aurelia/cypress.py --tools-root tools/assets --output-root build/cypress-check
+py -3 -B tools/assets/aurelia/myrtle.py --tools-root tools/assets --output-root build/myrtle-check
+```
 
 ## Original stonework
 

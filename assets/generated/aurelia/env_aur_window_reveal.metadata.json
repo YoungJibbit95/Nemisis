@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_window_reveal",
+  "source": "tools/assets/aurelia/window_reveal.py",
+  "export": "assets/generated/aurelia/env_aur_window_reveal.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "window_base_center",
+  "dimensions_m": [
+    2.3,
+    2.51,
+    0.285
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 96,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "71e66f2865aa6918c1d40a3b8c04e66531a120316f1d3b78bf77240afaabeeb4"
+}

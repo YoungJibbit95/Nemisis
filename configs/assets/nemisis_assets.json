@@ -3402,6 +3402,284 @@
         "pbr",
         "category:Architecture/Architecture"
       ]
+    },
+    {
+      "id": "env_aur_pavilion_column",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/column.py",
+      "cooked": "assets/generated/aurelia/env_aur_pavilion_column.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 722852,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "column",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_market_counter_trim",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/market_detail.py",
+      "cooked": "assets/generated/aurelia/env_aur_market_counter_trim.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 253408,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "market",
+        "wood",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_window_reveal",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/window_reveal.py",
+      "cooked": "assets/generated/aurelia/env_aur_window_reveal.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 236284,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "window",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_taraxacum",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_taraxacum.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1402604,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "dandelion",
+        "loewenzahn",
+        "category:Nature/Wildflowers"
+      ]
+    },
+    {
+      "id": "env_aur_heliophila",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_heliophila.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1707432,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "blue",
+        "flowers",
+        "blue",
+        "flax",
+        "category:Nature/Wildflowers"
+      ]
+    },
+    {
+      "id": "env_aur_urtica",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_urtica.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1818000,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "nettle",
+        "brennnessel",
+        "category:Nature/Plants"
+      ]
+    },
+    {
+      "id": "env_aur_vinca",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_vinca.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1159572,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "periwinkle",
+        "immergruen",
+        "category:Nature/Wildflowers"
+      ]
+    },
+    {
+      "id": "env_aur_oxalis",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_oxalis.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1104008,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "sorrel",
+        "sauerklee",
+        "category:Nature/Wildflowers"
+      ]
+    },
+    {
+      "id": "env_aur_thicket",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_thicket.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2733508,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "shrub",
+        "bush",
+        "strauch",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_maple",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/garden_canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_maple.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1529380,
+      "tags": [
+        "environment",
+        "aurelia",
+        "botany",
+        "mint",
+        "cc0",
+        "1k",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_birch",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/garden_canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_birch.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1713220,
+      "tags": [
+        "environment",
+        "aurelia",
+        "botany",
+        "mint",
+        "cc0",
+        "1k",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_hydrangea",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/garden_canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_hydrangea.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1461104,
+      "tags": [
+        "environment",
+        "aurelia",
+        "botany",
+        "mint",
+        "cc0",
+        "1k",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_cypress",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cypress.py",
+      "cooked": "assets/generated/aurelia/env_aur_cypress.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1011472,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "vegetation",
+        "tree",
+        "cypress",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_myrtle",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/myrtle.py",
+      "cooked": "assets/generated/aurelia/env_aur_myrtle.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2151404,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "botany",
+        "myrtle",
+        "category:Nature/Shrubs"
+      ]
     }
   ]
 }

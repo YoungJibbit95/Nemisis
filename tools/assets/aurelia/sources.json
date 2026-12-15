@@ -498,6 +498,564 @@
           "bytes": 3017473
         }
       ]
+    },
+    {
+      "source_key": "dandelion_01",
+      "name": "Dandelion 01",
+      "authors": {
+        "Rob Tuytel": "Photography",
+        "Rico Cilliers": "Modeling"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/dandelion_01",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/dandelion_01",
+      "files_hash": "1aaae5d9ce759a84e3b9d381821c8647cefa7a85",
+      "files": {
+        "dandelion_01_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/dandelion_01/dandelion_01_2k.gltf",
+          "bytes": 8915,
+          "md5": "4bf8d20857e23781978a238d0552e3bf",
+          "sha256": "06f560226c9a54fa29c60cb7cb3f6b508c07f5787ceaf0ab9146da291d00ed57"
+        },
+        "dandelion_01.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dandelion_01/dandelion_01.bin",
+          "bytes": 1676648,
+          "md5": "a44fda5ce48c4f194791dc0d2e2b1312",
+          "sha256": "ccff5a564f56a69374c09c25ae86c3684c46329309b4eef4569255b1ad54bdd0"
+        },
+        "textures/dandelion_01_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dandelion_01/dandelion_01_arm_2k.jpg",
+          "bytes": 1499438,
+          "md5": "4dd92440607d04ba33a63fa6f851fe90",
+          "sha256": "3bee6803f9b0775901524da1a7feb711c0857c0305eef4cd2d721ae3d3e50a60",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/dandelion_01_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dandelion_01/dandelion_01_nor_gl_2k.jpg",
+          "bytes": 1684671,
+          "md5": "1a949a215faea1ff3a8a34d11cb552e6",
+          "sha256": "d709fa1f58abc1d3e6c3b5b023122a06bf10f7b3e32f6ea547dd7e2e1c155f96",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/dandelion_01_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dandelion_01/dandelion_01_diff_2k.jpg",
+          "bytes": 1466191,
+          "md5": "e8336416dbb341895680642f0cea619a",
+          "sha256": "565a926562a7a2e7b4af99b85da2a7aabff70d7e2238511245a601901fab182f",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/dandelion_01_alpha_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dandelion_01/dandelion_01_alpha_2k.jpg",
+          "bytes": 521232,
+          "md5": "40a1f90906b501552d8b23148a904298",
+          "sha256": "a2c1a90ab0343a0992059bc00623cf2fb038df670922629739e3df1ac4c92337",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "geometry": "dandelion_01_2k.gltf",
+      "alpha": {
+        "dandelion_01": "textures/dandelion_01_alpha_2k.jpg"
+      },
+      "exports": [
+        {
+          "id": "env_aur_taraxacum",
+          "category": "Nature/Wildflowers",
+          "tags": [
+            "botany",
+            "foliage",
+            "parco",
+            "dandelion",
+            "loewenzahn"
+          ],
+          "node": "dandelion_01_e_LOD0",
+          "triangle_budget": 48000,
+          "mask_resolution": 768,
+          "cutoff": 0.5,
+          "canopy_size": 1024,
+          "sha256": "ed93fb59c4308ed64f62082b0030ad216d8247e537b84dfc9b0f78f08288268b",
+          "bytes": 1402604,
+          "index_lods": true
+        }
+      ]
+    },
+    {
+      "source_key": "flower_heliophila",
+      "name": "Flower Heliophila",
+      "authors": {
+        "Jenelle van Heerden": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/flower_heliophila",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/flower_heliophila",
+      "files_hash": "2e29fbc25028f76af4a3dc86cfb3b6480cf85d51",
+      "files": {
+        "flower_heliophila_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/flower_heliophila/flower_heliophila_2k.gltf",
+          "bytes": 5983,
+          "md5": "c2c117e25a9427e3d01e0426f40e3e78",
+          "sha256": "56273c2d26e71bd065bebe9940b038af23221e9ab533454707233e83cd6fc59e"
+        },
+        "textures/flower_heliophila_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_heliophila/flower_heliophila_diff_2k.jpg",
+          "bytes": 1054550,
+          "md5": "8f8f66f9ef3504f8ed0ef45df3895679",
+          "sha256": "f05085bc8559fd44624b36d111c5a6961229a179614c8753ceedada258dae120",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/flower_heliophila_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_heliophila/flower_heliophila_nor_gl_2k.jpg",
+          "bytes": 1779614,
+          "md5": "c5d6031c5ee1a2ad443174e0a451edbe",
+          "sha256": "c81eb7f890c12cdccdfcfff39da4dbba4fa1681779ad1aebdc859e13202d6b57",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/flower_heliophila_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_heliophila/flower_heliophila_arm_2k.jpg",
+          "bytes": 1365768,
+          "md5": "24045fd6ad44cf651088d0004c99b4dc",
+          "sha256": "80af69d85d79635b360ed00e080ca2ad7cd9f7d2921bf7f156eaf4d3ce2807f4",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "flower_heliophila.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/flower_heliophila/flower_heliophila.bin",
+          "bytes": 2519780,
+          "md5": "68a757b5563acc23b3d92959f6c07c2d",
+          "sha256": "dd5cba0ea1890ed9dc2e13e109551cefd069fe47bb34f8deb2b302af76b2bab1"
+        },
+        "textures/flower_heliophila_alpha_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/flower_heliophila/flower_heliophila_alpha_2k.jpg",
+          "bytes": 144389,
+          "md5": "207df7c154883dffc774176b72e07629",
+          "sha256": "c1263bdc855079338aa81c192da0f1e64a887c2e7094fbb920b9a6cce5e1ba63",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "geometry": "flower_heliophila_2k.gltf",
+      "alpha": {
+        "flower_heliophila": "textures/flower_heliophila_alpha_2k.jpg"
+      },
+      "exports": [
+        {
+          "id": "env_aur_heliophila",
+          "category": "Nature/Wildflowers",
+          "tags": [
+            "botany",
+            "foliage",
+            "parco",
+            "blue",
+            "flowers",
+            "blue",
+            "flax"
+          ],
+          "node": "flower_heliophila_small",
+          "triangle_budget": 48000,
+          "mask_resolution": 768,
+          "cutoff": 0.5,
+          "canopy_size": 1024,
+          "sha256": "76be5a2906a097c3d20d93a150f913f3e7d134b9efd1530bbaa8de6ce6f4acb5",
+          "bytes": 1707432,
+          "index_lods": true
+        }
+      ]
+    },
+    {
+      "source_key": "nettle_plant",
+      "name": "Nettle Plant",
+      "authors": {
+        "Rob Tuytel": "Photography",
+        "Rico Cilliers": "modeling"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/nettle_plant",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/nettle_plant",
+      "files_hash": "8f65dcb085e502c39e2abfa0161f4de2b43c6096",
+      "files": {
+        "nettle_plant_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/nettle_plant/nettle_plant_2k.gltf",
+          "bytes": 10450,
+          "md5": "b684bcbe68aa98aa7988e3fa3b40ffd1",
+          "sha256": "75e1debf2fce510fb119847ec4a427d6dea4de33a1aac3e6484d880845e4047b"
+        },
+        "textures/nettle_plant_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/nettle_plant/nettle_plant_nor_gl_2k.jpg",
+          "bytes": 2356297,
+          "md5": "f9c7a2f400685159583a75221e06bfa8",
+          "sha256": "90d75c7ac70df26d6abb938e14676b0ecc08e35a596034a47f54865a5ab283a2",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "nettle_plant.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/nettle_plant/nettle_plant.bin",
+          "bytes": 956560,
+          "md5": "975cb59d9f42871bb448de70aeecbc01",
+          "sha256": "24810f9d80b5fafdd71e1599b0cc81afa3eb9b744cfa8bf388c5e9f30271ba46"
+        },
+        "textures/nettle_plant_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/nettle_plant/nettle_plant_diff_2k.jpg",
+          "bytes": 1197929,
+          "md5": "bd08db8a634d02c12a0cf4f4daac8937",
+          "sha256": "7baf0c5bf0695ddbba590baba686e284803244703959092526eb2bc226724351",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/nettle_plant_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/nettle_plant/nettle_plant_arm_2k.jpg",
+          "bytes": 1566589,
+          "md5": "dee323f552417bf65614c1f9bbb73214",
+          "sha256": "94a5bcfdb6c00f3f44105e06eef9cc759e6826bf30bd3ef56c4991b18691d230",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/nettle_plant_alpha_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/nettle_plant/nettle_plant_alpha_2k.jpg",
+          "bytes": 646589,
+          "md5": "1108b7fc28990e751b04920f4ec98fb1",
+          "sha256": "b606b6140f7291f7aaf62289d99b7ffc9f9aa4f50effa07d001e4594055555cc",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "geometry": "nettle_plant_2k.gltf",
+      "alpha": {
+        "nettle_plant": "textures/nettle_plant_alpha_2k.jpg"
+      },
+      "exports": [
+        {
+          "id": "env_aur_urtica",
+          "category": "Nature/Plants",
+          "tags": [
+            "botany",
+            "foliage",
+            "parco",
+            "nettle",
+            "brennnessel"
+          ],
+          "node": "nettle_plant_medium_a_LOD0",
+          "triangle_budget": 48000,
+          "mask_resolution": 768,
+          "cutoff": 0.5,
+          "canopy_size": 1024,
+          "sha256": "fcda9ce5a5851d1bd963ac93f3560e415c470d79960691a7807cd8a630b2f2c5",
+          "bytes": 1818000,
+          "index_lods": true
+        }
+      ]
+    },
+    {
+      "source_key": "periwinkle_plant",
+      "name": "Periwinkle Plant",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/periwinkle_plant",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/periwinkle_plant",
+      "files_hash": "914403d31fda1dc15ff457e71e96ab7476134019",
+      "files": {
+        "periwinkle_plant_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/periwinkle_plant/periwinkle_plant_2k.gltf",
+          "bytes": 15189,
+          "md5": "44360496e88a0d45c8264b7038bbd145",
+          "sha256": "cda329e19910e9db4ba9917fbd011747932e56c200caa6a857ceccceeaa0ffc2"
+        },
+        "textures/periwinkle_plant_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/periwinkle_plant/periwinkle_plant_nor_gl_2k.jpg",
+          "bytes": 1321652,
+          "md5": "1155b5e4229b0ad518e9581da6a880e9",
+          "sha256": "79de7d76a4c25fc2676fb831abe850420c10834539557da895fa9299a237df05",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/periwinkle_plant_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/periwinkle_plant/periwinkle_plant_diff_2k.jpg",
+          "bytes": 1025276,
+          "md5": "b09235daae59c35d2053c69d7f07ef5d",
+          "sha256": "015ae7b001fa72a2be9a4297590e30d9e29ec4d686ca1f19d8a313671ac3d137",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/periwinkle_plant_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/periwinkle_plant/periwinkle_plant_arm_2k.jpg",
+          "bytes": 923660,
+          "md5": "dc02c1e078231764a07b34c4b37589cc",
+          "sha256": "af1d10211821e872a98f4496c40311bdd84793b96ca7b5b09ec782d0bf057f22",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "periwinkle_plant.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/periwinkle_plant/periwinkle_plant.bin",
+          "bytes": 1859752,
+          "md5": "dd2ff3280b0d69c3b03fed2753a6ee84",
+          "sha256": "f039855d84d59f764838285c2b041a5cf255d103afc856e219a62482826d9655"
+        },
+        "textures/periwinkle_plant_opacity_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/periwinkle_plant/periwinkle_plant_opacity_2k.jpg",
+          "bytes": 332123,
+          "md5": "4c1008eab3bb10502facab13c029146e",
+          "sha256": "f95fc74df6495818d89e3183d79eaca612174482a4365a0f3a75d8fe0535f37d",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "geometry": "periwinkle_plant_2k.gltf",
+      "alpha": {
+        "periwinkle_plant": "textures/periwinkle_plant_opacity_2k.jpg"
+      },
+      "exports": [
+        {
+          "id": "env_aur_vinca",
+          "category": "Nature/Wildflowers",
+          "tags": [
+            "botany",
+            "foliage",
+            "parco",
+            "periwinkle",
+            "immergruen"
+          ],
+          "node": "periwinkle_plant_06_LOD0",
+          "triangle_budget": 48000,
+          "mask_resolution": 768,
+          "cutoff": 0.5,
+          "canopy_size": 1024,
+          "sha256": "71d4f6afd07d8b01e3ed43fb947386a2b7c67ff401e99eb413c6fe0f4caea330",
+          "bytes": 1159572,
+          "index_lods": true
+        }
+      ]
+    },
+    {
+      "source_key": "shrub_sorrel_01",
+      "name": "Shrub Sorrel 01",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/shrub_sorrel_01",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/shrub_sorrel_01",
+      "files_hash": "65530d7157644eab84ae2b32da08acd26efa07f6",
+      "files": {
+        "shrub_sorrel_01_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/shrub_sorrel_01/shrub_sorrel_01_2k.gltf",
+          "bytes": 17428,
+          "md5": "ac909c509e20613f8f1fdab2db3b49e7",
+          "sha256": "803e54269cd9cd787eef44a797b399e6d7c433e897013602dd3569bf45ceb164"
+        },
+        "textures/shrub_sorrel_01_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_sorrel_01/shrub_sorrel_01_diff_2k.jpg",
+          "bytes": 1208902,
+          "md5": "8fd8dac54992e90fb4d6548cc24ac627",
+          "sha256": "956ea2f96f3d8a1156233b773293fdef8d255ff0e076e69ddb05ff66695e7d4c",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "shrub_sorrel_01.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/shrub_sorrel_01/shrub_sorrel_01.bin",
+          "bytes": 110936,
+          "md5": "5b6481fc43f4dc36ab4e80d79a19119f",
+          "sha256": "725f46bf6d330486bf22d4b897fa1d8ef01cdc77a72f1400a3939f86740b4e5d"
+        },
+        "textures/shrub_sorrel_01_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_sorrel_01/shrub_sorrel_01_arm_2k.jpg",
+          "bytes": 613088,
+          "md5": "b157675c3fba855286cba25b5e01a84a",
+          "sha256": "376e8d768a156b6f498df7d639df83056607b5c4c0334b2079a6a8838d52dd2f",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/shrub_sorrel_01_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_sorrel_01/shrub_sorrel_01_nor_gl_2k.jpg",
+          "bytes": 1751781,
+          "md5": "c78a33b5d4c11f007fbd43aef8daca98",
+          "sha256": "de0374dcb0c346d1fc9ac4a9babb60b9aa70fc8f55db991f89683dbc949e98a1",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/shrub_sorrel_01_alpha_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_sorrel_01/shrub_sorrel_01_alpha_2k.jpg",
+          "bytes": 307546,
+          "md5": "3b4d3ca2726f0ea40ce8bf89c7608bab",
+          "sha256": "12c94409570c3315dd6956d9e871aff939d9e1a91705f0c6b66c2632a208c24b",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "geometry": "shrub_sorrel_01_2k.gltf",
+      "alpha": {
+        "shrub_sorrel_01": "textures/shrub_sorrel_01_alpha_2k.jpg"
+      },
+      "exports": [
+        {
+          "id": "env_aur_oxalis",
+          "category": "Nature/Wildflowers",
+          "tags": [
+            "botany",
+            "foliage",
+            "parco",
+            "sorrel",
+            "sauerklee"
+          ],
+          "node": "shrub_sorrel_01_d",
+          "triangle_budget": 48000,
+          "mask_resolution": 768,
+          "cutoff": 0.5,
+          "canopy_size": 1024,
+          "sha256": "d6381979f5a217e6c45e6cc099202158918ead354cef8d9db05acfe6c4799659",
+          "bytes": 1104008,
+          "index_lods": true
+        }
+      ]
+    },
+    {
+      "source_key": "shrub_04",
+      "name": "Shrub 04",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/shrub_04",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/shrub_04",
+      "files_hash": "e2ec49df49d4a6ee25e245f493249e07a42a9b7d",
+      "files": {
+        "shrub_04_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/shrub_04/shrub_04_2k.gltf",
+          "bytes": 2882,
+          "md5": "7a6f451aea5cc9bae36ce9b027dc25cf",
+          "sha256": "4dee67a480bdcf0f63f3144aea4de00943833e18c576086ffc4ee7b9f82017ed"
+        },
+        "textures/shrub_04_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_04/shrub_04_arm_2k.jpg",
+          "bytes": 1005689,
+          "md5": "f37749dbbfe57024799df7b96f896643",
+          "sha256": "030c84b34ed22469c281310d2b18c298892f78d25518be061e8f0fe22e7423d7",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "shrub_04.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_04/shrub_04.bin",
+          "bytes": 749084,
+          "md5": "987a672e598f9dc04b6d23cb8f36d697",
+          "sha256": "cb442c39682e54cc63f912aa78ab17a03566f947a61adbbbaaa6473166744f01"
+        },
+        "textures/shrub_04_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_04/shrub_04_nor_gl_2k.jpg",
+          "bytes": 1428577,
+          "md5": "ca4ecc50015a85e38675a4967e843485",
+          "sha256": "dd2a0aea75996a390f10fd82aa24166263713d02c42ff68edaaaf7d0a884f5eb",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/shrub_04_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_04/shrub_04_diff_2k.jpg",
+          "bytes": 1202317,
+          "md5": "76f10cb443bc5964ec9484cfea474196",
+          "sha256": "a45e95f3c78c31a1d411c58232089bd472bb31ebe146ba4237c3f1a930f49fc9",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/shrub_04_alpha_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_04/shrub_04_alpha_2k.jpg",
+          "bytes": 181176,
+          "md5": "41838677f97db4232c293b22a6f6ae5e",
+          "sha256": "2f4389fee193419ff7f934e3395b8e57678f2a78d0a04ee28341eb90c8b88c2e",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "geometry": "shrub_04_2k.gltf",
+      "alpha": {
+        "shrub_04": "textures/shrub_04_alpha_2k.jpg"
+      },
+      "exports": [
+        {
+          "id": "env_aur_thicket",
+          "category": "Nature/Shrubs",
+          "tags": [
+            "botany",
+            "foliage",
+            "parco",
+            "shrub",
+            "bush",
+            "strauch"
+          ],
+          "node": "shrub_04",
+          "triangle_budget": 48000,
+          "mask_resolution": 512,
+          "cutoff": 0.5,
+          "canopy_size": 1024,
+          "epsilon": 1.25,
+          "sha256": "e73cbf9acc244923a5a37f3cdb016a2077fa3311c5edcc9fb53103eacaa6c328",
+          "bytes": 2733508,
+          "index_lods": true
+        }
+      ]
     }
   ]
 }

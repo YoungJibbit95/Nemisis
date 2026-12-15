@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_market_counter_trim",
+  "source": "tools/assets/aurelia/market_detail.py",
+  "export": "assets/generated/aurelia/env_aur_market_counter_trim.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    3.0,
+    0.9,
+    1.38
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 264,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "e4f8ea1d444e4de4e875eab985e15e69b6170a40f18ac9138e9a277be1e60246"
+}
