@@ -1,6 +1,30 @@
 # Recovery progress
 
-## Aurelia Â· Rione Â· 15 December 2026
+## Iris · First-person game art · 15 December 2026
+
+FP08 uses the metadata contract from [NovaCore #162](https://github.com/YoungJibbit95/Novacore-Engine/pull/162)
+at 577a7c8fc665923858d297922f2ab2e4a51bce7e. Rebuild consumers after
+this change. Both NOVACORE pins refer to that revision.
+
+With NEMISIS_BUILD_PROJECT_FPS_CANDIDATE and NEMISIS_ENABLE_HAND_IK on,
+the Ready manifest selects iris_ready.glb in Aurelia. The cook retains
+rifle_ready.glb as a reference and leaves the normalized source intact.
+The new variant defaults to the folded pose. Iris_Fold and Iris_Unfold
+are reversible 0.32 s glTF clips for model inspection. There is no live
+switch, loadout change or new match rule. The three original props are
+available under Equipment / First person. Retain the [credits](../../assets/project_assets/iris/CREDITS.md)
+when redistributing. The derivative carries the credit and change note.
+
+[Local Vulkan views](visual/iris-ready.jpg) show the same optic on the
+market and the shop approach. The posed camera measured less than
+0.05 pixel reticle error at both fully blended views, 1920 × 1080.
+Zero texture budget rejects and zero material fallback frames in the
+4,800-frame capture. The CLion playtest and Studio startup probes passed
+with 4,027 map objects and 405 catalog records. The MSVC Debug consumer
+suite passed 83/83 against the engine candidate with the same tree.
+Next, evaluate viewmodel motion during turns and transitions separately.
+
+## Aurelia · Rione · 15 December 2026
 
 AUR07 builds on [#177](https://github.com/YoungJibbit95/Nemisis/pull/177)
 at 1e20841 with the #160 engine pin 368e0a4. The 4,027 editable objects
@@ -16,7 +40,7 @@ licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Independent route audit and the standard-library verifier cover the
 existing walks, local collision recipes, transformed passages, painted
 ground and blade exclusions. The offline checks do not prove frame pacing.
-A paired local Release Vulkan run at 1920 Ã— 1080 Standard, 1,024 MiB,
+A paired local Release Vulkan run at 1920 × 1080 Standard, 1,024 MiB,
 11,009 frames on the same camera route gave 3.26 / 5.46 ms median / p99
 on #177 and 4.05 / 7.01 ms here. Zero final budget rejects and zero
 fallback frames on both runs. The 6.06 ms budget was exceeded on 12.77%
