@@ -82,7 +82,7 @@ def verify_column(root):
         )
         require(math.sqrt(2) * 0.28 < 0.43 - 0.014, "column must surround box corners")
     require(
-        len([o for o in world["objects"] if o.get("blocksMovement")]) == 522,
+        len([o for o in world["objects"] if o.get("blocksMovement")]) == 568,
         "solid count",
     )
     print("Verified eight fluted pavilion columns and unchanged collider envelopes")

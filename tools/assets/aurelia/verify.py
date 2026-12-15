@@ -16,6 +16,8 @@ from verify_canopies import verify_canopies
 from verify_citrus import verify_citrus
 from verify_column import verify_column
 from verify_garden_canopy import verify_garden_canopy
+from verify_isolato import verify_isolato
+from verify_vicoli import verify_houses, verify_walks
 from verify_market_detail import verify_market_detail
 from verify_palazzo import verify_palazzo
 
@@ -377,8 +379,11 @@ def main():
         require(meta["sha256"] == hashlib.sha256(data).hexdigest(), name)
         verify_mesh(data, meta, name)
     verify_market_detail(args.root)
+    verify_isolato(args.root)
+    verify_houses(objects, by_id)
+    verify_walks(objects)
     print(
-        f"Verified {len(seen)} Poly Haven exports, three Mint variants and fifteen original meshes"
+        f"Verified {len(seen)} Poly Haven exports, three Mint variants and eighteen original meshes"
     )
 
 
