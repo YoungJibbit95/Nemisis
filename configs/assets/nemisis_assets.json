@@ -4623,6 +4623,66 @@
         "fioraio",
         "category:Architecture/Townhouses"
       ]
+    },
+    {
+      "id": "prop_iris_holographic_sight",
+      "source": "assets/project_assets/iris/prop_iris_holographic_sight.glb",
+      "cooked": "assets/project_assets/iris/prop_iris_holographic_sight.glb",
+      "kind": "mesh",
+      "estimated_bytes": 87100,
+      "streamable": true,
+      "priority": 25,
+      "tags": [
+        "equipment",
+        "first_person",
+        "iris",
+        "attachment",
+        "glb",
+        "cc-by-4.0",
+        "holographic",
+        "sight",
+        "category:Equipment/First person"
+      ]
+    },
+    {
+      "id": "prop_iris_rifle_suppressor",
+      "source": "assets/project_assets/iris/prop_iris_rifle_suppressor.glb",
+      "cooked": "assets/project_assets/iris/prop_iris_rifle_suppressor.glb",
+      "kind": "mesh",
+      "estimated_bytes": 132568,
+      "streamable": true,
+      "priority": 25,
+      "tags": [
+        "equipment",
+        "first_person",
+        "iris",
+        "attachment",
+        "glb",
+        "cc-by-4.0",
+        "rifle",
+        "suppressor",
+        "category:Equipment/First person"
+      ]
+    },
+    {
+      "id": "prop_iris_vertical_foregrip",
+      "source": "assets/project_assets/iris/prop_iris_vertical_foregrip.glb",
+      "cooked": "assets/project_assets/iris/prop_iris_vertical_foregrip.glb",
+      "kind": "mesh",
+      "estimated_bytes": 101844,
+      "streamable": true,
+      "priority": 25,
+      "tags": [
+        "equipment",
+        "first_person",
+        "iris",
+        "attachment",
+        "glb",
+        "cc-by-4.0",
+        "vertical",
+        "foregrip",
+        "category:Equipment/First person"
+      ]
     }
   ]
 }

@@ -1,0 +1,36 @@
+{
+  "id": "prop_iris_rifle_suppressor",
+  "source": "assets/project_assets/iris/prop_iris_rifle_suppressor.glb",
+  "export": "assets/project_assets/iris/prop_iris_rifle_suppressor.glb",
+  "category": "prop",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "dimensions_m": [
+    0.176,
+    0.0416,
+    0.0416
+  ],
+  "origin": "Original glTF node transform",
+  "collision": "none",
+  "sockets": [],
+  "lods": [],
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+    "vinish.dev"
+  ],
+  "attribution": "\"Rifle Suppressor\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+  "external_assets": [
+    "https://vinish.dev/free-3d-models/ammo-scopes-and-attachments",
+    "https://vinish-models.pages.dev/ammo-scopes-and-attachments/rifle-suppressor.glb"
+  ],
+  "sha256": "a2a8373ea8e660cefe4eb03f4efe88f42fa2977232ff9f89f40e5239215663a2",
+  "modifications": "none",
+  "triangles": 4536,
+  "target_dimensions_m": [
+    0.176,
+    0.0416,
+    0.0416
+  ]
+}

@@ -2113,7 +2113,8 @@ void checkM4SupportFingers(const novacore::assets::GltfMeshData& arms,
     }
 }
 
-void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, bool aimSequence = false) {
+void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, bool aimSequence = false,
+                                              const char* model = "iris_ready.glb") {
     using namespace novacore;
     namespace dev = nemisis::dev;
     namespace player = nemisis::player;
@@ -2121,7 +2122,7 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
     assets::GltfMeshData arms, body, weapon;
     bool imported = true;
     for (auto [name, mesh] : {std::pair{"arms_ready.glb", &arms}, std::pair{"body_ready.glb", &body},
-                             std::pair{"rifle_ready.glb", &weapon}}) {
+                             std::pair{model, &weapon}}) {
         const auto load = assets::loadGltfMeshData(root / name, *mesh);
         for (const auto& error : load.errors) { std::cerr << name << ": " << error << '\n'; }
         imported &= load.ok();
@@ -2168,7 +2169,7 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                     ? player::PlayerGripPose::Sidearm :
                     rifle ? player::PlayerGripPose::RifleSupport : player::PlayerGripPose::Standard;
                 assets::GltfMeshData mesh;
-                const auto path = rifle ? root / "rifle_ready.glb" : std::filesystem::path(NEMISIS_SOURCE_ROOT) /
+                const auto path = rifle ? root / model : std::filesystem::path(NEMISIS_SOURCE_ROOT) /
                     "assets/processed/normalized/project_assets" / (std::string(id) + ".glb");
                 expect(assets::loadGltfMeshData(path, mesh).ok(), "real compact weapon imports");
                 assets::AssetRecord record;
@@ -3045,6 +3046,7 @@ int main(int argc, char** argv) {
     }
 #if defined(NEMISIS_PROJECT_FPS_CANDIDATE_ROOT) && defined(NEMISIS_ENABLE_HAND_IK)
     if (argc == 2 && std::string_view(argv[1]) == "--ready-only") {
+        testProjectReadyUsesOneConstrainedPose(true, true, "rifle_ready.glb");
         testProjectReadyUsesOneConstrainedPose();
         testProjectReadyUsesOneConstrainedPose(true);
         testProjectReadyUsesOneConstrainedPose(true, true);
