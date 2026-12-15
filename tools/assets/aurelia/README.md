@@ -13,7 +13,7 @@ outside the tracked tree. Runtime and CI use only the committed outputs.
 
 ## Market kit
 
-Search for **aurelia** in Content Browser for the 17 catalog entries.
+Search for **aurelia** in Content Browser for the 20 catalog entries.
 The red and ochre fabric canopies share a crossbeam pivot. Each roof is a
 single selectable GLB. The 24 roofs replace the old decorative stripe,
 valance and roof boxes. Each row keeps its existing solid posts. The
@@ -99,3 +99,27 @@ The generator reads the existing CC0 texture
 the dimensions, source hash, mesh hash and triangle count beside each GLB.
 The cupola starts at the column tops. Place consecutive arches eight metres
 apart on the Z axis. The study keeps gameplay collision in separate boxes.
+
+## South market facades
+
+The three original modules have a base-centred pivot, Y up, and face −Z.
+Each mesh has one primitive, a 1K base colour and 256 px normal and
+metallic-roughness maps. The offline cook uses the same packer and
+dependencies as the canopies. Reproduce the set outside the source tree.
+
+```powershell
+py -3 -B tools/assets/aurelia/palazzo.py --output-root build/facade-cook
+py -3 -S -B tools/assets/aurelia/verify.py
+```
+
+| Module | Instances | Triangles per mesh |
+| --- | ---: | ---: |
+| Shuttered window | 34 | 468 |
+| Painted iron balcony | 5 | 324 |
+| Terracotta eave | 2 | 708 |
+
+The window origin sits 13 cm in front of the supporting wall. Check
+the full frame against the wall or lintel when moving a window. Use
+the integrated sill in place of a separate sill box. Each detail is
+selectable in Studio. The existing walls and floors retain collision.
+These meshes have a single level of detail.

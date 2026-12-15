@@ -1,5 +1,27 @@
 # Recovery progress
 
+## Aurelia · South market facades · 15 December 2026
+
+AUR03 follows the [afternoon market](https://github.com/YoungJibbit95/Nemisis/pull/163).
+The [native view](visual/aurelia-palazzo.png) uses a temporary camera
+at (−3, 0, 17) behind the fountain. The playable start remains (0, 0, −13).
+The [three authored modules](../../tools/assets/aurelia/README.md)
+replace decorative boxes on the houses, trattoria and workshop. Windows
+that used to mask the workshop and trattoria doorways now sit on masonry.
+Buildings with solid cores remain closed. Balconies are visual details.
+
+The 522 movement boxes match the previous world, including IDs, order
+and transforms. The 26 sampled routes remain connected in the 0.5 m
+occupancy grid. The clean consumer passed 68 non-GPU MSVC Debug tests on
+the engine pin. Two cooks matched and the two canopies were unchanged.
+
+The local MinGW build with NovaCore e6ae7c4 opened 1,686 objects and
+341 catalog entries in World Studio. At the original market spawn a
+1280 × 720 game probe with the local first person rig recorded 628 shadow
+casters, 634 textured draws, 956,596,224 bytes of resident material images
+in a 1 GiB budget and no rejected textures or fallback draws. This short
+probe checks residency and placement. It does not measure frame pacing.
+
 ## Player movement and camera · 15 December 2026
 
 MOV165, FP165 and ANM165 follow the [market study](https://github.com/YoungJibbit95/Nemisis/pull/163).
