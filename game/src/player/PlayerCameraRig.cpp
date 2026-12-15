@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace nemisis::player {
 
@@ -245,11 +246,24 @@ CameraRigFrame updateCameraRig(
     const bool landedThisFrame = state.initialized &&
         state.previousMovementMode == movement::MovementMode::Airborne &&
         (input.movementMode == movement::MovementMode::Grounded || isSliding(input.movementMode));
+    // The held weight responds on contact. The eyes sample the previous
+    // compression so the first landing frame follows the solved eye height.
+    const float landingEyeOffset = state.landingKick * motionScale *
+        std::lerp(0.28F, 0.07F, clamp01(input.weapon.adsAlpha));
+    const float recovery = std::max(1.0F, tuning.landingKickRecovery);
     if (landedThisFrame) {
         const float impactSpeed = std::clamp(-state.previousVerticalVelocity / 12.0F, 0.0F, 1.0F);
-        state.landingKick = std::max(state.landingKick, tuning.landingKickMeters * impactSpeed);
+        const float peak = tuning.landingKickMeters * impactSpeed;
+        const float impulseVelocity = std::numbers::e_v<float> * recovery * (peak - state.landingKick);
+        state.landingKickVelocity = std::max(state.landingKickVelocity, impulseVelocity);
     }
-    state.landingKick *= std::exp(-std::max(0.0F, tuning.landingKickRecovery) * dt);
+    // Exact integration of a critically damped spring. For an isolated
+    // landing the compression peaks at 1 / recovery seconds and releases
+    // without oscillating.
+    const float spring = state.landingKickVelocity + recovery * state.landingKick;
+    const float decay = std::exp(-recovery * dt);
+    state.landingKick = (state.landingKick + spring * dt) * decay;
+    state.landingKickVelocity = (state.landingKickVelocity - recovery * spring * dt) * decay;
 
     if (state.initialized && dt > 0.00001F) {
         const float targetYawVelocity = shortestAngleDelta(state.previousAuthoredView.yawDegrees, input.authoredView.yawDegrees) / dt;
@@ -292,9 +306,9 @@ CameraRigFrame updateCameraRig(
         state.headBobOffset = lerpVec3(state.headBobOffset, targetBob, positionT);
         auto position = eyePosition + state.headBobOffset;
         // Keep the height filter for steps and stance changes. Takeoff, flight and
-        // the first contact tick follow the solved height immediately.
+        // the first contact tick take the solved base height immediately.
         if (!isAirborne(input.movementMode) && !isAirborne(state.previousMovementMode)) {
-            position.y = lerp(state.position.y, targetPosition.y, positionT);
+            position.y = lerp(state.position.y + state.landingEyeOffset, targetPosition.y, positionT);
         }
         state.position = position;
         state.weaponSwayOffset = lerpVec3(state.weaponSwayOffset, targetSway, positionT);
@@ -311,6 +325,8 @@ CameraRigFrame updateCameraRig(
         state.speed01 = lerp(state.speed01, speed01, positionT);
         state.adsAlpha = lerp(state.adsAlpha, input.weapon.adsAlpha, fovT);
     }
+    state.position.y -= landingEyeOffset;
+    state.landingEyeOffset = landingEyeOffset;
     state.previousAuthoredView = input.authoredView;
     state.previousMovementMode = input.movementMode;
     state.previousVerticalVelocity = input.playerVelocity.y;
