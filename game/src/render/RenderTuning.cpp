@@ -221,6 +221,9 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
         frame.lighting.contactShadowsEnabled = video.shadowMethod == ShadowMethod::Contact ||
             video.shadowMethod == ShadowMethod::SunAndContact;
     }
+#if defined(NOVACORE_RENDER_HAS_GTAO)
+    if (!frame.lighting.contactShadowsEnabled) frame.gtaoStrength = 0.0F;
+#endif
     if (video.shadowResolution) frame.directionalShadows.resolution = video.shadowResolution;
     frame.worldMeshFrustumCulling &= video.frustumCullingEnabled;
     frame.worldBoxFrustumCulling &= video.frustumCullingEnabled;
