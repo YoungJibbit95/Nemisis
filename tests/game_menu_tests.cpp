@@ -632,10 +632,10 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     expect(!settings.video.frustumCullingEnabled, "the frustum optimization can be toggled directly");
     click(940, 350);
     expect(!settings.video.meshRangeCullingEnabled, "the second visibility row remains reachable");
-    click(940, 405);
+    click(940, 385);
     expect(!settings.video.skyReflectionsEnabled, "the sky reflection row remains reachable");
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
-    click(940, 460);
+    click(940, 431);
     expect(!settings.video.trainingFogEnabled, "the training fog row remains reachable");
 #endif
 #if defined(NOVACORE_RENDER_HAS_SOLAR_SKY) || defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
@@ -646,6 +646,17 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     expect(!settings.video.atmosphericEffectsEnabled, "the last weather row remains reachable by keyboard");
     release(actions);
 #endif
+    click(940, 523);
+    expect(settings.video.worldQuality == settings::WorldQuality::Balanced && shows("Balanced") &&
+        shows("World rendering"), "the last row offers upscaled HDR");
+    stats.linearHdrActive = true;
+    stats.worldRenderWidth = 1536;
+    stats.worldRenderHeight = 864;
+    click(940, 523);
+    expect(settings.video.worldQuality == settings::WorldQuality::Quality && shows("Quality") &&
+        shows("Linear HDR   1536 x 864"), "native selection keeps the actual startup resolution visible");
+    click(940, 523);
+    expect(settings.video.worldQuality == settings::WorldQuality::Standard, "the standard path remains selectable");
     click(1120, 205);
     expect(menu.selectedIndex() == 7 && shows("GAME PREFERENCES"), "the graphics back button returns to preferences");
 }

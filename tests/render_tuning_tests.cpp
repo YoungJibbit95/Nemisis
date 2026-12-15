@@ -467,6 +467,31 @@ void testVideoSettingsUseRenderedFrameContracts() {
     novacore::render::RenderFrameInfo menu;
     nemisis::render::applyVideoSettings(menu, video, false, false);
     expect(!menu.directionalShadows.enabled, "the graphics menu does not start a world shadow pass");
+    for (const auto quality : nemisis::settings::kWorldQualityLevels) {
+        auto profile = video;
+        profile.worldQuality = quality;
+        profile.skyReflectionsEnabled = true;
+        novacore::render::RendererCreateInfo info;
+        nemisis::render::applyVideoStartupSettings(info, profile);
+        const bool hdr = quality != nemisis::settings::WorldQuality::Standard;
+        expect(info.linearHdr == hdr && info.materialBlockCompression == hdr &&
+            info.materialStreamImagesPerFrame == (hdr ? 12U : 0U), "bounded material uploads follow the world profile");
+        expect(info.linearHdrScale == (quality == nemisis::settings::WorldQuality::Balanced ? 0.8F : 1.0F),
+            "only balanced mode scales the world target");
+        auto world = authored;
+        nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
+        expect(world.temporalResolve == hdr && world.gpuDrivenWorldBoxes == hdr &&
+            (world.indirectLightingStrength > 0) == hdr && (world.screenReflectionStrength > 0) == hdr,
+            "both enhanced modes enable the opaque HDR effects");
+        profile.worldQuality = hdr ? nemisis::settings::WorldQuality::Standard : nemisis::settings::WorldQuality::Quality;
+        nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
+        expect(world.temporalResolve == hdr && world.gpuDrivenWorldBoxes == hdr &&
+            (world.indirectLightingStrength > 0) == hdr && (world.screenReflectionStrength > 0) == hdr,
+            "pending profile edits do not change the running renderer");
+        profile.skyReflectionsEnabled = false;
+        nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
+        expect(world.screenReflectionStrength == 0, "reflection toggle also disables local reflections");
+    }
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     novacore::render::RendererCreateInfo startup;
     nemisis::render::applyVideoStartupSettings(startup, video);

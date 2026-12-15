@@ -1435,7 +1435,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     const bool practiceTargets = menu_.gameplayActive() && !matchRequested() && !greyboxWorld_.prototype && !greyboxWorld_.authored;
     const auto* privateFrame = facilityMatch_ && facilityMatch_->isPrivateMatch() ? &facilityMatch_->authoritative() : nullptr;
     const auto originalLineCount = frameInfo.worldLines.size();
-    render::applyVideoSettings(frameInfo, settings_.video, showWorld, !matchRequested());
+    render::applyVideoSettings(frameInfo, settings_.video, showWorld, !matchRequested(), backendStats.linearHdrActive);
     devConsole_.apply(frameInfo, practiceTargets ? &targetRange_ : nullptr, privateFrame,
                       privateFrame ? facilityMatch_->slot() : 0);
     if (options_.runPrivateMatchSmoke && privateFrame && consoleSmokeStep_ == 8) {

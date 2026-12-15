@@ -39,6 +39,10 @@ struct GameplaySettings final {
 };
 
 enum class ShadowMethod { SceneDefault, Off, Contact, Sun, SunAndContact };
+enum class WorldQuality { Standard, Balanced, Quality };
+inline constexpr std::array kWorldQualityLevels{
+    WorldQuality::Standard, WorldQuality::Balanced, WorldQuality::Quality};
+[[nodiscard]] std::string_view worldQualityId(WorldQuality quality);
 
 inline constexpr std::array kShadowMethods{
     ShadowMethod::SceneDefault, ShadowMethod::Off, ShadowMethod::Contact,
@@ -64,6 +68,7 @@ struct VideoSettings final {
     bool trainingFogEnabled = true;
     bool atmosphericEffectsEnabled = true;
     std::uint32_t materialAnisotropy = 4; // Startup cap for trilinear material maps. 1 keeps ordinary filtering.
+    WorldQuality worldQuality = WorldQuality::Standard;
     bool operator==(const VideoSettings&) const = default;
 };
 

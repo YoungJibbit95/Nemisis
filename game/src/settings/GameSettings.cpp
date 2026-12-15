@@ -39,6 +39,15 @@ std::string_view shadowMethodId(ShadowMethod method) {
     return "scene_default";
 }
 
+std::string_view worldQualityId(WorldQuality quality) {
+    switch (quality) {
+    case WorldQuality::Standard: return "standard";
+    case WorldQuality::Balanced: return "balanced";
+    case WorldQuality::Quality: return "quality";
+    }
+    return "standard";
+}
+
 GameSettings gameSettingsFromConfig(
     const novacore::core::ConfigDocument& document,
     GameSettings fallback) {
@@ -67,6 +76,10 @@ GameSettings gameSettingsFromConfig(
     fallback.video.showDebugWorldLines = boolOr(document, "video.show_debug_world_lines", fallback.video.showDebugWorldLines);
     fallback.video.bloomEnabled = boolOr(document, "video.bloom_enabled", fallback.video.bloomEnabled);
     auto& video = fallback.video;
+    if (const auto id = document.stringValue("video.world_quality")) {
+        const auto level = std::ranges::find(kWorldQualityLevels, *id, worldQualityId);
+        if (level != kWorldQualityLevels.end()) video.worldQuality = *level;
+    }
     if (const auto id = document.stringValue("video.shadow_method")) {
         const auto method = std::ranges::find(kShadowMethods, *id, shadowMethodId);
         if (method != kShadowMethods.end()) video.shadowMethod = *method;

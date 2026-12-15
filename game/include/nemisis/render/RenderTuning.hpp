@@ -54,6 +54,6 @@ struct DevRenderTuning final {
 
 void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video);
 void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
-    bool showWorld, bool localSession);
+    bool showWorld, bool localSession, bool activeHdr = false);
 
 } // namespace nemisis::render

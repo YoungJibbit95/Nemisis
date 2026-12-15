@@ -79,6 +79,7 @@ constexpr std::array<unsigned,9> kSettingGroups{0,0,1,0,1,1,2,2,1};
 enum class GraphicsSetting {
     Shadows, ShadowResolution, AntiAliasing, ImageBudget, Bloom, Anisotropy,
     FrustumCulling, MeshRangeCulling, SkyReflections, TrainingFog, TrainingAtmosphere,
+    WorldQuality,
 };
 
 struct GraphicsEntry final {
@@ -92,7 +93,7 @@ constexpr std::array kGraphicsEntries{
     GraphicsEntry{GraphicsSetting::Shadows, "Shadow method", "Choose sun shadow maps, contact shadows, or the map default."},
     GraphicsEntry{GraphicsSetting::ShadowResolution, "Sun shadow resolution", "Higher resolutions sharpen edges when sun shadows are active."},
 #if defined(NOVACORE_RENDER_HAS_FXAA)
-    GraphicsEntry{GraphicsSetting::AntiAliasing, "Antialiasing", "FXAA smooths world edges before the HUD is drawn."},
+    GraphicsEntry{GraphicsSetting::AntiAliasing, "FXAA", "Extra edge smoothing before the HUD. Balanced and Quality also use temporal AA."},
 #else
     GraphicsEntry{GraphicsSetting::AntiAliasing, "Antialiasing", "This renderer version has no antialiasing pass.", false},
 #endif
@@ -111,7 +112,7 @@ constexpr std::array kGraphicsEntries{
 #endif
     GraphicsEntry{GraphicsSetting::FrustumCulling, "Frustum culling", "Skip geometry outside the view when drawing the world."},
     GraphicsEntry{GraphicsSetting::MeshRangeCulling, "Mesh range culling", "Skip out-of-view spans within meshes that have spatial ranges."},
-    GraphicsEntry{GraphicsSetting::SkyReflections, "Sky reflections", "Use environment reflections where the map provides them."},
+    GraphicsEntry{GraphicsSetting::SkyReflections, "Reflections", "Reflect the environment. Balanced and Quality also reflect visible nearby surfaces."},
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     GraphicsEntry{GraphicsSetting::TrainingFog, "Training fog", "Show the map's height fog in local sessions. Match visibility is set by the map."},
 #endif
@@ -119,6 +120,8 @@ constexpr std::array kGraphicsEntries{
     GraphicsEntry{GraphicsSetting::TrainingAtmosphere, "Training weather effects",
         "Allow map-authored cloud motion and atmospheric effects in local sessions."},
 #endif
+    GraphicsEntry{GraphicsSetting::WorldQuality, "World rendering",
+        "Restart for HDR, temporal AA and reflections. Balanced renders at 80%, Quality at 100%."},
 };
 
 constexpr UiRect kGraphicsBack{1004, 192, 230, 33};
@@ -126,9 +129,9 @@ constexpr UiRect kGraphicsBack{1004, 192, 230, 33};
 constexpr UiRect graphicsSettingRect(std::size_t index) {
     // Both columns end above the help divider even with every optional effect present.
     constexpr std::size_t imageRows = 6;
-    static_assert(kGraphicsEntries.size() <= imageRows + 5);
+    static_assert(kGraphicsEntries.size() <= imageRows * 2);
     if (index < imageRows) return {248.F, 273.F + static_cast<float>(index) * 46.F, 487.F, 40.F};
-    return {749.F, 273.F + static_cast<float>(index - imageRows) * 55.F, 487.F, 50.F};
+    return {749.F, 273.F + static_cast<float>(index - imageRows) * 46.F, 487.F, 40.F};
 }
 
 template <typename Choice, std::size_t Size>
@@ -157,7 +160,7 @@ std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSetti
     case GraphicsSetting::ShadowResolution:
         return video.shadowResolution ? std::to_string(video.shadowResolution) : "Map default";
     case GraphicsSetting::AntiAliasing:
-        return entry.adjustable ? (video.fxaaEnabled ? "FXAA" : "Off") : "Unavailable";
+        return entry.adjustable ? (video.fxaaEnabled ? "On" : "Off") : "Unavailable";
     case GraphicsSetting::ImageBudget:
         return entry.adjustable && video.materialImageBudgetMiB ? std::to_string(video.materialImageBudgetMiB) + " MiB" : "Automatic";
     case GraphicsSetting::Anisotropy:
@@ -168,6 +171,13 @@ std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSetti
     case GraphicsSetting::SkyReflections: return stateLabel(video.skyReflectionsEnabled);
     case GraphicsSetting::TrainingFog: return stateLabel(video.trainingFogEnabled);
     case GraphicsSetting::TrainingAtmosphere: return stateLabel(video.atmosphericEffectsEnabled);
+    case GraphicsSetting::WorldQuality:
+        switch (video.worldQuality) {
+        case settings::WorldQuality::Standard: return "Standard";
+        case settings::WorldQuality::Balanced: return "Balanced";
+        case settings::WorldQuality::Quality: return "Quality";
+        }
+        return "Standard";
     }
     return {};
 }
@@ -843,6 +853,15 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
     const auto& entry = kGraphicsEntries[active];
     addLine(frame, 247, 550, 1236, 550, kEdge);
     addText(frame, 250, 562, 1.62F, kLilac, std::string(entry.detail));
+    if (entry.setting == GraphicsSetting::WorldQuality) {
+        std::string status = backend.linearHdrActive ? "Linear HDR" : "Standard";
+        if (backend.worldRenderWidth && backend.worldRenderHeight)
+            status += "   " + std::to_string(backend.worldRenderWidth) + " x " + std::to_string(backend.worldRenderHeight);
+        if (backend.temporalResolveActive) status += "   TAA";
+        if (backend.screenReflectionsActive) status += "   SSR";
+        if (backend.indirectLightingActive) status += "   Indirect light";
+        addText(frame, 250, 587, UiCanvas::fitTextScale(status, 740, 1.54F), kIvory, status);
+    }
     if (entry.setting == GraphicsSetting::ImageBudget) {
         constexpr std::uint64_t bytesPerMiB = 1024 * 1024;
         if (backend.materialImageBudgetBytes) {
@@ -1992,6 +2011,9 @@ void GameMenu::adjustCurrentValue(
             case GraphicsSetting::SkyReflections: video.skyReflectionsEnabled = !video.skyReflectionsEnabled; break;
             case GraphicsSetting::TrainingFog: video.trainingFogEnabled = !video.trainingFogEnabled; break;
             case GraphicsSetting::TrainingAtmosphere: video.atmosphericEffectsEnabled = !video.atmosphericEffectsEnabled; break;
+            case GraphicsSetting::WorldQuality:
+                video.worldQuality = cycleChoice(settings::kWorldQualityLevels, video.worldQuality, direction);
+                break;
             }
             return;
         }
