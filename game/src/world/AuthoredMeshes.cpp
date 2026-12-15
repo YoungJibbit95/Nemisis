@@ -11,19 +11,22 @@ namespace {
 std::optional<std::string> applySurface(AuthoredMeshes& set, novacore::assets::GltfMeshData& mesh,
     const novacore::world::WorldObject& object, const assets::GameAssetCatalog& catalog,
     const std::filesystem::path& projectRoot) {
-    auto image = set.surfaceImages.find(object.textureAssetId);
-    if (image == set.surfaceImages.end()) {
+    auto surface = set.surfaces.find(object.textureAssetId);
+    if (surface == set.surfaces.end()) {
         const auto* record = catalog.find(object.textureAssetId);
         if (!record) return "Unknown surface texture '" + object.textureAssetId + "'";
-        auto loaded = std::make_shared<novacore::assets::GltfImageData>();
-        if (auto error = novacore::assets::loadWorldSurfaceTexture(*record, projectRoot, *loaded)) return error;
+        auto loaded = std::make_shared<novacore::assets::WorldSurfaceMaterial>();
+        if (auto error = novacore::assets::loadWorldSurfaceMaterial(*record, projectRoot, *loaded)) return error;
         constexpr std::size_t imageBudget = 256U * 1024U * 1024U;
-        if (!loaded->encodedBytes || loaded->encodedBytes->size() > imageBudget - set.surfaceImageBytes)
+        const auto bytes = loaded->encodedSize();
+        if (set.surfaceImageBytes > imageBudget || bytes > imageBudget - set.surfaceImageBytes)
             return "Authored map exceeds shared surface image budget";
-        set.surfaceImageBytes += loaded->encodedBytes->size();
-        image = set.surfaceImages.emplace(object.textureAssetId, std::move(loaded)).first;
+        set.surfaceImageBytes += bytes;
+        surface = set.surfaces.emplace(object.textureAssetId, std::move(loaded)).first;
     }
-    return novacore::assets::applyWorldSurfaceTexture(mesh, *image->second, object.textureTiling);
+    if (std::holds_alternative<novacore::world::WorldBox>(object.data))
+        return novacore::assets::makeTexturedWorldBox(*surface->second, object.textureTiling, mesh);
+    return novacore::assets::applyWorldSurfaceTexture(mesh, surface->second->baseColor, object.textureTiling);
 }
 
 }
@@ -46,15 +49,13 @@ std::optional<std::string> addAuthoredMesh(AuthoredMeshes& set,
             novacore::assets::StaticMeshBounds bounds;
             if (auto error = novacore::assets::loadStaticWorldMesh(*record, projectRoot, mesh, bounds))
                 return object.id + ": " + *error;
-        } else {
-            mesh = novacore::assets::makeWorldUnitBox();
+        }
+        if (!object.textureAssetId.empty()) {
+            if (auto error = applySurface(set, mesh, object, catalog, projectRoot)) return object.id + ": " + *error;
         }
         const auto vertices=mesh.vertexCount(),indices=mesh.indexCount();
         if (vertices>2000000-set.vertices||indices>6000000-set.indices)
             return "Authored map exceeds shared static mesh geometry budget";
-        if (!object.textureAssetId.empty()) {
-            if (auto error = applySurface(set, mesh, object, catalog, projectRoot)) return object.id + ": " + *error;
-        }
         set.assets.emplace(key,std::make_shared<const novacore::assets::GltfMeshData>(std::move(mesh)));
         set.vertices+=vertices; set.indices+=indices;
     }

@@ -3,7 +3,7 @@
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "nemisis/movement/MovementSystem.hpp"
 #include "novacore/world/WorldJson.hpp"
-#include "novacore/assets/GltfDocument.hpp"
+#include "novacore/assets/WorldSurface.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -177,10 +177,52 @@ int main(int argc, char** argv) {
     surfaces.objects[2].textureTiling = 2;
     require(!nemisis::world::buildAuthoredWorld(surfaces,catalog,world,projectRoot),
         "import textured meshes and differently sized boxes from the actual game catalog");
+    {
+        auto tiled = surfaces;
+        constexpr auto paving = "tex_thd_aur_patterned_cobblestone_02_basecolor";
+        tiled.objects.front().textureAssetId = paving;
+        tiled.objects.back().textureAssetId = paving;
+        tiled.objects.back().textureTiling = 4;
+        tiled.objects[2].textureAssetId = paving;
+        GreyboxWorld market;
+        require(!nemisis::world::buildAuthoredWorld(tiled,catalog,market,projectRoot),
+                "build textured floor, panel and overridden crate using the shipped Aurelia set");
+        const auto& set = market.authoredMeshes;
+        const auto& material = *set.surfaces.at(paving);
+        require(set.surfaces.size()==1 && material.layers && set.surfaceImageBytes==material.encodedSize(),
+                "all variants share one complete surface within the encoded budget");
+        const auto basePath = projectRoot / catalog.find(paving)->cookedPath;
+        require(set.surfaceImageBytes==std::filesystem::file_size(basePath) +
+                std::filesystem::file_size(basePath.parent_path() / (std::string(paving)+".normal.png")) +
+                std::filesystem::file_size(basePath.parent_path() / (std::string(paving)+".orm.png")),
+                "count both PNG companions and the JPEG exactly once");
+        const auto asset = [&](std::size_t i) -> const auto& {
+            return *set.assets.at(std::get<WorldMeshInstance>(set.instances.at(i).data).assetId);
+        };
+        for (const auto i : {0U,3U}) {
+            const auto& box = asset(i);
+            const auto& m = box.materials.at(0);
+            require(box.images.at(1).encodedBytes==material.layers->normal.encodedBytes &&
+                    box.images.at(2).encodedBytes==material.layers->orm.encodedBytes &&
+                    m.normalTextureIndex==1 && m.occlusionTextureIndex==2 && m.metallicRoughnessTextureIndex==2 &&
+                    near(m.baseColorTiling,1) && near(box.primitives.at(0).texcoords.at(0).y,i==0?3.0F:4.0F),
+                    "normal, AO and roughness follow the floor and wall repeats");
+        }
+        const auto& originalMesh = *set.assets.at("map_cover_crate_01");
+        const auto& overrideMesh = asset(1);
+        require(set.instances.at(1).id=="mesh-a" && overrideMesh.images.size()==originalMesh.images.size()+1 &&
+                overrideMesh.images.back().encodedBytes==material.baseColor.encodedBytes &&
+                overrideMesh.materials.at(0).normalTextureIndex==originalMesh.materials.at(0).normalTextureIndex &&
+                overrideMesh.materials.at(0).metallicRoughnessTextureIndex==
+                    originalMesh.materials.at(0).metallicRoughnessTextureIndex,
+                "imported models retain their authored data maps");
+        require(buildGreyboxPhysicsWorld(market).staticColliders().size()==
+                buildGreyboxPhysicsWorld(world).staticColliders().size(), "new layers preserve colliders");
+    }
     const auto& resources = world.authoredMeshes;
-    require(resources.instances.size()==4 && resources.assets.size()==3 && resources.surfaceImages.size()==1,
+    require(resources.instances.size()==4 && resources.assets.size()==3 && resources.surfaces.size()==1,
         "two box placements share geometry, while original and overridden crates remain distinct");
-    const auto& surfaceImage = *resources.surfaceImages.at(textureId);
+    const auto& surfaceImage = resources.surfaces.at(textureId)->baseColor;
     const auto* textureRecord = catalog.find(textureId);
     require(surfaceImage.encodedBytes && textureRecord && textureRecord->estimatedBytes==resources.surfaceImageBytes &&
         resources.surfaceImageBytes==std::filesystem::file_size(projectRoot/textureRecord->cookedPath),

@@ -174,6 +174,10 @@ def main():
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--records", type=Path, required=True)
+    parser.add_argument(
+        "--surface-layers", action="store_true",
+        help="Cook PBR box surfaces from the 15 extra pinned JPEGs in the source cache",
+    )
     parser.add_argument("--tools-root", type=Path, default=HERE.parent)
     parser.add_argument(
         "--download", action="store_true", help="Acquire missing pinned sources only"
@@ -222,6 +226,13 @@ def main():
                     architecture.digest,
                 )
             )
+    if args.surface_layers:
+        from surface_layers import export_layers
+
+        layered = export_layers(args.source_root, args.output_root)
+        for record in records:
+            if record["id"] in layered:
+                record["tags"].insert(-1, "surface-pbr")
     write_json(args.records, records)
     print(
         f"{len(records)} verified Aurelia assets, {sum(r['estimated_bytes'] for r in records):,} bytes"

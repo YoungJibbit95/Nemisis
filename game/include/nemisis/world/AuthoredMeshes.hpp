@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace novacore::assets { struct GltfMeshData; struct GltfImageData; }
+namespace novacore::assets { struct GltfMeshData; struct WorldSurfaceMaterial; }
 namespace novacore::render { class Renderer; struct MeshResourceHandle; }
 namespace nemisis::assets { class GameAssetCatalog; }
 namespace nemisis::world {
@@ -18,7 +18,7 @@ namespace nemisis::world {
 struct AuthoredMeshes {
     std::vector<novacore::world::WorldObject> instances;
     std::map<std::string,std::shared_ptr<const novacore::assets::GltfMeshData>> assets;
-    std::map<std::string,std::shared_ptr<const novacore::assets::GltfImageData>> surfaceImages;
+    std::map<std::string,std::shared_ptr<const novacore::assets::WorldSurfaceMaterial>> surfaces;
     std::size_t surfaceImageBytes = 0;
     std::size_t vertices=0,indices=0;
 };

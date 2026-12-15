@@ -2,14 +2,34 @@
 
 The Poly Haven subset in the shared Nemisis catalog contains eleven independently placeable GLBs and five
 2K base colors for Studio box surfaces. The meshes retain their PBR images.
-The box colors are the original sRGB JPEGs. They provide no normal or height
-channel when applied to a box.
+The five box materials use original sRGB JPEGs and two aligned linear 1K
+PNGs per surface. Tangent normals keep the OpenGL green axis. ORM stores
+ambient visibility, roughness and zero metallic. The maps affect light and
+reflections. They add no displacement or collision geometry. Imported meshes
+keep their authored data maps when a color override is applied.
 
 The fourteen [Poly Haven](https://polyhaven.com) sources are
 [CC0 1.0](https://polyhaven.com/license). [The source recipes](sources.json)
 record the artist, asset page, license, individual file URLs, upstream MD5
 and local SHA-256 digests. Preserve the 60 source files in a private cache
 outside the tracked tree. Runtime and CI use only the committed outputs.
+
+## Shared architectural surfaces
+
+A further five original ambientCG tile models supply the black brick,
+limestone, parquet, damaged plaster and gravel surfaces. Their catalog
+JPEGs match their embedded color images byte for byte. The 512² normal
+and ORM maps come from the same GLBs. Limestone retains neutral ambient
+visibility because its source has no occlusion map. These companions add
+3,683,848 bytes on disk and about 10 MiB of full mips with RG packing.
+The [tile provenance](../../../assets/generated/ambientcg/textures/surface_layers.metadata.json)
+lists source IDs and hashes. The extraction runs offline against tracked
+GLBs. The second command checks the outputs and the five opt-in tags.
+
+```powershell
+py -3 -B tools/assets/ambientcg_surface_layers.py --cook --output-root build/tiles-check
+py -3 -B tools/assets/ambientcg_surface_layers.py --output-root build/tiles-check --require-tag
+```
 
 ## Market kit
 
@@ -76,9 +96,31 @@ The architecture packer separates the café furniture and bust. The botany
 cooker clips each shrub against its alpha mask, preserving the silhouette
 with opaque triangles. The terrain source verifier supplies the original
 base colors. Every cooked payload must match its pinned hash before export.
-The records file is for comparison with the shared catalog.
+The basic cook still emits usable color-only records. To reproduce the five
+`surface-pbr` records in the shared catalog, add `--surface-layers` to
+the cook command. Before running it, populate the same cache with the
+fifteen additional CC0 JPEGs listed with source URLs and SHA-256 digests in
+[the layer manifest](../../../assets/generated/aurelia/textures/surface_layers.metadata.json).
+This optional step runs offline even when the basic cook uses `--download`.
+A tag is only added after both sibling images have been written.
+The catalog size remains the size of the cooked base file. The game accounts
+for the whole encoded set once across repeats.
 
-One copy of each Poly Haven mesh totals 159,497 near triangles. The sixteen runtime files occupy
+To rebuild just the ten PNGs and compare every output texel to the 2K inputs
+use the following commands. For the shipped files the verifier also runs
+without arguments using just the Python standard library.
+
+```powershell
+py -3 -B tools/assets/aurelia/surface_layers.py --source-root build/aurelia-cache --output-root build/aurelia-check
+py -3 -B tools/assets/aurelia/verify_surface_layers.py --source-root build/aurelia-cache --output-root build/aurelia-check
+```
+
+The layer cook averages each aligned 2×2 block and normalizes the filtered
+directions before quantization. The ten PNGs occupy 16,498,136 bytes. Full
+RGBA8 mip chains take 53.33 MiB before allocator padding. Lossless RG8 storage
+for the five dielectric ORM maps reduces that estimate to 40 MiB.
+
+One copy of each Poly Haven mesh totals 159,497 near triangles. The sixteen original runtime files occupy
 41,050,980 bytes on disk. Neither value measures GPU residency or frame time.
 The meshes use ground-level pivots and visual-only geometry. Author collision
 in the level.

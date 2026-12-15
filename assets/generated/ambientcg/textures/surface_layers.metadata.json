@@ -1,0 +1,131 @@
+{
+  "source": "tools/assets/ambientcg_surface_layers.py",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "license_source": "https://docs.ambientcg.com/license/",
+  "pixels": [
+    512,
+    512
+  ],
+  "color_space": "linear",
+  "normal": "RGB tangent XYZ, OpenGL +Y",
+  "orm": "RGB occlusion, roughness, metallic (zero)",
+  "rgba8_full_mip_bytes_per_image": 1398100,
+  "surfaces": [
+    {
+      "id": "tex_acg_black_brick_basecolor",
+      "page": "https://ambientcg.com/a/Bricks058",
+      "archive_sha256": "82f09f3aa41a58ddf2ddc2ddc233bcf9119fe7f9c6a7475f4cea376782883a14",
+      "tile": "assets/generated/ambientcg/env_acg_black_brick_tile_2m.glb",
+      "tile_sha256": "5cdf0f1be2a8e75c35e043c3c562980374e317b325e54188197f6134346fb2d3",
+      "embedded_sha256": {
+        "basecolor": "08ddb70382580d75c96aae3168a1e1c096b270758fe176bc716cba1319a60aa4",
+        "normal": "d5251168546f3cf960ecfb47ecb8e1b9af06dd526f3f259097182b535459669f",
+        "orm": "440783e9a5edaf227855250c87be5b52a22adaf90d04604f21093fac55fd56bf"
+      },
+      "authored_occlusion": true,
+      "normal": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_black_brick_basecolor.normal.png",
+        "bytes": 485354,
+        "sha256": "855f782259986c4790355e4406fade1ec41d68f6af1342866d8059f91d02b44d"
+      },
+      "orm": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_black_brick_basecolor.orm.png",
+        "bytes": 385368,
+        "sha256": "09368e35244fd51fad0af9ba25be165fab4ab3c7a8546bfc7d9a963f29b81d62"
+      }
+    },
+    {
+      "id": "tex_acg_limestone_check_basecolor",
+      "page": "https://ambientcg.com/a/Tiles139",
+      "archive_sha256": "0ac4f6e094874948027a1477ad4b9e4986d48ccede608ae59874672ab46265db",
+      "tile": "assets/generated/ambientcg/env_acg_limestone_check_tile_2m.glb",
+      "tile_sha256": "63ddfff464d881236e7e915c3dff7d9bbe7231d62d4a7159841dfd4c847a10bf",
+      "embedded_sha256": {
+        "basecolor": "4cb2a14e060eb82a5ea854c2ebf47c01bdc966d35913114dc510a5e4b75c2f68",
+        "normal": "f9acbd6774083d103afb0c2faf92e41292b723b8bf8643dbb088412f26204ebd",
+        "orm": "e8855c7f865fd50e3f37ea4b014d61135551772e70e4830424abc71d703d5404"
+      },
+      "authored_occlusion": false,
+      "normal": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_limestone_check_basecolor.normal.png",
+        "bytes": 160202,
+        "sha256": "a755f1af1edab0e1fed01d9c329000f0a4d926ce05a6e8cab5ac04bbe6a5ba76"
+      },
+      "orm": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_limestone_check_basecolor.orm.png",
+        "bytes": 186816,
+        "sha256": "53a6dd472b3b03a69d85126b8c12308054d2d5d1fc9a952c270a12fe604bbd09"
+      }
+    },
+    {
+      "id": "tex_acg_wood_parquet_basecolor",
+      "page": "https://ambientcg.com/a/WoodFloor051",
+      "archive_sha256": "3f493484eab1ec5e1c466b90e515003b286fc6d7f84ff8ff6485900bfc26cef5",
+      "tile": "assets/generated/ambientcg/env_acg_wood_parquet_tile_2m.glb",
+      "tile_sha256": "f47b2c70e1d0bf879c9a436ec27f656569cd1a2ae27095c012d00ad17f102ea2",
+      "embedded_sha256": {
+        "basecolor": "134e63c093e92e34e8bba21c77e8891133953ef7bbcbf1b50b735db09a4107f2",
+        "normal": "b2421a05457ca8e0d6d5ee4778dbcc53ea20cde11cdb7868506ad0454bcbce0d",
+        "orm": "d3e0c1d65b1a655dffd012881c75f1ccdbbf29be952fdedd30e9bc953f2de476"
+      },
+      "authored_occlusion": true,
+      "normal": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_wood_parquet_basecolor.normal.png",
+        "bytes": 192782,
+        "sha256": "cf2a91832b33ae33c4919abb31783f5d679182fbec035c0b6b5ba1dd03932edd"
+      },
+      "orm": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_wood_parquet_basecolor.orm.png",
+        "bytes": 174812,
+        "sha256": "575a21e7b7fe87c7c1b538d5549dae37eeb3f64bb4150a4c7a3161e54d69fd0a"
+      }
+    },
+    {
+      "id": "tex_acg_damaged_plaster_basecolor",
+      "page": "https://ambientcg.com/a/PaintedPlaster018",
+      "archive_sha256": "37c3ecaaa6cad55d825658421d77e03cc8d4d32c4bdbcdf752c41744faeea30d",
+      "tile": "assets/generated/ambientcg/env_acg_damaged_plaster_tile_2m.glb",
+      "tile_sha256": "eb5f085aaf9336996da4db2a4a26b4aac0b2d3877fe3548f73b6792363483714",
+      "embedded_sha256": {
+        "basecolor": "bf99915f1f142149d08f646bc81acd905919589309c509cf98435b9990601c68",
+        "normal": "3a28e6e85ba139110ef9d67de86676eda0c4b8ac8bf1e08b7e0fb03ace1f3fbe",
+        "orm": "2da24509e27763075768060f561f86bfffca5902fa0ccbed447368045a13141e"
+      },
+      "authored_occlusion": true,
+      "normal": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_damaged_plaster_basecolor.normal.png",
+        "bytes": 561893,
+        "sha256": "87f101c9dec29f4a9f2445d5b3e9aace5863197924b2d637c49c81fca84b4f5f"
+      },
+      "orm": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_damaged_plaster_basecolor.orm.png",
+        "bytes": 400118,
+        "sha256": "2cd643047878a0fe510e4609fb5b8f7ada327579608f5065ed3c2d21844c2b3b"
+      }
+    },
+    {
+      "id": "tex_acg_dark_gravel_basecolor",
+      "page": "https://ambientcg.com/a/Gravel024",
+      "archive_sha256": "3d1a84efeb0b76b679fbf9f66bf8c36c1980e1d00cf92a3e7bec8ccb0bbb63f5",
+      "tile": "assets/generated/ambientcg/env_acg_dark_gravel_tile_2m.glb",
+      "tile_sha256": "c2bf0ceb34bd6c6218f9b65e6002a49133d593d859f088e5e721016ddd2fa62c",
+      "embedded_sha256": {
+        "basecolor": "84948ea71defe760e16f6fb2c836f7b2e6f565304bd4a29dbb0bd47f087da361",
+        "normal": "ffc2e054f7d44b7bdc1fd37619829a48fe95575a842d838053f4f56a2ddb5489",
+        "orm": "4072da6ab8c771677e897304973f019f6eeca65da6509f72c2d4a5b3c80e147b"
+      },
+      "authored_occlusion": true,
+      "normal": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_dark_gravel_basecolor.normal.png",
+        "bytes": 667528,
+        "sha256": "b66f5edf84c0fd1e70c3f47f2ed5be386a4c3d808db9ba4670b6ab676dff5f14"
+      },
+      "orm": {
+        "export": "assets/generated/ambientcg/textures/tex_acg_dark_gravel_basecolor.orm.png",
+        "bytes": 468975,
+        "sha256": "7b83ee14455381ca55aa3b51291f71f2c4f4ad0feb60d96de59b3cb793347a58"
+      }
+    }
+  ]
+}

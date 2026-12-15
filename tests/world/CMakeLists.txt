@@ -5,6 +5,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/clion_launch.py")
     add_test(NAME nemisis_aurelia_assets
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/aurelia/verify.py")
+    add_test(NAME nemisis_aurelia_surface_layers
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/aurelia/verify_surface_layers.py")
+    add_test(NAME nemisis_ambientcg_surface_layers
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/ambientcg_surface_layers.py" --require-tag)
     add_test(NAME nemisis_aurelia_relief
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/aurelia/verify_relief.py"
                 "${CMAKE_CURRENT_SOURCE_DIR}")

@@ -1758,7 +1758,7 @@
       "source": "tools/assets/cook_ambientcg.py",
       "cooked": "assets/generated/ambientcg/textures/tex_acg_black_brick_basecolor.jpg",
       "estimated_bytes": 333774,
-      "tags": ["environment", "ambientcg", "wall", "black", "brick", "surface", "basecolor", "category:Textures/Architecture"]
+      "tags": ["environment", "ambientcg", "wall", "black", "brick", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
     },
     {
       "id": "env_acg_pale_concrete_tile_2m",
@@ -1794,7 +1794,7 @@
       "source": "tools/assets/cook_ambientcg.py",
       "cooked": "assets/generated/ambientcg/textures/tex_acg_dark_gravel_basecolor.jpg",
       "estimated_bytes": 357870,
-      "tags": ["environment", "ambientcg", "terrain", "dark", "gravel", "surface", "basecolor", "category:Textures/Stone and soil"]
+      "tags": ["environment", "ambientcg", "terrain", "dark", "gravel", "surface", "basecolor", "surface-pbr", "category:Textures/Stone and soil"]
     },
     {
       "id": "env_acg_mossy_forest_tile_2m",
@@ -1884,7 +1884,7 @@
       "source": "tools/assets/cook_ambientcg.py",
       "cooked": "assets/generated/ambientcg/textures/tex_acg_wood_parquet_basecolor.jpg",
       "estimated_bytes": 246534,
-      "tags": ["environment", "ambientcg", "interior", "wood", "parquet", "surface", "basecolor", "category:Textures/Plants and wood"]
+      "tags": ["environment", "ambientcg", "interior", "wood", "parquet", "surface", "basecolor", "surface-pbr", "category:Textures/Plants and wood"]
     },
     {
       "id": "env_ph_boulder_01",
@@ -2136,7 +2136,7 @@
       "source": "tools/assets/cook_ambientcg.py",
       "cooked": "assets/generated/ambientcg/textures/tex_acg_damaged_plaster_basecolor.jpg",
       "estimated_bytes": 253040,
-      "tags": ["environment", "ambientcg", "wall", "damaged", "plaster", "surface", "basecolor", "category:Textures/Architecture"]
+      "tags": ["environment", "ambientcg", "wall", "damaged", "plaster", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
     },
     {
       "id": "env_acg_factory_brick_tile_2m",
@@ -2208,7 +2208,7 @@
       "source": "tools/assets/cook_ambientcg.py",
       "cooked": "assets/generated/ambientcg/textures/tex_acg_limestone_check_basecolor.jpg",
       "estimated_bytes": 261008,
-      "tags": ["environment", "ambientcg", "interior", "limestone", "check", "surface", "basecolor", "category:Textures/Architecture"]
+      "tags": ["environment", "ambientcg", "interior", "limestone", "check", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
     },
     {
       "id": "env_sc_cedarwatch_cabin",
@@ -3226,7 +3226,7 @@
       "source": "tools/assets/aurelia/cook.py",
       "cooked": "assets/generated/aurelia/textures/tex_thd_aur_patterned_cobblestone_02_basecolor.jpg",
       "estimated_bytes": 3640098,
-      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "paving", "cobblestone", "pflaster", "surface", "basecolor", "category:Textures/Paving"]
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "paving", "cobblestone", "pflaster", "surface", "basecolor", "surface-pbr", "category:Textures/Paving"]
     },
     {
       "id": "tex_thd_aur_clay_plaster_basecolor",
@@ -3234,7 +3234,7 @@
       "source": "tools/assets/aurelia/cook.py",
       "cooked": "assets/generated/aurelia/textures/tex_thd_aur_clay_plaster_basecolor.jpg",
       "estimated_bytes": 1621557,
-      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "clay", "plaster", "putz", "surface", "basecolor", "category:Textures/Architecture"]
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "clay", "plaster", "putz", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
     },
     {
       "id": "tex_thd_aur_marble_mosaic_tiles_basecolor",
@@ -3242,7 +3242,7 @@
       "source": "tools/assets/aurelia/cook.py",
       "cooked": "assets/generated/aurelia/textures/tex_thd_aur_marble_mosaic_tiles_basecolor.jpg",
       "estimated_bytes": 3786941,
-      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "marble", "tile", "mosaic", "mosaik", "surface", "basecolor", "category:Textures/Paving"]
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "marble", "tile", "mosaic", "mosaik", "surface", "basecolor", "surface-pbr", "category:Textures/Paving"]
     },
     {
       "id": "tex_thd_aur_old_stone_wall_02_basecolor",
@@ -3250,7 +3250,7 @@
       "source": "tools/assets/aurelia/cook.py",
       "cooked": "assets/generated/aurelia/textures/tex_thd_aur_old_stone_wall_02_basecolor.jpg",
       "estimated_bytes": 3485051,
-      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "wall", "stone", "steinmauer", "surface", "basecolor", "category:Textures/Architecture"]
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "wall", "stone", "steinmauer", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
     },
     {
       "id": "tex_thd_aur_broken_brick_wall_basecolor",
@@ -3258,7 +3258,7 @@
       "source": "tools/assets/aurelia/cook.py",
       "cooked": "assets/generated/aurelia/textures/tex_thd_aur_broken_brick_wall_basecolor.jpg",
       "estimated_bytes": 3017473,
-      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "brick", "wall", "damaged", "ziegel", "surface", "basecolor", "category:Textures/Architecture"]
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "brick", "wall", "damaged", "ziegel", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
     },
     {
       "id": "env_aur_fountain",
