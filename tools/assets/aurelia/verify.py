@@ -12,6 +12,9 @@ from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from verify_canopies import verify_canopies
+from verify_citrus import verify_citrus
+
 HERE = Path(__file__).resolve().parent
 SCRIPT = "tools/assets/aurelia/cook.py"
 STONE_SCRIPT = Path("tools/assets/aurelia/stone.py")
@@ -207,8 +210,10 @@ def main():
     require((stone_ids | seen) <= used <= by_id.keys(), "world references")
     verify_market_clearances(args.root, objects, by_id)
     verify_stone_generator(args.root, [Path(by_id[name]["cooked"]) for name in sorted(stone_ids)])
+    verify_canopies(args.root, objects, by_id, verify_mesh)
+    verify_citrus(args.root)
     print(
-        f"Passed {len(seen)} Aurelia catalog entries from {len(sources)} sources and three original meshes"
+        f"Verified {len(seen)} Aurelia assets from {len(sources)} sources and seven original meshes"
     )
 
 

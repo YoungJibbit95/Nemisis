@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_canopy_ochre",
+  "source": "tools/assets/aurelia/canopy.py",
+  "export": "assets/generated/aurelia/env_aur_canopy_ochre.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    4.4,
+    0.64,
+    2.88796
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 4968,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "9b87ebc55d24ef760367cbfd80925872b12568f363ca5580ae1504d6799917a2"
+}
