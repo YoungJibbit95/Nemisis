@@ -740,7 +740,7 @@ target_include_directories(nemisis_user_settings_persistence_tests
         ${CMAKE_CURRENT_SOURCE_DIR}/game/include
 )
 
-target_link_libraries(nemisis_user_settings_persistence_tests PRIVATE Novacore::Engine)
+target_link_libraries(nemisis_user_settings_persistence_tests PRIVATE Novacore::Engine Threads::Threads)
 add_test(NAME nemisis_user_settings_persistence_tests COMMAND nemisis_user_settings_persistence_tests)
 
 add_executable(nemisis_dev_range_session_tests
