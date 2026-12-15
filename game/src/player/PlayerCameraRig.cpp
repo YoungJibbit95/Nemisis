@@ -11,6 +11,7 @@ namespace nemisis::player {
 namespace {
 
 constexpr float kPi = 3.14159265358979323846F;
+constexpr float kCrouchedStrideScale = 0.55F;
 
 [[nodiscard]] float clamp01(float value) {
     return std::clamp(value, 0.0F, 1.0F);
@@ -70,12 +71,13 @@ constexpr float kPi = 3.14159265358979323846F;
     return clamp01(cameraRigHorizontalSpeed(input.playerVelocity) / kFastReferenceSpeed);
 }
 
-[[nodiscard]] float targetFov(const CameraRigInput& input, const CameraRigTuning& tuning, float speed01) {
+[[nodiscard]] float targetFov(const CameraRigInput& input, const CameraRigTuning& tuning,
+                              float speed01, float standingFraction) {
     float target = tuning.baseVerticalFovDegrees;
     if (input.tacticalSprintHeld) {
-        target += tuning.tacticalSprintFovKickDegrees * speed01;
+        target += tuning.tacticalSprintFovKickDegrees * speed01 * standingFraction;
     } else if (input.sprintHeld) {
-        target += tuning.sprintFovKickDegrees * speed01;
+        target += tuning.sprintFovKickDegrees * speed01 * standingFraction;
     }
     if (isSliding(input.movementMode)) {
         target += tuning.slideFovKickDegrees;
@@ -125,13 +127,17 @@ constexpr float kPi = 3.14159265358979323846F;
     const CameraRigInput& input,
     const CameraRigTuning& tuning,
     float speed01,
-    float phase) {
+    float phase,
+    float standingFraction) {
     if (input.movementMode != movement::MovementMode::Grounded || speed01 <= 0.02F) {
         return {};
     }
 
     const bool sprinting = input.sprintHeld || input.tacticalSprintHeld;
-    const float amplitude = (sprinting ? tuning.bobSprintAmplitude : tuning.bobWalkAmplitude)
+    const float gaitAmplitude = sprinting
+        ? std::lerp(tuning.bobWalkAmplitude, tuning.bobSprintAmplitude, standingFraction)
+        : tuning.bobWalkAmplitude;
+    const float amplitude = gaitAmplitude * std::lerp(kCrouchedStrideScale, 1.0F, standingFraction)
         * speed01 * (1.0F - 0.65F * clamp01(input.weapon.adsAlpha));
     const float stride = std::sin(phase);
     auto bob = viewVectors(input.authoredView).horizontalRight * (stride * amplitude * 0.38F);
@@ -232,6 +238,10 @@ CameraRigFrame updateCameraRig(
     const float dt = std::max(0.0F, input.fixedDeltaSeconds);
     const float motionScale = std::clamp(input.visualMotionScale, 0.0F, 2.0F);
     const float speed01 = movementSpeed01(input);
+    // The sprint request can stay held while the motor keeps the capsule
+    // lowered under a ceiling. Blend the grounded cues through that stance.
+    const float standingFraction = input.movementMode == movement::MovementMode::Grounded
+        ? 1.0F - clamp01(input.crouchFraction) : 1.0F;
     const bool landedThisFrame = state.initialized &&
         state.previousMovementMode == movement::MovementMode::Airborne &&
         (input.movementMode == movement::MovementMode::Grounded || isSliding(input.movementMode));
@@ -251,7 +261,7 @@ CameraRigFrame updateCameraRig(
     const float strideRate = gaitRadiansPerSecond(cameraRigHorizontalSpeed(input.playerVelocity), input.movementMode);
     state.bobPhase = std::fmod(state.bobPhase + strideRate * dt, 2.0F * kPi);
 
-    const auto targetBob = targetHeadBob(input, tuning, speed01, state.bobPhase) * motionScale;
+    const auto targetBob = targetHeadBob(input, tuning, speed01, state.bobPhase, standingFraction) * motionScale;
     const auto targetSway = targetWeaponSway(
         input,
         tuning,
@@ -262,7 +272,7 @@ CameraRigFrame updateCameraRig(
     const auto eyePosition = gameplayEyePosition(input.playerPosition, input.movementMode, input.crouchFraction, tuning);
     const auto targetPosition = eyePosition + targetBob;
     const auto targetView = targetVisualView(input, tuning, targetBob, motionScale);
-    const float desiredFov = targetFov(input, tuning, speed01);
+    const float desiredFov = targetFov(input, tuning, speed01, standingFraction);
     const float desiredRoll = targetRoll(input, tuning) * motionScale;
 
     if (!state.initialized) {

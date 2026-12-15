@@ -305,6 +305,52 @@ void testGroundedStrideCadence() {
     expect(state.headBobOffset.lengthSquared() < 1e-8F, "a sustained glide releases the footstep oscillation");
 }
 
+void testGroundedCrouchBlendsCameraStrideAndSprintFov() {
+    using namespace nemisis::player;
+    CameraRigInput input{};
+    // Sample identical speed and gait phases to isolate the effect of posture.
+    // A held sprint request can persist while the collision capsule stays low.
+    input.playerVelocity = {0, 0, 2.8F};
+    CameraRigState walk, sprint, lowering, crouch, crouchSprint, reduced;
+    float walkPeak = 0.0F, crouchPeak = 0.0F;
+    for (int tick = 0; tick < 120; ++tick) {
+        input.sprintHeld = false;
+        input.crouchFraction = 0.0F;
+        input.visualMotionScale = 1.0F;
+        const auto standingWalk = updateCameraRig(walk, input);
+        input.crouchFraction = 1.0F;
+        const auto lowWalk = updateCameraRig(crouch, input);
+        input.sprintHeld = true;
+        const auto lowSprintRequest = updateCameraRig(crouchSprint, input);
+        expectNear(lowSprintRequest.headBobOffset.y, lowWalk.headBobOffset.y, 0.00001F,
+                   "held sprint cannot amplify crouched bob");
+        expectNear(lowSprintRequest.verticalFovDegrees, standingWalk.verticalFovDegrees, 0.0001F,
+                   "held sprint cannot widen FOV while still crouched");
+
+        input.crouchFraction = 0.5F;
+        const auto partial = updateCameraRig(lowering, input);
+        input.crouchFraction = 0.0F;
+        const auto standingSprint = updateCameraRig(sprint, input);
+        expect(partial.verticalFovDegrees > lowSprintRequest.verticalFovDegrees &&
+                   partial.verticalFovDegrees < standingSprint.verticalFovDegrees,
+               "sprint FOV blends through the resolved stance");
+        expect(partial.headBobOffset.y >= lowSprintRequest.headBobOffset.y &&
+                   partial.headBobOffset.y <= standingSprint.headBobOffset.y,
+               "stride amplitude blends through the resolved stance");
+
+        input.crouchFraction = 1.0F;
+        input.visualMotionScale = 0.0F;
+        const auto reducedMotion = updateCameraRig(reduced, input);
+        const auto eye = gameplayEyePosition(input.playerPosition, input.movementMode, 1.0F);
+        expectNear(reducedMotion.position.y, eye.y, 0.00001F, "reduced motion follows the solved crouched eye");
+        expectNear(reducedMotion.view.pitchDegrees, input.authoredView.pitchDegrees, 0.00001F,
+                   "reduced motion preserves authored aim");
+        walkPeak = std::max(walkPeak, standingWalk.headBobOffset.y);
+        crouchPeak = std::max(crouchPeak, lowWalk.headBobOffset.y);
+    }
+    expect(crouchPeak > 0.0F && crouchPeak < walkPeak * 0.75F, "crouched gait retains a quieter stride");
+}
+
 } // namespace
 
 int main() {
@@ -319,6 +365,7 @@ int main() {
     testStrafePresentationUsesCameraRightAtEveryHeading();
     testWallContactAndReducedMotion();
     testGroundedStrideCadence();
+    testGroundedCrouchBlendsCameraStrideAndSprintFov();
 
     if (failures > 0) {
         std::cerr << failures << " player camera rig test(s) failed\n";
