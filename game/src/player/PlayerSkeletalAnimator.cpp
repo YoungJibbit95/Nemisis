@@ -5,6 +5,7 @@
 #include <cctype>
 #include <cmath>
 #include <initializer_list>
+#include <numbers>
 #include <string>
 #include <tuple>
 
@@ -34,6 +35,28 @@ namespace {
 [[nodiscard]] novacore::math::Vec3 unit(novacore::math::Vec3 v) {
     const auto length = std::sqrt(v.lengthSquared());
     return length > 1e-6F ? v * (1.0F / length) : novacore::math::Vec3{};
+}
+
+[[nodiscard]] novacore::math::Quat modelRotation(
+    const novacore::animation::Skeleton& skeleton, const novacore::animation::LocalPose& pose,
+    std::int32_t joint) {
+    using namespace novacore::animation;
+    novacore::math::Quat rotation{};
+    while (joint >= 0) {
+        const auto index = static_cast<std::size_t>(joint);
+        rotation = multiply(pose.joints[index].rotation, rotation);
+        joint = skeleton.joints[index].parent;
+    }
+    return normalize(rotation);
+}
+
+[[nodiscard]] novacore::math::Quat swingBetween(novacore::math::Vec3 from, novacore::math::Vec3 to) {
+    // Both vectors point down the supported leg, so an opposite-vector case
+    // cannot occur within the gait's reach envelope.
+    from = unit(from);
+    to = unit(to);
+    const auto axis = cross(from, to);
+    return novacore::animation::normalize({axis.x, axis.y, axis.z, 1.0F + dot(from, to)});
 }
 
 [[nodiscard]] bool applyProjectRifleAim(
@@ -284,6 +307,11 @@ bool PlayerSkeletalAnimator::initializeShared(std::shared_ptr<const novacore::as
         return false;
     }
 
+    if (!bindObserverGait()) {
+        errors_.push_back("A1 observer gait requires the authored pelvis, spine and leg hierarchy");
+        return false;
+    }
+
     const auto upperRoot =
         std::ranges::find_if(animationAsset_.skeleton.joints, [](const novacore::animation::Joint& joint) {
             const auto name = lowercase(joint.name);
@@ -356,6 +384,13 @@ void PlayerSkeletalAnimator::reset() {
     constrainedLocal_ = {};
     constrainedGlobal_ = {};
     constrainedPoseReady_ = false;
+    observerLegs_ = {};
+    observerPelvis_.reset();
+    observerSpine_ = {};
+    previousObserverOrigin_.reset();
+    observerTravel_ = {};
+    observerGaitPhase_ = 0.0F;
+    observerGaitWeight_ = 0.0F;
     activeClip_ = nullptr;
     landClip_ = nullptr;
     gloveCarryClip_ = nullptr;
@@ -406,7 +441,8 @@ bool PlayerSkeletalAnimator::applyVesperCup(const novacore::assets::GltfMeshData
 }
 
 bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
-                                       ProjectRifleAim aim, PlayerGripPose grip) {
+                                       ProjectRifleAim aim, PlayerGripPose grip,
+                                       std::optional<ObserverGaitRoot> observerRoot) {
     if (!stats_.initialized || samplePending_) {
         return false;
     }
@@ -490,9 +526,15 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
 
     ++stats_.sampledFrameCount;
     constrainedPoseReady_ = false;
+    if (!sampleObserverGait(frame, dt, observerRoot)) {
+        errors_.push_back("A1 observer gait pose could not be evaluated");
+        ++stats_.failedFrameCount;
+        stats_.poseReady = false;
+        return false;
+    }
     if (readyClip_ != nullptr && activeClip_ != readyClip_ && activeClip_ != armedIdleClip_ &&
         activeClip_ != readyWalkClip_ && activeClip_ != readyRunClip_) {
-        constrainedLocal_ = runtime_.localPose();
+        if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
         // Offline-authored rotation mask, including the actual arm helper
         // ancestors. Keep every base translation and animated scale intact.
         for (const auto& track : readyClip_->tracks) {
@@ -588,6 +630,191 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
     stats_.poseReady = true;
     stats_.currentClip = activeClip_ != nullptr ? activeClip_->name : std::string{};
     return true;
+}
+
+bool PlayerSkeletalAnimator::bindObserverGait() {
+    using namespace novacore::animation;
+    const auto& skeleton = animationAsset_.skeleton;
+    if (!findSocket(skeleton, "socket_field_ready") ||
+        !animationAsset_.findClip("chr_a1_stylized_operator_01_walk")) {
+        return true;
+    }
+
+    const auto pelvis = findJoint(skeleton, "pelvis");
+    const auto spine = findJoint(skeleton, "spine");
+    const auto isChild = [&](JointIndex joint, JointIndex parent) {
+        return skeleton.joints[joint].parent == static_cast<std::int32_t>(parent);
+    };
+    if (!pelvis || !spine || !isChild(*spine, *pelvis)) return false;
+    const auto bind = makeBindPose(skeleton);
+    GlobalPose modelBind;
+    if (!runtime_.evaluatePose(bind, modelBind)) return false;
+    for (std::size_t side = 0; side < observerLegs_.size(); ++side) {
+        const auto thigh = findJoint(skeleton, side == 0 ? "thigh.R" : "thigh.L");
+        const auto calf = findJoint(skeleton, side == 0 ? "calf.R" : "calf.L");
+        const auto foot = findJoint(skeleton, side == 0 ? "foot.R" : "foot.L");
+        if (!thigh || !calf || !foot || !isChild(*thigh, *pelvis) ||
+            !isChild(*calf, *thigh) || !isChild(*foot, *calf)) return false;
+        observerLegs_[side] = {*thigh, *calf, *foot, matrixTranslation(modelBind.joints[*foot]),
+                               modelRotation(skeleton, bind, *foot), std::nullopt};
+    }
+    observerPelvis_ = pelvis;
+    observerSpine_ = *spine;
+    return true;
+}
+
+bool PlayerSkeletalAnimator::sampleObserverGait(const CharacterAnimationFrame& frame, float dt,
+                                               const std::optional<ObserverGaitRoot>& root) {
+    using namespace novacore::animation;
+    using novacore::math::Vec3;
+    if (!observerPelvis_) return true;
+
+    const auto releaseFeet = [&] {
+        for (auto& leg : observerLegs_) leg.plantedAnkle.reset();
+    };
+    if (!root || !isFinite(root->position) || !std::isfinite(root->yawDegrees)) {
+        previousObserverOrigin_.reset();
+        observerTravel_ = {};
+        observerGaitPhase_ = observerGaitWeight_ = 0.0F;
+        releaseFeet();
+        return true;
+    }
+
+    auto displacement = root->position - previousObserverOrigin_.value_or(root->position);
+    previousObserverOrigin_ = root->position;
+    displacement.y = 0.0F;
+    float distance = std::sqrt(displacement.lengthSquared());
+    // Drop stale contacts on respawn, visibility changes or playback snaps.
+    if (distance > std::max(0.65F, 13.0F * dt)) {
+        distance = 0.0F;
+        observerGaitPhase_ = observerGaitWeight_ = 0.0F;
+        observerTravel_ = {};
+        releaseFeet();
+    }
+
+    const bool stepping = frame.locomotionClip == CharacterAnimationClip::Walk ||
+                          frame.locomotionClip == CharacterAnimationClip::Sprint;
+    const float speed = std::clamp(frame.stride01, 0.0F, 1.0F);
+    if (!stepping || activeClip_ == landClip_) releaseFeet();
+    if (stepping && distance > 0.0001F && dt > 0.0F) {
+        // The interpolated render root is the source of travel and direction.
+        // A brief pause at the latest snapshot leaves the gait at its current phase.
+        const auto target = displacement * (1.0F / dt);
+        observerTravel_ = lerp(observerTravel_, target, 1.0F - std::exp(-22.0F * dt));
+    }
+    const float travelSpeed = std::sqrt(observerTravel_.lengthSquared());
+    const float targetWeight = stepping && travelSpeed > 0.10F ?
+        std::clamp((speed - 0.02F) * 12.5F, 0.0F, 1.0F) : 0.0F;
+    // Yield to the authored landing immediately when it has been selected.
+    const float blendStep = dt * 12.0F;
+    observerGaitWeight_ = activeClip_ == landClip_ || !std::isfinite(targetWeight) ? 0.0F
+        : observerGaitWeight_ + std::clamp(targetWeight - observerGaitWeight_, -blendStep, blendStep);
+    if (observerGaitWeight_ <= 0.0F) {
+        if (!stepping) {
+            observerTravel_ = {};
+            observerGaitPhase_ = 0.0F;
+        }
+        return true;
+    }
+
+    constexpr float pi = std::numbers::pi_v<float>;
+    const float yaw = root->yawDegrees * (pi / 360.0F);
+    const novacore::math::Quat facing{0.0F, std::sin(yaw), 0.0F, std::cos(yaw)};
+    const auto direction = rotate(conjugate(facing), unit(observerTravel_));
+    // At sprint speed these short legs can carry only a brief stance. Span
+    // is measured in world metres and cadence advances only as the root travels.
+    const float cycleDistance = std::clamp(0.48F + 0.42F * travelSpeed, 0.7F, 4.1F);
+    const float reachSpan = std::lerp(0.34F, 0.25F, std::abs(direction.x));
+    const float stanceDistance = std::min(cycleDistance * 0.52F, reachSpan);
+    const float stanceFraction = stanceDistance / cycleDistance;
+    const float previousCycle = observerGaitPhase_;
+    const float advance = stepping ? distance / cycleDistance : 0.0F;
+    const float nextCycle = previousCycle + advance;
+    const float cycle = nextCycle - std::floor(nextCycle);
+    observerGaitPhase_ = cycle;
+    const Vec3 step = direction * (stanceDistance * 0.5F);
+    const Vec3 compression{0.0F, -0.048F - 0.006F * std::cos(4.0F * pi * cycle), 0.0F};
+    const auto& sampled = runtime_.localPose();
+    const auto& model = runtime_.globalPose().joints;
+    const auto& skeleton = animationAsset_.skeleton;
+    const auto pelvis = *observerPelvis_;
+    const auto pelvisParent = modelRotation(skeleton, sampled, skeleton.joints[pelvis].parent);
+    const auto pelvisModel = multiply(pelvisParent, sampled.joints[pelvis].rotation);
+    constrainedLocal_ = sampled;
+    auto& joints = constrainedLocal_.joints;
+    // Feet gain room to extend while the spine, head and equipment keep
+    // their original model-space transforms.
+    const auto shift = compression * observerGaitWeight_;
+    joints[pelvis].translation = joints[pelvis].translation + rotate(conjugate(pelvisParent), shift);
+    joints[observerSpine_].translation = joints[observerSpine_].translation - rotate(conjugate(pelvisModel), shift);
+
+    for (auto& leg : observerLegs_) {
+        const float side = std::copysign(1.0F, leg.ankleAtRest.x);
+        const float offset = side > 0.0F ? 0.5F : 0.0F;
+        const float offsetPhase = nextCycle + offset;
+        const float phase = offsetPhase - std::floor(offsetPhase);
+        const float swing = std::clamp((phase - stanceFraction) / (1.0F - stanceFraction), 0.0F, 1.0F);
+        auto ankleCenter = leg.ankleAtRest;
+        ankleCenter.x += side * 0.075F * std::abs(direction.x);
+        const float sweep = std::lerp(-1.0F, 1.0F, swing * swing * (3.0F - 2.0F * swing));
+        const float rise = std::sin(pi * swing);
+        auto ankle = ankleCenter + step * sweep;
+        if (stepping && phase < stanceFraction) {
+            const bool newContact = std::floor(offsetPhase) != std::floor(previousCycle + offset);
+            if (!leg.plantedAnkle || newContact) {
+                // Interpolate the origin back to the contact when it fell
+                // between samples. Store the ankle in world space through stance.
+                const float crossed = advance > 0.0F ? std::min(1.0F, phase / advance) : 0.0F;
+                leg.plantedAnkle = root->position - displacement * crossed + rotate(facing, ankleCenter + step);
+            }
+            ankle = rotate(conjugate(facing), *leg.plantedAnkle - root->position);
+        } else {
+            leg.plantedAnkle.reset();
+        }
+        ankle.x = side * std::max(side * ankle.x, 0.08F);
+        const float lift = rise * std::min(1.0F, travelSpeed * 0.35F);
+        ankle.y += 0.10F * lift * rise;
+
+        const auto origin = matrixTranslation(model[leg.thigh]);
+        const auto knee = matrixTranslation(model[leg.calf]);
+        const auto hip = origin + compression;
+        const auto upper = knee - origin;
+        const auto lower = matrixTranslation(model[leg.foot]) - knee;
+        const float upperLength = std::sqrt(upper.lengthSquared());
+        const float lowerLength = std::sqrt(lower.lengthSquared());
+        const float reach = upperLength + lowerLength - 0.002F;
+        auto span = ankle - hip;
+        const float horizontal = std::hypot(span.x, span.z);
+        // At a sharp pivot/reversal, the old plant can exceed reach. Bound
+        // the leg while it finishes that brief contact.
+        const float available = std::sqrt(std::max(0.0F, reach * reach - span.y * span.y));
+        if (horizontal > available) {
+            span.x *= available / horizontal;
+            span.z *= available / horizontal;
+        }
+        const float distance = std::sqrt(span.lengthSquared());
+        const auto axis = span * (1.0F / distance);
+        const float kneeAlong = (upperLength * upperLength - lowerLength * lowerLength + distance * distance) /
+            (2.0F * distance);
+        const Vec3 forwardOutside{side * 0.18F, 0.0F, 1.0F};
+        const auto pole = unit(forwardOutside - axis * dot(forwardOutside, axis));
+        const auto solvedUpper = axis * kneeAlong +
+            pole * std::sqrt(std::max(0.0F, upperLength * upperLength - kneeAlong * kneeAlong));
+        const auto thighSwing = swingBetween(upper, solvedUpper);
+        const auto thighModel = multiply(thighSwing, multiply(pelvisModel, sampled.joints[leg.thigh].rotation));
+        const auto calfModel = multiply(swingBetween(rotate(thighSwing, lower), span - solvedUpper),
+                                       multiply(thighModel, sampled.joints[leg.calf].rotation));
+        const float toe = -0.09F * lift; // quaternion half angle
+        const auto boot = multiply({std::sin(toe), 0.0F, 0.0F, std::cos(toe)}, leg.bootAtRest);
+        joints[leg.thigh].rotation = slerp(joints[leg.thigh].rotation,
+                                         multiply(conjugate(pelvisModel), thighModel), observerGaitWeight_);
+        joints[leg.calf].rotation = slerp(joints[leg.calf].rotation,
+                                        multiply(conjugate(thighModel), calfModel), observerGaitWeight_);
+        joints[leg.foot].rotation = slerp(joints[leg.foot].rotation,
+                                        multiply(conjugate(calfModel), boot), observerGaitWeight_);
+    }
+    constrainedPoseReady_ = runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_);
+    return constrainedPoseReady_;
 }
 
 bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, SkinningOutput output) {
