@@ -79,18 +79,33 @@ base colors. Every cooked payload must match its pinned hash before export.
 The records file is for comparison with the shared catalog.
 
 One copy of each Poly Haven mesh totals 159,497 near triangles. The sixteen runtime files occupy
-40,537,000 bytes on disk. Neither value measures GPU residency or frame time.
+41,050,980 bytes on disk. Neither value measures GPU residency or frame time.
 The meshes use ground-level pivots and visual-only geometry. Author collision
 in the level.
 
 ## Park and market details
 
-The six new Poly Haven plants use two lower index levels in each GLB.
+The six new Poly Haven plants and both original shrubs have two lower index levels in each GLB.
 The offline cooker reapplies the reviewed recipes in `parco_recipes` to
 the exact near geometry. Recipes are tied to the SHA-256 of the entire
 near GLB. The three levels share the same vertices, normals, UVs and
 embedded PBR images. At full mip coverage the estimated RGBA8 cost is
-12 MiB per species with 1K base and normal maps and a 512² packed map.
+12 MiB per new species with 1K base and normal maps and a 512² packed map.
+The original shrubs retain their 2K textures and unchanged near vertices.
+The two extra index streams reduce shrub A from 22,814 to 18,936 and 18,252
+triangles and shrub C from 29,675 to 24,631 and 23,740 triangles.
+
+For an optional rebuild of the two original recipes, export the near GLBs
+from Nemisis bef29c6 to a separate root, preserving their project paths.
+Run the command below with a new output directory. It removes the smallest
+exposed triangles at clipped leaf edges, keeps the remaining triangle order
+and validates the original binary prefix and silhouette overlap. Each tier
+must retain at least 0.99 intersection over union across eight azimuths,
+three elevations and both color and shadow switch sizes.
+
+```powershell
+py -3 -B tools/assets/aurelia/shrub_lods.py --near-root build/shrub-near --output build/shrub-review
+```
 
 The maple, birch and hydrangea reuse the existing Mint CC0 kit. They
 retain vertex buffers, triangle indices and any existing index levels.

@@ -20,7 +20,7 @@ def main():
     )
     by_id = {row["id"]: row for row in catalog["assets"]}
     profiles = list(Path(__file__).with_name("parco_recipes").glob("*.indices.zlib"))
-    assert len(profiles) == 6, "Six Aurelia plant profiles"
+    assert len(profiles) == 8, "Eight Aurelia plant profiles"
     with tempfile.TemporaryDirectory() as work:
         for recipe in sorted(profiles):
             asset_id = recipe.name.removesuffix(".indices.zlib")
@@ -50,7 +50,7 @@ def main():
             else:
                 raise AssertionError(f"Accepted wrong near SHA-256 for {asset_id}")
     print(
-        "Six plants recooked byte-for-byte, with valid LOD order and rejected mismatched sources."
+        "Eight plants recooked byte-for-byte, with valid LOD order and rejected mismatched sources."
     )
 
 
