@@ -1,5 +1,32 @@
 # Recovery progress
 
+## Aurelia · Afternoon market · 15 December 2026
+
+AUR02 builds on [#162](https://github.com/YoungJibbit95/Nemisis/pull/162)
+at e324f70. See the [native game view](visual/aurelia-afternoon.png) and
+[market kit](../../tools/assets/aurelia/README.md). Each of the 24 fabric
+roofs is a single selectable mesh. Consolidation retires 400 decorative
+pieces. Eight more produce props bring the world to 1,729 objects with the
+same 522 blocking boxes. All 26 sampled routes remain connected. World
+Studio opened all 338 catalog entries, including 17 tagged for Aurelia.
+
+The MSVC Debug non-GPU suite on 4957f2de14a10a8a49c74bc18d77e3904e5375bf
+passed 68/68. The four market GLBs and metadata recooked byte for byte
+on Windows. The local walkthrough uses an afternoon sky and shadows.
+Moving clouds, scattering, fire and dust require corresponding engine
+capabilities. The local Release Vulkan check on 2ee1066d9a2beefdb6968680ed78a970b3818b5b
+recorded 647 shadow draws, 677 environment draws and 115 particles at
+1280 × 720. The Studio viewport retains independent presentation controls.
+
+An instrumented MinGW build with local development edits followed a fixed
+camera path from the market to the park and gallery. After 720 warmup frames
+two 11,009-frame runs at 1080p on RTX 3070 Ti used FXAA, 4x anisotropy, 2048
+sun shadows, reflections, bloom and a 1 GiB image limit. Application p99 was
+3.898 and 3.946 ms. One interval in each run exceeded 6.06 ms. Peaks were
+6.089 and 6.445 ms with no image rejections or material fallback frames.
+Retest with populated streets and a live match. Sparse tree silhouettes
+and the provisional building shells still need an art pass.
+
 ## Aurelia · Market clearance and repeatable stone cook · 15 December 2026
 
 AUR01-F follows [#161](https://github.com/YoungJibbit95/Nemisis/pull/161) at

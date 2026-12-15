@@ -11,6 +11,38 @@ record the artist, asset page, license, individual file URLs, upstream MD5
 and local SHA-256 digests. Preserve the 24 source files in a private cache
 outside the tracked tree. Runtime and CI use only the committed outputs.
 
+## Market kit
+
+Search for **aurelia** in Content Browser for the 17 catalog entries.
+The red and ochre fabric canopies share a crossbeam pivot. Each roof is a
+single selectable GLB. The 24 roofs replace the old decorative stripe,
+valance and roof boxes. Each row keeps its existing solid posts. The
+20 orange crates and 12 lemon baskets are independent objects. Their
+counters still provide collision.
+
+| Model | Triangles | Embedded maps |
+| --- | ---: | --- |
+| Striped canopy, each dye | 4,968 | 1K color, 256² normal and packed roughness |
+| Orange crate | 3,012 | 1K color, normal and packed roughness |
+| Lemon basket | 6,960 | 1K color, normal and packed roughness |
+
+These are original meshes and textures, with one opaque primitive per model.
+The four new meshes have no additional LODs. For the offline cook use
+Python 3.13 with NumPy 2.3.1 and Pillow 11.3.0. The independent verification
+uses only the standard library.
+
+```powershell
+py -3 -B tools/assets/aurelia/canopy.py --output-root build/market-cook
+py -3 -B tools/assets/aurelia/citrus.py --output-root build/market-cook
+py -3 -S -B tools/assets/aurelia/verify.py
+```
+
+In the game, the map ID selects the afternoon lighting for local previews.
+On engines with atmospheric effects, moving the corner rubble (obj-0848)
+moves its small fire. The cracked paver (obj-0416) carries the dust volume.
+Removing an anchor removes that effect. Weather, fog, shadows and reflection
+settings still apply. The Studio viewport uses its own lighting presets.
+
 ## Verify the checked-in assets
 
 Run from the Nemisis root with Python 3 and the standard library.

@@ -3289,6 +3289,66 @@
       "priority": 65,
       "estimated_bytes": 291564,
       "tags": ["environment", "aurelia", "original", "procedural", "stone", "category:Architecture/Architecture"]
+    },
+    {
+      "id": "env_aur_canopy_red",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_canopy_red.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 485312,
+      "tags": ["environment", "aurelia", "original", "procedural", "market", "canopy", "markise", "pbr", "category:Architecture/Architecture"]
+    },
+    {
+      "id": "env_aur_canopy_ochre",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_canopy_ochre.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 509432,
+      "tags": ["environment", "aurelia", "original", "procedural", "market", "canopy", "markise", "pbr", "category:Architecture/Architecture"]
+    },
+    {
+      "id": "env_aur_citrus_crate",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/citrus.py",
+      "cooked": "assets/generated/aurelia/env_aur_citrus_crate.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2273996,
+      "tags": [
+        "environment",
+        "aurelia",
+        "1k",
+        "market",
+        "citrus",
+        "produce",
+        "oranges",
+        "crate",
+        "category:Props/Market"
+      ]
+    },
+    {
+      "id": "env_aur_lemon_basket",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/citrus.py",
+      "cooked": "assets/generated/aurelia/env_aur_lemon_basket.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2359704,
+      "tags": [
+        "environment",
+        "aurelia",
+        "1k",
+        "market",
+        "citrus",
+        "produce",
+        "lemons",
+        "basket",
+        "category:Props/Market"
+      ]
     }
   ]
 }

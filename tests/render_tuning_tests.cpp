@@ -2,6 +2,7 @@
 #include "nemisis/render/ShowcaseAtmosphere.hpp"
 #include "novacore/world/WorldDocument.hpp"
 
+#include <array>
 #include <cstdlib>
 #include <cmath>
 #include <filesystem>
@@ -76,6 +77,43 @@ void testNysaWalkthrough() {
     applyVideoSettings(day, video, true, true);
     expect(!day.skyEnvironmentReflectionsEnabled && day.directionalShadows.resolution == 512,
            "video overrides also apply to Nysa");
+}
+
+void testAureliaAfternoon() {
+    using namespace nemisis::render;
+    using novacore::render::RenderFrameInfo;
+    std::array<novacore::world::WorldObject, 2> anchors{};
+    anchors[0].id = "obj-0848";
+    anchors[0].position = {12, 0, 3};
+    anchors[1].id = "obj-0416";
+    anchors[1].position = {21, 0, 4};
+    RenderFrameInfo market, quiet, empty;
+    applyShowcaseAtmosphere(market, "aurelia-study", anchors, 8.0F, true);
+    applyShowcaseAtmosphere(quiet, "aurelia-study", anchors, 8.0F, false);
+    applyShowcaseAtmosphere(empty, "aurelia-study", {}, -1.0F, true);
+    expect(market.materialTexturesEnabled && market.sky.enabled && market.directionalShadows.enabled &&
+           market.skyEnvironmentReflectionsEnabled, "Aurelia has lit surfaces, sky reflections and sun shadows");
+    expect(quiet.directionalShadows.enabled && quiet.lighting.sunDirection.y > 0.35F &&
+           quiet.lighting.sunDirection.y == market.lighting.sunDirection.y, "quiet mode preserves afternoon light");
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    expect(market.sky.solarAtmosphere && market.sky.cloudSeconds == 8.0F &&
+           quiet.sky.cloudSeconds == 0 && empty.sky.cloudSeconds == 0, "Aurelia uses a bounded presentation clock");
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(market.lighting.heightFog.density > 0 && market.lighting.pointLightCount == 1 &&
+           market.lighting.pointLights[0].position.x == 12 && quiet.lighting.pointLightCount == 0 &&
+           empty.lighting.pointLightCount == 0, "firelight follows the editable rubble and respects weather");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    expect(market.atmosphericEffects.size() == 2 && quiet.atmosphericEffects.empty() &&
+           empty.atmosphericEffects.empty(), "removing the rubble and paving also removes their emitters");
+#endif
+    nemisis::settings::VideoSettings video{};
+    video.skyReflectionsEnabled = false;
+    video.shadowMethod = nemisis::settings::ShadowMethod::Off;
+    applyVideoSettings(market, video, true, true);
+    expect(!market.skyEnvironmentReflectionsEnabled && !market.directionalShadows.enabled,
+           "Aurelia still honors user shadow and reflection overrides");
 }
 
 void testShowcaseAtmosphere() {
@@ -453,6 +491,7 @@ int main() {
         expect(nemisis::render::DevRenderTuning{}.bloomStrength == 0.0F, "default profile avoids the bloom pass");
     }
     testNysaWalkthrough();
+    testAureliaAfternoon();
     testShowcaseAtmosphere();
     testDirectionalShadowQualityBounds();
     testVideoSettingsUseRenderedFrameContracts();

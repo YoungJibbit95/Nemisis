@@ -65,6 +65,78 @@ void addLight(RenderFrameInfo& frame, Vec3 origin, float radius, Vec3 color, flo
     }
 }
 #endif
+// The same low key lights the stone, the shadow map and the visible sky.
+// Keep the gradient stable while the clouds move so the reflection source
+// remains reusable along the entire walkthrough.
+void aureliaAfternoon(RenderFrameInfo& frame, std::span<const novacore::world::WorldObject> objects,
+                      float seconds, bool effects) {
+    auto& sky = frame.sky;
+    sky.enabled = true;
+    sky.zenithColor = {0.028F, 0.19F, 0.51F, 1};
+    sky.horizonColor = {0.76F, 0.65F, 0.48F, 1};
+    sky.groundColor = {0.13F, 0.085F, 0.055F, 1};
+    sky.gradientPower = 0.46F;
+    sky.horizonHeight = 0.46F;
+    sky.hazeStrength = 0.19F;
+    sky.cloudStrength = 0.41F;
+    sky.exposure = 1.10F;
+    sky.sunAngularRadiusDegrees = 0.52F;
+    sky.sunIntensity = 4.5F;
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    sky.solarAtmosphere = true;
+    sky.cloudSeconds = effects ? seconds : 0.0F;
+#endif
+    auto& light = frame.lighting;
+    light.sunDirection = {-0.64F, 0.435F, 0.78F};
+    light.fillDirection = {0.44F, 0.37F, -0.75F};
+    light.ambientIntensity = 0.32F;
+    light.fillIntensity = 0.26F;
+    light.contrast = 1.06F;
+    light.saturation = 1.06F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    light.keyRadiance = {5.65F, 4.28F, 2.98F};
+    light.fillRadiance = {0.83F, 1.03F, 1.22F};
+    light.ambientRadiance = {0.88F, 0.96F, 1.12F};
+    light.heightFog = {{0.58F, 0.52F, 0.43F}, 0.0033F, 1.2F, 0.11F, 9.0F, 0.19F};
+#if defined(NOVACORE_RENDER_HAS_SOLAR_FOG)
+    light.heightFog.solarScattering = true;
+#endif
+#endif
+    frame.materialTexturesEnabled = true;
+    frame.skyEnvironmentReflectionsEnabled = true;
+    frame.directionalShadows.enabled = true;
+    frame.directionalShadows.distance = 35.0F;
+    frame.directionalShadows.resolution = 2048;
+    frame.bloomStrength = 0.13F;
+    frame.bloomThreshold = 0.81F;
+    if (!effects) return;
+
+    // Both anchors are editable textured objects. Their IDs survive the
+    // conversion into render instances, including after a Studio move.
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS) || defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    for (const auto& object : objects) {
+        if (object.id == "obj-0848") { // Rubble at the exposed corner house.
+            const auto base = object.position + Vec3{0, 0.06F, 0};
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+            const float pulse = 1.0F + 0.08F * std::sin(seconds * 12.3F) + 0.06F * std::sin(seconds * 19.7F);
+            addLight(frame, base + Vec3{0, 0.5F, 0}, 4.3F, {1, 0.29F, 0.045F}, 5.2F * pulse);
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+            frame.atmosphericEffects.push_back({.kind = novacore::render::RenderAtmosphericEffectKind::Fire,
+                .position = base, .scale = 1.23F, .seconds = seconds, .seed = 59});
+        } else if (object.id == "obj-0416") { // Dust above the broken paving.
+            frame.atmosphericEffects.push_back({.kind = novacore::render::RenderAtmosphericEffectKind::Dust,
+                .position = object.position + Vec3{0, 1.34F, 0},
+                .halfExtents = {4.3F, 1.27F, 3.8F}, .tint = {1, 0.78F, 0.55F},
+                .scale = 0.80F, .intensity = 0.60F, .seconds = seconds, .seed = 107});
+#endif
+        }
+    }
+#else
+    (void)objects;
+    (void)seconds;
+#endif
+}
 } // namespace
 
 void applyNysaWalkthrough(RenderFrameInfo& frame, std::span<const novacore::world::WorldObject> objects,
@@ -124,6 +196,11 @@ void applyNysaWalkthrough(RenderFrameInfo& frame, std::span<const novacore::worl
 
 void applyShowcaseAtmosphere(RenderFrameInfo& frame, std::string_view worldId,
     std::span<const novacore::world::WorldObject> objects, float seconds, bool effects) {
+    if (worldId == "aurelia-study") {
+        const float clock = std::isfinite(seconds) && seconds > 0 ? seconds : 0.0F;
+        aureliaAfternoon(frame, objects, clock, effects);
+        return;
+    }
     const bool forest = worldId == sundownWorld;
     if (!isLandscapeStudy(worldId) && worldId != "nysa-signal-lab") return;
     if (!std::isfinite(seconds) || seconds < 0) seconds = 0;
