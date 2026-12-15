@@ -1,0 +1,68 @@
+{
+  "id": "env_aur_oxalis",
+  "category": "environment",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/env_aur_oxalis.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.06022,
+    0.05429,
+    0.04811
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_oxalis_lod0",
+    "env_aur_oxalis_lod1",
+    "env_aur_oxalis_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/shrub_sorrel_01"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "d6381979f5a217e6c45e6cc099202158918ead354cef8d9db05acfe6c4799659",
+  "bytes": 1104008,
+  "near_triangles": 5177,
+  "material_count": 1,
+  "textures_2k": 0,
+  "texture_dimensions": {
+    "textures/shrub_sorrel_01_arm_2k.jpg": [
+      512,
+      512
+    ],
+    "textures/shrub_sorrel_01_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/shrub_sorrel_01_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 12.0,
+  "source_node": "shrub_sorrel_01_d",
+  "cutout_checks": [
+    {
+      "source_triangles": 990,
+      "mask_coverage": 0.378972,
+      "retained_triangle_centroid_coverage": 0.994591,
+      "cooked_triangles": 5177
+    }
+  ],
+  "near_sha256": "317f5bda61004c3a0ee7aec59d8ee4f392048a734bdc60a1919f5d0889fe5969",
+  "index_lod_triangles": [
+    5177,
+    4339,
+    4035
+  ],
+  "index_lod_recipe": "tools/assets/aurelia/parco_recipes/env_aur_oxalis.indices.zlib",
+  "index_lod_recipe_sha256": "a93148559ee1030ea47f01dc948020bcd77f6d3c52d97a529529832b2c173863"
+}

@@ -1,0 +1,27 @@
+{
+  "id": "env_aur_pavilion_column",
+  "source": "tools/assets/aurelia/column.py",
+  "export": "assets/generated/aurelia/env_aur_pavilion_column.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.02,
+    4.8,
+    1.02
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 8064,
+  "texture_sizes": [
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "09b1c7dc853730021858c5ff4e78cd791f854dab2ae58d6b3a8652a8bb88184a"
+}

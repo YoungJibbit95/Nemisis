@@ -1,0 +1,61 @@
+{
+  "id": "env_aur_maple",
+  "category": "environment",
+  "source": "tools/assets/aurelia/garden_canopy.py",
+  "export": "assets/generated/aurelia/env_aur_maple.glb",
+  "generated_by": "tools/assets/aurelia/garden_canopy.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    5.34121,
+    4.5,
+    5.45273
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/japanese-maple-tree"
+  ],
+  "source_class": "AI-generated Mint original",
+  "material_count": 1,
+  "sha256": "c67a39e7bc153da854308cd21e2b91233a1ff9f1665e09ea98e8ae95c11e9c77",
+  "bytes": 1529380,
+  "near_triangles": 18704,
+  "texture_dimensions": {
+    "0": [
+      1024,
+      1024
+    ],
+    "1": [
+      512,
+      512
+    ],
+    "2": [
+      512,
+      512
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 8.0,
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 30,
+    "largest_component_fraction": 0.79181,
+    "components_with_at_least_30_triangles": 23,
+    "removed_isolated_triangles": 102
+  },
+  "tags": [
+    "tree",
+    "maple",
+    "autumn"
+  ],
+  "derived_generator": "tools/assets/undergrowth/cook.py",
+  "derived_from": "undergrowth/env_under_mint_japanese_maple.glb",
+  "derived_source_sha256": "08c5fabf13eff257c110bdca18f43bb0b56be377a8e9c949fe3ea520f1dbc9df"
+}

@@ -1,0 +1,68 @@
+{
+  "id": "env_aur_thicket",
+  "category": "environment",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/env_aur_thicket.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.58284,
+    0.21882,
+    0.14501
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_thicket_lod0",
+    "env_aur_thicket_lod1",
+    "env_aur_thicket_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/shrub_04"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "e73cbf9acc244923a5a37f3cdb016a2077fa3311c5edcc9fb53103eacaa6c328",
+  "bytes": 2733508,
+  "near_triangles": 39977,
+  "material_count": 1,
+  "textures_2k": 0,
+  "texture_dimensions": {
+    "textures/shrub_04_arm_2k.jpg": [
+      512,
+      512
+    ],
+    "textures/shrub_04_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/shrub_04_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 12.0,
+  "source_node": "shrub_04",
+  "cutout_checks": [
+    {
+      "source_triangles": 27327,
+      "mask_coverage": 0.375534,
+      "retained_triangle_centroid_coverage": 0.998599,
+      "cooked_triangles": 39977
+    }
+  ],
+  "near_sha256": "0b7aa4cf5fd2599e6719ab96f03fb4330782fd74ad99d0d6a769b3e82102d577",
+  "index_lod_triangles": [
+    39977,
+    36363,
+    33880
+  ],
+  "index_lod_recipe": "tools/assets/aurelia/parco_recipes/env_aur_thicket.indices.zlib",
+  "index_lod_recipe_sha256": "3be44fb9172bed539e528943c3b2e65a0fa9def2196070972bde1a7649963fcf"
+}

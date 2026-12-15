@@ -1,0 +1,68 @@
+{
+  "id": "env_aur_vinca",
+  "category": "environment",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/env_aur_vinca.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.10195,
+    0.15963,
+    0.08893
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_vinca_lod0",
+    "env_aur_vinca_lod1",
+    "env_aur_vinca_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Amal Kumar": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/periwinkle_plant"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "71d4f6afd07d8b01e3ed43fb947386a2b7c67ff401e99eb413c6fe0f4caea330",
+  "bytes": 1159572,
+  "near_triangles": 2997,
+  "material_count": 1,
+  "textures_2k": 0,
+  "texture_dimensions": {
+    "textures/periwinkle_plant_arm_2k.jpg": [
+      512,
+      512
+    ],
+    "textures/periwinkle_plant_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/periwinkle_plant_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 12.0,
+  "source_node": "periwinkle_plant_06_LOD0",
+  "cutout_checks": [
+    {
+      "source_triangles": 1478,
+      "mask_coverage": 0.384638,
+      "retained_triangle_centroid_coverage": 0.995662,
+      "cooked_triangles": 2997
+    }
+  ],
+  "near_sha256": "eb99bda8729eb8b06843bf4a3de6d4cf2c4c57b0d71d4d91e6a3549427c6cae5",
+  "index_lod_triangles": [
+    2997,
+    2893,
+    2784
+  ],
+  "index_lod_recipe": "tools/assets/aurelia/parco_recipes/env_aur_vinca.indices.zlib",
+  "index_lod_recipe_sha256": "65deb52f595cb30d8b420b3f2054b9ed9c6211fe45ed39aba6801f6bf7cc5d53"
+}

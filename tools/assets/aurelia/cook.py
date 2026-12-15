@@ -15,7 +15,9 @@ KIT = Path("assets/generated/aurelia")
 
 def write_json(path, value):
     path.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+        json.dumps(value, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
 
 
@@ -39,10 +41,15 @@ def orient_rigid_nodes(source, contents, architecture, industrial):
         parts = industrial.parts(doc, contents, [node])
         primitives = doc["meshes"][node["mesh"]]["primitives"]
         for (_, vertices, _), primitive in zip(parts, primitives, strict=True):
-            for key, values in [("POSITION", vertices[:, :3]), ("NORMAL", vertices[:, 3:6])]:
+            for key, values in [
+                ("POSITION", vertices[:, :3]),
+                ("NORMAL", vertices[:, 3:6]),
+            ]:
                 index = primitive["attributes"][key]
                 if index in written:
-                    raise ValueError("Shared rigid accessor requires an explicit instance bake")
+                    raise ValueError(
+                        "Shared rigid accessor requires an explicit instance bake"
+                    )
                 industrial.accessor(doc, binary, index)[:] = values
                 written.add(index)
         node.pop("rotation", None)
@@ -79,19 +86,32 @@ def cook_prop(source, recipe, doc, binary, contents, architecture):
 
 
 def cook_shrub(source, recipe, contents, source_root, output_root, botany):
+    if "canopy_size" in recipe:
+        from parco import plant_channels
+
+        contents = plant_channels(source, recipe, contents, botany)
     # The existing silhouette cutter writes to its own kit path. Isolate that
     # temporary product so the original botany catalog can never be overwritten.
     with TemporaryDirectory(dir=output_root) as tmp:
         temp = Path(tmp)
         (temp / "assets/generated/botany").mkdir(parents=True)
         metadata = botany.cook(source, recipe, contents, source_root, temp)
-        return (temp / metadata["export"]).read_bytes(), metadata
+        payload = (temp / metadata["export"]).read_bytes()
+        if recipe.get("index_lods"):
+            from parco_lods import bake
+
+            tiers = HERE / "parco_recipes" / (recipe["id"] + ".indices.zlib")
+            payload, lod_metadata = bake(payload, tiers, temp)
+            metadata.update(lod_metadata)
+        return payload, metadata
 
 
 def cook_color(source, recipe, source_root, download, terrain):
     name = source["basecolor"]
     cache = source_root / source["source_key"]
-    data = terrain.verified_source({"file": name, **source["files"][name]}, cache, download)
+    data = terrain.verified_source(
+        {"file": name, **source["files"][name]}, cache, download
+    )
     with Image.open(cache / name, formats=["JPEG"]) as image:
         if image.mode != "RGB" or image.size != (2048, 2048):
             raise ValueError(f"{name} must be a 2K RGB base color")
@@ -118,7 +138,9 @@ def export(source, recipe, data, metadata, output_root, digest):
     mesh = "geometry" in source
     path = KIT / (name + ".glb") if mesh else KIT / "textures" / (name + ".jpg")
     if len(data) != recipe["bytes"] or digest(data) != recipe["sha256"]:
-        raise ValueError(f"Cooked output changed for {name}. Check pinned input and cook dependencies.")
+        raise ValueError(
+            f"Cooked output changed for {name}. Check pinned input and cook dependencies."
+        )
     metadata.update(
         source=SCRIPT,
         export=path.as_posix(),
@@ -129,7 +151,8 @@ def export(source, recipe, data, metadata, output_root, digest):
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(data)
     write_json(output.with_suffix(".metadata.json"), metadata)
-    tags = ["environment", "aurelia", "polyhaven", "cc0", "2k", *recipe["tags"]]
+    resolution = "1k" if recipe.get("canopy_size") == 1024 else "2k"
+    tags = ["environment", "aurelia", "polyhaven", "cc0", resolution, *recipe["tags"]]
     entry = {
         "id": name,
         "kind": "mesh" if mesh else "texture",
@@ -140,7 +163,9 @@ def export(source, recipe, data, metadata, output_root, digest):
         entry.update(streamable=True, priority=42)
     else:
         tags.extend(["surface", "basecolor"])
-    entry.update(estimated_bytes=len(data), tags=[*tags, "category:" + recipe["category"]])
+    entry.update(
+        estimated_bytes=len(data), tags=[*tags, "category:" + recipe["category"]]
+    )
     return entry
 
 
@@ -150,7 +175,9 @@ def main():
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--records", type=Path, required=True)
     parser.add_argument("--tools-root", type=Path, default=HERE.parent)
-    parser.add_argument("--download", action="store_true", help="Acquire missing pinned sources only")
+    parser.add_argument(
+        "--download", action="store_true", help="Acquire missing pinned sources only"
+    )
     args = parser.parse_args()
     architecture, industrial, botany, terrain = (
         load_cooker(args.tools_root, kit)
@@ -162,22 +189,38 @@ def main():
     records = []
     for source in manifest["sources"]:
         key = source["source_key"]
-        if source["license"] != "CC0-1.0" or source["page"] != "https://polyhaven.com/a/" + key:
+        if (
+            source["license"] != "CC0-1.0"
+            or source["page"] != "https://polyhaven.com/a/" + key
+        ):
             raise ValueError(f"Unexpected asset rights or origin for {key}")
         if "geometry" in source:
-            contents = architecture.files(dict(source, key=key), args.source_root, args.download)
+            contents = architecture.files(
+                dict(source, key=key), args.source_root, args.download
+            )
             doc, binary = orient_rigid_nodes(source, contents, architecture, industrial)
         for recipe in source["exports"]:
             if "basecolor" in source:
-                data, metadata = cook_color(source, recipe, args.source_root, args.download, terrain)
+                data, metadata = cook_color(
+                    source, recipe, args.source_root, args.download, terrain
+                )
             elif "alpha" in source:
                 data, metadata = cook_shrub(
                     source, recipe, contents, args.source_root, args.output_root, botany
                 )
             else:
-                data, metadata = cook_prop(source, recipe, doc, binary, contents, architecture)
+                data, metadata = cook_prop(
+                    source, recipe, doc, binary, contents, architecture
+                )
             records.append(
-                export(source, recipe, data, metadata, args.output_root, architecture.digest)
+                export(
+                    source,
+                    recipe,
+                    data,
+                    metadata,
+                    args.output_root,
+                    architecture.digest,
+                )
             )
     write_json(args.records, records)
     print(

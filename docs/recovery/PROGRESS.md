@@ -1,5 +1,34 @@
 # Recovery progress
 
+## Aurelia · Park, Piazza and Palazzo · 15 December 2026
+
+AUR04 / AST04 builds on f69cefa and keeps the existing public NovaCore
+pin 4957f2d. The [park](visual/aurelia-parco.jpg) adds six CC0 species
+from Poly Haven, three smaller Mint derivatives, cypresses and flowering
+myrtle. [Eight fluted columns](visual/aurelia-colonne.jpg) surround the
+existing pavilion supports. [Twenty-four timber fronts](visual/aurelia-mercato.jpg)
+fit under the market awnings. [Thirty-four surrounds](visual/aurelia-finestre.jpg)
+give the south Palazzo recessed glazing against a closed backing wall.
+These are editable meshes. See [the recipes](../../tools/assets/aurelia/README.md)
+for authorship, recooking and detail levels.
+
+The study has 2,017 objects and the catalog has 355 entries. All 522
+collision objects match the previous study. The same 26 sampled paths
+connect in a 0.5 m grid. The MSVC Debug consumer passed 68 non-GPU tests.
+Native private desktop probes loaded the study in game and Studio. The
+images above use temporary first-person camera poses and local Vulkan
+objects with the RND-SH04B optimization. The saved start is unchanged.
+
+Two separate runs with the earlier e6ae7c4 local Release test harness
+and first-person rig sampled 11,009 intervals each at 1920 × 1080 with
+FXAA, sky, bloom, reflections, 4× anisotropy and 2,048 shadows. The park
+route used the new map (SHA-256 4cb21e42abca33f6dfe0150aa136dc943100e2752c1bb388ffe9a18a4df98fc2).
+Tracked material images peaked at 1,001,051,136 bytes within 1 GiB with
+zero budget rejections or fallback frames. P99 was 5.224 / 4.431 ms.
+34 / 11 intervals exceeded 6.06 ms and the slowest took 54.934 ms.
+This camera test cannot certify stable 165 FPS or a multiplayer match.
+Profile the spikes and the single-level cypress and myrtle meshes next.
+
 ## Aurelia · South market facades · 15 December 2026
 
 AUR03 follows the [afternoon market](https://github.com/YoungJibbit95/Nemisis/pull/163).

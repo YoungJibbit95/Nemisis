@@ -1,0 +1,27 @@
+{
+  "id": "env_aur_myrtle",
+  "category": "environment",
+  "source": "tools/assets/aurelia/myrtle.py",
+  "export": "assets/generated/aurelia/env_aur_myrtle.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.38733,
+    0.93939,
+    1.3814
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 13800,
+  "texture_sizes": [
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "059475fca6f0e0b7b83e35430e6d9d21e53b7aa188318fa7080ef7bc0efb74a8"
+}
