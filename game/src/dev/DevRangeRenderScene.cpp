@@ -1,4 +1,5 @@
 #include "nemisis/dev/DevRangeRenderScene.hpp"
+#include "nemisis/dev/ErbaDrawDistance.hpp"
 #include "novacore/render/WorldMeshDraw.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
 #include "nemisis/dev/PrototypeAtmosphere.hpp"
@@ -1947,9 +1948,12 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
     }
     // Reuse key capacity across instances. Handles and transforms are resolved afresh each frame.
     std::string key{world::kAuthoredMeshPrefix};
+    const ErbaDrawDistance erbaDetail{desc.greyboxWorld->id, frame.camera3D};
     // Schema 2 uses exactly the same authored TRS conversion as Studio.
     for (const auto& object:desc.greyboxWorld->authoredMeshes.instances) {
         const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
+        const auto detail = erbaDetail(object, mesh);
+        if (!detail.visible()) continue;
         key.resize(world::kAuthoredMeshPrefix.size());
         key.append(mesh.assetId);
         novacore::render::MeshResourceHandle handle{};
@@ -1958,6 +1962,8 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
             if (resource != desc.meshResources->end()) handle = resource->second;
         }
         if (auto draw=novacore::render::worldMeshDraw(object,handle)) {
+            draw->scale.y *= detail.heightScale;
+            draw->castsShadow &= detail.castsShadow;
             frame.worldMeshes.push_back(std::move(*draw));
             ++stats.meshInstanceCount;
         } else ++stats.skippedMeshInstanceCount;

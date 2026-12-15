@@ -8,6 +8,7 @@
 #include "nemisis/world/AuthoredWorld.hpp"
 
 #include "nemisis/dev/DebugTarget.hpp"
+#include "nemisis/dev/ErbaDrawDistance.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/player/PlayerComponents.hpp"
@@ -1513,6 +1514,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                                    (collider->halfExtents-box.halfExtents).lengthSquared()>0.000001F)))
                     throw std::runtime_error("Authored Vulkan smoke: render/collider parity failed for "+box.id);
             }
+            const dev::ErbaDrawDistance erbaDetail{greyboxWorld_.id, frameInfo.camera3D};
             for (const auto& object:greyboxWorld_.authoredMeshes.instances) {
                 const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
                 const auto found=devMeshResources_.find(nemisis::world::authoredMeshResourceId(mesh.assetId));
@@ -1530,10 +1532,17 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                     continue;
                 }
 #endif
+                const auto detail = erbaDetail(object, mesh);
+                // A manual placement can share this exact position and mesh.
+                // Check the resource above and the transform of every expected draw.
+                if (!detail.visible()) continue;
+                auto expectedScale = mesh.scale;
+                expectedScale.y *= detail.heightScale;
                 const auto visible=std::ranges::any_of(frameInfo.worldMeshes,[&](const auto& draw) {
                     return draw.mesh==found->second&&draw.assetId==mesh.assetId&&
                         (draw.position-object.position).lengthSquared()<0.000001F&&
-                        (draw.scale-mesh.scale).lengthSquared()<0.000001F&&
+                        (draw.scale-expectedScale).lengthSquared()<0.000001F&&
+                        (detail.castsShadow || !draw.castsShadow)&&
                         draw.pitchDegrees==mesh.rotationDegrees.x&&draw.yawDegrees==mesh.rotationDegrees.y&&
                         draw.rollDegrees==mesh.rotationDegrees.z;
                 });

@@ -180,6 +180,61 @@ int main(int argc, char** argv) {
     require(nemisis::world::buildAuthoredWorld(badMesh,catalog,world,projectRoot).has_value()&&
         world.authoredMeshes.instances.size()==2,"unknown mesh transactional failure");
 
+    auto grassMap=doc;
+    grassMap.id="aurelia-study";
+    grassMap.schemaVersion=kWorldMeshSchemaVersion;
+    grassMap.objects.insert(grassMap.objects.end(), {
+        {"aur-erba-00001","Near",{0,0.022F,20},WorldMeshInstance{"env_aur_erba_1m",{}, {1,1,1}}},
+        {"aur-erba-00002","Shadow limit",{0,0.022F,30},WorldMeshInstance{"env_aur_erba_1m",{}, {1,1,1}}},
+        {"aur-erba-00003","Fading",{0,0.022F,43},WorldMeshInstance{"env_aur_erba_1m",{}, {1,1,1}}},
+        {"aur-erba-00004","Far",{0,0.022F,60},WorldMeshInstance{"env_aur_erba_1m",{}, {1,1,1}}},
+        {"studio-grass","Manual",{0,0.022F,61},WorldMeshInstance{"env_aur_erba_1m",{}, {1,1,1}}},
+        {"aur-erba-00008","Coincident",{0,0.022F,61},WorldMeshInstance{"env_aur_erba_1m",{}, {1,1,1}}},
+        {"aur-erba-00005","Tilted",{0,0.022F,62},WorldMeshInstance{"env_aur_erba_1m",{6,0,0}, {1,1,1}}},
+        {"aur-erba-00006","Other asset",{0,0.022F,63},WorldMeshInstance{"map_cover_crate_01",{}, {1,1,1}}},
+        {"aur-erba-00007","Wide",{0,0.022F,34},WorldMeshInstance{"env_aur_erba_4m",{}, {1,1,2}}}
+    });
+    GreyboxWorld grassWorld;
+    require(!nemisis::world::buildAuthoredWorld(grassMap,catalog,grassWorld,projectRoot),"load real Erba mats");
+    MeshResourceLookup grassMeshes;
+    for (const auto& [id, data] : grassWorld.authoredMeshes.assets) {
+        const auto key=nemisis::world::authoredMeshResourceId(id);
+        const auto grassHandle=id=="map_cover_crate_01" ? handle : renderer.registerMeshResource(key,*data);
+        require(grassHandle.isValid(),"Erba and unrelated resources stay registered");
+        grassMeshes.emplace(key,grassHandle);
+    }
+    DevRangeRenderSceneDesc grassDesc;
+    grassDesc.greyboxWorld=&grassWorld;
+    grassDesc.meshResources=&grassMeshes;
+    grassDesc.verticalFovDegrees=70;
+    novacore::render::RenderFrameInfo grassFrame;
+    const auto grassStats=DevRangeRenderSceneBuilder{}.append(grassFrame,grassDesc);
+    const auto atDistance=[&](float z) -> const novacore::render::RenderMesh3D* {
+        const auto found=std::ranges::find_if(grassFrame.worldMeshes,[&](const auto& draw) { return draw.position.z==z; });
+        return found==grassFrame.worldMeshes.end() ? nullptr : &*found;
+    };
+    const auto full=[&](float z, bool shadow) {
+        const auto* draw=atDistance(z);
+        return draw && draw->scale.y==1.0F && draw->castsShadow==shadow;
+    };
+    require(full(20,true)&&full(30,false)&&full(34,false),"Erba near geometry and nearest scaled edge");
+    const auto* fading=atDistance(43);
+    require(fading && fading->scale.y>0.45F && fading->scale.y<0.6F && !fading->castsShadow &&
+        fading->geometryLodFromBounds,"Erba smooth fade preserves regular index LOD path");
+    require(!atDistance(60)&&full(61,true)&&full(62,true)&&full(63,true),
+        "only eligible distant Erba omits its draw");
+    require(grassStats.meshInstanceCount==7 && grassStats.skippedMeshInstanceCount==0 &&
+        grassWorld.authoredMeshes.instances.size()==9 && buildGreyboxPhysicsWorld(grassWorld).staticColliders().size()==1,
+        "distance omission preserves instances, resource diagnostics and collision");
+    grassFrame={};
+    grassDesc.verticalFovDegrees=40;
+    (void)DevRangeRenderSceneBuilder{}.append(grassFrame,grassDesc);
+    require(atDistance(60),"camera zoom extends visible Erba distance");
+    grassFrame={};
+    grassDesc.verticalFovDegrees=0;
+    (void)DevRangeRenderSceneBuilder{}.append(grassFrame,grassDesc);
+    require(full(60,true),"invalid projection keeps authored grass draw");
+
     constexpr auto textureId = "tex_frontier_service_deck_basecolor";
     auto surfaces = meshMap;
     surfaces.schemaVersion = kWorldSurfaceSchemaVersion;
