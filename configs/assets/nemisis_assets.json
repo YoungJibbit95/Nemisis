@@ -3712,6 +3712,60 @@
         "study",
         "category:Environment/Terrain"
       ]
+    },
+    {
+      "id": "env_aur_isolato_sienna",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/isolato.py",
+      "cooked": "assets/generated/aurelia/env_aur_isolato_sienna.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 2293380,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "building",
+        "pbr",
+        "category:Architecture/Townhouses"
+      ]
+    },
+    {
+      "id": "env_aur_isolato_ochre",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/isolato.py",
+      "cooked": "assets/generated/aurelia/env_aur_isolato_ochre.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1784488,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "building",
+        "pbr",
+        "category:Architecture/Townhouses"
+      ]
+    },
+    {
+      "id": "env_aur_isolato_vino",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/isolato.py",
+      "cooked": "assets/generated/aurelia/env_aur_isolato_vino.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1661780,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "building",
+        "pbr",
+        "category:Architecture/Townhouses"
+      ]
     }
   ]
 }

@@ -205,3 +205,27 @@ another profile. CPU validation and the bounded Vulkan smoke remain
 available. Neither surface has a terrain collider. Placing these mesh
 assets in another world does not add one. Keep them outside playable
 routes until the movement system and server agree on terrain contact.
+
+## Courtyard houses
+
+Use the Townhouses category in Architecture. Sienna, ochre and vino are
+original Nemisis art. The weathered plaster, slats, terracotta roof,
+mortar and sign textures are generated offline. No external images or
+fonts are needed. Rebuild in a separate directory with the dependencies
+used for the existing Aurelia kit.
+
+~~~powershell
+py -3 -B tools/assets/aurelia/isolato.py --output-root build/isolato-cook
+py -3 -S -B tools/assets/aurelia/verify_isolato.py --root build/isolato-cook
+py -3 -S -B tools/assets/aurelia/verify.py
+~~~
+
+Each GLB is a single opaque primitive centered at ground level. Negative
+Z points out the entrance. The source widths, depths and eaves heights
+are 14 × 10 × 15.25 m, 10 × 9 × 12.20 m and 10 × 9 × 9.15 m. There is
+one geometry level per shell. The kits are closed scenery.
+
+Use matching object IDs such as vic-serra and vic-serra-core. Move both
+objects by the same amount. The box is independent. Keep quarter turns
+and exchange the horizontal extents on a 90 degree turn. The verifier
+checks the inset dimensions and the twelve paths in verify_vicoli.py.

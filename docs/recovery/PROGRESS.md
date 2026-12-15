@@ -1863,3 +1863,26 @@ Merged the current public main history into foundation/latest-dev, retaining the
 ## 2026-12-02 · External technology consumer
 
 The game and Studio reference pins both select NovaCore '09321128f39a7cb185065a10a141e6b2453587a0'. The Windows MSVC Release consumer passed all 46 non-GPU tests against this reachable revision, including hosted-match coverage. The existing game defaults retain the native sampler, KCC and rendering behavior. Optional Ozz/Rigify, offline asset cooks, Jolt comparison and bounded VMA staging are available through the engine contracts. First-person presentation, runtime material binding, further device families and matched long-running competitive sessions have separate adoption gates. See [physics probes](https://github.com/YoungJibbit95/Novacore-Engine/pull/110), [asset cooks](https://github.com/YoungJibbit95/Novacore-Engine/pull/111), [animation](https://github.com/YoungJibbit95/Novacore-Engine/pull/112), [VMA staging](https://github.com/YoungJibbit95/Novacore-Engine/pull/113) and the [registry](https://github.com/YoungJibbit95/Novacore-Engine/pull/115).
+
+## Aurelia · Four districts and twelve pedestrian links · 15 December 2026
+
+AUR05 and AST06 bring three [new house shells](visual/aurelia-seta.jpg)
+into the existing market study. The [florist](visual/aurelia-fioraio.jpg)
+is at the west entrance to the square. Edit the collision core with its
+matching shell. The kit is closed, with no change to the interiors of
+the earlier open buildings. The only modified old object is a movable
+crate at the east exit. See the [recipe](../../tools/assets/aurelia/README.md#courtyard-houses).
+
+The 46 new solid cores join the 522 previous boxes. Twelve authored
+polylines clear all standing-height boxes with a conservative 0.68 m
+horizontal margin. At 1.6 m above ground all twelve direct start-to-end
+segments cross a solid screen. The previous map exposed five of those
+segments. All 26 previous half-metre routing probes connected as well.
+These tests do not model free movement on roofs or network play.
+
+The 2,109-object study passed 70 non-GPU MSVC tests on the public e885600
+engine. The local Vulkan capture with the e885600 runtime and isolated
+STU07 editor changes showed no fallback draws or material budget refusals
+at 1 GiB. Separate timing runs are required to assess the 165 FPS goal.
+The first native run rejected a Unicode escape in a GLB name. The final
+cooker uses ASCII names and the offline verifier checks this constraint.

@@ -51,7 +51,7 @@ def verify_palazzo(root):
     solids = [
         o for o in objects if o["kind"] == "box" and o.get("blocksMovement", True)
     ]
-    require(len(solids) == 522, "expected 522 blocking boxes")
+    require(len(solids) == 568, "expected 522 original boxes and 46 street cores")
     by_id = {o["id"]: o for o in objects}
     hero = by_id.get("aur-0398", {})
     require(
