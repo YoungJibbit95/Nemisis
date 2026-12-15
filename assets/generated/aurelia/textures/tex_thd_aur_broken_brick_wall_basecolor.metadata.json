@@ -1,0 +1,21 @@
+{
+  "id": "tex_thd_aur_broken_brick_wall_basecolor",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/textures/tex_thd_aur_broken_brick_wall_basecolor.jpg",
+  "category": "environment",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Amal Kumar": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/broken_brick_wall"
+  ],
+  "pixels": [
+    2048,
+    2048
+  ],
+  "color_space": "sRGB",
+  "channel": "basecolor",
+  "sha256": "eb5ce41b37272e3f24e07514b8498002ab4fb0fb19a65a5ace7d977718ab453e"
+}

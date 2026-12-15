@@ -1,0 +1,21 @@
+{
+  "id": "tex_thd_aur_clay_plaster_basecolor",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/textures/tex_thd_aur_clay_plaster_basecolor.jpg",
+  "category": "environment",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Amal Kumar": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/clay_plaster"
+  ],
+  "pixels": [
+    2048,
+    2048
+  ],
+  "color_space": "sRGB",
+  "channel": "basecolor",
+  "sha256": "e7ed1892b319d8a1ddb8b95242cc8b9d627bd2a558ec107da174a463f3dbc561"
+}

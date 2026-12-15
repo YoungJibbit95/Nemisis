@@ -1,0 +1,21 @@
+{
+  "id": "tex_thd_aur_patterned_cobblestone_02_basecolor",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/textures/tex_thd_aur_patterned_cobblestone_02_basecolor.jpg",
+  "category": "environment",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/patterned_cobblestone_02"
+  ],
+  "pixels": [
+    2048,
+    2048
+  ],
+  "color_space": "sRGB",
+  "channel": "basecolor",
+  "sha256": "0e568ef3d3ece025a33d345bf76511e4a5488efba95a4ae8791549f2de22c770"
+}

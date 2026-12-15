@@ -3,6 +3,8 @@ find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     add_test(NAME nemisis_clion_launch
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/clion_launch.py")
+    add_test(NAME nemisis_aurelia_assets
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/aurelia/verify.py")
     add_test(NAME nemisis_landscape_catalog
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/landscape_catalog.py")
     add_test(NAME nemisis_scenecrate_approach
@@ -40,7 +42,7 @@ add_test(NAME nemisis_material_yard_check COMMAND nemisis_game
 set_tests_properties(nemisis_material_yard_check PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)
 
 foreach(scene IN ITEMS nysa-field-depot nysa-signal-lab nysa-finish-gallery cedarwatch-cabin sunward-outpost cedarwatch-clearing cedarwatch-sundown
-        cedarwatch-meadow cedarwatch-terrace terrain-hd-pond-study architecture-study nysa-service-yard)
+        cedarwatch-meadow cedarwatch-terrace terrain-hd-pond-study architecture-study nysa-service-yard aurelia-study)
     add_test(NAME "nemisis_map_${scene}" COMMAND nemisis_game
         --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/${scene}.world.json" --check-map)
     set_tests_properties("nemisis_map_${scene}" PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)

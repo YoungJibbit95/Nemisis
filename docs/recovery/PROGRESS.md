@@ -1,5 +1,27 @@
 # Recovery progress
 
+## Aurelia · Studio layout study · 15 December 2026
+
+AUR01 uses the [existing Studio authoring path](../development/nexus/tasks/BASE.md#nem-49af50ae).
+Open **NovaCore World Studio - Aurelia Study** or **Nemisis - Aurelia Study
+Playtest** on playtest-vulkan. Search for aurelia in Content Browser for the
+[13 new assets](../../tools/assets/aurelia/README.md). The [editable world](../../configs/maps/aurelia-study.world.json)
+covers 300 × 228 m with one solo start at the market. The west garden and
+east gallery test movement, sightlines and interior scale. The pond and
+crater are surface studies on continuous ground. Roof beams, awnings and
+building shells still need a detail pass. The layout has no multiplayer
+binding or bot routes. Nysa stays the development reference.
+
+A Windows Debug build passed 68 non-GPU tests with the unchanged NovaCore
+pin 4957f2de14a10a8a49c74bc18d77e3904e5375bf. The local Release on sibling
+371cfa2ac92b79afb1b05867a2cb41c635c6183c opened [World Studio](visual/aurelia-study.png)
+with 2,121 objects and 334 catalog entries. Three-frame Vulkan playtests on
+a GeForce RTX 3070 Ti at 1280 × 720, including temporary park and arcade
+start positions, showed 957,570,048 resident image bytes with a 1 GiB limit,
+zero rejected material requests and zero fallback draws. These short probes
+do not establish sustained frame time. Next check both gallery approaches
+in motion and compare the dry pond routes before deciding team starts.
+
 ## Repeated training and Nysa loads · 14 December 2026
 
 GAME14C follows [the shared training and match baseline](../development/nexus/tasks/GPL.md#nem-50be4ffe).
