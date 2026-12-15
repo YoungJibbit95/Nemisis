@@ -202,6 +202,13 @@ void applyShowcaseAtmosphere(RenderFrameInfo& frame, std::string_view worldId,
     if (worldId == "aurelia-study") {
         const float clock = std::isfinite(seconds) && seconds > 0 ? seconds : 0.0F;
         aureliaAfternoon(frame, objects, clock, effects);
+#if defined(NOVACORE_RENDER_HAS_SURFACE_RIPPLES)
+        for (auto& draw : frame.worldMeshes) {
+            if (draw.assetId == "env_aur_lago_acqua") {
+                draw.surfaceRippleSeconds = effects ? clock : 0.0F;
+            }
+        }
+#endif
         return;
     }
     const bool forest = worldId == sundownWorld;

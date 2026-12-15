@@ -12,7 +12,17 @@ from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from verify_arboreto import verify_arboreto
+from verify_botteghe import verify_botteghe
 from verify_canopies import verify_canopies
+from verify_contrada import verify_contrada
+from verify_galleria import verify_galleria
+from verify_giardino import verify_giardino
+from verify_lago import verify_lago
+from verify_vetrate import verify_vetrate
+from verify_parco import verify_parco
+from verify_prato import verify_prato
+from verify_selva import verify_selva
 from verify_citrus import verify_citrus
 from verify_column import verify_column
 from verify_garden_canopy import verify_garden_canopy
@@ -382,8 +392,22 @@ def main():
     verify_isolato(args.root)
     verify_houses(objects, by_id)
     verify_walks(objects)
+    verify_botteghe(args.root, objects, by_id)
+    verify_contrada(args.root)
+    verify_galleria(args.root)
+    verify_giardino(args.root)
+    verify_lago(args.root)
+    verify_vetrate(args.root)
+    require(
+        {"env_aur_lago_acqua", "env_aur_vetrate_libreria"} <= used,
+        "pond and shopfront must be present in the authored study",
+    )
+    verify_arboreto(args.root)
+    verify_selva(args.root)
+    verify_prato(args.root)
+    verify_parco(objects, by_id)
     print(
-        f"Verified {len(seen)} Poly Haven exports, three Mint variants and eighteen original meshes"
+        f"Verified Aurelia with {len(objects)} objects and {len(used)} asset references"
     )
 
 

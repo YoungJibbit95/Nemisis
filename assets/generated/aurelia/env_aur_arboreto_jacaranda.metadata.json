@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_arboreto_jacaranda",
+  "category": "environment",
+  "source": "tools/assets/aurelia/arboreto.py",
+  "export": "assets/generated/aurelia/env_aur_arboreto_jacaranda.glb",
+  "generated_by": "tools/assets/aurelia/arboreto.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    4.71697,
+    5.1,
+    4.56678
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_arboreto_jacaranda_lod0",
+    "env_aur_arboreto_jacaranda_lod1",
+    "env_aur_arboreto_jacaranda_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "external_assets": [
+    "https://mint.gg/free-3d-models/purple-jacaranda-tree"
+  ],
+  "source_sha256": "d7052937fe75333d81ea063421074303f54c84db43052ed2cd20641aa1d697d4",
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 1,
+    "largest_component_fraction": 1.0,
+    "components_with_at_least_30_triangles": 1,
+    "removed_isolated_triangles": 142
+  },
+  "added_leaf_count": 9595,
+  "sha256": "5f45171459d3b662dc2a03d063897cb6eeb7dcacf497f778147f4e30fe3f04c5",
+  "near_sha256": "7d5a14061c8decaaa1ad360b054a95f2d66c47f6211f5ac75f5247002b79d8ad",
+  "bytes": 2433684,
+  "near_triangles": 22922,
+  "index_lod_triangles": [
+    22922,
+    17274,
+    13658
+  ],
+  "minimum_silhouette_iou": 0.9975733,
+  "material_count": 1,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      1024,
+      1024
+    ],
+    "orm.jpg": [
+      256,
+      256
+    ],
+    "normal.jpg": [
+      256,
+      256
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 6.0
+}

@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_contrada_bucato",
+  "source": "tools/assets/aurelia/contrada.py",
+  "export": "assets/generated/aurelia/env_aur_contrada_bucato.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    8.112,
+    2.80225,
+    1.32325
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 11328,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "7374b8f1104894a85d5fb8cd5eb3b1ecf7dc6372ac2e58490ccc6042ecabf2da"
+}

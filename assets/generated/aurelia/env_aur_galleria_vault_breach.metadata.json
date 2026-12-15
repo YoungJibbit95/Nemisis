@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_galleria_vault_breach",
+  "source": "tools/assets/aurelia/galleria.py",
+  "export": "assets/generated/aurelia/env_aur_galleria_vault_breach.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    13.99,
+    6.828,
+    22.0
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 8198,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "e1f0bd513ca7e0354a4bed4b681a06ea9dfd7a04769afbd89672f5ebc7b7aa71"
+}

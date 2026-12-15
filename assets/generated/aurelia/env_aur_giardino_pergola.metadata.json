@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_giardino_pergola",
+  "source": "tools/assets/aurelia/giardino.py",
+  "export": "assets/generated/aurelia/env_aur_giardino_pergola.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    5.92512,
+    3.77,
+    8.07
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 31172,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "10272474958e5fdc89d2320aa4c73c9b0c62926da6c65fc377a67727d0507cba"
+}

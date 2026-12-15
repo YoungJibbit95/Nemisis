@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_arboreto_sughera",
+  "category": "environment",
+  "source": "tools/assets/aurelia/arboreto.py",
+  "export": "assets/generated/aurelia/env_aur_arboreto_sughera.glb",
+  "generated_by": "tools/assets/aurelia/arboreto.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    6.7508,
+    5.3,
+    6.78229
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_arboreto_sughera_lod0",
+    "env_aur_arboreto_sughera_lod1",
+    "env_aur_arboreto_sughera_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "external_assets": [
+    "https://mint.gg/free-3d-models/cork-oak-tree"
+  ],
+  "source_sha256": "86f5f0ffc16f2dc815f8a6f9d61b7c91090a1484d573ba35e6d02f8963e5e14f",
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 1,
+    "largest_component_fraction": 1.0,
+    "components_with_at_least_30_triangles": 1,
+    "removed_isolated_triangles": 0
+  },
+  "added_leaf_count": 9025,
+  "sha256": "00cf0498d89793481e511f9aa8a5f89bdbba57f8576fc4f1ad0696db732dc174",
+  "near_sha256": "0b5cde95d01bd7a7f08d4043190b90197f0b524eb25d15cce91a8bfc56aa2ee4",
+  "bytes": 2108588,
+  "near_triangles": 22719,
+  "index_lod_triangles": [
+    22719,
+    17295,
+    13601
+  ],
+  "minimum_silhouette_iou": 0.9991298,
+  "material_count": 1,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      768,
+      768
+    ],
+    "orm.jpg": [
+      256,
+      256
+    ],
+    "normal.jpg": [
+      256,
+      256
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 3.66667
+}

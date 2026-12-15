@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_selva_forrest_ground_01",
+  "source": "tools/assets/aurelia/selva.py",
+  "export": "assets/generated/aurelia/env_aur_selva_forrest_ground_01.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    4.20143,
+    0.058,
+    3.17201
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 2592,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "CC0-1.0",
+  "attribution": {
+    "key": "forrest_ground_01",
+    "title": "Forest litter",
+    "author": "Rob Tuytel",
+    "source": "https://polyhaven.com/a/forrest_ground_01",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "channels": {
+      "diff": {
+        "file": "forrest_ground_01_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_diff_2k.jpg",
+        "sha256": "e4d557ff61a0b42712a58e8a2e91c6010738977d4e172b7af47abd7d406ae735"
+      },
+      "arm": {
+        "file": "forrest_ground_01_arm_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_arm_2k.jpg",
+        "sha256": "abc91717bc60c831f2cd86ad06a5c575ac0e5bd11870b1e7b6dcefc122fc64db"
+      },
+      "nor_gl": {
+        "file": "forrest_ground_01_nor_gl_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_nor_gl_2k.jpg",
+        "sha256": "aa23fa930c6303490f842f7c016c19d838263e8e4538d42508a9332e3fd76b69"
+      },
+      "disp": {
+        "file": "forrest_ground_01_disp_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_disp_2k.jpg",
+        "sha256": "1d5c63d39e67af44e96cc9d5752273982bc5c82c9855695dada4abc2fc20575d"
+      }
+    }
+  },
+  "sha256": "1fd042ae00c0e2564e3a0509d2882f14201a1ec1384633dea249e700651da634"
+}

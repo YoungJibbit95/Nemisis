@@ -1,0 +1,361 @@
+{
+  "provider": "Mint",
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "retrieved": "2026-12-15",
+  "sources": [
+    {
+      "id": "env_aur_arboreto_pino",
+      "title": "Italian Stone Pine Tree",
+      "source_key": "italian-stone-pine-tree",
+      "page": "https://mint.gg/free-3d-models/italian-stone-pine-tree",
+      "geometry": "italian-stone-pine-tree.glb",
+      "download": "https://cdn.mint.gg/owned-artifacts/72ab2f16f3eb88fbacc2ec591a9c1810302471623a7c5241f1ac3979533f24c3",
+      "bytes": 3115672,
+      "sha256": "fd8218ae2ddccd9bba672dea6d61ab84b225d62f1919089b704f5350b6001d83",
+      "source_triangles": 19282,
+      "scale_axis": 1,
+      "span_m": 8.0,
+      "texture_side": 768,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "pine",
+        "stone-pine",
+        "pinie",
+        "evergreen",
+        "category:Nature/Trees"
+      ],
+      "isolated_ornament_fragments": [
+        {
+          "first_vertex": 16371,
+          "triangle_count": 46
+        },
+        {
+          "first_vertex": 16287,
+          "triangle_count": 46
+        },
+        {
+          "first_vertex": 16469,
+          "triangle_count": 32
+        },
+        {
+          "first_vertex": 16603,
+          "triangle_count": 20
+        },
+        {
+          "first_vertex": 16573,
+          "triangle_count": 18
+        },
+        {
+          "first_vertex": 16649,
+          "triangle_count": 16
+        },
+        {
+          "first_vertex": 16545,
+          "triangle_count": 14
+        },
+        {
+          "first_vertex": 16689,
+          "triangle_count": 6
+        }
+      ],
+      "graft_fraction": 0.578,
+      "leaves_per_spray": 98,
+      "lod_leaf_fractions": [
+        0.64,
+        0.32
+      ],
+      "sprays": 95,
+      "cooked_sha256": "dcdef5d3cbbfcd49ef12ebbb790893e63109f4e4a818ce191edb1bc0537cf2be"
+    },
+    {
+      "id": "env_aur_arboreto_sughera",
+      "title": "Cork Oak Tree",
+      "source_key": "cork-oak-tree",
+      "page": "https://mint.gg/free-3d-models/cork-oak-tree",
+      "geometry": "cork-oak-tree.glb",
+      "download": "https://cdn.mint.gg/owned-artifacts/12cdf89304226180bb4e63b08d65a78c45ff8684ea8bce20f390c58d7ecb1496",
+      "bytes": 3302016,
+      "sha256": "86f5f0ffc16f2dc815f8a6f9d61b7c91090a1484d573ba35e6d02f8963e5e14f",
+      "source_triangles": 18738,
+      "scale_axis": 1,
+      "span_m": 5.3,
+      "texture_side": 768,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "oak",
+        "cork-oak",
+        "korkeiche",
+        "evergreen",
+        "category:Nature/Trees"
+      ],
+      "graft_fraction": 0.357,
+      "leaves_per_spray": 95,
+      "lod_leaf_fractions": [
+        0.64,
+        0.32
+      ],
+      "sprays": 95,
+      "cooked_sha256": "00cf0498d89793481e511f9aa8a5f89bdbba57f8576fc4f1ad0696db732dc174"
+    },
+    {
+      "id": "env_aur_arboreto_jacaranda",
+      "title": "Purple Jacaranda Tree",
+      "source_key": "purple-jacaranda-tree",
+      "page": "https://mint.gg/free-3d-models/purple-jacaranda-tree",
+      "geometry": "purple-jacaranda-tree.glb",
+      "download": "https://cdn.mint.gg/owned-artifacts/654f721c96ddbe025c0bd08b8f174bd91a206cd37a8ea3b32f4b67df2edbac17",
+      "bytes": 3544084,
+      "sha256": "d7052937fe75333d81ea063421074303f54c84db43052ed2cd20641aa1d697d4",
+      "source_triangles": 19130,
+      "scale_axis": 1,
+      "span_m": 5.1,
+      "texture_side": 1024,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "jacaranda",
+        "purple",
+        "flowering",
+        "palisanderbaum",
+        "category:Nature/Trees"
+      ],
+      "isolated_ornament_fragments": [
+        {
+          "first_vertex": 16960,
+          "triangle_count": 84
+        },
+        {
+          "first_vertex": 17094,
+          "triangle_count": 48
+        },
+        {
+          "first_vertex": 17176,
+          "triangle_count": 10
+        }
+      ],
+      "graft_fraction": 0.367,
+      "leaves_per_spray": 101,
+      "lod_leaf_fractions": [
+        0.64,
+        0.32
+      ],
+      "sprays": 95,
+      "cooked_sha256": "5f45171459d3b662dc2a03d063897cb6eeb7dcacf497f778147f4e30fe3f04c5"
+    },
+    {
+      "id": "env_aur_arboreto_palma",
+      "title": "Windmill Palm Tree",
+      "source_key": "windmill-palm-tree",
+      "page": "https://mint.gg/free-3d-models/windmill-palm-tree",
+      "geometry": "windmill-palm-tree.glb",
+      "download": "https://cdn.mint.gg/owned-artifacts/135a18a06b63f4b2a6d4a1431de0a2741f0e5fc3bfeb14173c3e238382201019",
+      "bytes": 2812652,
+      "sha256": "729d86148c115ea93490a92af011bdc778a31568cf87b3b99ded5ec365c3d18d",
+      "source_triangles": 19306,
+      "scale_axis": 1,
+      "span_m": 6.8,
+      "texture_side": 512,
+      "lod_levels": [
+        [
+          0.86,
+          0.006
+        ],
+        [
+          0.78,
+          0.012
+        ]
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "palm",
+        "windmill-palm",
+        "hanfpalme",
+        "evergreen",
+        "category:Nature/Trees"
+      ],
+      "frond_offsets_m": [
+        {
+          "first_vertex": 24269,
+          "translation": [
+            0.072983,
+            0.043115,
+            0.041992
+          ]
+        },
+        {
+          "first_vertex": 25203,
+          "translation": [
+            0.063283,
+            0.044298,
+            -0.006861
+          ]
+        },
+        {
+          "first_vertex": 24729,
+          "translation": [
+            -0.05938,
+            0.05867,
+            0.035723
+          ]
+        },
+        {
+          "first_vertex": 25639,
+          "translation": [
+            -0.053465,
+            0.063845,
+            0.004643
+          ]
+        }
+      ],
+      "isolated_ornament_fragments": [
+        {
+          "first_vertex": 26022,
+          "triangle_count": 4
+        },
+        {
+          "first_vertex": 26034,
+          "triangle_count": 4
+        }
+      ],
+      "leaf_profile": [
+        0,
+        0,
+        0
+      ],
+      "cooked_sha256": "ca11d8b033b327b3e4c36e616219a2519c337b87d323e109239e3ed7bb755989"
+    },
+    {
+      "id": "env_aur_arboreto_azalea",
+      "title": "Pink Azalea Bush",
+      "source_key": "pink-azalea-bush",
+      "page": "https://mint.gg/free-3d-models/pink-azalea-bush",
+      "geometry": "pink-azalea-bush.glb",
+      "download": "https://cdn.mint.gg/owned-artifacts/134e888479e00e7a4109449a8be3511603a05154a1e0a96222e766387f55baea",
+      "bytes": 3568748,
+      "sha256": "d50203d530104781b5a0263ef9bed918543bf62031c3f38ed9f79d3bc3db360f",
+      "source_triangles": 19446,
+      "scale_axis": 1,
+      "span_m": 0.8,
+      "texture_side": 512,
+      "lod_levels": [
+        [
+          0.59,
+          0.006
+        ],
+        [
+          0.48,
+          0.012
+        ]
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "azalea",
+        "azalee",
+        "pink",
+        "flowering",
+        "category:Nature/Shrubs"
+      ],
+      "leaf_profile": [
+        1300,
+        0.42,
+        0.04
+      ],
+      "cooked_sha256": "ae9fb65217c58764c6410fc27c07560383ee329d4def52d8325fc6ffa0899a5e"
+    },
+    {
+      "id": "env_aur_arboreto_bosso",
+      "title": "Boxwood Hedge Section",
+      "source_key": "boxwood-hedge-section",
+      "page": "https://mint.gg/free-3d-models/boxwood-hedge-section",
+      "geometry": "boxwood-hedge-section.glb",
+      "download": "https://cdn.mint.gg/owned-artifacts/f92b2d5f4bee98fb60e931f6eee40c4620174baebafabfec0942d9f30ee35cbd",
+      "bytes": 2832168,
+      "sha256": "8ea1120992d6080b69677da383ce91a9c8c87cc6cb6f0b960f8ebe1bff4e1d82",
+      "source_triangles": 19430,
+      "scale_axis": 0,
+      "span_m": 2.4,
+      "texture_side": 512,
+      "lod_levels": [
+        [
+          0.44,
+          0.006
+        ],
+        [
+          0.22,
+          0.012
+        ]
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "hedge",
+        "boxwood",
+        "hecke",
+        "buchsbaum",
+        "evergreen",
+        "category:Nature/Shrubs"
+      ],
+      "leaf_profile": [
+        2600,
+        0.125,
+        0.061
+      ],
+      "cooked_sha256": "07c95b6cb8e4933b381a2f3116d734f445e7ea78c4d255a7937446bb16aea6a7"
+    }
+  ],
+  "lod_generator": "Remaining three models use meshoptimizer v1.1, meshopt_simplifyWithAttributes, options 32",
+  "lod_generator_url": "https://github.com/zeux/meshoptimizer/tree/v1.1",
+  "lod_library_sha256": "6d90470d048041c46a1866a3bfe3e6d9259c551fed71f260eebd869759234545",
+  "leaf_profile_fields": [
+    "count",
+    "minimum_y_fraction",
+    "length_m"
+  ],
+  "crown_lod_generator": "Rank complete leaves by length and preserve outline contributors across eighteen projections"
+}
