@@ -111,6 +111,169 @@ void testCookedCharacterImportsAndAnimates() {
     expect(animator.socketTransform("socket_hand_r", hand), "right-hand runtime socket follows the animated skeleton");
 }
 
+void testCookedA1ObserverGroundedGait() {
+    using namespace nemisis::player;
+    using namespace novacore;
+    const auto path = std::filesystem::path(NEMISIS_SOURCE_ROOT) /
+        "assets/generated/studio/chr_a1_field_observer_01.glb";
+    auto mesh = std::make_shared<assets::GltfMeshData>();
+    if (!assets::loadGltfMeshData(path, *mesh).ok() || !mesh->animationData) {
+        expect(false, "real A1 field observer imports");
+        return;
+    }
+
+    // Keep an identical authored pose sampler with the gait binding disabled.
+    auto original = std::make_shared<assets::GltfMeshData>(*mesh);
+    auto referenceAnimation = std::make_shared<assets::GltfAnimationData>(*mesh->animationData);
+    const auto mount = std::ranges::find(referenceAnimation->nodes, "socket_field_ready", &assets::GltfNodeData::name);
+    if (mount == referenceAnimation->nodes.end()) {
+        expect(false, "real A1 field observer has the field-ready socket");
+        return;
+    }
+    mount->name = "socket_reference_ready";
+    original->animationData = referenceAnimation;
+    PlayerSkeletalAnimator animator, reference;
+    const auto sample = [](auto& runtime, const CharacterAnimationFrame& frame, float dt, ObserverGaitRoot root) {
+        return runtime.samplePose(frame, dt, {}, PlayerGripPose::Standard, root) &&
+            runtime.skinPose(nullptr, SkinningOutput::JointPalettes);
+    };
+    const auto closeMount = [](const animation::Mat4& a, const animation::Mat4& b) {
+        return std::ranges::equal(a.values, b.values, [](float lhs, float rhs) {
+            return std::abs(lhs - rhs) <= 0.00001F;
+        });
+    };
+    const auto dot = [](math::Vec3 a, math::Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; };
+    constexpr float pi = 3.14159265358979323846F;
+    struct Route final {
+        math::Vec3 travel;
+        float speed;
+        float dt;
+        float yawDegrees = 0.0F;
+    };
+    constexpr float nearCadence = 1.0F / 60.0F;
+    constexpr std::array routes{
+        Route{{0, 0, 1}, 4.7F, nearCadence},
+        Route{{-1, 0, 0}, 4.7F, nearCadence},
+        Route{{1, 0, 0}, 4.7F, 1.0F / 30.0F, 57.0F},
+        Route{{0, 0, -1}, 4.7F, nearCadence},
+        Route{{0, 0, 1}, 8.6F, nearCadence},
+        Route{{0, 0, 1}, 8.6F, 1.0F / 30.0F},
+    };
+    for (const auto [travel, speed, dt, yawDegrees] : routes) {
+        if (!animator.initializeShared(mesh, SkinningOutput::JointPalettes) ||
+            !reference.initializeShared(original, SkinningOutput::JointPalettes)) {
+            expect(false, "A1 gait and reference pose samplers initialize");
+            return;
+        }
+        const auto joint = [&](std::string_view name) {
+            return animation::findJoint(animator.skeleton(), name).value();
+        };
+        const auto leftFoot = joint("foot.L");
+        const auto leftThigh = joint("thigh.L");
+        const auto leftCalf = joint("calf.L");
+        const auto rightFoot = joint("foot.R");
+        const auto location = [](const auto& runtime, auto index) {
+            return animation::matrixTranslation(runtime.globalPose()->joints[index]);
+        };
+        const auto rest = location(animator, leftFoot);
+        const auto bootAtRest = animation::transformDirection(animator.globalPose()->joints[leftFoot], {0, 1, 0});
+        const float upper = math::length(location(animator, leftCalf) - location(animator, leftThigh));
+        const float lower = math::length(rest - location(animator, leftCalf));
+        const float yaw = yawDegrees * (pi / 360.0F);
+        const math::Quat facing{0, std::sin(yaw), 0, std::cos(yaw)};
+        ObserverGaitRoot root{{12.0F, 1.5F, -8.0F}, yawDegrees};
+        CharacterAnimationInput input{};
+        input.fixedDeltaSeconds = dt;
+        input.facingRight = animation::rotate(facing, {-1, 0, 0});
+        input.facingForward = animation::rotate(facing, {0, 0, 1});
+        input.velocity = animation::rotate(facing, travel * speed);
+        input.speed01 = speed / 8.6F;
+        CharacterAnimationState state{};
+        unsigned contactPairs = 0;
+        float worldContactDrift = 0.0F;
+        float authoredDrift = 0.0F;
+        float swingLift = 0.0F;
+        float bootGap = 1.0F;
+        float forwardKnee = 1.0F;
+        float upperBodyError = 0.0F;
+        float maxFrameTravel = 0.0F;
+        auto prior = rest;
+        auto priorWorld = root.position + animation::rotate(facing, rest);
+        auto priorReference = priorWorld;
+        bool priorPlanted = false;
+        // Multiple translated contacts at the slower pose cadence, including
+        // the A1 sprint, whose stance can span only two adjacent samples.
+        for (int tick = 0; tick < 585; ++tick) {
+            if (tick == 540) input.velocity = input.velocity * -1.0F;
+            if (tick == 552) input.movementMode = nemisis::movement::MovementMode::Airborne;
+            if (tick == 566) {
+                input.movementMode = nemisis::movement::MovementMode::Grounded;
+                input.speed01 = 0.0F;
+                input.velocity = {};
+            }
+            root.position = root.position + input.velocity * dt;
+            const auto frame = updateCharacterAnimation(state, input);
+            if (!sample(animator, frame, dt, root) || !sample(reference, frame, dt, root)) {
+                expect(false, "real observer evaluates a walk, reversal, jump and recovery");
+                return;
+            }
+            animation::Mat4 currentMount, oldMount;
+            if (!animator.socketTransform("socket_field_ready", currentMount) ||
+                !reference.socketTransform("socket_reference_ready", oldMount)) {
+                expect(false, "the equipment mount resolves in both poses");
+                return;
+            }
+            expect(closeMount(currentMount, oldMount), "gait preserves the full field-ready weapon mount");
+            upperBodyError = std::max(upperBodyError,
+                math::length(animation::matrixTranslation(currentMount) - animation::matrixTranslation(oldMount)));
+            const auto ankle = location(animator, leftFoot);
+            maxFrameTravel = std::max(maxFrameTravel, math::length(ankle - prior));
+            prior = ankle;
+            const auto hip = location(animator, leftThigh);
+            const auto knee = location(animator, leftCalf);
+            expect(std::abs(math::length(knee - hip) - upper) < 0.0001F &&
+                std::abs(math::length(ankle - knee) - lower) < 0.0001F,
+                "gait keeps both authored leg segment lengths");
+            if (tick < 30 || tick >= 540) continue;
+
+            const auto worldAnkle = root.position + animation::rotate(facing, ankle);
+            const auto referenceAnkle = root.position + animation::rotate(facing, location(reference, leftFoot));
+            // Near toe-off a swinging ankle can still pass within microns of
+            // floor height. Require the stance sole orientation as well.
+            const auto bootUp = animation::transformDirection(animator.globalPose()->joints[leftFoot], {0, 1, 0});
+            const bool planted = std::abs(ankle.y - rest.y) < 0.000002F &&
+                math::length(bootUp - bootAtRest) < 0.000002F;
+            if (planted && priorPlanted) {
+                ++contactPairs;
+                worldContactDrift = std::max(worldContactDrift, math::length(worldAnkle - priorWorld));
+                authoredDrift = std::max(authoredDrift, math::length(referenceAnkle - priorReference));
+            }
+            priorWorld = worldAnkle;
+            priorReference = referenceAnkle;
+            priorPlanted = planted;
+            swingLift = std::max(swingLift, ankle.y - rest.y);
+            bootGap = std::min(bootGap, location(animator, rightFoot).x - ankle.x);
+            const auto axis = (ankle - hip) * (1.0F / math::length(ankle - hip));
+            const auto projectedKnee = (knee - hip) - axis * dot(knee - hip, axis);
+            forwardKnee = std::min(forwardKnee, projectedKnee.z);
+        }
+        expect(contactPairs >= 5, "world-space drift is measured across multiple stance contacts");
+        expect(worldContactDrift < 0.002F && authoredDrift > speed * dt * 0.5F,
+               "the planted ankle holds its world-space position as the root translates");
+        expect(swingLift > 0.08F, "swing visibly clears the floor");
+        expect(bootGap > 0.15F, "directional steps keep the boots on their own sides");
+        expect(forwardKnee > 0.014F, "the knee flexes forward even in reverse travel");
+        expect(maxFrameTravel < 0.32F, "walk, reversal, takeoff and stop stay within the leg travel envelope");
+        std::cout << "A1 observer gait direction x/z " << travel.x << '/' << travel.z
+                  << ", speed " << speed << " m/s, sample rate " << 1.0F / dt
+                  << " Hz, stance pairs " << contactPairs << ", world contact drift " << worldContactDrift
+                  << " m (authored " << authoredDrift << " m), swing lift " << swingLift
+                  << " m, boot gap " << bootGap << " m, knee "
+                  << forwardKnee << " m, maximum frame travel " << maxFrameTravel
+                  << " m, equipment socket error " << upperBodyError << " m\n";
+    }
+}
+
 void testSelectedCharacterAndArmsKeepAuthoredBindHierarchy() {
     using namespace novacore;
     for (const auto relativePath : {
@@ -286,6 +449,7 @@ void testFirstPersonLanding(const std::filesystem::path& path) {
 
 int main(int argc, char** argv) {
     testCookedCharacterImportsAndAnimates();
+    testCookedA1ObserverGroundedGait();
     testSelectedCharacterAndArmsKeepAuthoredBindHierarchy();
     const auto arms = argc == 2 ? std::filesystem::path(argv[1]) :
         std::filesystem::path(NEMISIS_SOURCE_ROOT) / "assets/export/gltf/characters/chr_a1_fp_arms_01.glb";

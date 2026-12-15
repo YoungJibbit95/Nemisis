@@ -369,7 +369,9 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
     std::optional<dev::FirstPersonPresentation> presentation;
     bool skinned = false;
     if (options_.a1MatchPresentation) {
-        if (!animator.samplePose(pose, elapsed)) return;
+        const auto root = remotePlayback_.sample(slot);
+        if (!animator.samplePose(pose, elapsed, {}, player::PlayerGripPose::Standard,
+                                 player::ObserverGaitRoot{root.position, root.yaw})) return;
         novacore::animation::Mat4 mount;
         if (!animator.socketTransform("socket_field_ready", mount)) throw std::runtime_error("Missing A1 spine equipment socket");
         dev::DevRangeRenderSceneDesc desc{};
