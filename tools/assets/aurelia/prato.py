@@ -19,8 +19,8 @@ sys.path.insert(0, str(HERE.parent))
 import static_prop_lods as lod
 
 
-def bake(art, style, name, raw, clumps, root, evidence):
-    vertices, streams = geometry(style, clumps)
+def bake(art, style, name, raw, clumps, root, evidence, *, geometry_data=None):
+    vertices, streams = geometry(style, clumps) if geometry_data is None else geometry_data
     near, faces, dims, sizes = pack(
         art,
         name,

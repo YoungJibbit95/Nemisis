@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_rione_selciato",
+  "source": "tools/assets/aurelia/rione.py",
+  "export": "assets/generated/aurelia/env_aur_rione_selciato.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    3.988,
+    0.04385,
+    3.99
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 990,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "536a6fe5ad4d6638326851a15c53fcb26825c912a17c2e9f0248089559414b94"
+}
