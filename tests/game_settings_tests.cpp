@@ -70,7 +70,7 @@ void testSettingsParseAndClamp() {
     expect(!settings.video.showDebugWorldLines, "debug world line toggle parses");
     expect(settings.video.shadowMethod == nemisis::settings::ShadowMethod::SceneDefault &&
         settings.video.shadowResolution == 0 && !settings.video.fxaaEnabled && settings.video.materialImageBudgetMiB == 0 &&
-        settings.video.materialAnisotropy == 4,
+        settings.video.materialAnisotropy == 4 && settings.video.worldQuality == nemisis::settings::WorldQuality::Standard,
         "legacy profiles keep the existing map and hardware rendering defaults");
 }
 
@@ -80,8 +80,10 @@ void testInvalidGraphicsChoicesPreserveFallback() {
     fallback.video.shadowResolution = 512;
     fallback.video.materialImageBudgetMiB = 1536;
     fallback.video.materialAnisotropy = 8;
+    fallback.video.worldQuality = nemisis::settings::WorldQuality::Quality;
     novacore::core::ConfigDocument document;
     document.set("video.shadow_method", "unknown");
+    document.set("video.world_quality", "unknown");
     document.set("video.shadow_resolution", "1024.5");
     document.set("video.material_image_budget_mib", "-512");
     expect(nemisis::settings::gameSettingsFromConfig(document, fallback).video == fallback.video,
@@ -95,6 +97,11 @@ void testInvalidGraphicsChoicesPreserveFallback() {
         document.set("video.material_anisotropy", std::to_string(tier));
         expect(nemisis::settings::gameSettingsFromConfig(document).video.materialAnisotropy == tier,
             "all four anisotropy tiers load from the video configuration");
+    }
+    for (const auto level : nemisis::settings::kWorldQualityLevels) {
+        document.set("video.world_quality", std::string(nemisis::settings::worldQualityId(level)));
+        expect(nemisis::settings::gameSettingsFromConfig(document).video.worldQuality == level,
+            "world quality names round-trip through the video profile");
     }
 }
 

@@ -1,5 +1,62 @@
 # Recovery progress
 
+## Graphics · Linear world profiles · 15 December 2026
+
+RND17 moves the runtime and Studio pins together to [NovaCore #160](https://github.com/YoungJibbit95/Novacore-Engine/pull/160)
+at 368e0a4a6e9d57cbd5ebec0fc93c19f865e57100. Select Graphics → World rendering → Balanced or Quality
+and restart. The current render dimensions and active effects are
+reported on that row. Standard stays the default. The video.world_quality
+setting accepts standard, balanced and quality.
+
+Both enhanced modes request linear world color, temporal AA, a diffuse
+screen-space bounce and local screen reflections. The Reflections row
+also controls the environment. FXAA is a separate optional post filter.
+Balanced uses 80% of each output dimension and a spatial resolve. Quality
+uses native dimensions. The interface stays at the output resolution.
+Presentation is SDR. An unsupported world target falls back to Standard
+rendering. Shader features require the corresponding Vulkan capabilities.
+
+Camera motion is reconstructed from depth. Dynamic vertices skip history
+reuse and screen-space receiver effects. Animated rigid transforms have
+no object velocities. SSR and diffuse bounce see only the current screen.
+Eligible linear images use BC4/BC5 after a quality check. Uploads can
+resume across frames with a quota of twelve new images. A single upload
+can still stall. GPU box visibility only applies to eligible batches.
+
+The following is an early instrumented Aurelia replay on an RTX 3070 Ti.
+It uses the 2,109 object map before #174 and the pre-integration
+renderer. There was concurrent build activity. Treat the results
+as a functional check and a first timing sample. Each pass covers
+493.66 m at 1920 × 1080 with a 1,024 MiB material budget, FXAA, GTAO,
+16x anisotropy and 2048 sun shadows. Measure 11,009 frame intervals
+after 720 warm-up frames. Percentages count individual frames inside
+each time budget, including presentation.
+
+| Profile | Median ms | P99 ms | 165 FPS | 300 FPS | Peak material MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standard | 3.158 | 5.881 | 99.08% | 53.93% | 970.07 |
+| Balanced | 2.990 | 5.165 | 99.63% | 60.12% | 958.06 |
+| Quality | 3.517 | 7.429 | 98.06% | 45.00% | 958.06 |
+
+All three passes used twelve reduced images and had zero budget
+rejections or material fallback frames. The enhanced passes compressed
+19 images. Quality missed the 165 FPS budget in the slowest percentile.
+The longest Standard frame took 180 ms. No profile sustained 300 FPS.
+
+Compare the fountain in [Standard](visual/rnd17/standard-fountain.jpg),
+[Balanced](visual/rnd17/balanced-fountain.jpg) and
+[Quality](visual/rnd17/quality-fountain.jpg). The arcade isolates
+[HDR without SSR and bounce](visual/rnd17/hdr-column.jpg) and
+[the complete Quality profile](visual/rnd17/quality-column.jpg).
+The [Vulkan walk comparison](visual/rnd17/walk-vulkan.png) shows
+the A1 fixture described in [the animation checks](RND17_A1.md).
+
+Check the standard and enhanced profiles from the same spawn. Compare
+the cobbles near the market fountain and the park arcade, pan past a
+foreground edge and return to the menu. Switching profiles must leave
+the active renderer unchanged until restart. Check the game and Studio
+on the same Aurelia map after each pin change.
+
 ## Aurelia · Stone, brick, wood and plaster · 15 December 2026
 
 RND16 pins both the game and Studio to [NovaCore #157](https://github.com/YoungJibbit95/Novacore-Engine/pull/157)

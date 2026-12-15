@@ -38,6 +38,7 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.video.fxaaEnabled = true;
     snapshot.settings.video.materialImageBudgetMiB = 1536;
     snapshot.settings.video.materialAnisotropy = 16;
+    snapshot.settings.video.worldQuality = nemisis::settings::WorldQuality::Balanced;
     snapshot.settings.video.frustumCullingEnabled = false;
     snapshot.settings.video.meshRangeCullingEnabled = false;
     snapshot.settings.video.skyReflectionsEnabled = false;

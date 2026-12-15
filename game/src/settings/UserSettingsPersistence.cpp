@@ -150,6 +150,7 @@ std::string serializeUserSettingsSnapshot(const UserSettingsSnapshot& snapshot) 
     stream << "    \"fxaa_enabled\": " << boolText(snapshot.settings.video.fxaaEnabled) << ",\n";
     stream << "    \"material_image_budget_mib\": " << snapshot.settings.video.materialImageBudgetMiB << ",\n";
     stream << "    \"material_anisotropy\": " << snapshot.settings.video.materialAnisotropy << ",\n";
+    stream << "    \"world_quality\": " << quoted(worldQualityId(snapshot.settings.video.worldQuality)) << ",\n";
     stream << "    \"frustum_culling_enabled\": " << boolText(snapshot.settings.video.frustumCullingEnabled) << ",\n";
     stream << "    \"mesh_range_culling_enabled\": " << boolText(snapshot.settings.video.meshRangeCullingEnabled) << ",\n";
     stream << "    \"sky_reflections_enabled\": " << boolText(snapshot.settings.video.skyReflectionsEnabled) << ",\n";

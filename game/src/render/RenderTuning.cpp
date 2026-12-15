@@ -197,6 +197,10 @@ DevRenderTuning devRenderTuningFromConfig(
 }
 
 void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video) {
+    renderer.linearHdr = video.worldQuality != settings::WorldQuality::Standard;
+    renderer.linearHdrScale = video.worldQuality == settings::WorldQuality::Balanced ? 0.80F : 1.0F;
+    renderer.materialBlockCompression = renderer.linearHdr;
+    renderer.materialStreamImagesPerFrame = renderer.linearHdr ? 12U : 0U;
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     renderer.materialImageBudgetBytes = std::uint64_t{video.materialImageBudgetMiB} * 1024 * 1024;
 #endif
@@ -210,7 +214,7 @@ void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, c
 }
 
 void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
-    bool showWorld, bool localSession) {
+    bool showWorld, bool localSession, bool activeHdr) {
     if (!video.bloomEnabled) frame.bloomStrength = 0.0F;
     if (!showWorld) return;
 
@@ -229,6 +233,12 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
     frame.worldBoxFrustumCulling &= video.frustumCullingEnabled;
     frame.worldMeshRangeCulling &= video.meshRangeCullingEnabled;
     frame.skyEnvironmentReflectionsEnabled &= video.skyReflectionsEnabled;
+    // The target belongs to the running renderer. A pending menu change
+    // takes effect together with scale and compression on the next launch.
+    frame.gpuDrivenWorldBoxes = activeHdr;
+    frame.temporalResolve = activeHdr;
+    frame.screenReflectionStrength = activeHdr && video.skyReflectionsEnabled ? 0.85F : 0.0F;
+    frame.indirectLightingStrength = activeHdr ? 0.7F : 0.0F;
 
 #if defined(NOVACORE_RENDER_HAS_FXAA)
     frame.antiAliasing = video.fxaaEnabled ? novacore::render::RenderAntiAliasing::Fxaa
