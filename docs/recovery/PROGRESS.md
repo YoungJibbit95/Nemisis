@@ -1,5 +1,32 @@
 # Recovery progress
 
+## Aurelia Â· Rione Â· 15 December 2026
+
+AUR07 builds on [#177](https://github.com/YoungJibbit95/Nemisis/pull/177)
+at 1e20841 with the #160 engine pin 368e0a4. The 4,027 editable objects
+include ten ground-floor through-routes, fourteen closed street shells,
+six new balustrades, fifteen additional hedge runs and 579 grass patches
+over 8,908 eligible grid cells. Two winding paved park connections lead
+from the bridge and the pavilion. See the [authoring guide](../../tools/assets/aurelia/README.md#rione-the-two-open-storefronts-and-park)
+and the [Vulkan views](visual/aurelia-rione.jpg). No match spawns changed.
+The views include the local presentation test with an adapted Holographic
+Sight game model by [vinish.dev](https://vinish.dev/free-3d-models/ammo-scopes-and-attachments),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Independent route audit and the standard-library verifier cover the
+existing walks, local collision recipes, transformed passages, painted
+ground and blade exclusions. The offline checks do not prove frame pacing.
+A paired local Release Vulkan run at 1920 Ã— 1080 Standard, 1,024 MiB,
+11,009 frames on the same camera route gave 3.26 / 5.46 ms median / p99
+on #177 and 4.05 / 7.01 ms here. Zero final budget rejects and zero
+fallback frames on both runs. The 6.06 ms budget was exceeded on 12.77%
+of Rione frames. The diagnostic camera links local CLion objects and
+shaders. This is a local content comparison, not a clean release benchmark.
+
+Next, profile recording and world draws along the park approach. Recheck
+the same route after batching or LOD changes. There are 69 object slots
+left before the 4,096 limit. Keep the two shop turns and the paving clear.
+
 ## Graphics · Linear world profiles · 15 December 2026
 
 RND17 moves the runtime and Studio pins together to [NovaCore #160](https://github.com/YoungJibbit95/Novacore-Engine/pull/160)
