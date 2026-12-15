@@ -3169,6 +3169,126 @@
       "priority": 42,
       "estimated_bytes": 7177248,
       "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "electrical", "cabinet", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_aur_shrub_a",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_shrub_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4718396,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "botany", "foliage", "bush", "shrub", "strauch", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_aur_shrub_c",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_shrub_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 5005560,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "botany", "foliage", "bush", "shrub", "strauch", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_aur_bistro_table",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_bistro_table.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1601236,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "bistro", "cafe", "table", "tisch", "category:Props/Furniture"]
+    },
+    {
+      "id": "env_aur_bistro_chair",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_bistro_chair.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1557248,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "bistro", "cafe", "chair", "stuhl", "category:Props/Furniture"]
+    },
+    {
+      "id": "env_aur_marble_bust_01",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_marble_bust_01.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2178316,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "bust", "statue", "marble", "bueste", "category:Props/Sculptures"]
+    },
+    {
+      "id": "tex_thd_aur_patterned_cobblestone_02_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_patterned_cobblestone_02_basecolor.jpg",
+      "estimated_bytes": 3640098,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "paving", "cobblestone", "pflaster", "surface", "basecolor", "category:Textures/Paving"]
+    },
+    {
+      "id": "tex_thd_aur_clay_plaster_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_clay_plaster_basecolor.jpg",
+      "estimated_bytes": 1621557,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "clay", "plaster", "putz", "surface", "basecolor", "category:Textures/Architecture"]
+    },
+    {
+      "id": "tex_thd_aur_marble_mosaic_tiles_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_marble_mosaic_tiles_basecolor.jpg",
+      "estimated_bytes": 3786941,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "marble", "tile", "mosaic", "mosaik", "surface", "basecolor", "category:Textures/Paving"]
+    },
+    {
+      "id": "tex_thd_aur_old_stone_wall_02_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_old_stone_wall_02_basecolor.jpg",
+      "estimated_bytes": 3485051,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "wall", "stone", "steinmauer", "surface", "basecolor", "category:Textures/Architecture"]
+    },
+    {
+      "id": "tex_thd_aur_broken_brick_wall_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_broken_brick_wall_basecolor.jpg",
+      "estimated_bytes": 3017473,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "brick", "wall", "damaged", "ziegel", "surface", "basecolor", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_aur_fountain",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/stone.py",
+      "cooked": "assets/generated/aurelia/env_aur_fountain.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 528188,
+      "tags": ["environment", "aurelia", "original", "procedural", "stone", "category:Architecture/Landmarks"]
+    },
+    {
+      "id": "env_aur_cupola",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/stone.py",
+      "cooked": "assets/generated/aurelia/env_aur_cupola.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 448336,
+      "tags": ["environment", "aurelia", "original", "procedural", "stone", "category:Architecture/Architecture"]
+    },
+    {
+      "id": "env_aur_arch",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/stone.py",
+      "cooked": "assets/generated/aurelia/env_aur_arch.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 291564,
+      "tags": ["environment", "aurelia", "original", "procedural", "stone", "category:Architecture/Architecture"]
     }
   ]
 }

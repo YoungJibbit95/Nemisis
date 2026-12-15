@@ -1,0 +1,503 @@
+{
+  "sources": [
+    {
+      "source_key": "shrub_02",
+      "name": "Shrub 02",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/shrub_02",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/shrub_02",
+      "files_hash": "b8a0252030e27a0d209db5e564cd6aa62e2bb9db",
+      "geometry": "shrub_02_2k.gltf",
+      "files": {
+        "shrub_02_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/shrub_02/shrub_02_2k.gltf",
+          "bytes": 8083,
+          "md5": "bbfba4bf08416fe5f61b827be9474cd6",
+          "sha256": "9ce5762223498bfbaf33d03ef6cf4fdaeeb449cf4745d551e012e7d622a5367e"
+        },
+        "shrub_02.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_02/shrub_02.bin",
+          "bytes": 758692,
+          "md5": "683b5475238310899eac1458520903e6",
+          "sha256": "5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96"
+        },
+        "textures/shrub_02_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_02/shrub_02_arm_2k.jpg",
+          "bytes": 1039322,
+          "md5": "24991af167d016ff6c71a59c140b22e7",
+          "sha256": "52c769baab5a4d33e8967cea904bf57e34f45767ac8de302103d13f726dd0415",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/shrub_02_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_02/shrub_02_nor_gl_2k.jpg",
+          "bytes": 1667532,
+          "md5": "056418e8291602db325a5741ace9b14e",
+          "sha256": "015833e2454cb3140730e1b89c12981de26023144df678eb2c88763d572e6250",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/shrub_02_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_02/shrub_02_diff_2k.jpg",
+          "bytes": 1319985,
+          "md5": "c236bcd930367aa3a96efa01e0e503be",
+          "sha256": "ac1f0a16eef67a6e4884f3a5e913d7562f310c7a7a73d1f6039fbcd120445ca5",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/shrub_02_alpha_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_02/shrub_02_alpha_2k.jpg",
+          "bytes": 271469,
+          "md5": "4101577b243700e885142935adb412c8",
+          "sha256": "8e050211a0f5a16c2cfa6e3a02f7c19be8f1f42d83fb378a58779751f7689429",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "exports": [
+        {
+          "id": "env_aur_shrub_a",
+          "category": "Nature/Shrubs",
+          "tags": [
+            "botany",
+            "foliage",
+            "bush",
+            "shrub",
+            "strauch"
+          ],
+          "sha256": "1ddbd1b33e1161bafc105b7af850705510d4595295821c8ce2534bedbff46a04",
+          "bytes": 4718396,
+          "node": "shrub_02_a",
+          "triangle_budget": 32000,
+          "mask_resolution": 768,
+          "cutoff": 0.5
+        },
+        {
+          "id": "env_aur_shrub_c",
+          "category": "Nature/Shrubs",
+          "tags": [
+            "botany",
+            "foliage",
+            "bush",
+            "shrub",
+            "strauch"
+          ],
+          "sha256": "03e90197f974bb867cd091c828fc052eea3dde8cccf8a2cf252dc2d5345beb50",
+          "bytes": 5005560,
+          "node": "shrub_02_c",
+          "triangle_budget": 32000,
+          "mask_resolution": 768,
+          "cutoff": 0.5
+        }
+      ],
+      "alpha": {
+        "shrub_02": "textures/shrub_02_alpha_2k.jpg"
+      }
+    },
+    {
+      "source_key": "outdoor_table_chair_set_01",
+      "name": "Outdoor Table Chair Set 01",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/outdoor_table_chair_set_01",
+      "files_hash": "6e1e83970732c6c4e9f2056f37cec189cc80adc5",
+      "geometry": "outdoor_table_chair_set_01_2k.gltf",
+      "files": {
+        "outdoor_table_chair_set_01_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_2k.gltf",
+          "bytes": 6826,
+          "md5": "ea86f7e4fdbbe5b600543477a894d4cf",
+          "sha256": "2e2376efc210d849a22bd352b40442d38985c74953fc8020bb01ca94c66c68ca"
+        },
+        "textures/outdoor_table_chair_set_01_chair_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_nor_gl_2k.jpg",
+          "bytes": 227267,
+          "md5": "a47a0f3b2335652059ad8a0251a1bfcb",
+          "sha256": "02723a5d2275e357d07e41a71a87dc46b89e11fec9711b84a7c1d082ada8144a",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/outdoor_table_chair_set_01_table_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_arm_2k.jpg",
+          "bytes": 695054,
+          "md5": "9d2d72416720979df7fe41fd14191c4c",
+          "sha256": "64b584f6cf5993b9b78c7ec51ad471ad010a90455ee4bb45a3c9be1263db4d97",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/outdoor_table_chair_set_01_table_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_diff_2k.jpg",
+          "bytes": 520192,
+          "md5": "f1d68ab150bf932478e4c8331d550604",
+          "sha256": "8259d7200a753037516e153d0989bd5812d50874be7631c34794abdeb2796384",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/outdoor_table_chair_set_01_chair_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_diff_2k.jpg",
+          "bytes": 506077,
+          "md5": "77cf6bb1c96b6864d7f0b6a2dff600e3",
+          "sha256": "5f6ce1dcd8dbfc0293ae62f01f0cef0a8a07862bd6d744eefa459206e9206eb1",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/outdoor_table_chair_set_01_chair_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_chair_arm_2k.jpg",
+          "bytes": 583486,
+          "md5": "ca1eaffe9c45ecc241784b5c1fd29e0c",
+          "sha256": "646ed8503d7e1d1806506a38c3b2d31b616e0720538e7df054c3d982b9bfa5ae",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/outdoor_table_chair_set_01_table_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/outdoor_table_chair_set_01/outdoor_table_chair_set_01_table_nor_gl_2k.jpg",
+          "bytes": 205693,
+          "md5": "8d2b60d4d1001c2dc7c6fef682b9b14e",
+          "sha256": "8ab2e82a262da2912cb64b3439377f943dd29f344b8d4b8b25eb389efdceabc8",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "outdoor_table_chair_set_01.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/outdoor_table_chair_set_01/outdoor_table_chair_set_01.bin",
+          "bytes": 456856,
+          "md5": "8596ca40855bc417ac5248a54bd85990",
+          "sha256": "d62458c79c6c902d1195bff875e42bf7579c6b309c6b96f9cd7543af43170220"
+        }
+      },
+      "exports": [
+        {
+          "id": "env_aur_bistro_table",
+          "category": "Props/Furniture",
+          "tags": [
+            "bistro",
+            "cafe",
+            "table",
+            "tisch"
+          ],
+          "sha256": "a31e928a7d5c6723e0c15df5741b64bd96ec89c69acd69b917a90aba92e874b3",
+          "bytes": 1601236,
+          "nodes": [
+            "outdoor_table_chair_set_01_table"
+          ]
+        },
+        {
+          "id": "env_aur_bistro_chair",
+          "category": "Props/Furniture",
+          "tags": [
+            "bistro",
+            "cafe",
+            "chair",
+            "stuhl"
+          ],
+          "sha256": "5c5232c9e4bc4f647b76e1f250cfce2963d5abb599abfed1715e4b3045275b2f",
+          "bytes": 1557248,
+          "nodes": [
+            "outdoor_table_chair_set_01_chair_01"
+          ]
+        }
+      ]
+    },
+    {
+      "source_key": "marble_bust_01",
+      "name": "Marble Bust 01",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/marble_bust_01",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/marble_bust_01",
+      "files_hash": "7a118fddaa2d7823e16cf3647b9075d373a81164",
+      "geometry": "marble_bust_01_2k.gltf",
+      "files": {
+        "marble_bust_01_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/marble_bust_01/marble_bust_01_2k.gltf",
+          "bytes": 2793,
+          "md5": "a25d7fdc8f9d464d40f5025c4993cda3",
+          "sha256": "40ca513e2ef617b0aaecc08653abc0a0fe18db30e04608d061ce96be7d78e7c6"
+        },
+        "marble_bust_01.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/marble_bust_01/marble_bust_01.bin",
+          "bytes": 416608,
+          "md5": "1c62c1189a0e8985618c1662e1bd25a3",
+          "sha256": "0bb757c1bd00bfe42005c84e7f76df98ce04a532e595a2ddda8a0335cd959e33"
+        },
+        "textures/marble_bust_01_rough_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/marble_bust_01/marble_bust_01_rough_2k.jpg",
+          "bytes": 652231,
+          "md5": "d749fc0de68bbd7b399bb190f9161159",
+          "sha256": "c9280a999c340b82baf06ab3064e3b71786bb328515106595433c63f02703780",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/marble_bust_01_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/marble_bust_01/marble_bust_01_diff_2k.jpg",
+          "bytes": 524864,
+          "md5": "2aa08c108bd20d958c8ef5abc62cc42d",
+          "sha256": "06b3a65f41942399f78a38a69dc4448c1c84b59f97390ace1fa4711baaef62df",
+          "pixels": [
+            2048,
+            2048
+          ]
+        },
+        "textures/marble_bust_01_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/marble_bust_01/marble_bust_01_nor_gl_2k.jpg",
+          "bytes": 426860,
+          "md5": "f04a441103615ba1139f4a1b5fca379a",
+          "sha256": "ab9b989193741d8c2c4de66db3a148c8e88325dedc0158c9ecf3e39a9d636aa9",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "exports": [
+        {
+          "id": "env_aur_marble_bust_01",
+          "category": "Props/Sculptures",
+          "tags": [
+            "bust",
+            "statue",
+            "marble",
+            "bueste"
+          ],
+          "sha256": "e6f97a843abb46f27c63566d0861c8dac021ee5d9de5868b5ed2e6bf1d70c6b5",
+          "bytes": 2178316,
+          "nodes": [
+            "marble_bust_01"
+          ]
+        }
+      ]
+    },
+    {
+      "source_key": "patterned_cobblestone_02",
+      "name": "Patterned Cobblestone 02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/patterned_cobblestone_02",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/patterned_cobblestone_02",
+      "files_hash": "8fe0fb6fa7b22f0b4ff25b7c8aa4818920a2d964",
+      "basecolor": "patterned_cobblestone_02_diff_2k.jpg",
+      "files": {
+        "patterned_cobblestone_02_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/patterned_cobblestone_02/patterned_cobblestone_02_diff_2k.jpg",
+          "bytes": 3640098,
+          "md5": "7b8a8855c83cc35126cc820da2505c36",
+          "sha256": "0e568ef3d3ece025a33d345bf76511e4a5488efba95a4ae8791549f2de22c770",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "exports": [
+        {
+          "id": "tex_thd_aur_patterned_cobblestone_02_basecolor",
+          "category": "Textures/Paving",
+          "tags": [
+            "paving",
+            "cobblestone",
+            "pflaster"
+          ],
+          "sha256": "0e568ef3d3ece025a33d345bf76511e4a5488efba95a4ae8791549f2de22c770",
+          "bytes": 3640098
+        }
+      ]
+    },
+    {
+      "source_key": "clay_plaster",
+      "name": "Clay Plaster",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/clay_plaster",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/clay_plaster",
+      "files_hash": "bef2f39d8ae0254580906888023f2e3b58e50059",
+      "basecolor": "clay_plaster_diff_2k.jpg",
+      "files": {
+        "clay_plaster_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_diff_2k.jpg",
+          "bytes": 1621557,
+          "md5": "8e16660ba21ffad2e5fb93282b28015b",
+          "sha256": "e7ed1892b319d8a1ddb8b95242cc8b9d627bd2a558ec107da174a463f3dbc561",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "exports": [
+        {
+          "id": "tex_thd_aur_clay_plaster_basecolor",
+          "category": "Textures/Architecture",
+          "tags": [
+            "clay",
+            "plaster",
+            "putz"
+          ],
+          "sha256": "e7ed1892b319d8a1ddb8b95242cc8b9d627bd2a558ec107da174a463f3dbc561",
+          "bytes": 1621557
+        }
+      ]
+    },
+    {
+      "source_key": "marble_mosaic_tiles",
+      "name": "Marble Mosaic Tiles",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/marble_mosaic_tiles",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/marble_mosaic_tiles",
+      "files_hash": "df8e411cab87cacb53cb8deea0a91a2e29a94c4a",
+      "basecolor": "marble_mosaic_tiles_diff_2k.jpg",
+      "files": {
+        "marble_mosaic_tiles_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_mosaic_tiles/marble_mosaic_tiles_diff_2k.jpg",
+          "bytes": 3786941,
+          "md5": "0c665a6c83fe0d4c13d4f6b4b3bf3471",
+          "sha256": "d853a543e869e38c257f270acb2ad7f181e6fd05bcd25b1ae57f9ca5f2840dac",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "exports": [
+        {
+          "id": "tex_thd_aur_marble_mosaic_tiles_basecolor",
+          "category": "Textures/Paving",
+          "tags": [
+            "marble",
+            "tile",
+            "mosaic",
+            "mosaik"
+          ],
+          "sha256": "d853a543e869e38c257f270acb2ad7f181e6fd05bcd25b1ae57f9ca5f2840dac",
+          "bytes": 3786941
+        }
+      ]
+    },
+    {
+      "source_key": "old_stone_wall_02",
+      "name": "Old Stone Wall 02",
+      "authors": {
+        "Charlotte Baglioni": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/old_stone_wall_02",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/old_stone_wall_02",
+      "files_hash": "34b11e06e8776e5e9ff27c846c8da8d918ddbd2c",
+      "basecolor": "old_stone_wall_02_diff_2k.jpg",
+      "files": {
+        "old_stone_wall_02_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall_02/old_stone_wall_02_diff_2k.jpg",
+          "bytes": 3485051,
+          "md5": "103f481ad11f69fcd6e2c78de3c7aee8",
+          "sha256": "e0f2d3a63ab21a33a88dbc58cf53a165d5c908ab8c18caf3aef709f25a925c07",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "exports": [
+        {
+          "id": "tex_thd_aur_old_stone_wall_02_basecolor",
+          "category": "Textures/Architecture",
+          "tags": [
+            "wall",
+            "stone",
+            "steinmauer"
+          ],
+          "sha256": "e0f2d3a63ab21a33a88dbc58cf53a165d5c908ab8c18caf3aef709f25a925c07",
+          "bytes": 3485051
+        }
+      ]
+    },
+    {
+      "source_key": "broken_brick_wall",
+      "name": "Broken Brick Wall",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/broken_brick_wall",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "api": "https://api.polyhaven.com/files/broken_brick_wall",
+      "files_hash": "e439c165fc0614c43616d5c46bc56f5d47ddb9ba",
+      "basecolor": "broken_brick_wall_diff_2k.jpg",
+      "files": {
+        "broken_brick_wall_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/broken_brick_wall/broken_brick_wall_diff_2k.jpg",
+          "bytes": 3017473,
+          "md5": "6a653cf04f435a7864cd80cb1823e2ad",
+          "sha256": "eb5ce41b37272e3f24e07514b8498002ab4fb0fb19a65a5ace7d977718ab453e",
+          "pixels": [
+            2048,
+            2048
+          ]
+        }
+      },
+      "exports": [
+        {
+          "id": "tex_thd_aur_broken_brick_wall_basecolor",
+          "category": "Textures/Architecture",
+          "tags": [
+            "brick",
+            "wall",
+            "damaged",
+            "ziegel"
+          ],
+          "sha256": "eb5ce41b37272e3f24e07514b8498002ab4fb0fb19a65a5ace7d977718ab453e",
+          "bytes": 3017473
+        }
+      ]
+    }
+  ]
+}

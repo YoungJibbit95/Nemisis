@@ -25,6 +25,17 @@ class DevelopmentLaunch(unittest.TestCase):
         self.assertIsNotNone(config.find("method/option[@enabled='true']"))
         return shlex.split(config.get("PROGRAM_PARAMS", ""))
 
+    def test_aurelia_study_uses_authored_world(self):
+        scene = "configs/maps/aurelia-study.world.json"
+        self.assertTrue((ROOT / scene).is_file())
+        play = self.config("Nemisis_Aurelia_Playtest", "nemisis_latest_dev", "nemisis_game")
+        self.assertEqual(play, ["--map", scene])
+        studio = self.config("NovaCore_Aurelia_World_Studio", "nemisis_studio_dev", "novacore_world_editor")
+        self.assertEqual(studio, ["--studio-ui", "--workspace", "world", "--project-root", ".",
+                                  "--map", scene, "--asset-manifest", MANIFEST,
+                                  "--game", f"build/{PRESET}/nemisis_game.exe",
+                                  "--studio-layout", f"build/{PRESET}/NovaCore_Aurelia_World_Studio.ini"])
+
     def test_native_profile(self):
         presets = json.loads((ROOT / "CMakePresets.json").read_bytes())
         release = next(p for p in presets["configurePresets"] if p["name"] == PRESET)

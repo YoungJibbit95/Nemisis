@@ -1,0 +1,21 @@
+{
+  "id": "tex_thd_aur_old_stone_wall_02_basecolor",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/textures/tex_thd_aur_old_stone_wall_02_basecolor.jpg",
+  "category": "environment",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Charlotte Baglioni": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/old_stone_wall_02"
+  ],
+  "pixels": [
+    2048,
+    2048
+  ],
+  "color_space": "sRGB",
+  "channel": "basecolor",
+  "sha256": "e0f2d3a63ab21a33a88dbc58cf53a165d5c908ab8c18caf3aef709f25a925c07"
+}

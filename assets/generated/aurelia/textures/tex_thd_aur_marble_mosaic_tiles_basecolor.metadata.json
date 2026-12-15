@@ -1,0 +1,21 @@
+{
+  "id": "tex_thd_aur_marble_mosaic_tiles_basecolor",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/textures/tex_thd_aur_marble_mosaic_tiles_basecolor.jpg",
+  "category": "environment",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Amal Kumar": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/marble_mosaic_tiles"
+  ],
+  "pixels": [
+    2048,
+    2048
+  ],
+  "color_space": "sRGB",
+  "channel": "basecolor",
+  "sha256": "d853a543e869e38c257f270acb2ad7f181e6fd05bcd25b1ae57f9ca5f2840dac"
+}
