@@ -266,6 +266,10 @@ void GameApp::onStartup() {
         assetCatalogInitialized_ = true;
         if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
             throw std::runtime_error("Authored map: " + *error);
+        // A renamed study file can also reach this path from a general Studio profile.
+        if (greyboxWorld_.id == "aurelia-relief-study" && !options_.authoredVulkanSmoke)
+            throw std::runtime_error("Aurelia Relief is a Studio study without terrain collision. "
+                                     "Open aurelia-study for a playable map.");
         novacore::core::logInfo("game", "Authored world loaded: " + greyboxWorld_.id +
             " spawn=" + greyboxWorld_.playerSpawnId + " boxes=" + std::to_string(greyboxWorld_.primitives.size()));
     }

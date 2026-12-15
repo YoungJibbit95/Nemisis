@@ -1,0 +1,38 @@
+{
+  "id": "env_aur_crater_study",
+  "export": "assets/generated/aurelia/env_aur_crater_study.glb",
+  "source": "tools/assets/aurelia/relief.py",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "surface_center",
+  "dimensions_m": [
+    12.0,
+    2.449999926,
+    12.0
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 8192,
+  "geometry": "Original Nemisis procedural geometry using NovaCore radial terrain",
+  "external_assets": [
+    "https://polyhaven.com/a/broken_brick_wall"
+  ],
+  "license": "Original Nemisis artwork",
+  "material_license": "CC0-1.0",
+  "material_license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Amal Kumar": "material"
+  },
+  "material_asset": "assets/generated/aurelia/textures/tex_thd_aur_broken_brick_wall_basecolor.jpg",
+  "material_source_sha256": "eb5ce41b37272e3f24e07514b8498002ab4fb0fb19a65a5ace7d977718ab453e",
+  "material_provenance": {
+    "page": "https://polyhaven.com/a/broken_brick_wall",
+    "author": "Amal Kumar",
+    "license": "CC0-1.0",
+    "license_url": "https://polyhaven.com/license"
+  },
+  "sha256": "38a8fc036531a5e868d2ac7543c90353114d32950f727a2ef9a84a3d31dc6172"
+}

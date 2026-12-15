@@ -161,3 +161,32 @@ the full frame against the wall or lintel when moving a window. Use
 the integrated sill in place of a separate sill box. Each detail is
 selectable in Studio. The existing walls and floors retain collision.
 These meshes have a single level of detail.
+
+## Circular relief study
+
+Open **NovaCore World Studio - Aurelia Relief Study** in CLion with
+the playtest-vulkan preset. Select either mesh in the hierarchy. Search
+for **crater** or **hill** under Environment / Terrain in the same asset
+catalog as the city. Both tiles are 12 × 12 m. The pivot lies at the
+centre of the original ground plane. The crater reaches 1.8 m below it,
+with a 0.65 m rim. The summit is 1.6 m above the original grade.
+
+The five supporting boxes leave two square openings. Each of the 64 × 64
+cell surfaces has 4,225 vertices, 8,192 triangles and a 512 px CC0 base
+colour. Sidecars identify the sources and hashes. The cooker needs Pillow
+11.3.0 and the standalone novacore_terrain_mesh CLI introduced in NovaCore
+[#153](https://github.com/YoungJibbit95/Novacore-Engine/pull/153).
+Build the CLI in a standalone NovaCore checkout, then run these commands
+from the game root with NOVACORE_TERRAIN_CLI set to the executable path.
+
+```powershell
+py -3 -B tools/assets/aurelia/relief.py --cli "$env:NOVACORE_TERRAIN_CLI" --source-root . --output-root build/relief
+py -3 -B tools/assets/aurelia/verify_relief.py .
+```
+
+This is an authoring scene. The dedicated profile leaves Play Map disabled.
+The game refuses interactive launch of this world ID, including via
+another profile. CPU validation and the bounded Vulkan smoke remain
+available. Neither surface has a terrain collider. Placing these mesh
+assets in another world does not add one. Keep them outside playable
+routes until the movement system and server agree on terrain contact.

@@ -25,6 +25,14 @@ class DevelopmentLaunch(unittest.TestCase):
         self.assertIsNotNone(config.find("method/option[@enabled='true']"))
         return shlex.split(config.get("PROGRAM_PARAMS", ""))
 
+    def test_relief_study_uses_authoring_workspace(self):
+        scene = "configs/maps/aurelia-relief-study.world.json"
+        self.assertTrue((ROOT / scene).is_file())
+        studio = self.config("NovaCore_Aurelia_Relief_Studio", "nemisis_studio_dev", "novacore_world_editor")
+        self.assertEqual(studio, ["--studio-ui", "--workspace", "world", "--project-root", ".",
+                                  "--map", scene, "--asset-manifest", MANIFEST,
+                                  "--studio-layout", f"build/{PRESET}/NovaCore_Aurelia_Relief_Studio.ini"])
+
     def test_aurelia_study_uses_authored_world(self):
         scene = "configs/maps/aurelia-study.world.json"
         self.assertTrue((ROOT / scene).is_file())
