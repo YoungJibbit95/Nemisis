@@ -146,6 +146,17 @@ void testShowcaseAtmosphere() {
            "ripples only affect water placed in the pond study");
     applyShowcaseAtmosphere(pond, pondWorld, {}, 7.0F, false);
     expect(pond.worldMeshes[0].surfaceRippleSeconds == 0, "weather switch freezes pond ripples");
+    RenderFrameInfo park;
+    park.worldMeshes.resize(2);
+    park.worldMeshes[0].assetId = "env_aur_lago_acqua";
+    park.worldMeshes[1].assetId = "env_aur_giardino_bridge_deck";
+    applyShowcaseAtmosphere(park, "aurelia-study", {}, 4.25F, true);
+    expect(park.worldMeshes[0].surfaceRippleSeconds == 4.25F &&
+           park.worldMeshes[1].surfaceRippleSeconds < 0, "Aurelia animates the pond, never the bridge");
+    applyShowcaseAtmosphere(park, "aurelia-study", {}, 6.0F, false);
+    expect(park.worldMeshes[0].surfaceRippleSeconds == 0, "Aurelia freezes ripples with effects off");
+    applyShowcaseAtmosphere(park, "aurelia-study", {}, -1.0F, true);
+    expect(park.worldMeshes[0].surfaceRippleSeconds == 0, "negative pond time is clamped");
 #endif
     RenderFrameInfo meadow;
     applyShowcaseAtmosphere(meadow, meadowWorld, {}, 2.5F, false);

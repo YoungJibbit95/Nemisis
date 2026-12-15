@@ -51,7 +51,9 @@ def verify_palazzo(root):
     solids = [
         o for o in objects if o["kind"] == "box" and o.get("blocksMovement", True)
     ]
-    require(len(solids) == 568, "expected 522 original boxes and 46 street cores")
+    # Four old house triples became four cores. The eight released boxes
+    # now serve the two bridge handrails and six street props.
+    require(len(solids) == 568, "expected 568 Aurelia collision boxes")
     by_id = {o["id"]: o for o in objects}
     hero = by_id.get("aur-0398", {})
     require(

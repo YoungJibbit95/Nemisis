@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_arboreto_palma",
+  "category": "environment",
+  "source": "tools/assets/aurelia/arboreto.py",
+  "export": "assets/generated/aurelia/env_aur_arboreto_palma.glb",
+  "generated_by": "tools/assets/aurelia/arboreto.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    3.23031,
+    6.8,
+    3.24282
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_arboreto_palma_lod0",
+    "env_aur_arboreto_palma_lod1",
+    "env_aur_arboreto_palma_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "external_assets": [
+    "https://mint.gg/free-3d-models/windmill-palm-tree"
+  ],
+  "source_sha256": "729d86148c115ea93490a92af011bdc778a31568cf87b3b99ded5ec365c3d18d",
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 5,
+    "largest_component_fraction": 0.92797,
+    "components_with_at_least_30_triangles": 5,
+    "removed_isolated_triangles": 8
+  },
+  "added_leaf_count": 0,
+  "sha256": "ca11d8b033b327b3e4c36e616219a2519c337b87d323e109239e3ed7bb755989",
+  "near_sha256": "56b96f568eb0f80ef66a716d9492b22b37480f4bd92094b575a20baaffd076f6",
+  "bytes": 1469956,
+  "near_triangles": 19298,
+  "index_lod_triangles": [
+    19298,
+    16590,
+    15048
+  ],
+  "minimum_silhouette_iou": 0.9905845,
+  "material_count": 1,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      512,
+      512
+    ],
+    "orm.jpg": [
+      256,
+      256
+    ],
+    "normal.jpg": [
+      256,
+      256
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 2.0
+}

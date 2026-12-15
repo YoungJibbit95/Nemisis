@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_arboreto_azalea",
+  "category": "environment",
+  "source": "tools/assets/aurelia/arboreto.py",
+  "export": "assets/generated/aurelia/env_aur_arboreto_azalea.glb",
+  "generated_by": "tools/assets/aurelia/arboreto.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.95612,
+    0.8,
+    0.96258
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_arboreto_azalea_lod0",
+    "env_aur_arboreto_azalea_lod1",
+    "env_aur_arboreto_azalea_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "external_assets": [
+    "https://mint.gg/free-3d-models/pink-azalea-bush"
+  ],
+  "source_sha256": "d50203d530104781b5a0263ef9bed918543bf62031c3f38ed9f79d3bc3db360f",
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 1,
+    "largest_component_fraction": 1.0,
+    "components_with_at_least_30_triangles": 1,
+    "removed_isolated_triangles": 0
+  },
+  "added_leaf_count": 1300,
+  "sha256": "ae9fb65217c58764c6410fc27c07560383ee329d4def52d8325fc6ffa0899a5e",
+  "near_sha256": "8586041b4a183568edf87aa2abcdb61857610e3333fb19296dae7ea53d0deb12",
+  "bytes": 1526524,
+  "near_triangles": 22046,
+  "index_lod_triangles": [
+    22046,
+    13004,
+    10580
+  ],
+  "minimum_silhouette_iou": 0.9905524,
+  "material_count": 1,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      512,
+      512
+    ],
+    "orm.jpg": [
+      256,
+      256
+    ],
+    "normal.jpg": [
+      256,
+      256
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 2.0
+}

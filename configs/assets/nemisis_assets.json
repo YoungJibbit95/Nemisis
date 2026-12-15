@@ -3766,6 +3766,533 @@
         "pbr",
         "category:Architecture/Townhouses"
       ]
+    },
+    {
+      "id": "env_aur_bottega_market",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bottega.py",
+      "cooked": "assets/generated/aurelia/env_aur_bottega_market.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1018324,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "market",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_bottega_planter",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bottega.py",
+      "cooked": "assets/generated/aurelia/env_aur_bottega_planter.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1800740,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "market",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_bottega_sign",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bottega.py",
+      "cooked": "assets/generated/aurelia/env_aur_bottega_sign.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 588640,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "market",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_giardino_bridge_deck",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/giardino.py",
+      "cooked": "assets/generated/aurelia/env_aur_giardino_bridge_deck.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1157204,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "pbr",
+        "bridge",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_giardino_bridge_rail",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/giardino.py",
+      "cooked": "assets/generated/aurelia/env_aur_giardino_bridge_rail.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1325132,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "pbr",
+        "bridge",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_giardino_pergola",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/giardino.py",
+      "cooked": "assets/generated/aurelia/env_aur_giardino_pergola.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 3697096,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "pbr",
+        "garden",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_galleria_libreria",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/galleria.py",
+      "cooked": "assets/generated/aurelia/env_aur_galleria_libreria.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1571836,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "galleria",
+        "pbr",
+        "category:Props/Furniture"
+      ]
+    },
+    {
+      "id": "env_aur_galleria_archivio",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/galleria.py",
+      "cooked": "assets/generated/aurelia/env_aur_galleria_archivio.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1373804,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "galleria",
+        "pbr",
+        "category:Props/Furniture"
+      ]
+    },
+    {
+      "id": "env_aur_galleria_vault",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/galleria.py",
+      "cooked": "assets/generated/aurelia/env_aur_galleria_vault.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 643792,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "galleria",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_galleria_vault_breach",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/galleria.py",
+      "cooked": "assets/generated/aurelia/env_aur_galleria_vault_breach.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 633516,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "galleria",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_contrada_bucato",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/contrada.py",
+      "cooked": "assets/generated/aurelia/env_aur_contrada_bucato.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1091956,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "contrada",
+        "laundry",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_contrada_carretto",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/contrada.py",
+      "cooked": "assets/generated/aurelia/env_aur_contrada_carretto.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1427452,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "contrada",
+        "cart",
+        "pbr",
+        "category:Props/Market"
+      ]
+    },
+    {
+      "id": "env_aur_contrada_spolia",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/contrada.py",
+      "cooked": "assets/generated/aurelia/env_aur_contrada_spolia.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1252368,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "contrada",
+        "ruins",
+        "pbr",
+        "category:Props/Wreckage"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_pino",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_pino.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2123660,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "pine",
+        "stone-pine",
+        "pinie",
+        "evergreen",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_sughera",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_sughera.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2108588,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "oak",
+        "cork-oak",
+        "korkeiche",
+        "evergreen",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_jacaranda",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_jacaranda.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2433684,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "jacaranda",
+        "purple",
+        "flowering",
+        "palisanderbaum",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_palma",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_palma.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1469956,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "palm",
+        "windmill-palm",
+        "hanfpalme",
+        "evergreen",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_azalea",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_azalea.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1526524,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "azalea",
+        "azalee",
+        "pink",
+        "flowering",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_bosso",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_bosso.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1352432,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "hedge",
+        "boxwood",
+        "hecke",
+        "buchsbaum",
+        "evergreen",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_selva_forest_floor",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/selva.py",
+      "cooked": "assets/generated/aurelia/env_aur_selva_forest_floor.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1622928,
+      "tags": [
+        "environment",
+        "aurelia",
+        "nature",
+        "ground",
+        "pbr",
+        "cc0",
+        "category:Nature/Ground"
+      ]
+    },
+    {
+      "id": "env_aur_selva_forrest_ground_01",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/selva.py",
+      "cooked": "assets/generated/aurelia/env_aur_selva_forrest_ground_01.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1637256,
+      "tags": [
+        "environment",
+        "aurelia",
+        "nature",
+        "ground",
+        "pbr",
+        "cc0",
+        "category:Nature/Ground"
+      ]
+    },
+    {
+      "id": "env_aur_selva_rocky_terrain_02",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/selva.py",
+      "cooked": "assets/generated/aurelia/env_aur_selva_rocky_terrain_02.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1125772,
+      "tags": [
+        "environment",
+        "aurelia",
+        "nature",
+        "ground",
+        "pbr",
+        "cc0",
+        "category:Nature/Ground"
+      ]
+    },
+    {
+      "id": "env_aur_prato_riva",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/prato.py",
+      "cooked": "assets/generated/aurelia/env_aur_prato_riva.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 943144,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_prato_sentiero",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/prato.py",
+      "cooked": "assets/generated/aurelia/env_aur_prato_sentiero.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1147724,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_prato_raduno",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/prato.py",
+      "cooked": "assets/generated/aurelia/env_aur_prato_raduno.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 913756,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_lago_acqua",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/lago.py",
+      "cooked": "assets/generated/aurelia/env_aur_lago_acqua.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 377952,
+      "tags": [
+        "environment",
+        "aurelia",
+        "water",
+        "pond",
+        "pbr",
+        "category:Nature/Water"
+      ]
+    },
+    {
+      "id": "env_aur_vetrate_libreria",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/vetrate.py",
+      "cooked": "assets/generated/aurelia/env_aur_vetrate_libreria.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 2275616,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "pbr",
+        "galleria",
+        "shopfront",
+        "libreria",
+        "category:Architecture/Shopfronts"
+      ]
     }
   ]
 }

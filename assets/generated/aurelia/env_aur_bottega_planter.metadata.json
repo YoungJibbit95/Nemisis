@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_bottega_planter",
+  "source": "tools/assets/aurelia/bottega.py",
+  "export": "assets/generated/aurelia/env_aur_bottega_planter.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.528,
+    0.74968,
+    0.79465
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 35382,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "4a5315e484b8bfff97b32a978404351228f7e5a556eed483ccf3c331dd9e612b"
+}

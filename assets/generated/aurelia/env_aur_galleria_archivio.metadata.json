@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_galleria_archivio",
+  "source": "tools/assets/aurelia/galleria.py",
+  "export": "assets/generated/aurelia/env_aur_galleria_archivio.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    7.044,
+    2.13,
+    1.16
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 9090,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "e2361b428bd62491faf28423d7da37a5edc09bdc4900249aa50d6309eb034bf9"
+}

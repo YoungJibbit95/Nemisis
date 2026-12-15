@@ -271,3 +271,45 @@ Use matching object IDs such as vic-serra and vic-serra-core. Move both
 objects by the same amount. The box is independent. Keep quarter turns
 and exchange the horizontal extents on a 90 degree turn. The verifier
 checks the inset dimensions and the twelve paths in verify_vicoli.py.
+
+## Aurelia · Garden, book arcade and market
+
+Open the Aurelia study in World Studio. Search the hierarchy for
+`aur-lago`, `aur-vetrina`, `aur-lib`, `aur-fili` or `aur-prato`.
+The matching catalog entries live under the Architecture, Nature and
+Props branches. The 27 new glTF assets use the existing registry.
+
+* Move each bookcase with the original shelf box. Its ID is the suffix
+  after `aur-lib-`. Exchange the horizontal extents when turning the shelf.
+* The bridge consists of a deck, two rails, three existing supports and
+  two narrow handrail colliders. Keep their transforms together.
+* The bookshop windows are closed displays. The two terrace cafés, fruit
+  trays, laundry, planters and plantings are visual dressing. The six
+  damaged street props have separate solid cores.
+* One shallow opaque surface replaces the pond strips. Its cooked edge
+  sits 3 mm below the park surface. Game weather controls its ripple
+  clock on supporting builds. Studio previews the static surface.
+
+The arboreto.json manifest credits six CC0 Mint Modeler sources. These
+are AI-generated originals. The pine, oak and jacaranda use new branch
+and leaf geometry above the retained trunks. The three Prato mats use
+Rico Cilliers’ Grass Medium 02 from Poly Haven. The three Selva meshes
+use the color, displacement, ARM and OpenGL normal images pinned in
+selva_sources.json. Source URLs, individual hashes and licensing entries
+stay in the manifests. Keep downloaded input files outside the catalog.
+The Bottega, Contrada, Giardino, Galleria, Vetrate and Lago kits are
+original game art.
+
+Use Python, Pillow and NumPy for production. The tree process also needs OpenCV, Shapely and the meshoptimizer 1.1 library. Set $meshoptimizer to its local library path. Generate into separate
+output directories and compare the results before replacing content.
+Run the committed world, catalog, geometry, provenance and layout checks
+offline with the standard library.
+
+~~~powershell
+py -3 -B tools/assets/aurelia/giardino.py --output-root build/giardino
+py -3 -B tools/assets/aurelia/vetrate.py --output-root build/vetrate
+py -3 -B tools/assets/aurelia/arboreto.py --source-root build/trees/source --output-root build/trees/export --meshoptimizer $meshoptimizer --evidence build/trees/evidence --catalog build/trees/rows.json
+py -3 -B tools/assets/aurelia/selva.py --source-root build/selva/source --output-root build/selva/export
+py -3 -B tools/assets/aurelia/prato.py --source-root build/prato/source --output-root build/prato/export --evidence build/prato/evidence
+py -3 -S -B tools/assets/aurelia/verify.py
+~~~

@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_contrada_carretto",
+  "source": "tools/assets/aurelia/contrada.py",
+  "export": "assets/generated/aurelia/env_aur_contrada_carretto.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    3.07525,
+    1.51929,
+    2.04091
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 17700,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "b16ff3319a29c65b7c5210db1e7f4fc91892d27188e44af4e991d23de07187c8"
+}

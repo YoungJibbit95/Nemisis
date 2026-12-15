@@ -1923,3 +1923,32 @@ STU07 editor changes showed no fallback draws or material budget refusals
 at 1 GiB. Separate timing runs are required to assess the 165 FPS goal.
 The first native run rejected a Unicode escape in a GLB name. The final
 cooker uses ASCII names and the offline verifier checks this constraint.
+
+## Aurelia · Gardens, shopfronts and the book arcade · 15 December 2026
+
+AUR06, ART08–11 and AST08–11 use the material consumer from
+[#173](https://github.com/YoungJibbit95/Nemisis/pull/173). Open the
+[garden bridge](visual/aurelia-ponte.jpg), [book arcade](visual/aurelia-libri.jpg),
+[Florist passage](visual/aurelia-vicolo.jpg) or [shopfront](visual/aurelia-bottega.jpg).
+Editing and reproduction notes are in the [kit guide](../../tools/assets/aurelia/README.md).
+The project now has 2,531 authored objects with 73 distinct asset references
+in this study. The combined kit adds 27 registry entries. The old market
+blocks use recessed windows and balconies and the upper café has seating.
+The game animates the new pond. The Studio preview is static.
+
+All 72 MSVC consumer tests passed. The independent layout review checked all 26 destinations on a 0.5 m
+grid, the bridge, the 36 laundry mounts and the mesh supports. There are
+568 solid boxes. For each of the 12 tested routes, average the horizontal
+clearances across 180 directions at each segment midpoint at 1.6 m eye
+height. The mean across routes went from 35.53 m before #172 to 17.39 m.
+The share of directions open for 40 m went from 33.68% to 11.53%.
+These box tests leave visual mesh details out of the calculation.
+
+The private 1920 × 1080 Release replay used the #173 source with this
+patch and NovaCore #159, a pixel-checked lighting optimization over the
+f2eb36e pin. On an RTX 3070 Ti, FXAA and a 1 GiB texture budget, all
+11,244 measured frames used the authored materials with zero budget
+rejections. Peak tracked images were 1,033,450,496 bytes. Median interval
+was 3.2791 ms, p99 5.9313 ms and maximum 9.5252 ms. 72 frames exceeded
+6.06 ms. A CPU test suite was running during the measurement. Stable
+165 FPS remains open. This package leaves the engine revisions unchanged.

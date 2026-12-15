@@ -1,0 +1,48 @@
+{
+  "id": "env_aur_prato_sentiero",
+  "source": "tools/assets/aurelia/prato.py",
+  "export": "assets/generated/aurelia/env_aur_prato_sentiero.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "collision": "visual_only",
+  "sockets": [],
+  "dimensions_m": [
+    3.05496,
+    0.20346,
+    1.02958
+  ],
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "triangles": 10350,
+  "lods": [
+    "env_aur_prato_sentiero_lod0",
+    "env_aur_prato_sentiero_lod1",
+    "env_aur_prato_sentiero_lod2"
+  ],
+  "index_lod_triangles": [
+    10350,
+    7810,
+    6404
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/grass_medium_02"
+  ],
+  "source_manifest": "tools/assets/aurelia/prato.json",
+  "sha256": "61edeca4ffb8edd3bd96d6852d4c4bd843de1c89e098b52ba2de4fab35c92f4a"
+}

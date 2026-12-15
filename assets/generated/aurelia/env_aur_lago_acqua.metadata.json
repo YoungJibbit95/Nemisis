@@ -1,0 +1,28 @@
+{
+  "id": "env_aur_lago_acqua",
+  "source": "tools/assets/aurelia/lago.py",
+  "export": "assets/generated/aurelia/env_aur_lago_acqua.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "water_surface_center",
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "dimensions_m": [
+    36.06472,
+    0.02836,
+    21.01607
+  ],
+  "triangles": 8192,
+  "texture_sizes": [
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "provenance": "Procedural material inspired by tools/assets/terrain_hd/cook_pond_water.py",
+  "sha256": "dd6c07ed9e749b4ba85b712d0fe3bf66322825a6917f01535638c1633678ba0a"
+}
