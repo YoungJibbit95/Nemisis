@@ -480,9 +480,12 @@ PlayerMovementState MovementSystem::simulate(
         state.mode != MovementMode::Sliding &&
         state.mode != MovementMode::WallRunning &&
         state.mode != MovementMode::Mantling) {
-        const auto dashDirection = hasMoveInput
+        auto dashDirection = hasMoveInput
             ? direction
             : normalizedOrZero(horizontalVelocity(state.velocity));
+        if (dashDirection.lengthSquared() <= 0.0001F) {
+            dashDirection = normalizedOrZero(horizontalVelocity(facing));
+        }
         const auto impulseDirection = dashDirection.lengthSquared() > 0.0001F
             ? dashDirection
             : novacore::math::Vec3{0.0F, 0.0F, 1.0F};
@@ -566,6 +569,7 @@ PlayerMovementState MovementSystem::simulate(
         state.mode == MovementMode::Airborne || state.mode == MovementMode::WallRunning;
     const float impactSpeed = std::max(0.0F, -state.velocity.y);
     const auto previousFeet = state.position;
+    state.velocity = clampHorizontalSpeed(state.velocity, tuning_.maxValidatedHorizontalSpeed);
     state.position = state.position + (state.velocity * fixedDeltaSeconds);
     advanceHoloStep(state, previousFeet, tuning_, fixedDeltaSeconds, legacyFloor);
 
@@ -617,7 +621,6 @@ PlayerMovementState MovementSystem::simulate(
         state.groundedTimeSeconds = 0.0F;
     }
 
-    state.velocity = clampHorizontalSpeed(state.velocity, tuning_.maxValidatedHorizontalSpeed);
     state.lastHorizontalSpeed = horizontalSpeed(state.velocity);
     return state;
 }
