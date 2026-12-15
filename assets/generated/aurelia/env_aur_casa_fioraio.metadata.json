@@ -1,0 +1,406 @@
+{
+  "id": "env_aur_casa_fioraio",
+  "source": "tools/assets/aurelia/casa.py",
+  "export": "assets/generated/aurelia/env_aur_casa_fioraio.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 47712,
+  "dimensions_m": [
+    10.86,
+    15.262,
+    10.58
+  ],
+  "texture_sizes": [
+    [
+      512,
+      512
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "571a94275ec16f577c4931d2ff7a269399503c1cdb3870e5fa23a1b3a6d17f52",
+  "placement_recipe": {
+    "boxes": [
+      {
+        "id": "wall-0-0",
+        "position": [
+          1.6725,
+          1.495,
+          -4.23
+        ],
+        "halfExtents": [
+          3.2865,
+          1.475,
+          0.064
+        ]
+      },
+      {
+        "id": "wall-0-1",
+        "position": [
+          -4.3925,
+          1.495,
+          -4.23
+        ],
+        "halfExtents": [
+          0.5665,
+          1.475,
+          0.064
+        ]
+      },
+      {
+        "id": "lintel-0",
+        "position": [
+          -2.72,
+          2.865,
+          -4.32
+        ],
+        "halfExtents": [
+          1.11,
+          0.108,
+          0.147
+        ]
+      },
+      {
+        "id": "side-1-0",
+        "position": [
+          -4.82,
+          1.495,
+          -2.71
+        ],
+        "halfExtents": [
+          0.142,
+          1.475,
+          1.728
+        ]
+      },
+      {
+        "id": "side-1-2",
+        "position": [
+          -4.82,
+          1.495,
+          2.71
+        ],
+        "halfExtents": [
+          0.142,
+          1.475,
+          1.728
+        ]
+      },
+      {
+        "id": "sill-1",
+        "position": [
+          -4.82,
+          0.525,
+          0
+        ],
+        "halfExtents": [
+          0.142,
+          0.505,
+          1.004
+        ]
+      },
+      {
+        "id": "head-1",
+        "position": [
+          -4.82,
+          2.72,
+          0
+        ],
+        "halfExtents": [
+          0.142,
+          0.2505,
+          1.004
+        ]
+      },
+      {
+        "id": "wall-2-0",
+        "position": [
+          -1.6725,
+          1.495,
+          4.23
+        ],
+        "halfExtents": [
+          3.2865,
+          1.475,
+          0.064
+        ]
+      },
+      {
+        "id": "wall-2-1",
+        "position": [
+          4.3925,
+          1.495,
+          4.23
+        ],
+        "halfExtents": [
+          0.5665,
+          1.475,
+          0.064
+        ]
+      },
+      {
+        "id": "lintel-2",
+        "position": [
+          2.72,
+          2.865,
+          4.32
+        ],
+        "halfExtents": [
+          1.11,
+          0.108,
+          0.147
+        ]
+      },
+      {
+        "id": "side-3-0",
+        "position": [
+          4.82,
+          1.495,
+          -2.71
+        ],
+        "halfExtents": [
+          0.142,
+          1.475,
+          1.728
+        ]
+      },
+      {
+        "id": "side-3-2",
+        "position": [
+          4.82,
+          1.495,
+          2.71
+        ],
+        "halfExtents": [
+          0.142,
+          1.475,
+          1.728
+        ]
+      },
+      {
+        "id": "sill-3",
+        "position": [
+          4.82,
+          0.525,
+          0
+        ],
+        "halfExtents": [
+          0.142,
+          0.505,
+          1.004
+        ]
+      },
+      {
+        "id": "head-3",
+        "position": [
+          4.82,
+          2.72,
+          0
+        ],
+        "halfExtents": [
+          0.142,
+          0.2505,
+          1.004
+        ]
+      },
+      {
+        "id": "storeys",
+        "position": [
+          0,
+          7.5245,
+          0
+        ],
+        "halfExtents": [
+          4.79,
+          4.5935,
+          4.29
+        ]
+      },
+      {
+        "id": "island",
+        "position": [
+          0,
+          0.54,
+          0
+        ],
+        "halfExtents": [
+          1.551,
+          0.5185,
+          0.525
+        ]
+      },
+      {
+        "id": "screen",
+        "position": [
+          0,
+          1.835,
+          0.314
+        ],
+        "halfExtents": [
+          1.4055,
+          0.725,
+          0.066
+        ]
+      },
+      {
+        "id": "planter-1",
+        "position": [
+          1.438,
+          0.445,
+          -3.814
+        ],
+        "halfExtents": [
+          1.81,
+          0.4185,
+          0.2985
+        ]
+      },
+      {
+        "id": "buffet-0-0",
+        "position": [
+          -4.345,
+          0.451,
+          -2.394
+        ],
+        "halfExtents": [
+          0.2685,
+          0.4255,
+          0.92
+        ]
+      },
+      {
+        "id": "shelves-0-0",
+        "position": [
+          -4.579,
+          1.619,
+          -2.394
+        ],
+        "halfExtents": [
+          0.038,
+          0.6695,
+          0.9055
+        ]
+      },
+      {
+        "id": "buffet-0-1",
+        "position": [
+          -4.345,
+          0.451,
+          2.394
+        ],
+        "halfExtents": [
+          0.2685,
+          0.4255,
+          0.92
+        ]
+      },
+      {
+        "id": "shelves-0-1",
+        "position": [
+          -4.579,
+          1.619,
+          2.394
+        ],
+        "halfExtents": [
+          0.038,
+          0.6695,
+          0.9055
+        ]
+      },
+      {
+        "id": "planter-0",
+        "position": [
+          -1.438,
+          0.445,
+          3.814
+        ],
+        "halfExtents": [
+          1.81,
+          0.4185,
+          0.2985
+        ]
+      },
+      {
+        "id": "buffet-1-0",
+        "position": [
+          4.345,
+          0.451,
+          -2.394
+        ],
+        "halfExtents": [
+          0.2685,
+          0.4255,
+          0.92
+        ]
+      },
+      {
+        "id": "shelves-1-0",
+        "position": [
+          4.579,
+          1.619,
+          -2.394
+        ],
+        "halfExtents": [
+          0.038,
+          0.6695,
+          0.9055
+        ]
+      },
+      {
+        "id": "buffet-1-1",
+        "position": [
+          4.345,
+          0.451,
+          2.394
+        ],
+        "halfExtents": [
+          0.2685,
+          0.4255,
+          0.92
+        ]
+      },
+      {
+        "id": "shelves-1-1",
+        "position": [
+          4.579,
+          1.619,
+          2.394
+        ],
+        "halfExtents": [
+          0.038,
+          0.6695,
+          0.9055
+        ]
+      }
+    ],
+    "path": [
+      [
+        -2.72,
+        -5.7
+      ],
+      [
+        -2.72,
+        -1.6
+      ],
+      [
+        2.72,
+        -1.6
+      ],
+      [
+        2.72,
+        5.7
+      ]
+    ],
+    "replaces": "env_aur_isolato_ochre",
+    "transform": "Scale local position and half extents first. Rotate position about Y by object yaw, then add translation. Swap X and Z half extents on odd quarter turns. Use axis aligned boxes."
+  }
+}

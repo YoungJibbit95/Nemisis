@@ -1,0 +1,388 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://docs.ambientcg.com/license/",
+  "authors": {
+    "Lennart Demes (ambientCG)": "Source materials",
+    "Nemisis": "Original geometry and atlas"
+  },
+  "retrieved": "2026-12-15",
+  "scans": {
+    "Bark005": {
+      "page": "https://ambientcg.com/view?id=Bark005",
+      "url": "https://ambientcg.com/get?file=Bark005_1K-JPG.zip",
+      "file": "Bark005_1K-JPG.zip",
+      "bytes": 4295962,
+      "sha256": "3a6181f9b1f056d4807532ce456518d81ccd63d44532bd31320136bd9012ec84",
+      "members": {
+        "Bark005_1K-JPG_AmbientOcclusion.jpg": "e6920d44b7af9ad44bed718828b9f05a44830c09519e5e36e1128e609e0e9e8d",
+        "Bark005_1K-JPG_Color.jpg": "960ce15cfe228c94b5b2199a60f0f676e34d1c6db2f00bb79740252e86f06705",
+        "Bark005_1K-JPG_NormalGL.jpg": "87dda0e86ebf15587c8c8eacb4e5c98f8c27cc729ae6468cc33550de0bce942b",
+        "Bark005_1K-JPG_Roughness.jpg": "a550927c1159c0abd1b881ef53dc0bd307bad2e0e1ab548f522d631f8a9fb76e"
+      }
+    },
+    "Bark015": {
+      "page": "https://ambientcg.com/view?id=Bark015",
+      "url": "https://ambientcg.com/get?file=Bark015_1K-JPG.zip",
+      "file": "Bark015_1K-JPG.zip",
+      "bytes": 9728825,
+      "sha256": "234724bfe0d842daf53bf0a480d14a2e76c1c107f3369ab6d956b32bb4f87e87",
+      "members": {
+        "Bark015_1K-JPG_AmbientOcclusion.jpg": "f1f76bec73110050d943f42f4f51b636590239fce90aba0d3d81526c16672e78",
+        "Bark015_1K-JPG_Color.jpg": "53017d41e31312612a0f21e5573995a501ac151464b50725a499b947c4b28f94",
+        "Bark015_1K-JPG_NormalGL.jpg": "0e31a6df287933022ec6e0ee83d19acf9a8de0192a7531d258a9853f1db05db3",
+        "Bark015_1K-JPG_Roughness.jpg": "6b88ce1481f3d2c509de938cddb5626930a6b16f2ee82de788c0eae1a2d5ab34"
+      }
+    },
+    "LeafSet006": {
+      "page": "https://ambientcg.com/view?id=LeafSet006",
+      "url": "https://ambientcg.com/get?file=LeafSet006_1K-JPG.zip",
+      "file": "LeafSet006_1K-JPG.zip",
+      "bytes": 3876413,
+      "sha256": "a058ee97085b7bad8f07ba130e685af932d22edd731e9abed697812f585d2258",
+      "members": {
+        "LeafSet006_1K-JPG_Color.jpg": "cf86a437bc1882d448435d7b61826c1919d667548e217889bdf0b3d70fc625d6",
+        "LeafSet006_1K-JPG_NormalGL.jpg": "dfd73c4b555e920eb8e2e61fc1d6fee8662bdc780c6840f46bc74a251880ecb2",
+        "LeafSet006_1K-JPG_Opacity.jpg": "1149441352895fee9ba55b8187167f82fab328ae2798c5d89dd49e2141b17d42",
+        "LeafSet006_1K-JPG_Roughness.jpg": "5c467a278d60f7ec9bfee6364594fbf6f974670a76a3e630c02bbd2dd6e94d7d"
+      }
+    },
+    "LeafSet018": {
+      "page": "https://ambientcg.com/view?id=LeafSet018",
+      "url": "https://ambientcg.com/get?file=LeafSet018_1K-JPG.zip",
+      "file": "LeafSet018_1K-JPG.zip",
+      "bytes": 2828704,
+      "sha256": "47874a3a882a337a89fb5ebad890bf8f1449f39ccad5cd8056a48358d6568295",
+      "members": {
+        "LeafSet018_1K-JPG_Color.jpg": "99f39f7787b8328c0b00ddc1a61e862773e6eb829e0cf988f431845910858744",
+        "LeafSet018_1K-JPG_NormalGL.jpg": "4ab583886e84c6228a25542ca6c3ddd8f36a5c2da7a877033a26e56c6842144c",
+        "LeafSet018_1K-JPG_Opacity.jpg": "b0b772ca81bdc5ce05ed43ed215d91539e927154c1ad481c94e78676617d915a",
+        "LeafSet018_1K-JPG_Roughness.jpg": "517fc505e6d770a8598dfb50aec5a3719db5468087a655da88dfa2252ceecfef"
+      }
+    }
+  },
+  "plants": [
+    {
+      "id": "env_aur_bosco_salice",
+      "species": "salice",
+      "name": "Weeping willow",
+      "dimensions_m": [
+        7.6,
+        7.5,
+        7.1
+      ],
+      "texture_side": 768,
+      "materials": [
+        "Bark015",
+        "LeafSet018"
+      ],
+      "palette_srgb": [
+        [
+          59,
+          79,
+          41
+        ],
+        [
+          144,
+          155,
+          78
+        ]
+      ],
+      "seed": 22056,
+      "lod_leaf_fractions": [
+        0.5,
+        0.18
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "tree",
+        "baum",
+        "willow",
+        "weide",
+        "trauerweide",
+        "riverbank",
+        "category:Nature/Trees"
+      ],
+      "cooked_sha256": "50c98230ac2241136f9b09f1f0e8fea2a8a30e90bffb78442f67456ed78e3321"
+    },
+    {
+      "id": "env_aur_bosco_pioppo",
+      "species": "pioppo",
+      "name": "Lombardy poplar",
+      "dimensions_m": [
+        3.4,
+        10.2,
+        3.1
+      ],
+      "texture_side": 768,
+      "materials": [
+        "Bark005",
+        "LeafSet006"
+      ],
+      "palette_srgb": [
+        [
+          45,
+          70,
+          37
+        ],
+        [
+          128,
+          157,
+          61
+        ]
+      ],
+      "seed": 22489,
+      "lod_leaf_fractions": [
+        0.5,
+        0.18
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "tree",
+        "baum",
+        "poplar",
+        "pappel",
+        "fastigiate",
+        "avenue",
+        "category:Nature/Trees"
+      ],
+      "cooked_sha256": "7c6aec4bd6ed15b312879a7d6b12223a38a3f07aff31130af86094f0ce4f89bd"
+    },
+    {
+      "id": "env_aur_bosco_oleandro",
+      "species": "oleandro",
+      "name": "Pink oleander",
+      "dimensions_m": [
+        1.75,
+        1.55,
+        1.55
+      ],
+      "texture_side": 512,
+      "materials": [
+        "Bark015",
+        "LeafSet018"
+      ],
+      "palette_srgb": [
+        [
+          36,
+          65,
+          41
+        ],
+        [
+          92,
+          117,
+          51
+        ],
+        [
+          215,
+          70,
+          97
+        ],
+        [
+          247,
+          156,
+          163
+        ]
+      ],
+      "seed": 22922,
+      "lod_leaf_fractions": [
+        0.5,
+        0.18
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "oleander",
+        "pink",
+        "flowering",
+        "category:Nature/Shrubs"
+      ],
+      "cooked_sha256": "92649791beb7aa029fdd11b654568c9c9fa14ec3dabeb0ffc5af994c3d82adfe"
+    },
+    {
+      "id": "env_aur_bosco_ginestra",
+      "species": "ginestra",
+      "name": "Spanish broom",
+      "dimensions_m": [
+        1.55,
+        1.05,
+        1.35
+      ],
+      "texture_side": 512,
+      "materials": [
+        "Bark005",
+        "LeafSet018"
+      ],
+      "palette_srgb": [
+        [
+          62,
+          78,
+          32
+        ],
+        [
+          114,
+          138,
+          52
+        ],
+        [
+          235,
+          152,
+          19
+        ],
+        [
+          250,
+          202,
+          56
+        ]
+      ],
+      "seed": 23355,
+      "lod_leaf_fractions": [
+        0.5,
+        0.18
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "broom",
+        "ginster",
+        "yellow",
+        "flowering",
+        "category:Nature/Shrubs"
+      ],
+      "cooked_sha256": "a5978b9f571583563c88abc46503a31b5c425575ad93a9e22d04031875d40f1d"
+    },
+    {
+      "id": "env_aur_bosco_lauro",
+      "species": "lauro",
+      "name": "Bay laurel hedge",
+      "dimensions_m": [
+        3.6,
+        2.15,
+        1.2
+      ],
+      "texture_side": 512,
+      "materials": [
+        "Bark015",
+        "LeafSet018"
+      ],
+      "palette_srgb": [
+        [
+          39,
+          61,
+          32
+        ],
+        [
+          103,
+          127,
+          59
+        ]
+      ],
+      "seed": 23788,
+      "lod_leaf_fractions": [
+        0.5,
+        0.18
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "hedge",
+        "hecke",
+        "laurel",
+        "lorbeer",
+        "evergreen",
+        "category:Nature/Shrubs"
+      ],
+      "cooked_sha256": "b36f2ca5e2408641fe27032d164954e4887640e689e863d72dfc97a20bdf8d42"
+    },
+    {
+      "id": "env_aur_bosco_biancospino",
+      "species": "biancospino",
+      "name": "Hawthorn hedge",
+      "dimensions_m": [
+        3.6,
+        2.0,
+        1.3
+      ],
+      "texture_side": 512,
+      "materials": [
+        "Bark005",
+        "LeafSet006"
+      ],
+      "palette_srgb": [
+        [
+          51,
+          70,
+          31
+        ],
+        [
+          136,
+          151,
+          73
+        ],
+        [
+          219,
+          208,
+          156
+        ],
+        [
+          242,
+          237,
+          212
+        ]
+      ],
+      "seed": 24221,
+      "lod_leaf_fractions": [
+        0.5,
+        0.18
+      ],
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "hedge",
+        "hecke",
+        "hawthorn",
+        "weissdorn",
+        "flowering",
+        "category:Nature/Shrubs"
+      ],
+      "cooked_sha256": "906dc64c35b577bee70d9c287b887a3566bbf3674d8de86ee2a0dc643563e754"
+    }
+  ]
+}

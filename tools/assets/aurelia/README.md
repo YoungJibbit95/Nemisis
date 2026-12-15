@@ -324,3 +324,38 @@ py -3 -B tools/assets/aurelia/selva.py --source-root build/selva/source --output
 py -3 -B tools/assets/aurelia/prato.py --source-root build/prato/source --output-root build/prato/export --evidence build/prato/evidence
 py -3 -S -B tools/assets/aurelia/verify.py
 ~~~
+
+## Rione, the two open storefronts and park
+
+The authored world is the source for placement. Search for Passaggio in the
+World Editor to find ten two-sided interiors. The florist and osteria each
+have a centre screen, side aisles, a tiled floor, shelving and their own
+street frontage. Furniture is baked into the shop GLB. Keep the matching
+collision boxes with each building when editing the block. The metadata
+lists their local positions, sizes and the two turns in the passage.
+Upper storeys and the fourteen new street shells remain closed.
+
+Search for Bosco for the mixed beds, willows, poplars, flowering shrubs
+and hedge runs. The park uses a continuous Grass003 meadow beneath three
+sizes of individual blade patches. The blocks named Parco | Sentiero use
+short paving sections to avoid stretching the pattern. Mosaic inlays,
+drainage edging, door aprons and the street balustrades remain separate
+objects. Edit the path or its collision footprint before regenerating grass.
+The 1 m exclusion grid protects the water margin, mapped routes and
+ground-level solid boxes. It does not resolve every decorative mesh.
+
+~~~powershell
+py -3 -B tools/assets/aurelia/casa.py --output-root build/casa
+py -3 -B tools/assets/aurelia/rione.py --output-root build/rione
+py -3 -B tools/assets/aurelia/bosco.py --source-root build/bosco/source --output-root build/bosco/export --evidence build/bosco/evidence --catalog build/bosco/rows.json
+py -3 -B tools/assets/aurelia/erba.py --source-root build/prato/source --output-root build/erba
+py -3 -S -B tools/assets/aurelia/verify.py
+~~~
+
+Bosco uses the four pinned CC0 ambientCG sets in [bosco.json](bosco.json).
+Use --download on the Bosco command to fill the source cache. The grass
+reuses [Prato's pinned Poly Haven source](prato.json). Review rows.json
+and objects.json from Erba against the current map before replacing
+any placement. The offline checks verify the indexed house bounds,
+transformed passage clearance, mesh and catalog identities, blade
+tiers, and exact coverage of eligible cells.

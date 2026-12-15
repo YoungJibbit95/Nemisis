@@ -1,0 +1,48 @@
+{
+  "id": "env_aur_erba_1m",
+  "source": "tools/assets/aurelia/erba.py",
+  "export": "assets/generated/aurelia/env_aur_erba_1m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "collision": "visual_only",
+  "sockets": [],
+  "dimensions_m": [
+    0.81309,
+    0.26651,
+    0.83021
+  ],
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "triangles": 470,
+  "lods": [
+    "env_aur_erba_1m_lod0",
+    "env_aur_erba_1m_lod1",
+    "env_aur_erba_1m_lod2"
+  ],
+  "index_lod_triangles": [
+    470,
+    175,
+    70
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/grass_medium_02"
+  ],
+  "source_manifest": "tools/assets/aurelia/prato.json",
+  "sha256": "21e1797c97512f538f2061d9e7f74b4108a8bba3bce1382e8cebc7cfcdf07a17"
+}

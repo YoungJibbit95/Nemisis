@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_bosco_biancospino",
+  "category": "environment",
+  "source": "tools/assets/aurelia/bosco.py",
+  "export": "assets/generated/aurelia/env_aur_bosco_biancospino.glb",
+  "generated_by": "tools/assets/aurelia/bosco.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    3.6,
+    2.0,
+    1.3
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_bosco_biancospino_lod0",
+    "env_aur_bosco_biancospino_lod1",
+    "env_aur_bosco_biancospino_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://docs.ambientcg.com/license/",
+  "authors": {
+    "Lennart Demes (ambientCG)": "Source materials",
+    "Nemisis": "Original geometry and atlas"
+  },
+  "external_assets": [
+    "https://ambientcg.com/view?id=Bark005",
+    "https://ambientcg.com/view?id=LeafSet006"
+  ],
+  "source_sha256": [
+    "3a6181f9b1f056d4807532ce456518d81ccd63d44532bd31320136bd9012ec84",
+    "a058ee97085b7bad8f07ba130e685af932d22edd731e9abed697812f585d2258"
+  ],
+  "seed": 24221,
+  "leaves_and_petals": 9762,
+  "sha256": "906dc64c35b577bee70d9c287b887a3566bbf3674d8de86ee2a0dc643563e754",
+  "near_sha256": "a533ee857f9f464f270a2bb352e0d4358a32f9cb2c7726dccb9312a68513f499",
+  "bytes": 2095732,
+  "near_triangles": 24834,
+  "index_lod_triangles": [
+    24834,
+    17694,
+    13100
+  ],
+  "minimum_silhouette_iou": 0.9978002,
+  "material_count": 1,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      512,
+      512
+    ],
+    "normal.jpg": [
+      256,
+      256
+    ],
+    "orm.jpg": [
+      256,
+      256
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 2.0
+}
