@@ -9,7 +9,12 @@ import sys
 
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 from editor_native_roundtrip import wait_for, window, xdo, shortcut, read, equivalent, request_close
-from studio_native_roundtrip import press_widget, snapshot
+from studio_native_roundtrip import latest_widgets, press_widget, snapshot
+
+
+def returned_to_map(log):
+    widgets = latest_widgets(log)
+    return "toolbar-save" in widgets and "asset-return" not in widgets
 
 
 def main():
@@ -63,6 +68,8 @@ def preview(editor, output, world, asset, label, instances, resources):
             wait_for(uploaded)
             snapshot(wid,screenshot)
             press_widget(wid,log,"asset-return")
+            # Mouse release can precede the frame that leaves asset preview.
+            wait_for(lambda: returned_to_map(log))
             shortcut("s","Control_L")
             wait_for(saved.is_file)
             equivalent(read(saved),read(source))
