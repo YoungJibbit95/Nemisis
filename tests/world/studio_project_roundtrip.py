@@ -7,7 +7,7 @@ import re
 import subprocess
 
 from studio_asset_placement import (
-    equivalent, field, find_editor, press_widget, read, request_close,
+    equivalent, field, find_editor, latest_widgets, press_widget, read, request_close,
     save, shortcut, snapshot, wait_for, wait_meshes, xdo,
 )
 
@@ -45,6 +45,16 @@ def save_expected(wid, path, expected):
         equivalent(document, expected)
         return True
     save(wid, path, matches)
+
+
+def filtered_target(log, objects, identity):
+    # The target can already be visible before the search. Its row moves
+    # while the software renderer processes the queued keystrokes.
+    query = identity.lower()
+    matches = {"object." + obj["id"] for obj in objects
+               if query in obj["id"].lower() or query in obj.get("name", "").lower()}
+    visible = {key for key in latest_widgets(log) if key.startswith("object.")}
+    return "object." + identity in visible and visible <= matches
 
 
 def prototype_roundtrip(editor, game, source, out):
@@ -92,6 +102,7 @@ def main():
     with session(editor, game, source, saved, log) as wid:
         press_widget(wid, log, "hierarchy-search", field=True)
         xdo("type", "--delay", 70, "--", identity)
+        wait_for(lambda: filtered_target(log, objects, identity))
         press_widget(wid, log, "object." + identity)
         field(wid, log, "transform.0." + identity, chosen["position"][0])
         save_expected(wid, saved, edited)

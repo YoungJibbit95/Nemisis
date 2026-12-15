@@ -72,13 +72,13 @@ void aureliaAfternoon(RenderFrameInfo& frame, std::span<const novacore::world::W
                       float seconds, bool effects) {
     auto& sky = frame.sky;
     sky.enabled = true;
-    sky.zenithColor = {0.028F, 0.19F, 0.51F, 1};
-    sky.horizonColor = {0.76F, 0.65F, 0.48F, 1};
+    sky.zenithColor = {0.016F, 0.16F, 0.51F, 1};
+    sky.horizonColor = {0.66F, 0.60F, 0.49F, 1};
     sky.groundColor = {0.13F, 0.085F, 0.055F, 1};
-    sky.gradientPower = 0.46F;
+    sky.gradientPower = 0.31F;
     sky.horizonHeight = 0.46F;
-    sky.hazeStrength = 0.19F;
-    sky.cloudStrength = 0.41F;
+    sky.hazeStrength = 0.12F;
+    sky.cloudStrength = 0.40F;
     sky.exposure = 1.10F;
     sky.sunAngularRadiusDegrees = 0.52F;
     sky.sunIntensity = 4.5F;
@@ -87,17 +87,17 @@ void aureliaAfternoon(RenderFrameInfo& frame, std::span<const novacore::world::W
     sky.cloudSeconds = effects ? seconds : 0.0F;
 #endif
     auto& light = frame.lighting;
-    light.sunDirection = {-0.64F, 0.435F, 0.78F};
-    light.fillDirection = {0.44F, 0.37F, -0.75F};
-    light.ambientIntensity = 0.32F;
+    light.sunDirection = {-0.87F, 0.54F, -0.46F};
+    light.fillDirection = {0.44F, 0.57F, 0.75F};
+    light.ambientIntensity = 0.29F;
     light.fillIntensity = 0.26F;
     light.contrast = 1.06F;
     light.saturation = 1.06F;
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
-    light.keyRadiance = {5.65F, 4.28F, 2.98F};
+    light.keyRadiance = {7.90F, 6.23F, 4.52F};
     light.fillRadiance = {0.83F, 1.03F, 1.22F};
     light.ambientRadiance = {0.88F, 0.96F, 1.12F};
-    light.heightFog = {{0.58F, 0.52F, 0.43F}, 0.0033F, 1.2F, 0.11F, 9.0F, 0.19F};
+    light.heightFog = {{0.49F, 0.52F, 0.57F}, 0.0019F, 1.2F, 0.11F, 15.0F, 0.14F};
 #if defined(NOVACORE_RENDER_HAS_SOLAR_FOG)
     light.heightFog.solarScattering = true;
 #endif
@@ -109,6 +109,9 @@ void aureliaAfternoon(RenderFrameInfo& frame, std::span<const novacore::world::W
     frame.directionalShadows.resolution = 2048;
     frame.bloomStrength = 0.13F;
     frame.bloomThreshold = 0.81F;
+#if defined(NOVACORE_RENDER_HAS_GTAO)
+    frame.gtaoStrength = 0.77F;
+#endif
     if (!effects) return;
 
     // Both anchors are editable textured objects. Their IDs survive the

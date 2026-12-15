@@ -93,6 +93,10 @@ void testAureliaAfternoon() {
     applyShowcaseAtmosphere(empty, "aurelia-study", {}, -1.0F, true);
     expect(market.materialTexturesEnabled && market.sky.enabled && market.directionalShadows.enabled &&
            market.skyEnvironmentReflectionsEnabled, "Aurelia has lit surfaces, sky reflections and sun shadows");
+#if defined(NOVACORE_RENDER_HAS_GTAO)
+    expect(market.gtaoStrength > 0 && market.gtaoStrength == quiet.gtaoStrength,
+           "Aurelia contact shading is independent of particle weather");
+#endif
     expect(quiet.directionalShadows.enabled && quiet.lighting.sunDirection.y > 0.35F &&
            quiet.lighting.sunDirection.y == market.lighting.sunDirection.y, "quiet mode preserves afternoon light");
 #if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
@@ -112,6 +116,15 @@ void testAureliaAfternoon() {
     video.skyReflectionsEnabled = false;
     video.shadowMethod = nemisis::settings::ShadowMethod::Off;
     applyVideoSettings(market, video, true, true);
+#if defined(NOVACORE_RENDER_HAS_GTAO)
+    expect(market.gtaoStrength == 0, "disabling shadows also disables screen-space contact shading");
+    video.shadowMethod = nemisis::settings::ShadowMethod::Sun;
+    applyVideoSettings(quiet, video, true, true);
+    expect(quiet.directionalShadows.enabled && quiet.gtaoStrength == 0, "sun only skips GTAO");
+    video.shadowMethod = nemisis::settings::ShadowMethod::Contact;
+    applyVideoSettings(empty, video, true, true);
+    expect(!empty.directionalShadows.enabled && empty.gtaoStrength > 0, "contact only keeps GTAO");
+#endif
     expect(!market.skyEnvironmentReflectionsEnabled && !market.directionalShadows.enabled,
            "Aurelia still honors user shadow and reflection overrides");
 }
