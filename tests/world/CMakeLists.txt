@@ -5,6 +5,13 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/clion_launch.py")
     add_test(NAME nemisis_aurelia_assets
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/aurelia/verify.py")
+    add_test(NAME nemisis_aurelia_relief
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/assets/aurelia/verify_relief.py"
+                "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME nemisis_aurelia_relief_launch
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/relief_launch.py"
+                "$<TARGET_FILE:nemisis_game>")
+    set_tests_properties(nemisis_aurelia_relief_launch PROPERTIES TIMEOUT 150 LABELS "gpu")
     add_test(NAME nemisis_landscape_catalog
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/landscape_catalog.py")
     add_test(NAME nemisis_scenecrate_approach
@@ -42,7 +49,7 @@ add_test(NAME nemisis_material_yard_check COMMAND nemisis_game
 set_tests_properties(nemisis_material_yard_check PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)
 
 foreach(scene IN ITEMS nysa-field-depot nysa-signal-lab nysa-finish-gallery cedarwatch-cabin sunward-outpost cedarwatch-clearing cedarwatch-sundown
-        cedarwatch-meadow cedarwatch-terrace terrain-hd-pond-study architecture-study nysa-service-yard aurelia-study)
+        cedarwatch-meadow cedarwatch-terrace terrain-hd-pond-study architecture-study nysa-service-yard aurelia-study aurelia-relief-study)
     add_test(NAME "nemisis_map_${scene}" COMMAND nemisis_game
         --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/${scene}.world.json" --check-map)
     set_tests_properties("nemisis_map_${scene}" PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)

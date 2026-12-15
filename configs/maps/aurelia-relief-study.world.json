@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 3,
+  "id": "aurelia-relief-study",
+  "objects": [
+    {"id":"spawn", "name":"Study camera approach", "kind":"marker", "markerType":"spawn", "position":[0,0,-8]},
+    {"id":"front", "name":"South ground", "kind":"box", "blocksMovement":true, "position":[0,-0.2,-8], "halfExtents":[18,0.2,2]},
+    {"id":"back", "name":"North ground", "kind":"box", "blocksMovement":true, "position":[0,-0.2,8], "halfExtents":[18,0.2,2]},
+    {"id":"left", "name":"West ground", "kind":"box", "blocksMovement":true, "position":[-16,-0.2,0], "halfExtents":[2,0.2,6]},
+    {"id":"right", "name":"East ground", "kind":"box", "blocksMovement":true, "position":[16,-0.2,0], "halfExtents":[2,0.2,6]},
+    {"id":"middle", "name":"Central approach", "kind":"box", "blocksMovement":true, "position":[0,-0.2,0], "halfExtents":[2,0.2,6]},
+    {"id":"crater", "name":"Depressed crater visual", "kind":"mesh", "assetId":"env_aur_crater_study", "position":[-8,0,0], "rotationDegrees":[0,0,0], "scale":[1,1,1]},
+    {"id":"hill", "name":"Raised hill visual", "kind":"mesh", "assetId":"env_aur_hill_study", "position":[8,0,0], "rotationDegrees":[0,0,0], "scale":[1,1,1]}
+  ]
+}

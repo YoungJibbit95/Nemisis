@@ -3680,6 +3680,38 @@
         "myrtle",
         "category:Nature/Shrubs"
       ]
+    },
+    {
+      "id": "env_aur_crater_study",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/relief.py",
+      "cooked": "assets/generated/aurelia/env_aur_crater_study.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 324364,
+      "tags": [
+        "environment",
+        "aurelia",
+        "terrain",
+        "study",
+        "category:Environment/Terrain"
+      ]
+    },
+    {
+      "id": "env_aur_hill_study",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/relief.py",
+      "cooked": "assets/generated/aurelia/env_aur_hill_study.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 388788,
+      "tags": [
+        "environment",
+        "aurelia",
+        "terrain",
+        "study",
+        "category:Environment/Terrain"
+      ]
     }
   ]
 }

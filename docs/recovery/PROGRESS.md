@@ -1,5 +1,25 @@
 # Recovery progress
 
+## Aurelia · Authoring relief · 15 December 2026
+
+AUR-R04 / STU06 adds two [editable terrain tiles](visual/aurelia-relief.jpg)
+in a separate World Studio example on top of [the park](https://github.com/YoungJibbit95/Nemisis/pull/168).
+Use the CLion **NovaCore World Studio - Aurelia Relief Study** profile.
+The [offline recipe](../../tools/assets/aurelia/README.md#circular-relief-study)
+uses the NovaCore #153 CLI. The runtime reads ordinary GLBs. Neither the
+format nor the match rotation changes.
+
+The two isolated recooks matched their shipped hashes. 70 non-GPU MSVC
+Debug checks passed with the existing 4957f2d engine. MinGW Vulkan with
+the engine tree from e885600 loaded both surfaces and 357 catalog records.
+Review caught an unsafe Play Map path. The profile now omits the game
+argument, and interactive launch checks the world ID even in a renamed
+copy. The real renamed file returned the authoring-only diagnostic with
+exit 1 and passed the bounded Vulkan smoke with exit 0. Both are covered
+by nemisis_aurelia_relief_launch on a graphics desktop. The five ground
+boxes meet the tile edges. Do not treat either surface as walkable until
+terrain collision, movement and server parity are verified.
+
 ## Aurelia · Park, Piazza and Palazzo · 15 December 2026
 
 AUR04 / AST04 builds on f69cefa and keeps the existing public NovaCore
