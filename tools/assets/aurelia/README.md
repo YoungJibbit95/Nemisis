@@ -20,8 +20,9 @@ py -3 -B tools/assets/aurelia/verify.py
 ```
 
 This checks catalog paths and categories, provenance, sizes, digests, GLB
-structure, triangle counts and embedded material bindings. It performs no
-downloads.
+structure, triangle counts, embedded material bindings and market placement
+clearances. It also checks the stone generator's import and isolated recook
+in a temporary directory. It performs no downloads.
 
 ## Reproduce the exports
 
@@ -51,9 +52,17 @@ in the level. No additional mesh LODs are included in this study.
 
 ## Original stonework
 
-Run python tools/assets/aurelia/stone.py to regenerate the fountain,
-ribbed cupola and modular arch. The standard library generator uses metres,
-Y up and a local base origin. It embeds the existing CC0 texture
+The standard library generator reproduces the fountain, ribbed cupola and
+modular arch in metres with Y up and a local base origin. Run an isolated
+recook from the Nemisis root.
+
+```powershell
+py -3 -B tools/assets/aurelia/stone.py --output-root build/aurelia-stone-check
+```
+
+The GLBs and metadata are written under `assets/generated/aurelia` inside
+the output root. Their metadata keeps the catalog's project-relative paths.
+The generator reads the existing CC0 texture
 [tex_acg_limestone_check_basecolor](../ambientcg_sources.json) and writes
 the dimensions, source hash, mesh hash and triangle count beside each GLB.
 The cupola starts at the column tops. Place consecutive arches eight metres

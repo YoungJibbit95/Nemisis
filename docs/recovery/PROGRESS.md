@@ -1,5 +1,16 @@
 # Recovery progress
 
+## Aurelia · Market clearance and repeatable stone cook · 15 December 2026
+
+AUR01-F follows [#161](https://github.com/YoungJibbit95/Nemisis/pull/161) at
+c3003ed. Move the café set clear of the planter and shorten two herb beds.
+All 2,121 authored IDs and the lengths of 26 sampled routes are preserved.
+The [offline checks](../../tools/assets/aurelia/README.md) exercise placement,
+import and a separate output root. All three original GLBs and metadata files
+recooked byte for byte on Windows. The four CLion launch checks passed. The
+public engine pin stays at 4957f2de14a10a8a49c74bc18d77e3904e5375bf.
+Next, inspect the market sightlines and upgrade its provisional shells.
+
 ## Aurelia · Studio layout study · 15 December 2026
 
 AUR01 uses the [existing Studio authoring path](../development/nexus/tasks/BASE.md#nem-49af50ae).

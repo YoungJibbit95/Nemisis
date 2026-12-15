@@ -3,11 +3,19 @@
 import argparse
 import hashlib
 import json
+import math
+import shutil
 import struct
+import subprocess
+import sys
+from itertools import product
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = "tools/assets/aurelia/cook.py"
+STONE_SCRIPT = Path("tools/assets/aurelia/stone.py")
+LIMESTONE = Path("assets/generated/ambientcg/textures/tex_acg_limestone_check_basecolor.jpg")
 
 
 def require(condition, label):
@@ -33,6 +41,91 @@ def verify_mesh(data, metadata, name):
         require(material.get("alphaMode", "OPAQUE") == "OPAQUE", name)
         count += doc["accessors"][primitive["indices"]]["count"]
     require(count == 3 * metadata.get("triangles", metadata.get("near_triangles")), name)
+
+
+def verify_stone_generator(root, cooked_paths):
+    with TemporaryDirectory(prefix="aurelia-stone-") as temp:
+        source = Path(temp) / "source"
+        script = source / STONE_SCRIPT
+        script.parent.mkdir(parents=True)
+        shutil.copyfile(HERE / STONE_SCRIPT.name, script)
+        limestone = source / LIMESTONE
+        limestone.parent.mkdir(parents=True)
+        shutil.copyfile(root / LIMESTONE, limestone)
+        generated = source / "assets/generated/aurelia"
+        subprocess.run([sys.executable, "-B", "-c", "import stone"], cwd=script.parent, check=True)
+        require(not generated.exists(), "importing stone created a cook directory")
+
+        output = Path(temp) / "cook"
+        subprocess.run(
+            [sys.executable, "-B", str(script), "--output-root", str(output)], cwd=source, check=True
+        )
+        require(not generated.exists(), "isolated cook wrote to the source directory")
+        for relative in cooked_paths:
+            staged = output / relative
+            require(staged.is_file(), f"isolated cook missing {relative.as_posix()}")
+            staged_meta = json.loads(staged.with_suffix(".metadata.json").read_bytes())
+            tracked_meta = json.loads((root / relative).with_suffix(".metadata.json").read_bytes())
+            payload = staged.read_bytes()
+            require(payload[:4] == b"glTF", relative.as_posix())
+            require(staged_meta.pop("sha256") == hashlib.sha256(payload).hexdigest(), relative.as_posix())
+            # Geometry uses the platform math library. Check the digest against each
+            # recook and the remaining metadata against the committed asset.
+            tracked_meta.pop("sha256")
+            require(staged_meta == tracked_meta, f"isolated cook changed metadata for {relative.name}")
+
+
+def box_bounds(box):
+    return tuple((p - r, p + r) for p, r in zip(box["position"], box["halfExtents"]))
+
+
+def mesh_bounds(data):
+    head = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(data[20 : 20 + head])
+    positions = [doc["accessors"][p["attributes"]["POSITION"]] for p in doc["meshes"][0]["primitives"]]
+    return tuple(
+        (min(p["min"][axis] for p in positions), max(p["max"][axis] for p in positions))
+        for axis in range(3)
+    )
+
+
+def placed_bistro_bounds(obj, bounds):
+    pitch, yaw, roll = obj.get("rotationDegrees", (0, 0, 0))
+    scale = obj.get("scale", (1, 1, 1))
+    corners = [[value * factor for value, factor in zip(point, scale)] for point in product(*bounds)]
+    # The scene renderer applies roll, pitch and yaw before translation.
+    for angle, a, b in ((roll, 0, 1), (pitch, 1, 2), (yaw, 2, 0)):
+        radians = math.radians(angle)
+        sine, cosine = math.sin(radians), math.cos(radians)
+        for corner in corners:
+            u, v = corner[a], corner[b]
+            corner[a], corner[b] = cosine * u - sine * v, sine * u + cosine * v
+    return tuple((p + min(axis), p + max(axis)) for p, axis in zip(obj["position"], zip(*corners)))
+
+
+def verify_market_clearances(root, objects, by_id):
+    bistro = {"env_aur_bistro_chair", "env_aur_bistro_table"}
+    bounds = {name: mesh_bounds((root / by_id[name]["cooked"]).read_bytes()) for name in bistro}
+    solid_boxes = [obj for obj in objects if obj["kind"] == "box" and obj.get("blocksMovement", True)]
+    solids = {obj["id"]: box_bounds(obj) for obj in solid_boxes}
+    planters = {obj["id"]: solids[obj["id"]] for obj in solid_boxes if obj["name"] == "Piazza | Planter"}
+    overlaps = []
+    for obj in objects:
+        asset = obj.get("assetId")
+        if asset in bistro:
+            occupied = placed_bistro_bounds(obj, bounds[asset])
+            obstacles = planters
+        elif obj["name"] == "Mercato | Herb bed":
+            occupied = box_bounds(obj)
+            obstacles = solids
+        else:
+            continue
+        for key, box in obstacles.items():
+            if key != obj["id"] and all(
+                min(b, d) - max(a, c) > 1e-5 for (a, b), (c, d) in zip(occupied, box)
+            ):
+                overlaps.append(f"{obj['id']} / {key}")
+    require(not overlaps, "market placements overlap: " + ", ".join(overlaps))
 
 
 def main():
@@ -82,7 +175,7 @@ def main():
         print(f"Verified the {len(seen)} isolated Poly Haven exports")
         return
     stone_ids = {"env_aur_fountain", "env_aur_cupola", "env_aur_arch"}
-    stone_script = "tools/assets/aurelia/stone.py"
+    stone_script = STONE_SCRIPT.as_posix()
     require(
         stone_ids == {r["id"] for r in records if r.get("source") == stone_script}, "stone coverage"
     )
@@ -112,6 +205,8 @@ def main():
     )
     used = {o[k] for o in objects for k in ("assetId", "textureAssetId") if k in o}
     require((stone_ids | seen) <= used <= by_id.keys(), "world references")
+    verify_market_clearances(args.root, objects, by_id)
+    verify_stone_generator(args.root, [Path(by_id[name]["cooked"]) for name in sorted(stone_ids)])
     print(
         f"Passed {len(seen)} Aurelia catalog entries from {len(sources)} sources and three original meshes"
     )
