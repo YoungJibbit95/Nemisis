@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 
 from verify_canopies import verify_canopies
 from verify_citrus import verify_citrus
+from verify_palazzo import verify_palazzo
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = "tools/assets/aurelia/cook.py"
@@ -212,8 +213,9 @@ def main():
     verify_stone_generator(args.root, [Path(by_id[name]["cooked"]) for name in sorted(stone_ids)])
     verify_canopies(args.root, objects, by_id, verify_mesh)
     verify_citrus(args.root)
+    verify_palazzo(args.root)
     print(
-        f"Verified {len(seen)} Aurelia assets from {len(sources)} sources and seven original meshes"
+        f"Verified {len(seen)} Aurelia assets from {len(sources)} sources and ten original meshes"
     )
 
 

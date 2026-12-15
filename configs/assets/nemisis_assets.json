@@ -3349,6 +3349,59 @@
         "basket",
         "category:Props/Market"
       ]
+    },
+    {
+      "id": "env_aur_palazzo_window",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/palazzo.py",
+      "cooked": "assets/generated/aurelia/env_aur_palazzo_window.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 274236,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "window",
+        "shutter",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_palazzo_balcony",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/palazzo.py",
+      "cooked": "assets/generated/aurelia/env_aur_palazzo_balcony.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 259740,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_palazzo_eave",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/palazzo.py",
+      "cooked": "assets/generated/aurelia/env_aur_palazzo_eave.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 298900,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
     }
   ]
 }

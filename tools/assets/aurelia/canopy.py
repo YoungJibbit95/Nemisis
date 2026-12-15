@@ -146,7 +146,9 @@ def canopy_geometry():
     return np.array(vertices, dtype="<f4"), np.array(triangles, dtype="<u2")
 
 
-def pack(architecture, name, images, vertices, triangles):
+def pack(
+    architecture, name, images, vertices, triangles, *, material_name="Woven canvas on timber", metallic_factor=0
+):
     """Pass an in-memory glTF through the same tangent and GLB path as the furniture."""
     binary = bytearray()
     views, accessors = [], []
@@ -178,11 +180,11 @@ def pack(architecture, name, images, vertices, triangles):
         "textures": [{"source": i} for i in range(len(images))],
         "materials": [
             {
-                "name": "Woven canvas on timber",
+                "name": material_name,
                 "pbrMetallicRoughness": {
                     "baseColorTexture": {"index": 0},
                     "metallicRoughnessTexture": {"index": 1},
-                    "metallicFactor": 0,
+                    "metallicFactor": metallic_factor,
                 },
                 "normalTexture": {"index": 2},
             }
