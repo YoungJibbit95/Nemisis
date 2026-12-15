@@ -236,6 +236,7 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
     // The target belongs to the running renderer. A pending menu change
     // takes effect together with scale and compression on the next launch.
     frame.gpuDrivenWorldBoxes = activeHdr;
+    frame.gpuDrivenMeshes = activeHdr;
     frame.temporalResolve = activeHdr;
     frame.screenReflectionStrength = activeHdr && video.skyReflectionsEnabled ? 0.85F : 0.0F;
     frame.indirectLightingStrength = activeHdr ? 0.7F : 0.0F;

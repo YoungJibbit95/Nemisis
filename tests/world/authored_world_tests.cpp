@@ -158,6 +158,23 @@ int main(int argc, char** argv) {
     require(frame.worldMeshes[0].mesh==frame.worldMeshes[1].mesh&&
         same(frame.worldMeshes[0].position,{1,0,1})&&same(frame.worldMeshes[0].scale,{1,2,1})&&
         frame.worldMeshes[0].yawDegrees==45&&frame.worldMeshes[0].pitchDegrees==10,"runtime shared draw/TRS");
+    // One append exercises a hit, a miss and a shorter key with a different handle.
+    auto& instances=world.authoredMeshes.instances;
+    const auto shortHandle=renderer.registerMeshResource("authored:b",cpu);
+    require(shortHandle.isValid()&&shortHandle!=handle,"distinct second draw resource");
+    meshes["authored:b"]=shortHandle;
+    const auto second=instances.back();
+    std::get<WorldMeshInstance>(instances.back().data).assetId="absent_asset_with_a_much_longer_name";
+    instances.push_back(second);
+    std::get<WorldMeshInstance>(instances.back().data).assetId="b";
+    frame={};
+    const auto mixedKeys=DevRangeRenderSceneBuilder{}.append(frame,desc);
+    require(mixedKeys.meshInstanceCount==2&&mixedKeys.skippedMeshInstanceCount==meshStats.skippedMeshInstanceCount+1&&
+        frame.worldMeshes.size()==2&&frame.worldMeshes.front().mesh==handle&&
+        frame.worldMeshes.back().mesh==shortHandle,"miss and shorter key preserve handle order");
+    instances.pop_back();
+    instances.back()=second;
+    meshes.erase("authored:b");
     auto badMesh=meshMap;
     std::get<WorldMeshInstance>(badMesh.objects.back().data).assetId="missing_asset";
     require(nemisis::world::buildAuthoredWorld(badMesh,catalog,world,projectRoot).has_value()&&

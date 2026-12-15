@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace novacore::assets { struct GltfMeshData; struct WorldSurfaceMaterial; }
@@ -22,8 +23,11 @@ struct AuthoredMeshes {
     std::size_t surfaceImageBytes = 0;
     std::size_t vertices=0,indices=0;
 };
+inline constexpr std::string_view kAuthoredMeshPrefix = "authored:";
 inline std::string authoredMeshResourceId(std::string_view id) {
-    return "authored:"+std::string(id);
+    std::string key{kAuthoredMeshPrefix};
+    key.append(id);
+    return key;
 }
 [[nodiscard]] std::optional<std::string> addAuthoredMesh(
     AuthoredMeshes& set,const novacore::world::WorldObject& object,

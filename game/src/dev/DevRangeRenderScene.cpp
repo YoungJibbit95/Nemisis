@@ -1728,7 +1728,8 @@ DevRangeRenderSceneStats DevRangeRenderSceneBuilder::append(
 
     const auto targetLaneCount = desc.targetRange == nullptr ? 0U : desc.targetRange->lanes.size();
     frame.worldBoxes.reserve(frame.worldBoxes.size() + desc.greyboxWorld->primitives.size() + (targetLaneCount * 3U) + 29U);
-    frame.worldMeshes.reserve(frame.worldMeshes.size() + 13U + (targetLaneCount * 2U));
+    frame.worldMeshes.reserve(frame.worldMeshes.size() + desc.greyboxWorld->authoredMeshes.instances.size()
+                              + 13U + (targetLaneCount * 2U));
     frame.contactShadows.reserve(frame.contactShadows.size() + 12U + targetLaneCount);
 
     appendWorldGeometry(frame, desc, stats);
@@ -1944,10 +1945,18 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
         }
         appendBox(frame, primitive.center, primitive.halfExtents, color, stats);
     }
+    // Reuse key capacity across instances. Handles and transforms are resolved afresh each frame.
+    std::string key{world::kAuthoredMeshPrefix};
     // Schema 2 uses exactly the same authored TRS conversion as Studio.
     for (const auto& object:desc.greyboxWorld->authoredMeshes.instances) {
         const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
-        const auto handle=findMesh(desc,nemisis::world::authoredMeshResourceId(mesh.assetId));
+        key.resize(world::kAuthoredMeshPrefix.size());
+        key.append(mesh.assetId);
+        novacore::render::MeshResourceHandle handle{};
+        if (desc.meshResources) {
+            const auto resource = desc.meshResources->find(key);
+            if (resource != desc.meshResources->end()) handle = resource->second;
+        }
         if (auto draw=novacore::render::worldMeshDraw(object,handle)) {
             frame.worldMeshes.push_back(std::move(*draw));
             ++stats.meshInstanceCount;

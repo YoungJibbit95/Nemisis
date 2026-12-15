@@ -480,12 +480,12 @@ void testVideoSettingsUseRenderedFrameContracts() {
             "only balanced mode scales the world target");
         auto world = authored;
         nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
-        expect(world.temporalResolve == hdr && world.gpuDrivenWorldBoxes == hdr &&
+        expect(world.temporalResolve == hdr && world.gpuDrivenWorldBoxes == hdr && world.gpuDrivenMeshes == hdr &&
             (world.indirectLightingStrength > 0) == hdr && (world.screenReflectionStrength > 0) == hdr,
             "both enhanced modes enable the opaque HDR effects");
         profile.worldQuality = hdr ? nemisis::settings::WorldQuality::Standard : nemisis::settings::WorldQuality::Quality;
         nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
-        expect(world.temporalResolve == hdr && world.gpuDrivenWorldBoxes == hdr &&
+        expect(world.temporalResolve == hdr && world.gpuDrivenWorldBoxes == hdr && world.gpuDrivenMeshes == hdr &&
             (world.indirectLightingStrength > 0) == hdr && (world.screenReflectionStrength > 0) == hdr,
             "pending profile edits do not change the running renderer");
         profile.skyReflectionsEnabled = false;
