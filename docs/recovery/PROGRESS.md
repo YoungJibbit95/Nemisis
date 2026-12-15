@@ -1,5 +1,29 @@
 # Recovery progress
 
+## Studio and player · Directional shadow pin · 15 December 2026
+
+RND06 moves both public consumer pins together from ccbf8d8 to
+[e885600](https://github.com/YoungJibbit95/Novacore-Engine/pull/156).
+The only runtime change between these two engine merges is a
+pass-local optimization of directional caster pipeline bindings.
+The engine's independent headless, native and matched Vulkan replay
+checks passed. The game still owns its lighting choices and all assets.
+
+The MSVC consumer passed all 70 non-GPU checks on the exact new pin.
+The local MinGW Vulkan player and World Studio exercised the 2,017-object
+city. The separate relief study also passed the real gameplay refusal
+and bounded smoke checks. The local development tree contains additional
+first-person and editor work, so it is distinct from the clean CI pair.
+
+The first post-merge Studio run of #167 timed out while waiting for the
+saved file after the aspen preview. A mouse release alone does not confirm
+that Studio has submitted the map toolbar again. The native regression now
+requires a widget snapshot with Save present and Return to Map absent
+before issuing Ctrl+S. Five cases using recorded widget rows covered an
+empty log, an unrelated row, a preview, a completed return and a reopened
+preview. The on-disk equality check and real X11 input remain mandatory.
+Monitor the native workflow for a recurrence.
+
 ## Aurelia · Authoring relief · 15 December 2026
 
 AUR-R04 / STU06 adds two [editable terrain tiles](visual/aurelia-relief.jpg)
