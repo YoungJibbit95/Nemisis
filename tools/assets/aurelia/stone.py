@@ -4,15 +4,15 @@ Run with Python 3. Reuses the tracked ambientCG limestone base color.
 Materials are embedded glTF metallic/roughness factors authored for this set.
 """
 
+import argparse
 import hashlib
 import json
 import math
 import pathlib
 import struct
 
-root = pathlib.Path(__file__).resolve().parents[3]
-out = root / "assets/generated/aurelia"
-out.mkdir(parents=True, exist_ok=True)
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+KIT = pathlib.Path("assets/generated/aurelia")
 
 
 class Shape:
@@ -73,7 +73,7 @@ class Shape:
         self.tri(a[0], a[2], a[3])
 
 
-def export(name, parts):
+def export(output_root, name, parts):
     buf = bytearray()
     views = []
     accessors = []
@@ -156,7 +156,7 @@ def export(name, parts):
     }
     # Embed the cataloged limestone so native import works with no external URI.
     surface = "assets/generated/ambientcg/textures/tex_acg_limestone_check_basecolor.jpg"
-    surface_data = (root / surface).read_bytes()
+    surface_data = (ROOT / surface).read_bytes()
     view = add(surface_data)
     gltf["buffers"][0]["byteLength"] = len(buf)
     gltf["images"] = [{"bufferView": view, "mimeType": "image/jpeg"}]
@@ -173,13 +173,14 @@ def export(name, parts):
         + struct.pack("<I4s", len(buf), b"BIN\0")
         + buf
     )
-    path = out / (name + ".glb")
+    relative = KIT / (name + ".glb")
+    path = output_root / relative
     path.write_bytes(data)
     points = [p for shape, _ in parts for p in shape.pos]
     dimensions = [round(max(axis) - min(axis), 6) for axis in zip(*points)]
     meta = {
         "id": name,
-        "export": path.relative_to(root).as_posix(),
+        "export": relative.as_posix(),
         "source": "tools/assets/aurelia/stone.py",
         "category": "environment",
         "scale_meters": True,
@@ -201,131 +202,147 @@ def export(name, parts):
     print(name, len(data), "vertices", sum(len(s.pos) for s, _ in parts))
 
 
-f = Shape()
-f.lathe(
-    [
-        (0, 0),
-        (2.6, 0),
-        (2.85, 0.10),
-        (2.85, 0.20),
-        (2.68, 0.22),
-        (2.68, 0.30),
-        (2.5, 0.32),
-        (2.5, 0.41),
-        (2.75, 0.42),
-        (2.82, 0.48),
-        (2.82, 0.60),
-        (2.74, 0.65),
-        (2.48, 0.65),
-        (2.40, 0.53),
-        (2.20, 0.50),
-        (0.75, 0.50),
-        (0.65, 0.55),
-        (0.65, 0.66),
-        (0.86, 0.69),
-        (0.86, 0.78),
-        (0.70, 0.82),
-        (0.52, 0.92),
-        (0.42, 1.08),
-        (0.44, 1.28),
-        (0.56, 1.45),
-        (0.62, 1.52),
-        (0.54, 1.58),
-        (0.48, 1.65),
-        (0.75, 1.69),
-        (0.90, 1.78),
-        (1.05, 1.91),
-        (1.10, 2.01),
-        (1.04, 2.10),
-        (0.91, 2.11),
-        (0.82, 2.01),
-        (0.69, 1.97),
-        (0.25, 1.97),
-        (0.22, 2.05),
-        (0.26, 2.18),
-        (0.37, 2.35),
-        (0.34, 2.56),
-        (0.22, 2.71),
-        (0.28, 2.76),
-        (0.28, 2.85),
-        (0.15, 2.9),
-        (0.14, 3.10),
-        (0.22, 3.18),
-        (0.18, 3.28),
-        (0.08, 3.42),
-        (0, 3.47),
-    ],
-    96,
-)
-export("env_aur_fountain", [(f, 0)])
+def cook(output_root):
+    (output_root / KIT).mkdir(parents=True, exist_ok=True)
 
-stone = Shape()
-stone.lathe(
-    [
-        (0, 0),
-        (6.0, 0),
-        (6.2, 0.08),
-        (6.35, 0.15),
-        (6.35, 0.28),
-        (6.2, 0.31),
-        (6.2, 0.38),
-        (6.32, 0.42),
-        (6.32, 0.52),
-        (6.0, 0.57),
-        (5.9, 0.65),
-        (0, 0.65),
-    ],
-    96,
-)
-dome = Shape()
-dome.lathe(
-    [
-        (5.82, 0.63),
-        (5.82, 0.72),
-        (5.72, 0.8),
-        (5.58, 1.03),
-        (5.35, 1.32),
-        (5.0, 1.62),
-        (4.5, 1.96),
-        (3.8, 2.28),
-        (3, 2.55),
-        (2.2, 2.75),
-        (1.4, 2.87),
-        (0.58, 2.93),
-        (0.34, 2.99),
-        (0.34, 3.14),
-        (0.21, 3.18),
-        (0.22, 3.35),
-        (0.10, 3.48),
-        (0, 3.52),
-    ],
-    128,
-    0.012,
-)
-export("env_aur_cupola", [(stone, 0), (dome, 1)])
-
-arch = Shape()
-N = 48
-for i in range(N):
-    t0 = math.pi * i / N
-    t1 = math.pi * (i + 1) / N
-
-    def pt(t, outer, x):
-        return (x, (4.30 if outer else 3.70) * math.sin(t), (4.58 if outer else 3.42) * math.cos(t))
-
-    # Surfaces are separately normaled for crisp masonry edges.
-    for x, flip in [(0.62, False), (-0.62, True)]:
-        points = [pt(t0, False, x), pt(t0, True, x), pt(t1, True, x), pt(t1, False, x)]
-        if flip:
-            points.reverse()
-        arch.quad(points, (1 if x > 0 else -1, 0, 0))
-    mid = (t0 + t1) / 2
-    arch.quad(
-        [pt(t0, True, -0.62), pt(t0, True, 0.62), pt(t1, True, 0.62), pt(t1, True, -0.62)],
-        (0, math.sin(mid), math.cos(mid)),
+    f = Shape()
+    f.lathe(
+        [
+            (0, 0),
+            (2.6, 0),
+            (2.85, 0.10),
+            (2.85, 0.20),
+            (2.68, 0.22),
+            (2.68, 0.30),
+            (2.5, 0.32),
+            (2.5, 0.41),
+            (2.75, 0.42),
+            (2.82, 0.48),
+            (2.82, 0.60),
+            (2.74, 0.65),
+            (2.48, 0.65),
+            (2.40, 0.53),
+            (2.20, 0.50),
+            (0.75, 0.50),
+            (0.65, 0.55),
+            (0.65, 0.66),
+            (0.86, 0.69),
+            (0.86, 0.78),
+            (0.70, 0.82),
+            (0.52, 0.92),
+            (0.42, 1.08),
+            (0.44, 1.28),
+            (0.56, 1.45),
+            (0.62, 1.52),
+            (0.54, 1.58),
+            (0.48, 1.65),
+            (0.75, 1.69),
+            (0.90, 1.78),
+            (1.05, 1.91),
+            (1.10, 2.01),
+            (1.04, 2.10),
+            (0.91, 2.11),
+            (0.82, 2.01),
+            (0.69, 1.97),
+            (0.25, 1.97),
+            (0.22, 2.05),
+            (0.26, 2.18),
+            (0.37, 2.35),
+            (0.34, 2.56),
+            (0.22, 2.71),
+            (0.28, 2.76),
+            (0.28, 2.85),
+            (0.15, 2.9),
+            (0.14, 3.10),
+            (0.22, 3.18),
+            (0.18, 3.28),
+            (0.08, 3.42),
+            (0, 3.47),
+        ],
+        96,
     )
-    arch.quad(
-        [pt(t1, False, -0.62), pt(t1, False, 0.62), pt(t0, False, 0.62), pt(t0, False, -0.62)],
-        (0, -math.sin(mid), -math.cos(mid)),
+    export(output_root, "env_aur_fountain", [(f, 0)])
+
+    stone = Shape()
+    stone.lathe(
+        [
+            (0, 0),
+            (6.0, 0),
+            (6.2, 0.08),
+            (6.35, 0.15),
+            (6.35, 0.28),
+            (6.2, 0.31),
+            (6.2, 0.38),
+            (6.32, 0.42),
+            (6.32, 0.52),
+            (6.0, 0.57),
+            (5.9, 0.65),
+            (0, 0.65),
+        ],
+        96,
     )
-export("env_aur_arch", [(arch, 0)])
+    dome = Shape()
+    dome.lathe(
+        [
+            (5.82, 0.63),
+            (5.82, 0.72),
+            (5.72, 0.8),
+            (5.58, 1.03),
+            (5.35, 1.32),
+            (5.0, 1.62),
+            (4.5, 1.96),
+            (3.8, 2.28),
+            (3, 2.55),
+            (2.2, 2.75),
+            (1.4, 2.87),
+            (0.58, 2.93),
+            (0.34, 2.99),
+            (0.34, 3.14),
+            (0.21, 3.18),
+            (0.22, 3.35),
+            (0.10, 3.48),
+            (0, 3.52),
+        ],
+        128,
+        0.012,
+    )
+    export(output_root, "env_aur_cupola", [(stone, 0), (dome, 1)])
+
+    arch = Shape()
+    N = 48
+    for i in range(N):
+        t0 = math.pi * i / N
+        t1 = math.pi * (i + 1) / N
+
+        def pt(t, outer, x):
+            return (x, (4.30 if outer else 3.70) * math.sin(t), (4.58 if outer else 3.42) * math.cos(t))
+
+        # Surfaces are separately normaled for crisp masonry edges.
+        for x, flip in [(0.62, False), (-0.62, True)]:
+            points = [pt(t0, False, x), pt(t0, True, x), pt(t1, True, x), pt(t1, False, x)]
+            if flip:
+                points.reverse()
+            arch.quad(points, (1 if x > 0 else -1, 0, 0))
+        mid = (t0 + t1) / 2
+        arch.quad(
+            [pt(t0, True, -0.62), pt(t0, True, 0.62), pt(t1, True, 0.62), pt(t1, True, -0.62)],
+            (0, math.sin(mid), math.cos(mid)),
+        )
+        arch.quad(
+            [pt(t1, False, -0.62), pt(t1, False, 0.62), pt(t0, False, 0.62), pt(t0, False, -0.62)],
+            (0, -math.sin(mid), -math.cos(mid)),
+        )
+    export(output_root, "env_aur_arch", [(arch, 0)])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output-root", type=pathlib.Path, default=ROOT,
+        help="Root for assets/generated/aurelia (defaults to the Nemisis checkout)",
+    )
+    cook(parser.parse_args().output_root)
+
+
+if __name__ == "__main__":
+    main()
