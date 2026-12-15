@@ -2,6 +2,7 @@
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/player/PlayerView.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -223,14 +224,68 @@ void testLandingKickStartsAndRecovers() {
     input.movementMode = nemisis::movement::MovementMode::Grounded;
     input.playerVelocity.y = 0.0F;
     const auto landed = nemisis::player::updateCameraRig(state, input);
-    expect(state.landingKick > 0.035F, "landing remembers the 9 m/s descent after collision zeros vertical speed");
     expect(landed.weaponSwayOffset.y < 0.0F, "landing impulse settles the held weapon downward");
 
-    const float initialKick = state.landingKick;
     for (int i = 0; i < 30; ++i) {
         (void)nemisis::player::updateCameraRig(state, input);
     }
-    expect(state.landingKick < initialKick * 0.1F, "landing presentation impulse decays quickly");
+    expectNear(state.weaponSwayOffset.y, 0.0F, 0.003F, "the held weapon settles promptly after impact");
+}
+
+void testLandingCompressionFollowsImpactAndMotionSettings() {
+    using namespace nemisis::player;
+    CameraRigState firm, soft, ads, reduced;
+    CameraRigInput input;
+    input.authoredView = {-36.0F, 8.0F};
+    input.movementMode = nemisis::movement::MovementMode::Airborne;
+    input.playerVelocity.y = -10.0F;
+    (void)updateCameraRig(firm, input);
+    (void)updateCameraRig(ads, input);
+    (void)updateCameraRig(reduced, input);
+    input.playerVelocity.y = -2.0F;
+    (void)updateCameraRig(soft, input);
+
+    input.movementMode = nemisis::movement::MovementMode::Grounded;
+    input.playerVelocity.y = 0.0F;
+    const auto eye = gameplayEyePosition(input.playerPosition, input.movementMode, 0.0F);
+    float firmPeak = 0.0F;
+    float softPeak = 0.0F;
+    float adsPeak = 0.0F;
+    float previousCompression = 0.0F;
+    int firmPeakTick = 0;
+    for (int tick = 0; tick < 32; ++tick) {
+        input.visualMotionScale = 1.0F;
+        input.weapon.adsAlpha = 0.0F;
+        const auto firmFrame = updateCameraRig(firm, input);
+        const float compression = eye.y - firmFrame.position.y;
+        if (tick == 0) {
+            expectNear(compression, 0.0F, 0.00001F, "contact follows the solved eye before visible compression");
+        }
+        expect(compression >= -0.00001F, "the eyes recover without overshooting the stance");
+        expectNear(compression, previousCompression, 0.009F, "compression stays continuous across the contact frames");
+        previousCompression = compression;
+        if (compression > firmPeak) {
+            firmPeak = compression;
+            firmPeakTick = tick;
+        }
+        expectNear(firmFrame.view.pitchDegrees, input.authoredView.pitchDegrees, 0.00001F,
+                   "landing compression preserves pitch");
+        expectNear(firmFrame.view.yawDegrees, input.authoredView.yawDegrees, 0.00001F,
+                   "landing compression preserves yaw");
+        softPeak = std::max(softPeak, eye.y - updateCameraRig(soft, input).position.y);
+        input.weapon.adsAlpha = 1.0F;
+        adsPeak = std::max(adsPeak, eye.y - updateCameraRig(ads, input).position.y);
+        input.weapon.adsAlpha = 0.0F;
+        input.visualMotionScale = 0.0F;
+        const auto reducedFrame = updateCameraRig(reduced, input);
+        expectNear(reducedFrame.position.y, eye.y, 0.00001F, "zero motion scale removes the landing compression");
+        expectNear(reducedFrame.weaponSwayOffset.y, 0.0F, 0.00001F, "zero motion scale removes landing weapon sway");
+    }
+    expect(firmPeak >= 0.012F && firmPeak <= 0.018F, "a firm landing has bounded visible compression");
+    expect(firmPeakTick >= 2 && firmPeakTick <= 6, "compression peaks after contact within 100 ms");
+    expect(softPeak > 0.0F && softPeak < firmPeak * 0.25F, "a light landing has less compression");
+    expect(adsPeak > 0.0F && adsPeak < firmPeak * 0.35F, "ADS dampens visible compression");
+    expectNear(firm.position.y, eye.y, 0.0003F, "camera recovers to the solved eye within half a second");
 }
 
 void testStrafePresentationUsesCameraRightAtEveryHeading() {
@@ -362,6 +417,7 @@ int main() {
     testAdsNarrowsVisualFov();
     testFastLookProducesBoundedWeaponInertia();
     testLandingKickStartsAndRecovers();
+    testLandingCompressionFollowsImpactAndMotionSettings();
     testStrafePresentationUsesCameraRightAtEveryHeading();
     testWallContactAndReducedMotion();
     testGroundedStrideCadence();

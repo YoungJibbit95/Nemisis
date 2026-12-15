@@ -81,6 +81,8 @@ struct CameraRigState final {
     float lookYawVelocity = 0.0F;
     float lookPitchVelocity = 0.0F;
     float landingKick = 0.0F;
+    float landingKickVelocity = 0.0F;
+    float landingEyeOffset = 0.0F;
     float previousVerticalVelocity = 0.0F;
     movement::MovementMode previousMovementMode = movement::MovementMode::Grounded;
     PlayerViewComponent previousAuthoredView{};
