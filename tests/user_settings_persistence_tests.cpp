@@ -1,11 +1,14 @@
+#include "nemisis/settings/ConfigHotReload.hpp"
 #include "nemisis/settings/UserSettingsPersistence.hpp"
 
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <thread>
 
 namespace {
 
@@ -121,9 +124,81 @@ void testMissingAndInvalidFilesUseFallback() {
     std::filesystem::remove_all(missingPath.parent_path());
 }
 
+void testConfigHotReload() {
+    using namespace std::chrono_literals;
+    using Watch = nemisis::settings::ConfigHotReload;
+    const auto now = Watch::Clock::now();
+    const auto dir = std::filesystem::temp_directory_path() /
+        ("nemisis_config_reload_" + std::to_string(now.time_since_epoch().count()));
+    if (!std::filesystem::create_directory(dir)) {
+        expect(false, "create private reload fixture");
+        return;
+    }
+    const auto input = dir / "input.json";
+    const auto render = dir / "render.json";
+    const auto exercise = [&] {
+        Watch watch;
+        std::ofstream(input) << R"({"value":1})";
+        std::ofstream(render) << R"({"value":2})";
+        expect(watch.watchJson("input", input).loaded && watch.watchJson("render", render).loaded,
+               "initial config load is synchronous");
+        expect(!watch.requestIfDue(now), "disabled watcher never schedules work");
+        watch.start();
+        // Different lengths also exercise filesystems with coarse timestamps.
+        std::ofstream(input) << R"({"value":123})";
+        std::ofstream(render) << "{ invalid";
+        expect(watch.requestIfDue(now), "first eligible frame schedules a poll");
+        expect(!watch.requestIfDue(now + 1s), "an outstanding batch cannot be overwritten");
+        const auto collect = [&watch] {
+            const auto deadline = Watch::Clock::now() + 5s;
+            do {
+                auto events = watch.takeCompleted();
+                if (!events.empty()) return events;
+                std::this_thread::sleep_for(1ms);
+            } while (Watch::Clock::now() < deadline);
+            return Watch::Events{};
+        };
+        const auto batch = collect();
+        if (batch.empty()) {
+            expect(false, "timeout waiting for batch config events");
+            return;
+        }
+        bool inputLoaded = false;
+        bool renderFailed = false;
+        for (const auto& event : batch) {
+            inputLoaded |= event.name == "input" && event.loaded;
+            renderFailed |= event.name == "render" && !event.loaded && !event.errors.empty();
+        }
+        expect(batch.size() == 2 && inputLoaded && renderFailed, "deliver valid and malformed edits together");
+        expect(watch.takeCompleted().empty(), "deliver each batch once");
+        const auto* doc = watch.find("input");
+        expect(doc && doc->intOr("value", 0) == 123 && !watch.find("render"),
+               "owner sees updated documents after collecting the batch");
+        std::ofstream(render) << R"({"value":4567})";
+        expect(!watch.requestIfDue(now + 249ms) && watch.requestIfDue(now + 250ms),
+               "only request another scan once its interval expires");
+        const auto repaired = collect();
+        if (repaired.empty()) {
+            expect(false, "timeout waiting for repaired config events");
+            return;
+        }
+        const auto* fixed = watch.find("render");
+        expect(repaired.size() == 1 && repaired.front().name == "render" && repaired.front().loaded &&
+               fixed && fixed->intOr("value", 0) == 4567, "a repaired file reloads without replaying old events");
+        expect(watch.requestIfDue(now + 500ms), "schedule a final scan before shutdown");
+        watch.stop();
+        expect(!watch.requestIfDue(now + 1s), "normal shutdown joins the watcher");
+    };
+    exercise();
+    std::filesystem::remove(input);
+    std::filesystem::remove(render);
+    std::filesystem::remove(dir);
+}
+
 } // namespace
 
 int main() {
+    testConfigHotReload();
     testSerializeSaveAndLoadUserSettings();
     testMissingAndInvalidFilesUseFallback();
 

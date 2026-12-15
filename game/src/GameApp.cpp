@@ -218,6 +218,9 @@ void GameApp::onStartup() {
     watchConfig("modes", "configs/game_modes/tdm_control.json");
 
     applyLoadedConfigs();
+    if (options_.facilityProfileTicks == 0 && !options_.cameraSurvey()) {
+        configRegistry_.start();
+    }
     if (options_.facilityProfileTicks == 0 && !options_.scriptedReference() && !options_.profileMatch && !options_.matchCombatCheck) { loadUserSettings(); }
     if (options_.projectFPSPreview) {
         if (options_.firstPersonHandIK && !options_.projectRifleReady) {
@@ -328,6 +331,7 @@ void GameApp::onStartup() {
 }
 
 void GameApp::onShutdown() {
+    configRegistry_.stop();
     stopAssetImport();
     renderWorkCapture_.write(std::cout);
     if (options_.profileMatch) writeMatchProfile();
@@ -1261,7 +1265,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
 #endif
 
     if (!fixedFacilityProfile && !options_.cameraSurvey()) {
-        for (const auto& event : configRegistry_.pollReloadsIfDue(std::chrono::steady_clock::now())) {
+        for (const auto& event : configRegistry_.takeCompleted()) {
             if (event.loaded) {
                 applyConfig(event.name);
                 novacore::core::logInfo("game", "Reloaded config: " + event.name);
@@ -1269,6 +1273,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 novacore::core::logWarning("game", "Config reload failed: " + event.name);
             }
         }
+        // Finish reading every changed document before handing the registry back.
+        configRegistry_.requestIfDue(std::chrono::steady_clock::now());
     }
 
     if (menu_.gameplayActive()) {

@@ -26,6 +26,7 @@
 #include "nemisis/player/PlayerProfile.hpp"
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/render/RenderTuning.hpp"
+#include "nemisis/settings/ConfigHotReload.hpp"
 #include "nemisis/settings/GameSettings.hpp"
 #include "nemisis/settings/UserSettingsPersistence.hpp"
 #include "nemisis/ui/GameMenu.hpp"
@@ -38,7 +39,6 @@
 #include "nemisis/weapons/WeaponSystem.hpp"
 
 #include "novacore/core/Application.hpp"
-#include "novacore/core/ConfigRegistry.hpp"
 #include "novacore/ecs/World.hpp"
 #include "novacore/assets/AssetStreamer.hpp"
 #include "novacore/platform/InputAction.hpp"
@@ -303,7 +303,7 @@ private:
     novacore::platform::InputSystem input_;
     novacore::platform::InputActionMap actions_;
     input::GameplayInputBuffer gameplayInputBuffer_;
-    novacore::core::ConfigRegistry configRegistry_;
+    settings::ConfigHotReload configRegistry_;
     novacore::platform::Window window_;
     audio::GameAudio audio_;
     novacore::render::Renderer renderer_;
