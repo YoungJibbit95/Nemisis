@@ -14,7 +14,11 @@
   ],
   "collision": "visual_only",
   "sockets": [],
-  "lods": [],
+  "lods": [
+    "env_aur_shrub_c_lod0",
+    "env_aur_shrub_c_lod1",
+    "env_aur_shrub_c_lod2"
+  ],
   "license": "CC0-1.0",
   "license_url": "https://polyhaven.com/license",
   "authors": {
@@ -24,8 +28,8 @@
     "https://polyhaven.com/a/shrub_02"
   ],
   "generated_by": "tools/assets/botany/cook.py",
-  "sha256": "03e90197f974bb867cd091c828fc052eea3dde8cccf8a2cf252dc2d5345beb50",
-  "bytes": 5005560,
+  "sha256": "c3d6d69c71957d777d24cdd462f3ee907d88b7ebcd747af49eebf16d990675ac",
+  "bytes": 5296100,
   "near_triangles": 29675,
   "material_count": 1,
   "textures_2k": 3,
@@ -52,5 +56,13 @@
       "retained_triangle_centroid_coverage": 1.0,
       "cooked_triangles": 29675
     }
-  ]
+  ],
+  "near_sha256": "03e90197f974bb867cd091c828fc052eea3dde8cccf8a2cf252dc2d5345beb50",
+  "index_lod_triangles": [
+    29675,
+    24631,
+    23740
+  ],
+  "index_lod_recipe": "tools/assets/aurelia/parco_recipes/env_aur_shrub_c.indices.zlib",
+  "index_lod_recipe_sha256": "c31dbdf5ea29fc3683dfefe7e5291a12fa9b0b84c72eb08ad4e0b809302dce72"
 }

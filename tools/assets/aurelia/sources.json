@@ -78,8 +78,9 @@
             "shrub",
             "strauch"
           ],
-          "sha256": "1ddbd1b33e1161bafc105b7af850705510d4595295821c8ce2534bedbff46a04",
-          "bytes": 4718396,
+          "sha256": "e408f8c4d35a6f9e90ef23ae3c3439f9a64dcdd09eb5875d70658fb3a847aa47",
+          "bytes": 4941836,
+          "index_lods": true,
           "node": "shrub_02_a",
           "triangle_budget": 32000,
           "mask_resolution": 768,
@@ -95,8 +96,9 @@
             "shrub",
             "strauch"
           ],
-          "sha256": "03e90197f974bb867cd091c828fc052eea3dde8cccf8a2cf252dc2d5345beb50",
-          "bytes": 5005560,
+          "sha256": "c3d6d69c71957d777d24cdd462f3ee907d88b7ebcd747af49eebf16d990675ac",
+          "bytes": 5296100,
+          "index_lods": true,
           "node": "shrub_02_c",
           "triangle_budget": 32000,
           "mask_resolution": 768,
