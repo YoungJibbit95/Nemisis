@@ -1,5 +1,24 @@
 # Recovery progress
 
+## Player movement and camera · 15 December 2026
+
+MOV165, FP165 and ANM165 follow the [market study](https://github.com/YoungJibbit95/Nemisis/pull/163).
+A neutral dash follows momentum or projected facing. Limit horizontal speed
+before the step travels. Prediction and authority share the motor. Deploy
+matching client and server builds together. Grounded sprint cues now follow
+the actual stance under a low ceiling. Leaving a landing releases its hold.
+
+All 68 non-GPU MSVC Debug tests passed on the public engine pin, including
+prediction, replay, hosted and private matches. A separate instrumented
+MinGW Vulkan comparison ran 231 fixed ticks on the local pair with the
+afternoon market and 522 solid boxes. For ticks 65–89 the peak absolute
+vertical bob fell from 13.11 to 4.21 mm, with the held crouch FOV settling
+at 74 degrees. Dash travel at tick 138 fell from 0.2933 to 0.2167 m at
+the reported 13 m/s. After touchdown on tick 189 and takeoff on tick 192,
+landing weight reached zero on tick 194 instead of holding at one.
+This trace covers a scripted local route. Live network feel still needs
+a multiplayer playtest.
+
 ## Aurelia · Afternoon market · 15 December 2026
 
 AUR02 builds on [#162](https://github.com/YoungJibbit95/Nemisis/pull/162)

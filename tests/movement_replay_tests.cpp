@@ -287,6 +287,38 @@ void testLandingConsumesBufferedJumpImmediately() {
     expect(jumped.hasDoubleJump, "same-tick buffered launch refreshes air jump");
 }
 
+void testDashDirectionAndDisplacement() {
+    using namespace nemisis;
+    constexpr float dt = 1.0F / 60.0F;
+    movement::MovementSystem motor;
+    player::PlayerInputCommand dash{};
+    dash.dashPressed = true;
+    struct Heading { float yaw, pitch, x, z; };
+    for (Heading h : {Heading{0, 0, 0, 1}, {90, 89, 1, 0}, {180, -60, 0, -1}, {270, 20, -1, 0}}) {
+        const auto forward = player::viewVectors({h.yaw, h.pitch}).forward;
+        const auto next = motor.simulate({}, dash, dt, forward);
+        expectNear(next.position.x, h.x * motor.tuning().dashImpulse * dt, 0.0001F,
+                   "stationary dash follows horizontal facing in X");
+        expectNear(next.position.z, h.z * motor.tuning().dashImpulse * dt, 0.0001F,
+                   "stationary dash follows horizontal facing in Z");
+    }
+
+    movement::PlayerMovementState sprint{};
+    sprint.velocity.z = motor.tuning().tacticalSprintSpeed;
+    dash.move = {0, 1};
+    dash.tacticalSprintHeld = true;
+    const auto next = motor.simulate(sprint, dash, dt, {-1, 0, 0}, false);
+    const float limit = motor.tuning().maxValidatedHorizontalSpeed;
+    expectNear(next.position.z, limit * dt, 0.0001F, "sprint dash caps travel on its entry tick");
+    expectNear(next.velocity.z, limit, 0.0001F, "sprint dash keeps move direction and reports capped speed");
+    expectNear(next.position.x, 0, 0.0001F, "explicit dash input takes priority over facing");
+
+    dash.move = {};
+    const auto coast = motor.simulate(sprint, dash, dt, {-1, 0, 0});
+    expectNear(coast.position.x, 0, 0.0001F, "coasting dash keeps preexisting horizontal momentum");
+    expect(coast.position.z > 0, "coasting dash continues forward");
+}
+
 void testDashCooldownReplay() {
     nemisis::movement::MovementSystem movement;
     nemisis::movement::PlayerMovementState state{};
@@ -895,6 +927,7 @@ int main() {
     testCoyoteJumpReplay();
     testJumpBufferReplay();
     testLandingConsumesBufferedJumpImmediately();
+    testDashDirectionAndDisplacement();
     testDashCooldownReplay();
     testSlideDurationAndSlideJumpReplay();
     testSlideBufferMakesSprintSlideReliable();

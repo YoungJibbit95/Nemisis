@@ -319,6 +319,41 @@ void testJumpFallLandStateAndEvents() {
         "new land clip reports enter phase");
 }
 
+void testLandingBlendReleasesOnNewJump() {
+    using namespace nemisis::player;
+    using nemisis::movement::MovementMode;
+
+    CharacterAnimationState state{};
+    auto grounded = baseInput();
+    auto air = grounded;
+    air.movementMode = MovementMode::Airborne;
+    air.velocity.y = -7.0F;
+    (void)evaluate(state, air);
+    auto frame = evaluate(state, grounded, 3);
+    expect(frame.locomotionClip == CharacterAnimationClip::Land && frame.landAlpha > 0.7F,
+        "preceding landing has a visible weight");
+
+    air.velocity.y = 7.0F;
+    for (int tick = 0; tick < 4; ++tick) {
+        const float previousWeight = frame.landAlpha;
+        frame = evaluate(state, air);
+        expect(frame.locomotionClip == CharacterAnimationClip::Jump && frame.landAlpha < previousWeight,
+            "jump interrupts the landing hold and releases its pose on every tick");
+        if (tick == 0) {
+            expect(hasCharacterAnimationEvent(frame, CharacterAnimationEvent::JumpStart) && frame.landAlpha > 0.0F,
+                "new jump publishes its marker and blends out the prior pose smoothly");
+        }
+    }
+    expect(nearlyEqual(frame.landAlpha, 0.0F), "landing weight is absent by the fourth airborne tick");
+
+    air.velocity.y = -7.0F;
+    (void)evaluate(state, air);
+    frame = evaluate(state, grounded);
+    expect(frame.locomotionClip == CharacterAnimationClip::Land &&
+        hasCharacterAnimationEvent(frame, CharacterAnimationEvent::Land) && frame.landAlpha > 0.2F,
+        "the next contact starts a fresh landing");
+}
+
 void testCrouchDirectionAndTurnLean() {
     nemisis::player::CharacterAnimationState state{};
     auto input = baseInput();
@@ -567,6 +602,7 @@ int main() {
     testProjectWeaponActionContinuity();
     testDeterministicTransitionsAndNormalizedClipTime();
     testJumpFallLandStateAndEvents();
+    testLandingBlendReleasesOnNewJump();
     testCrouchDirectionAndTurnLean();
     testConcurrentUpperBodyAdditivesAndMarkers();
     testFootstepAndMovementTechMarkers();

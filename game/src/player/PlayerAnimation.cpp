@@ -560,6 +560,7 @@ CharacterAnimationFrame updateCharacterAnimation(
     CharacterAnimationState& state,
     const CharacterAnimationInput& input) {
     const float dt = std::clamp(finiteOr(input.fixedDeltaSeconds), 0.0F, 0.10F);
+    const bool groundedLike = isGroundedLike(input.movementMode);
     const float horizontal = horizontalSpeed(input.velocity);
     const float strideRate = gaitRadiansPerSecond(horizontal, input.movementMode);
     const float previousGait01 = wrap01(state.locomotionPhase / kTwoPi);
@@ -570,9 +571,11 @@ CharacterAnimationFrame updateCharacterAnimation(
     state.locomotionPhase = wrapPhase(state.locomotionPhase + (strideRate * dt));
     state.idleBreathPhase = wrapPhase(state.idleBreathPhase + (1.45F * dt));
     state.fireKickSeconds = consumeTimer(state.fireKickSeconds, dt);
-    state.landSeconds = consumeTimer(state.landSeconds, dt);
+    // A landing hold belongs to the contact that started it. Once a jump or
+    // traversal leaves that contact, let the existing pose weight release.
+    state.landSeconds = groundedLike ? consumeTimer(state.landSeconds, dt) : 0.0F;
 
-    if (isAirborneLike(state.previousMode) && isGroundedLike(input.movementMode)) {
+    if (isAirborneLike(state.previousMode) && groundedLike) {
         state.landSeconds = kLandDurationSeconds;
         pushEvent(state, CharacterAnimationEvent::Land, 0.0F, clamp01(std::abs(state.previousVerticalVelocity) / 12.0F));
     }
@@ -722,7 +725,8 @@ CharacterAnimationFrame updateCharacterAnimation(
     state.slideBlend = approach(state.slideBlend, slideTarget, 10.0F, dt);
     state.airborneBlend = approach(state.airborneBlend, airborneTarget, 8.0F, dt);
     state.crouchBlend = approach(state.crouchBlend, crouchTarget, 8.0F, dt);
-    state.landBlend = approach(state.landBlend, landTarget, landTarget > 0.0F ? 16.0F : 7.0F, dt);
+    const float landBlendRate = landTarget > 0.0F || !groundedLike ? 16.0F : 7.0F;
+    state.landBlend = approach(state.landBlend, landTarget, landBlendRate, dt);
     state.turnLean = approach(state.turnLean, turnTarget, 8.0F, dt);
 
     state.previousMode = input.movementMode;
