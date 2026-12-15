@@ -168,9 +168,20 @@ py -3 -B tools/assets/aurelia/window_reveal.py --output-root build/park-check
 py -3 -B tools/assets/aurelia/garden_canopy.py --source-root . --output-root build/park-check
 ```
 
-The two original park plants are separate, selectable meshes. The cypress
-uses 11,016 triangles and the flowering myrtle uses 13,800. Both have a
-single level. Reproduce the geometry and texture payloads independently.
+The park's selectable cypress has 11,016, 7,992 and 7,056 triangles across
+its three geometry levels. The flowering myrtle has 13,800, 10,008 and 8,640.
+The two lower levels retain whole cypress sprays or myrtle leaves and share
+the original vertices, materials and textures. The cook preserves the
+original GLBs and validates the new silhouettes at the color and shadow
+switch sizes. With NumPy and OpenCV installed, run the cook from the
+Nemisis root into a new output directory.
+
+```powershell
+py -3 -B tools/assets/aurelia/vegetation_lods.py --source-root . --output-root build/vegetation-check
+```
+
+The original close-range meshes remain in the kit. To reproduce them
+independently, use the two original generators.
 
 ```powershell
 py -3 -B tools/assets/aurelia/cypress.py --tools-root tools/assets --output-root build/cypress-check

@@ -30,6 +30,7 @@ from verify_isolato import verify_isolato
 from verify_vicoli import verify_houses, verify_walks
 from verify_market_detail import verify_market_detail
 from verify_palazzo import verify_palazzo
+from vegetation_lods import PLANTS, SCRIPT as VEGETATION_LOD_SCRIPT, vegetation_paths, verify_variant
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = "tools/assets/aurelia/cook.py"
@@ -368,7 +369,8 @@ def main():
     ):
         name = "env_aur_" + plant
         record = by_id[name]
-        path = f"assets/generated/aurelia/{name}.glb"
+        near, cooked = vegetation_paths(plant)
+        path = cooked.as_posix()
         require(
             name in used and record["kind"] == "mesh" and record["cooked"] == path, name
         )
@@ -376,10 +378,10 @@ def main():
         data = mesh.read_bytes()
         meta = json.loads(mesh.with_suffix(".metadata.json").read_bytes())
         require(meta["id"] == name and meta["export"] == path, name)
-        require(
-            meta["source"] == record["source"] == f"tools/assets/aurelia/{plant}.py",
-            name,
-        )
+        require(meta["source"] == record["source"] == VEGETATION_LOD_SCRIPT, name)
+        near_glb = args.root / near
+        source_hash = hashlib.sha256(near_glb.read_bytes()).hexdigest()
+        require(meta["near_export"] == near.as_posix() and meta["near_sha256"] == source_hash == PLANTS[plant][0], name)
         require(meta["license"] == "Original Nemisis artwork", name)
         require(height[0] <= meta["dimensions_m"][1] <= height[1], name)
         require(
@@ -388,6 +390,7 @@ def main():
         )
         require(meta["sha256"] == hashlib.sha256(data).hexdigest(), name)
         verify_mesh(data, meta, name)
+        verify_variant(plant, near_glb, mesh)
     verify_market_detail(args.root)
     verify_isolato(args.root)
     verify_houses(objects, by_id)

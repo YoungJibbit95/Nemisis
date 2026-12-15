@@ -3649,11 +3649,11 @@
     {
       "id": "env_aur_cypress",
       "kind": "mesh",
-      "source": "tools/assets/aurelia/cypress.py",
-      "cooked": "assets/generated/aurelia/env_aur_cypress.glb",
+      "source": "tools/assets/aurelia/vegetation_lods.py",
+      "cooked": "assets/generated/aurelia/vegetation/env_aur_cypress.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 1011472,
+      "estimated_bytes": 1102068,
       "tags": [
         "environment",
         "aurelia",
@@ -3667,11 +3667,11 @@
     {
       "id": "env_aur_myrtle",
       "kind": "mesh",
-      "source": "tools/assets/aurelia/myrtle.py",
-      "cooked": "assets/generated/aurelia/env_aur_myrtle.glb",
+      "source": "tools/assets/aurelia/vegetation_lods.py",
+      "cooked": "assets/generated/aurelia/vegetation/env_aur_myrtle.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 2151404,
+      "estimated_bytes": 2263604,
       "tags": [
         "environment",
         "aurelia",
