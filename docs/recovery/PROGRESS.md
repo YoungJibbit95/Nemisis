@@ -1,5 +1,42 @@
 # Recovery progress
 
+## Aurelia · Stone, brick, wood and plaster · 15 December 2026
+
+RND16 pins both the game and Studio to [NovaCore #157](https://github.com/YoungJibbit95/Novacore-Engine/pull/157)
+at f2eb36e. Ten existing CC0 texture entries opt into surface-pbr.
+On the #172 map, 1,279 of 2,109 objects reference these materials.
+The cook records provenance, hashes and channel conventions. Studio
+and the player use the same maps for authored box geometry. Collision,
+sizing, mesh silhouettes and imported mesh materials stay unchanged.
+
+Compare the fountain [before](visual/rnd16/base-fountain.jpg) and
+[after](visual/rnd16/pbr-fountain.jpg), and the market bricks
+[before](visual/rnd16/base-brick.jpg) and [after](visual/rnd16/pbr-brick.jpg).
+The screenshots use the same poses with a 1,536 MiB material image
+budget. Capture and timed runs are separate.
+
+Aurelia Release replay on RTX 3070 Ti at 1920 × 1080, 16× anisotropy,
+2048 sun shadows, environment, GTAO and FXAA. One pass per setting,
+720 warm-up frames then 11,009 samples along the same 493.66 m path.
+Compare the existing catalog with only the ten material tags changed.
+Frame intervals include submission. They do not measure display latency.
+
+| Catalog | Budget MiB | Median ms | P99 ms | Within 165 FPS | Within 300 FPS | Peak MiB | Reduced |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Original | 1024 | 3.124 | 5.378 | 99.61% | 59.14% | 960.03 | 9 |
+| PBR | 1024 | 3.175 | 5.833 | 99.25% | 55.62% | 970.07 | 12 |
+| PBR | 1536 | 2.989 | 4.734 | 99.94% | 63.07% | 1138.07 | 0 |
+
+No rejected images or fallback frames. Median GPU world time rose
+from 1.303 to 1.447 ms at 1024 MiB. The route averaged 2.05 million
+submitted mesh triangles. The peak covers tracked material images only.
+Enabling lossless RG packing saved 17.33 MiB at full texture resolution.
+Run-to-run scheduling can affect the wall clock. These results do not
+guarantee sustained 300 FPS, cold load speed or multiplayer performance.
+For a visual repeat, open aurelia-study in the Vulkan player with 1536 MiB,
+compare the fountain and brick curb, then remove only surface-pbr from
+the ten catalog rows in an isolated copy and relaunch at the same poses.
+
 ## Studio and player · Directional shadow pin · 15 December 2026
 
 RND06 moves both public consumer pins together from ccbf8d8 to
