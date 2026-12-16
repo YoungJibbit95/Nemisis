@@ -28,8 +28,7 @@ void cancelHoloStep(PlayerMovementState& state) {
     state.tech.energyPlatformSeconds = 0.0F;
 }
 
-void advanceHoloStep(PlayerMovementState& state, novacore::math::Vec3 previousFeet,
-                     const MovementTuning& tuning, float dt, bool legacyFloor) {
+void advanceHoloStep(PlayerMovementState& state, const MovementTuning& tuning, float dt, bool legacyFloor) {
     auto& step = state.holoStep;
     if (!step.active) {
         return;
@@ -44,7 +43,11 @@ void advanceHoloStep(PlayerMovementState& state, novacore::math::Vec3 previousFe
     step.position = step.position + step.velocity * dt;
     state.tech.energyPlatformPreviousCenter = previousCenter;
     state.tech.energyPlatformCenter = step.position;
+}
 
+void resolveHoloStep(PlayerMovementState& state, novacore::math::Vec3 previousFeet, const MovementTuning& tuning) {
+    auto& step = state.holoStep;
+    const auto previousCenter = state.tech.energyPlatformPreviousCenter;
     const float previousHeight = previousCenter.y - previousFeet.y;
     const float height = step.position.y - state.position.y;
     if (previousHeight > 0.0F && height <= 0.0F) {

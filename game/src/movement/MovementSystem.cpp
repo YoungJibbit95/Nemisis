@@ -240,6 +240,19 @@ PlayerMovementState MovementSystem::simulate(
     const player::PlayerInputCommand& command,
     float fixedDeltaSeconds,
     novacore::math::Vec3 facing, bool legacyFloor) const {
+    const auto previousFeet = state.position;
+    state = simulateForSweep(state, command, fixedDeltaSeconds, facing, legacyFloor);
+    if (state.holoStep.active) {
+        resolveHoloStep(state, previousFeet, tuning_);
+    }
+    return state;
+}
+
+PlayerMovementState MovementSystem::simulateForSweep(
+    PlayerMovementState state,
+    const player::PlayerInputCommand& command,
+    float fixedDeltaSeconds,
+    novacore::math::Vec3 facing, bool legacyFloor) const {
     fixedDeltaSeconds = std::clamp(fixedDeltaSeconds, 0.0F, 1.0F / 30.0F);
     beginMovementTechFrame(state.tech, fixedDeltaSeconds);
     if (state.holoStep.active && state.mode != MovementMode::Airborne) {
@@ -508,10 +521,9 @@ PlayerMovementState MovementSystem::simulate(
     const bool wasAirborneBeforeIntegration =
         state.mode == MovementMode::Airborne || state.mode == MovementMode::WallRunning;
     const float impactSpeed = std::max(0.0F, -state.velocity.y);
-    const auto previousFeet = state.position;
     state.velocity = clampHorizontalSpeed(state.velocity, tuning_.maxValidatedHorizontalSpeed);
     state.position = state.position + (state.velocity * fixedDeltaSeconds);
-    advanceHoloStep(state, previousFeet, tuning_, fixedDeltaSeconds, legacyFloor);
+    advanceHoloStep(state, tuning_, fixedDeltaSeconds, legacyFloor);
 
     if (legacyFloor && state.position.y <= 0.0F) {
         const bool consumeBufferedLandingJump =

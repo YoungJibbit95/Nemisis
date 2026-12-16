@@ -1,5 +1,6 @@
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "LandingImpact.hpp"
+#include "abilities/HoloStep.hpp"
 #include "surfaces/SlideDynamics.hpp"
 
 #include <cmath>
@@ -97,7 +98,7 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         !dev::canStandFromCrouch(collisionWorld, previousMovementPosition, state.crouchFraction)) {
         movementCommand.crouchHeld = true;
     }
-    state = motor.simulate(state, movementCommand,
+    state = motor.simulateForSweep(state, movementCommand,
         dt, viewForward, !world.authored);
     dev::GreyboxCollisionQuery collisionQuery{};
     collisionQuery.position = state.position;
@@ -202,6 +203,19 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
             state.mode == movement::MovementMode::Dashing)) {
         state.mode = movement::MovementMode::Airborne;
         state.groundedTimeSeconds = 0.0F;
+    }
+    if (state.holoStep.active) {
+        // A slide or recovery can bend the path. Only interpolate a confirmed
+        // straight segment, never the chord across an obstruction.
+        const bool clearFlight = state.mode == MovementMode::Airborne && collisionSample.swept &&
+            !collisionSample.sweepHit && !collisionSample.blocked && !collisionSample.ceilingHit &&
+            !collisionSample.grounded && !collisionSample.stepped &&
+            (collisionSample.sweepStartPosition - previousMovementPosition).lengthSquared() == 0.0F;
+        if (clearFlight) {
+            resolveHoloStep(state, collisionSample.sweepStartPosition, motor.tuning());
+        } else {
+            cancelHoloStep(state);
+        }
     }
     return collisionSample;
 }

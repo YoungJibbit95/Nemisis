@@ -1,5 +1,22 @@
 # Recovery progress
 
+## Movement · HoloStep support · 16 December 2026
+
+MOV27-STEP uses [NovaCore #165](https://github.com/YoungJibbit95/Novacore-Engine/pull/165)
+at 35b8d2add48cbe2bad191e481a364e456bc1cf99 for runtime and Studio.
+The motor integrates flight and reserves the charge. The Facility adapter
+now confirms a straight swept segment before the ability can give lift.
+A wall, roof, landing, mantle or transfer to a wall run interrupts flight.
+The standalone simulation retains its analytic floor and launch timing.
+No projectile collider or sub-tick reintegration was added.
+
+Run nemisis_movement_replay_tests, nemisis_match_rules_tests and
+nemisis_greybox_collision_tests. The new crossing tests include the
+0.500/0.501 m footprint boundary, expiry and interrupted traversal.
+On 21e6be1 with this step and the identical engine candidate, the
+Windows headless MinGW suite passed 73/73. Repeat on the integrated
+graphics base before delivery, then inspect the first-person gesture.
+
 ## Iris · Rounded game art · 16 December 2026
 
 FP09 follows [Aurelia #183](https://github.com/YoungJibbit95/Nemisis/pull/183)

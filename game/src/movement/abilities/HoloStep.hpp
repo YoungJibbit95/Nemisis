@@ -8,7 +8,7 @@ namespace nemisis::movement {
 // footprint grants lift. Rendering reads the resulting cues after the tick.
 void throwHoloStep(PlayerMovementState& state, novacore::math::Vec3 facing);
 void cancelHoloStep(PlayerMovementState& state);
-void advanceHoloStep(PlayerMovementState& state, novacore::math::Vec3 previousFeet,
-                     const MovementTuning& tuning, float dt, bool legacyFloor);
+void advanceHoloStep(PlayerMovementState& state, const MovementTuning& tuning, float dt, bool legacyFloor);
+void resolveHoloStep(PlayerMovementState& state, novacore::math::Vec3 previousFeet, const MovementTuning& tuning);
 
 } // namespace nemisis::movement
