@@ -59,6 +59,7 @@ find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 add_executable(nemisis_movement_trace
     tools/movement_trace.cpp
     game/src/movement/MovementConfig.cpp
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp)
 target_link_libraries(nemisis_movement_trace PRIVATE nemisis_match)
 nemisis_copy_mingw_runtime(nemisis_movement_trace)

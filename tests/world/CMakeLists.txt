@@ -36,6 +36,7 @@ add_executable(nemisis_authored_world_tests
     game/src/assets/GameAssetCatalog.cpp
     game/src/movement/abilities/HoloStep.cpp
     game/src/movement/MovementSystem.cpp
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerFirstPersonRig.cpp
     game/src/player/PlayerView.cpp

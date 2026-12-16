@@ -1,4 +1,5 @@
 #include "nemisis/GameApp.hpp"
+#include "../player/locomotion/TraversalContacts.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/player/PlayerView.hpp"
 #include "nemisis/ui/UiCanvas.hpp"
@@ -237,6 +238,7 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     const auto& motion = actor.movement;
     if (continuingLife && oldSlot == facilityMatch_->slot() && !oldState.health.eliminated) {
         confirmedCameraTravel_ = player::confirmedCameraTravel(predictedSweep, previousFeet, motion, previousCrouch);
+        supportWall_ = player::confirmedSupportWall(greyboxWorld_, predictedSweep, motion);
     }
     *world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_) = motion;
     *world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_) = actor.view;
@@ -249,7 +251,8 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     }
     const auto camera = player::updateCameraRig(cameraRig_,{motion.position,motion.velocity,motion.mode,
         actor.view,actor.weapon,command.adsHeld,command.sprintHeld,command.tacticalSprintHeld,motion.crouchFraction,
-        1.0F/60.0F,settings_.gameplay.screenShakeScale,motion.wallRunNormal});
+        1.0F/60.0F,settings_.gameplay.screenShakeScale,motion.wallRunNormal,
+        predictedSweep.swept && motion.landedThisTick ? motion.lastLandingSpeed : 0.0F});
     const auto facing = player::viewVectors(actor.view);
     player::CharacterAnimationInput animation{motion.velocity,motion.mode,motion.tech,actor.weapon,
         camera.speed01,camera.rollDegrees,0.0F,1.0F/60.0F,motion.hasWallRunContact,command.adsHeld,
@@ -385,8 +388,9 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
             desc.player.shotFeedback = dev::FirstPersonShotFeedback{input.weapon.weaponId, input.weapon.shotIndex};
         presentation = dev::evaluateA1ObserverEquipment(desc, mount, visual.sidearm);
         if (!presentation->rightGripWorld || !presentation->leftGripWorld) throw std::runtime_error("Missing A1 equipment grip sockets");
-        const player::PlayerHandTargets targets{player::firstPersonAttachmentMatrix(presentation->rig.arms),
+        player::PlayerHandTargets targets{player::firstPersonAttachmentMatrix(presentation->rig.arms),
             *presentation->rightGripWorld, *presentation->leftGripWorld};
+        player::applyTraversalContacts(targets, pose, input.weapon);
         poseTimer.finish();
         auto timer = measureMatchPhase(matchProfile_.cpu.remoteSkinMs);
         skinned = animator.skinPose(&targets, skinningOutput());
@@ -403,7 +407,7 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
         auto observerPose = pose;
         observerPose.upperBodyAlpha = 0.0F;
         const player::ProjectRifleAim aim{other.weapon.adsAlpha,
-            other.view.pitchDegrees + observerPose.thirdPersonBodyPitchDegrees, 0.0F};
+            other.view.pitchDegrees + player::projectRootWeight(observerPose) * observerPose.thirdPersonBodyPitchDegrees, 0.0F};
         const auto grip = visual.sidearm ? player::PlayerGripPose::Sidearm : player::PlayerGripPose::RifleSupport;
         if (!animator.samplePose(observerPose, elapsed, aim, grip)) return;
         novacore::animation::Mat4 eye, mount;
@@ -442,10 +446,11 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
 
         presentation = dev::evaluateFirstPersonPresentation(desc);
         if (!presentation->rightGripWorld || !presentation->leftGripWorld) return;
-        const player::PlayerHandTargets targets{
+        player::PlayerHandTargets targets{
             player::firstPersonAttachmentMatrix(presentation->rig.arms),
             *presentation->rightGripWorld, *presentation->leftGripWorld, {},
             presentation->weaponAssetId == dev::kProjectReadyWeaponAssetId, presentation->projectSupportRelease};
+        player::applyTraversalContacts(targets, pose, input.weapon);
         poseTimer.finish();
         auto timer = measureMatchPhase(matchProfile_.cpu.remoteSkinMs);
         skinned = animator.skinPose(&targets, skinningOutput());

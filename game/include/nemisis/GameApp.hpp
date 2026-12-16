@@ -94,6 +94,7 @@ struct GameAppOptions final {
     bool runMenuFlowSmoke = false;
     bool runDeploymentSmoke = false;
     bool runPrivateMatchSmoke = false;
+    bool traversalCheck = false;
     bool a1LandingCheck = false;
     bool a1HandlingCheck = false;
     unsigned cellInterruptTick = 0;
@@ -101,7 +102,7 @@ struct GameAppOptions final {
     bool a1MatchPresentation = false;
     [[nodiscard]] bool usesA1FieldKit() const { return (a1HandlingCheck && !projectFPSPreview) || a1MatchPresentation; }
     [[nodiscard]] bool cameraSurvey() const { return prototypeCameraSurvey || a1ShowcaseSurvey; }
-    [[nodiscard]] bool a1ArmsCheck() const { return a1LandingCheck || a1HandlingCheck; }
+    [[nodiscard]] bool a1ArmsCheck() const { return traversalCheck || a1LandingCheck || a1HandlingCheck; }
     [[nodiscard]] bool scriptedReference() const { return prototypeReferenceRun || a1ArmsCheck() || a1ShowcaseSurvey; }
     bool uiShowcase = false;
     int uiPreviewWidth = 1280;
@@ -360,6 +361,8 @@ private:
     bool projectFPSArmsSubmitted_ = false;
     player::CameraRigState cameraRig_;
     novacore::math::Vec3 confirmedCameraTravel_{};
+    std::optional<player::SupportWall> supportWall_;
+    unsigned traversalWitnesses_ = 0;
     player::AccountStats accountStats_ = player::prototypeAccountStats();
     novacore::ecs::EntityId localPlayerEntity_;
     weapons::WeaponSystem weapons_;
