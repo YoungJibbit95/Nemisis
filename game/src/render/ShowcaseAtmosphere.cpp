@@ -77,7 +77,7 @@ void aureliaAfternoon(RenderFrameInfo& frame, std::span<const novacore::world::W
     sky.groundColor = {0.13F, 0.085F, 0.055F, 1};
     sky.gradientPower = 0.31F;
     sky.horizonHeight = 0.46F;
-    sky.hazeStrength = 0.12F;
+    sky.hazeStrength = 0.09F;
     sky.cloudStrength = 0.40F;
     sky.exposure = 1.10F;
     sky.sunAngularRadiusDegrees = 0.52F;
@@ -89,15 +89,15 @@ void aureliaAfternoon(RenderFrameInfo& frame, std::span<const novacore::world::W
     auto& light = frame.lighting;
     light.sunDirection = {-0.87F, 0.54F, -0.46F};
     light.fillDirection = {0.44F, 0.57F, 0.75F};
-    light.ambientIntensity = 0.29F;
-    light.fillIntensity = 0.26F;
+    light.ambientIntensity = 0.26F;
+    light.fillIntensity = 0.23F;
     light.contrast = 1.06F;
     light.saturation = 1.06F;
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     light.keyRadiance = {7.90F, 6.23F, 4.52F};
     light.fillRadiance = {0.83F, 1.03F, 1.22F};
     light.ambientRadiance = {0.88F, 0.96F, 1.12F};
-    light.heightFog = {{0.49F, 0.52F, 0.57F}, 0.0019F, 1.2F, 0.11F, 15.0F, 0.14F};
+    light.heightFog = {{0.49F, 0.52F, 0.57F}, 0.00115F, 1.2F, 0.11F, 18.0F, 0.14F};
 #if defined(NOVACORE_RENDER_HAS_SOLAR_FOG)
     light.heightFog.solarScattering = true;
 #endif
@@ -107,10 +107,14 @@ void aureliaAfternoon(RenderFrameInfo& frame, std::span<const novacore::world::W
     frame.directionalShadows.enabled = true;
     frame.directionalShadows.distance = 35.0F;
     frame.directionalShadows.resolution = 2048;
+    // At 35 m the orthographic depth range is 140 m. With receiver-plane
+    // correction a face-on contact needs less than a centimetre of bias.
+    frame.directionalShadows.depthBias = 0.00006F;
+    frame.directionalShadows.normalBias = 0.00022F;
     frame.bloomStrength = 0.13F;
     frame.bloomThreshold = 0.81F;
 #if defined(NOVACORE_RENDER_HAS_GTAO)
-    frame.gtaoStrength = 0.77F;
+    frame.gtaoStrength = 0.95F;
 #endif
     if (!effects) return;
 

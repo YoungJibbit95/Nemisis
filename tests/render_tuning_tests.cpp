@@ -93,6 +93,12 @@ void testAureliaAfternoon() {
     applyShowcaseAtmosphere(empty, "aurelia-study", {}, -1.0F, true);
     expect(market.materialTexturesEnabled && market.sky.enabled && market.directionalShadows.enabled &&
            market.skyEnvironmentReflectionsEnabled, "Aurelia has lit surfaces, sky reflections and sun shadows");
+    const auto& sun = market.directionalShadows;
+    const float span = 4.0F * sun.distance;
+    expect(sun.depthBias > 0 && sun.depthBias * span < 0.01F &&
+           sun.normalBias > 0 && (sun.depthBias + sun.normalBias) * span < 0.04F &&
+           sun.depthBias == quiet.directionalShadows.depthBias,
+           "Aurelia keeps sun contacts close to the receiver in both weather modes");
 #if defined(NOVACORE_RENDER_HAS_GTAO)
     expect(market.gtaoStrength > 0 && market.gtaoStrength == quiet.gtaoStrength,
            "Aurelia contact shading is independent of particle weather");

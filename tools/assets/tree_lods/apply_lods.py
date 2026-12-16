@@ -11,6 +11,7 @@ import tempfile
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import static_multi_prop_lods as lod
+from broadleaf_crown import apply_crown
 
 
 @dataclass(frozen=True)
@@ -142,8 +143,12 @@ def main():
                 levels = {int(i):values for i,values in job.profile['primitives'].items()}
                 generation = lod.generate(job.near,candidate_recipe,args.generate_with,levels,job.profile.get('options',32))
                 write_json(job.generation,generation)
-            baked_recipe = lod.attach(job.near,result,candidate_recipe)
-            quality = lod.validate(job.near,result,job.evidence)
+            shape = job.profile.get('crown_treatment')
+            recipe_output = work/'source_with_lods.glb' if shape else result
+            baked_recipe = lod.attach(job.near,recipe_output,candidate_recipe)
+            treated_near = work/'treated_near.glb' if shape else job.near
+            crown = apply_crown(recipe_output,result,treated_near,shape) if shape else None
+            quality = lod.validate(treated_near,result,job.evidence)
             tri = quality['triangles_total']
             reported_primitives = quality['triangles_by_primitive']
             active = {str(i) for i, levels in enumerate(reported_primitives) if levels[0] != levels[1]}
@@ -162,6 +167,11 @@ def main():
                                         'added_index_bin_bytes':quality['added_index_bin_bytes'],
                                         'minimum_scene_iou':min(v['combined_minimum_iou'] for v in quality['projections']),
                                         'minimum_primitive_iou':min(min(v['primitive_minimum_iou'].values()) for v in quality['projections'])})
+            if crown:
+                metadata.update(near_triangles=tri[0], dimensions_m=crown.pop('dimensions_m'), crown_treatment=crown)
+                metadata['index_lods'].update(
+                    mode='NovaCore projected size; index recipe followed by broadleaf crown treatment',
+                    validation_near_sha256=quality['near_sha256'])
             metadata_path = work/result.with_suffix('.metadata.json').name
             write_json(metadata_path,metadata)
             if job.generation is not None:
