@@ -22,7 +22,10 @@ void require(bool condition, std::string_view message) {
 bool near(float a,float b) { return std::abs(a-b)<0.01F; }
 bool same(Vec3 a,Vec3 b) { return near(a.x,b.x)&&near(a.y,b.y)&&near(a.z,b.z); }
 }
+int checkAurelia(const char* root);
+
 int main(int argc, char** argv) {
+    if (argc == 3 && std::string_view{argv[1]} == "--aurelia") return checkAurelia(argv[2]);
     require(argc==3, "map and catalog paths required");
     nemisis::assets::GameAssetCatalog catalog;
     require(catalog.loadFromJson(argv[2]).ok(), "actual game asset catalog");

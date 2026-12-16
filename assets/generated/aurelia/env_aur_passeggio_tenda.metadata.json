@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_passeggio_tenda",
+  "source": "tools/assets/aurelia/passeggio.py",
+  "export": "assets/generated/aurelia/env_aur_passeggio_tenda.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    2.6,
+    0.852,
+    0.99959
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 1088,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "1d9660d65533ecb94d3d8bfbdfd7500a792f98b52a7ca4686f0861c1b7432a32"
+}

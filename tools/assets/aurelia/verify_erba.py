@@ -19,6 +19,14 @@ ROUTES = tuple(GARDEN.values())
 def box_masks(objects):
     boxes = []
     for o in objects:
+        # Movable furniture and open stairwells do not describe the tiled floor.
+        # Exclude the full 10 x 9 m Casa footprint, including its open portals.
+        if o.get("assetId") in ("env_aur_casa_osteria", "env_aur_casa_fioraio"):
+            x, _, z = o["position"]
+            sx, _, sz = o["scale"]
+            a = math.radians(o["rotationDegrees"][1])
+            boxes.append((x, z, 5 * sx, 4.5 * sz, math.cos(a), math.sin(a)))
+            continue
         if o["kind"] != "box" or o["id"] in ("obj-0001", "obj-0006"):
             continue
         x, y, z = o["position"]

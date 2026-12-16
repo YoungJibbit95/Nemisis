@@ -29,6 +29,7 @@ from verify_garden_canopy import verify_garden_canopy
 from verify_isolato import verify_isolato
 from verify_vicoli import verify_houses, verify_walks
 from verify_casa import verify_casa
+from verify_passeggio import verify_passeggio
 from verify_bosco import verify_bosco
 from verify_erba import verify_erba
 from verify_rione import verify_rione
@@ -401,6 +402,7 @@ def main():
     verify_walks(objects)
     verify_rione(args.root, objects, by_id, verify_mesh)
     verify_casa(args.root)
+    verify_passeggio(args.root)
     verify_bosco(args.root)
     verify_erba(args.root)
     verify_botteghe(args.root, objects, by_id)

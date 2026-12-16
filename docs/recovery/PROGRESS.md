@@ -1,5 +1,36 @@
 # Recovery progress
 
+## Aurelia · Loggia and Passeggio · 16 December 2026
+
+AUR08 uses Nemisis 1cbab126 and NovaCore 577a7c8fc665923858d297922f2ab2e4a51bce7e
+as its baseline. Rebuild the game before opening this revision. The authored
+playtest limit is now 6,144 objects. The map contains 5,436, including 2,089
+solids and 96 distinct asset references. See [the editing notes](../../tools/assets/aurelia/README.md).
+
+Five florists have three upper storeys each and five osterias have two.
+Their stairs, returns, rails, open windows and upper rooms are part of the
+house meshes. Move the collision primitives with their building. Other
+closed façades stay closed. Passeggio adds 228 editable placements in the
+lanes and park, including lamps, awnings, flowering vines, planted pots,
+benches, reed beds and lily pads. Lanterns are decorative. No new dynamic
+lights are required.
+
+The standing controller ascended and descended all 25 connections with
+horizontal input alone. The Windows headless suite passed 84/84 during
+development. After the placement corrections the controller test passed
+again. Independent checks retained 26 ground routes, 20 street approaches
+and 20 door-to-stair paths. Final stair trim preserves the swept volumes.
+A clean recook matched both houses and all seven new props. The offline
+verifier checks all 579 grass placements and their nominal cell coverage.
+
+World SHA-256 `67f1bacd23fbb248d408f8cce97b4887e3c8f2bb09226634dbcbdcc31460e641`.
+The [Vulkan views](visual/aurelia-loggia.jpg) show the final map in the
+instrumented 1080p Release with an FP09 art preview. See [Iris credits](../../assets/project_assets/iris/CREDITS.md)
+for the adapted vinish.dev models under CC BY 4.0. Across 7,040 sampled
+frames there were no material fallback frames or final budget rejections.
+These are visual checks on a shared GPU. Measure the park separately against
+6.06 ms before accepting 165 FPS.
+
 ## Iris · First-person game art · 15 December 2026
 
 FP08 uses the metadata contract from [NovaCore #162](https://github.com/YoungJibbit95/Novacore-Engine/pull/162)

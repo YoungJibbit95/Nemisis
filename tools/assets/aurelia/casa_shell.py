@@ -9,7 +9,16 @@ from vetrate import Front
 
 # The same walk is possible on both houses. The central partition screens the
 # opposite portal, leaving a choice between the two side passages.
-WALK = [[-2.72, -5.7], [-2.72, -1.60], [2.72, -1.60], [2.72, 5.7]]
+WALK = [
+    [-2.72, -5.7],
+    [-2.72, -3.14],
+    [-3.15, -3.14],
+    [-3.15, 2.6],
+    [3.15, 2.6],
+    [3.15, 3.14],
+    [2.72, 3.14],
+    [2.72, 5.7],
+]
 SPRING = 2.30
 RADIUS = 1.10
 REVEAL = 0.36
@@ -62,6 +71,12 @@ class Street(Facade):
                 *self.vertices[start + i][:6],
                 *mapped(material, u, v),
             )
+
+    def trim(self, x, w, lo, hi, d, material="stone", back=0, sides=None):
+        # The upper panes are openings. Keep their surrounding frames and shutters.
+        if self.upper and material in ("sky", "dark"):
+            return
+        return super().trim(x, w, lo, hi, d, material, back, sides)
 
     def inside(self, a, b, lo, hi):
         points = [(a, lo), (a, hi), (b, hi), (b, lo)]
@@ -201,11 +216,6 @@ def shell(m):
         m.normals.append(row[3:6])
         m.uv.append(row[6:])
     m.indices.extend(base_index + i for face in triangles for i in face)
-    m.solid(
-        "storeys",
-        (0, (2.931 + levels * STORY - 0.082) / 2, 0),
-        (9.58, levels * STORY - 0.082 - 2.931, 8.58),
-    )
     # Tile the entire footprint including the two thresholds.
     for i in range(6):
         for j in range(5):
@@ -219,11 +229,6 @@ def shell(m):
                 ],
                 "floor",
             )
-    m.box(0, 2.942, 0, 9.54, 0.097, 8.517, "wall")
-    for x in np.linspace(-4.49, 4.49, 8):
-        m.box(x, 2.826, 0, 0.172, 0.158, 8.396, "plank")
-        for s in (-1, 1):
-            m.box(x, 2.806, s * 3.918, 0.194, 0.188, 0.104, "brass")
     for s in (-1, 1):
         for y, h, slot in (
             (0.119, 0.21, "plank"),

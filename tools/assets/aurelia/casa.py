@@ -9,6 +9,7 @@ from casa_interiors import furnish
 from casa_material import STYLES, materials
 from casa_shell import WALK, Room, shell
 from cook import KIT, load_cooker, write_json
+from piano import upper_floors
 
 SCRIPT = "tools/assets/aurelia/casa.py"
 
@@ -26,6 +27,7 @@ def main():
         room = Room(style)
         shell(room)
         furnish(room)
+        stair_waypoints = upper_floors(room, original)
         payload, faces, dims, sizes = pack(
             art,
             name,
@@ -39,6 +41,7 @@ def main():
         recipe = {
             "boxes": room.boxes,
             "path": WALK,
+            "stair_waypoints": stair_waypoints,
             "replaces": "env_aur_isolato_" + original,
             "transform": "Scale local position and half extents first. Rotate position about Y by object yaw, then add translation. Swap X and Z half extents on odd quarter turns. Use axis aligned boxes.",
         }
