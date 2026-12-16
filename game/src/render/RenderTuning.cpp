@@ -237,6 +237,9 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
     // takes effect together with scale and compression on the next launch.
     frame.gpuDrivenWorldBoxes = activeHdr;
     frame.gpuDrivenMeshes = activeHdr;
+    frame.gpuMeshMultiDraw = activeHdr;
+    frame.gpuMeshCompaction = activeHdr;
+    frame.gpuMeshHiZ = activeHdr && frame.worldMeshFrustumCulling;
     frame.temporalResolve = activeHdr;
     frame.screenReflectionStrength = activeHdr && video.skyReflectionsEnabled ? 0.85F : 0.0F;
     frame.indirectLightingStrength = activeHdr ? 0.7F : 0.0F;
