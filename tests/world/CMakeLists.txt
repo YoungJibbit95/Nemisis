@@ -34,6 +34,7 @@ add_executable(nemisis_authored_world_tests
     game/src/dev/DevTargetRange.cpp
     game/src/dev/DebugTarget.cpp
     game/src/assets/GameAssetCatalog.cpp
+    game/src/movement/abilities/HoloStep.cpp
     game/src/movement/MovementSystem.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerFirstPersonRig.cpp
