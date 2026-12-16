@@ -31,6 +31,10 @@ void renderHitFeedback(
     }
 }
 
+constexpr float kMapBadgeHeight = 39.F;
+constexpr float kFacilityObjectiveHeight = 74.F;
+constexpr float kDrillHeight = 84.F;
+
 void renderDevRangeHud(
     novacore::render::RenderFrameInfo& frame,
     const dev::DevSandboxSample& sample,
@@ -94,8 +98,8 @@ void renderDevRangeHud(
 
     if (world.authored) {
         const float x = layout.safeInsetX, y = layout.safeInsetY;
-        appendUiRect(frame, hudRect(layout, x, y, 188, 39), {.038F,.049F,.052F,.90F});
-        appendUiRect(frame, hudRect(layout, x, y, 3, 39), {.76F,.98F,.12F,1});
+        appendUiRect(frame, hudRect(layout, x, y, 188, kMapBadgeHeight), {.038F,.049F,.052F,.90F});
+        appendUiRect(frame, hudRect(layout, x, y, 3, kMapBadgeHeight), {.76F,.98F,.12F,1});
         const std::string title = world.id == "aurelia-study" ? "AURELIA  /  PARK" : world.id;
         addHudText(frame, layout, x + 10, y + 5,
             UiCanvas::fitTextScale(title, 170.F * layout.scale / layout.textScale, 1.5F), palette::TextPrimary, title);
@@ -114,7 +118,7 @@ void renderDevRangeHud(
         appendUiRect(frame, hudRect(layout, x + 179, y, 48.0F, 21.0F), glass);
         addHudLine(frame, layout, x, y + 5, x + 5, y, iris);
         addHudLine(frame, layout, x + 5, y, x + 85, y, iris);
-        appendUiRect(frame, hudRect(layout, x, y + 23.0F, 227.0F, 16.0F), glass);
+        appendUiRect(frame, hudRect(layout, x, y + 23.0F, 227.0F, kMapBadgeHeight - 23.F), glass);
         addHudText(frame, layout, x + 9, y + 4, UiCanvas::fitTextScale(title, 157.0F * space, 1.5F),
                    palette::TextPrimary, title);
         addHudText(frame, layout, x + 184, y + 6, 1.0F, world.night ? iris : palette::Warning,
@@ -149,7 +153,7 @@ void renderDevRangeHud(
         const auto remaining = dev::aliveTargetCount(sample.targetRange);
         const float x = layout.safeInsetX;
         const float y = layout.safeInsetY;
-        addHudPanel(frame, layout, x, y, 280.0F, 74.0F, 3.0F, palette::Accent, true);
+        addHudPanel(frame, layout, x, y, 280.0F, kFacilityObjectiveHeight, 3.0F, palette::Accent, true);
         addHudText(frame, layout, x + 14, y + 9, 1.35F, palette::Accent, "HELION  /  FREIGHT DOCK");
         std::string detail = "Entering dock";
         if (total > 0 && remaining == 0) {
@@ -175,7 +179,7 @@ void renderDevRangeHud(
     }
     if (sample.rangeSession.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
         const auto& drill = sample.rangeSession.drill;
-        addHudPanel(frame, layout, 416, layout.safeInsetY, 508, 84, 10, palette::Success, true);
+        addHudPanel(frame, layout, 416, layout.safeInsetY, 508, kDrillHeight, 10, palette::Success, true);
         addHudText(frame, layout, 434, layout.safeInsetY + 10, 1.15F, palette::TextSecondary,
             "MOVEMENT LAB  /  LEDGE RUN");
         addHudText(frame, layout, 434, layout.safeInsetY + 31, 1.65F, palette::TextPrimary,
@@ -184,7 +188,7 @@ void renderDevRangeHud(
             fixedOne(drill.elapsedSeconds) + " s     P  Restart     V  Change drill");
         return;
     }
-    addHudPanel(frame, layout, 386.0F, layout.safeInsetY, 508.0F, 84.0F, 10.0F, palette::Success, true);
+    addHudPanel(frame, layout, 386.0F, layout.safeInsetY, 508.0F, kDrillHeight, 10.0F, palette::Success, true);
     addHudText(
         frame,
         layout,
@@ -283,7 +287,7 @@ void renderDebugOverlay(
         const auto& g = s.gpuTimings;
         const auto& c = s.cpuTimings;
         const auto row = [&](int index, std::string label, std::string value) {
-            addHudMetric(frame, layout, x+14, y+48+20*static_cast<float>(index), label, value);
+            addHudMetric(frame, layout, x+14, y+48+20*static_cast<float>(index), label, value, 332.F);
         };
         const auto ms = [](double t) {
             const auto digits = std::to_string(t);
