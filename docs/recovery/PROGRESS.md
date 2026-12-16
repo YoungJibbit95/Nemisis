@@ -1,5 +1,32 @@
 # Recovery progress
 
+## Iris · Rounded game art · 16 December 2026
+
+FP09 follows [Aurelia #183](https://github.com/YoungJibbit95/Nemisis/pull/183)
+with the existing NovaCore pin 577a7c8fc665923858d297922f2ab2e4a51bce7e.
+The [before and after views](visual/iris-finish.jpg) share one offline
+camera and lighting setup. The [in-game views](visual/iris-aurelia.jpg)
+show the actual Vulkan first-person pass. The source models by vinish.dev
+retain their original bytes. See [credits and changes](../../assets/project_assets/iris/CREDITS.md)
+for attribution and the CC BY 4.0 licence.
+
+Three catalog entries now point to game-specific GLBs with smoother curved
+surfaces, rounded silhouettes and authored UVs for the new surface detail.
+The first-person cook reuses the refined model and its embedded textures.
+The two other models remain selectable Studio props. There is no new
+loadout or simulation behaviour. Keep the existing two project FPS build
+options enabled for the integrated preview.
+
+Regenerate the derivatives in a scratch directory with
+`py -3 -B tools/assets/iris_finish.py --source-dir assets/project_assets/iris --output-dir build/iris-recheck`.
+The five finish checks, seven first-person cook checks, CPU import of the
+three GLBs and independent review passed. In three settled 1920 × 1080
+captures the largest reticle offset was 0.06009 pixels, within
+the one-pixel limit. Ready GLB SHA-256 on Windows was
+`12e6cb0e6d9cbce25056092fdbf8363671ddfad63457fb5f644139d0f501c2c5`.
+Rebuild the candidate and run the Studio and game launchers together
+with the next engine pin.
+
 ## Aurelia · Loggia and Passeggio · 16 December 2026
 
 AUR08 uses Nemisis 1cbab126 and NovaCore 577a7c8fc665923858d297922f2ab2e4a51bce7e

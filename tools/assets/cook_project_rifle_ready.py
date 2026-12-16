@@ -417,8 +417,8 @@ def cook(candidate):
     # Only the presentation override in this manifest selects the Iris variant.
     iris = copy.deepcopy(doc)
     payload = bytearray(binary)
-    art = Path("assets/project_assets/iris")
-    visual = add_iris(iris, payload, ROOT / art / "prop_iris_holographic_sight.glb")
+    art = Path("assets/generated/iris")
+    visual = add_iris(iris, payload, ROOT / art / "prop_iris_holographic_sight_finish.glb")
     export = "project-fps-candidate/iris_ready.glb"
     manifest["assets"][-1]["cooked"] = export
     iris_metadata = {
@@ -427,7 +427,7 @@ def cook(candidate):
         "visual": visual,
         "modifications": iris["asset"]["extras"]["iris"]["changes"],
         "license": "original_project_asset + CC BY 4.0",
-        "credits": (art / "CREDITS.md").as_posix(),
+        "credits": "assets/project_assets/iris/CREDITS.md",
         "attribution": "Holographic Sight by vinish.dev, adapted for Nemisis",
         "external_assets": ["https://vinish.dev/free-3d-models/ammo-scopes-and-attachments"],
         "license_url": "https://creativecommons.org/licenses/by/4.0/",

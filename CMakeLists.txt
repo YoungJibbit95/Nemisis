@@ -182,7 +182,7 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
                 --candidate-dir "${project_fps_candidate_dir}"
         DEPENDS nemisis_project_fps_candidate "${project_fps_candidate_dir}/arms_runtime.glb"
                 "${project_fps_candidate_dir}/body_runtime.glb" "${project_fps_candidate_dir}/preview_assets.json"
-                tools/assets/project_iris.py assets/project_assets/iris/prop_iris_holographic_sight.glb assets/project_assets/iris/CREDITS.md
+                tools/assets/project_iris.py assets/generated/iris/prop_iris_holographic_sight_finish.glb assets/project_assets/iris/CREDITS.md
                 assets/metadata/project_rifle_ready_pose.json tools/assets/cook_project_rifle_ready.py tools/assets/cook_project_fps_candidate.py
                 tools/assets/cook_operator_lods.py assets/metadata/project_observer_index_lods.json
                 assets/metadata/project_observer_index_lods.bin.zlib
@@ -905,6 +905,8 @@ if(NEMISIS_ENABLE_HAND_IK)
                 -DREQUIRE_HAND_IK=ON -DREQUIRE_VULKAN=OFF -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/RunGameSmoke.cmake")
         set_tests_properties(nemisis_project_rifle_ready_smoke PROPERTIES
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 120)
+        add_test(NAME nemisis_iris_finish_tests
+            COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/iris_finish_tests.py")
         add_test(NAME nemisis_project_iris_cook_tests
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/project_iris_cook_tests.py"
                 "${project_fps_candidate_dir}")
