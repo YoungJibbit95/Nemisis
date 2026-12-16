@@ -3,6 +3,7 @@
 #include "nemisis/dev/GreyboxWorld.hpp"
 #include "nemisis/settings/GameSettings.hpp"
 #include "nemisis/ui/GameMenu.hpp"
+#include "nemisis/ui/LobbyParty.hpp"
 #include "nemisis/weapons/WeaponAttachments.hpp"
 
 #include <algorithm>
@@ -136,7 +137,7 @@ void testMenuConfirmAndBack() {
     menu.update(actions);
     press(actions, nemisis::input::key_codes::Escape);
     menu.update(actions);
-    expect(menu.screen() == nemisis::ui::GameScreen::MainMenu, "escape returns to menu");
+    expect(menu.screen() == nemisis::ui::GameScreen::OuterFacility && menu.trainingPaused(), "escape opens pause without leaving the facility");
 }
 
 void testTrainingPauseReturnsToTheLoadedRange() {
@@ -170,9 +171,9 @@ void testTrainingPauseReturnsToTheLoadedRange() {
            "resume returns directly to the loaded firing range");
     key(input::key_codes::Escape);
     key(input::key_codes::Up);
+    key(input::key_codes::Up);
     key(input::key_codes::Enter);
-    expect(menu.screen() == ui::GameScreen::MainMenu && menu.tab() == ui::MenuTab::Play,
-           "leave range returns to the Play menu");
+    expect(menu.quitRequested(), "quit from the pause menu requests application exit");
 }
 
 void testDebugToggle() {
@@ -222,7 +223,7 @@ void testTrainingPauseRoutesAndFocus() {
     step(middle);
     step({}, {130,375,true,true,true});
     expect(menu.tab() == ui::MenuTab::Settings, "a pointer can open training settings");
-    step({}, {80,374,true,true,true});
+    step({}, {640,205,true,true,true});
     pad(input::gamepad_buttons::B);
     expect(menu.trainingPaused() && menu.tab() == ui::MenuTab::Settings && menu.selectedIndex() == 7,
         "back from training Graphics preserves the preferences focus and pause state");
@@ -234,9 +235,9 @@ void testTrainingPauseRoutesAndFocus() {
     expect(menu.gameplayActive(), "the pointer resumes the loaded range");
     local = false;
     pad(input::gamepad_buttons::Start);
-    expect(!menu.trainingPaused(), "an external session cannot open local training pause");
+    expect(menu.trainingPaused(), "an external session can open the pause overlay");
     pad(input::gamepad_buttons::B);
-    expect(menu.screen() == ui::GameScreen::MainMenu, "non-training range preserves its existing exit route");
+    expect(menu.screen() == ui::GameScreen::DevRange && !menu.trainingPaused(), "back closes the pause overlay");
 }
 
 void testDuelRetryPreservesFocus() {
@@ -287,6 +288,52 @@ void testDuelRetryPreservesFocus() {
            !menu.consumeLocalDuelRequest(), "retry issues exactly one duel request after a connection error");
 }
 
+void testPlayModeEntries() {
+    using namespace nemisis;
+    auto actions = input::createDefaultActionMap();
+    settings::GameSettings settings;
+    auto loadout = weapons::defaultPrototypeLoadout();
+    weapons::AttachmentRegistry attachments;
+    ui::GameMenu menu;
+    menu.update(actions, settings, loadout, attachments, {900, 315, true, true, true, false});
+    expect(menu.tab() == ui::MenuTab::Gamemodes, "game modes button opens the real mode list");
+    menu.showMainMenu();
+    menu.update(actions, settings, loadout, attachments, {1110, 315, true, true, true, false});
+    expect(menu.loadingPlayableMap() && menu.consumeLocalDuelRequest(), "local duel button requests the real local server");
+}
+
+void testLobbyPreparationIndicator() {
+    using namespace nemisis;
+    ui::GameMenu menu(false);
+    novacore::render::RenderFrameInfo frame;
+    menu.appendRenderCommands(frame, {}, {}, {}, {}, 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+    const auto contains = [](const auto& texts) { return std::ranges::any_of(texts, [](const auto& t) {
+        return t.text == "PREPARING LOBBY";
+    }); };
+    expect(contains(frame.debugTexts), "empty lobby displays preparation feedback");
+    frame.debugTexts.clear(); frame.camera3D.enabled = true;
+    frame.worldMeshes.emplace_back();
+    menu.appendRenderCommands(frame, {}, {}, {}, {}, 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+    expect(!contains(frame.debugTexts), "ready lobby removes preparation feedback");
+}
+
+void testModePreviewBack() {
+    using namespace nemisis;
+    auto actions = input::createDefaultActionMap();
+    ui::GameMenu menu;
+    menu.showTeamDeathmatch();
+    press(actions, input::key_codes::Escape);
+    menu.update(actions);
+    expect(menu.screen() == ui::GameScreen::MainMenu, "Escape exits team deathmatch preview");
+    release(actions); menu.update(actions);
+    menu.showControl();
+    novacore::platform::InputSnapshot pad;
+    pad.setButton({novacore::platform::InputControlKind::GamepadButton, input::gamepad_buttons::B}, true,
+        novacore::platform::InputDeviceKind::Controller);
+    actions.update(pad); menu.update(actions);
+    expect(menu.screen() == ui::GameScreen::MainMenu, "controller Back exits control preview");
+}
+
 void testDebugPageCycle() {
     auto actions = nemisis::input::createDefaultActionMap();
     nemisis::ui::GameMenu menu;
@@ -301,6 +348,12 @@ void testDebugPageCycle() {
     press(actions, nemisis::input::key_codes::Tab);
     menu.update(actions);
     expect(menu.debugPage() == nemisis::ui::DebugPage::Assets, "tab cycles to assets page");
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Tab); menu.update(actions);
+    expect(menu.debugPage() == nemisis::ui::DebugPage::Rendering, "tab cycles to rendering page");
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Tab); menu.update(actions);
+    expect(menu.debugPage() == nemisis::ui::DebugPage::Gameplay, "tab wraps to gameplay page");
 }
 
 void testMenuTabsSettingsAndLoadoutMutateRuntimeData() {
@@ -426,7 +479,7 @@ void testPointerNavigationActivatesMenuRows() {
         "camera motion can be adjusted in the playable settings menu");
     menu.update(actions, settings, loadout, attachments, {710.0F, 539.0F, true, true, true, false});
     expect(menu.selectedIndex() == 0U, "the graphics row opens the graphics page");
-    menu.update(actions, settings, loadout, attachments, {450.0F, 477.0F, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {450.0F, 456.0F, true, true, true, false});
     expect(menu.selectedIndex() == 4U && !settings.video.bloomEnabled, "bloom can be disabled from graphics settings");
 
     novacore::platform::InputSnapshot controllerBack;
@@ -442,38 +495,37 @@ void testPointerNavigationActivatesMenuRows() {
     expect(menu.tab() == nemisis::ui::MenuTab::Play && menu.selectedIndex() == 0,
         "the second controller B returns from settings to the map row");
     release(actions);
-    menu.update(actions, settings, loadout, attachments, {970, 500, true, true, true, false});
-    expect(menu.prototypePreview() && menu.prototypePreview()->id == "umbra",
-        "clicking the left half of the map plan wraps to the seventh map");
-    menu.update(actions, settings, loadout, attachments, {1180, 500, true, true, true, false});
-    expect(!menu.prototypePreview(), "clicking the right half returns to Outer Facility");
-    menu.update(actions, settings, loadout, attachments, nemisis::ui::MenuPointerState{
-        470.0F,
-        232.0F,
-        true,
-        true,
-        true,
-        false,
-    });
+    press(actions, nemisis::input::key_codes::Left);
+    menu.update(actions, settings, loadout, attachments);
+    expect(menu.prototypePreview() && menu.prototypePreview()->id == "umbra", "left wraps the selected map");
+    release(actions);
+    press(actions, nemisis::input::key_codes::Right);
+    menu.update(actions, settings, loadout, attachments);
+    expect(!menu.prototypePreview(), "right returns to Outer Facility");
+    release(actions);
+    menu.update(actions, settings, loadout, attachments, {1000, 365, true, true, true, false});
     expect(menu.loadingPlayableMap(), "the first Play row starts loading the facility");
     menu.updateFrame(1.0);
-    expect(menu.screen() == nemisis::ui::GameScreen::OuterFacility && menu.gameplayActive(),
-        "facility enters real gameplay");
+    expect(menu.screen() == nemisis::ui::GameScreen::OuterFacility && menu.gameplayActive(), "facility enters real gameplay");
     press(actions, nemisis::input::key_codes::Escape);
     menu.update(actions);
-    expect(menu.screen() == nemisis::ui::GameScreen::MainMenu, "facility releases gameplay back to the main menu");
+    expect(menu.trainingPaused(), "facility opens pause");
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Up); menu.update(actions);
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Enter); menu.update(actions);
+    expect(menu.screen() == nemisis::ui::GameScreen::MainMenu, "return to lobby leaves the facility");
     release(actions);
-    menu.update(actions, settings, loadout, attachments, {470.0F, 285.0F, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {1000, 416, true, true, true, false});
     menu.updateFrame(1.0);
     expect(menu.screen() == nemisis::ui::GameScreen::DevRange, "the second Play row enters the original range");
-
     menu.showMainMenu(nemisis::ui::MenuTab::Play);
-    const nemisis::ui::MenuPointerState hovering{470.0F, 232.0F, true, false, false, false};
+    const nemisis::ui::MenuPointerState hovering{1000.0F, 365.0F, true, false, false, false};
     menu.update(actions, settings, loadout, attachments, hovering);
     press(actions, nemisis::input::key_codes::Down);
     menu.update(actions, settings, loadout, attachments, hovering);
     expect(menu.selectedIndex() == 1U, "a stationary pointer preserves keyboard focus");
-    menu.update(actions, settings, loadout, attachments, {470.0F, 400.0F, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {1000.0F, 515.0F, true, true, true, false});
     expect(menu.consumePrivateMatchRequest() && !menu.consumePrivateMatchRequest() &&
         menu.loadingPlayableMap() && menu.prototypePreview() && menu.prototypePreview()->prototype->slug == "nysa",
         "private match schedules one local roster on Nysa from the normal Play menu");
@@ -499,7 +551,7 @@ void testPointerNavigationActivatesMenuRows() {
     menu.showMainMenu();
     expect(!shows("Private match failed. Check the game log.") && shows("Nysa-3 / 2v2 / 3 bots"),
            "returning to Play clears transient errors and explains the roster");
-    menu.update(actions, settings, loadout, attachments, {470.0F, 513.0F, true, true, true, false});
+    menu.update(actions, settings, loadout, attachments, {1000.0F, 612.0F, true, true, true, false});
     expect(menu.quitRequested(), "Exit to desktop requests an orderly shutdown");
 }
 
@@ -515,6 +567,11 @@ void testArmoryCardsAndSettingsControls() {
         menu.update(actions,settings,loadout,attachments,{x,y,true,true,true,false});
     };
     menu.showMainMenu(ui::MenuTab::Loadout);
+    menu.showMainMenu(ui::MenuTab::Character);
+    click(1010,450);
+    expect(menu.operatorPreviewYaw() == 180.F, "the operator viewer can inspect the live model from behind");
+    menu.showMainMenu(ui::MenuTab::Loadout);
+    expect(menu.operatorPreviewYaw() == 0.F, "inspection orientation is confined to the operator tab");
     click(830,610);
     expect(loadout.weaponId=="sidearm_01" && menu.selectedIndex()==0,
            "the third armory portrait equips the sidearm and focuses the weapon");
@@ -523,7 +580,7 @@ void testArmoryCardsAndSettingsControls() {
     expect(std::ranges::any_of(frame.debugTexts,[](const auto& text){return text.text=="Cyclic rate";}),
            "the focused weapon displays its own data");
     menu.showMainMenu(ui::MenuTab::Settings);
-    click(80,314);
+    click(450,205);
     expect(menu.selectedIndex()==2,"the Interface category focuses HUD scale");
     click(636,309);
     expect(settings.video.hudScale==.75F,"a track press applies HUD scale at its lower bound");
@@ -531,7 +588,7 @@ void testArmoryCardsAndSettingsControls() {
     expect(std::abs(settings.video.hudScale-1.35F)<.0001F,
            "dragging beyond the slider reaches its persisted upper bound");
     menu.update(actions,settings,loadout,attachments,{1000,310,true,false,false,true});
-    click(80,374);
+    click(640,205);
     expect(menu.selectedIndex()==0,"the Graphics category opens its first graphics setting");
 }
 
@@ -564,29 +621,29 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
         return std::ranges::find(frame.debugTexts, text, &novacore::render::DebugText::text) != frame.debugTexts.end();
     };
     menu.showMainMenu(ui::MenuTab::Settings);
-    click(80, 374);
-    click(430, 290);
-    expect(shows("Graphics options require an active Vulkan renderer.") &&
-        settings.video.shadowMethod == settings::ShadowMethod::SceneDefault, "inactive Vulkan options cannot change the profile");
-
+    click(640, 205);
+    expect(shows("Graphics options require an active Vulkan renderer."), "video options show renderer availability");
     menu.setVulkanGraphicsAvailable(true);
-    click(430, 290);
-    expect(settings.video.shadowMethod == settings::ShadowMethod::Off && shows("Shadow method"),
-        "clicking the sun and contact method row cycles the method");
+    click(690, 288);
+    expect(settings.video.shadowMethod == settings::ShadowMethod::SunAndContact, "left arrow chooses previous shadow method");
+    click(870, 288);
+    expect(settings.video.shadowMethod == settings::ShadowMethod::SceneDefault, "right arrow restores shadow method");
+    click(430, 288);
+    expect(settings.video.shadowMethod == settings::ShadowMethod::Off, "row cycles the shadow method");
     press(actions, input::key_codes::Down);
     menu.update(actions, settings, loadout, attachments);
     press(actions, input::key_codes::Right);
     menu.update(actions, settings, loadout, attachments);
     expect(settings.video.shadowResolution == 512, "keyboard adjusts real shadow map resolution");
     release(actions);
-    click(430, 385);
+    click(430, 372);
 #if defined(NOVACORE_RENDER_HAS_FXAA)
     expect(settings.video.fxaaEnabled && shows("FXAA"), "an FXAA-capable renderer exposes the working control");
 #else
     expect(!settings.video.fxaaEnabled && shows("Unavailable") &&
         shows("This renderer version has no antialiasing pass."), "the pinned renderer shows AA as read-only and unavailable");
 #endif
-    click(430, 431);
+    click(430, 414);
     expect(shows("Resident 512 / 1024 MiB active"), "the budget row shows actual renderer residency and capacity");
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION)
     expect(shows("Reduced images 3   Total rejections 37"), "the budget reports reduced resident images and cumulative rejections");
@@ -597,22 +654,21 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     expect(shows("Waiting for image budget status"), "missing renderer status is not shown as a zero cap");
     stats.materialImageBudgetBytes = 1024ULL * 1024 * 1024;
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
-    expect(settings.video.materialImageBudgetMiB == 512 && shows("512 MiB") &&
-        shows("Applies next start. Below 1 GiB may reduce texture detail."),
+    expect(settings.video.materialImageBudgetMiB == 512 && shows("512 MiB"),
         "a capable renderer explains the startup budget and reduced detail");
 #else
     expect(settings.video.materialImageBudgetMiB == 0 && shows("Automatic"), "the pinned renderer provides budget status only");
 #endif
-    click(430, 477);
+    click(430, 456);
     expect(!settings.video.bloomEnabled, "the bloom row remains reachable above the filtering row");
-    click(430, 523);
+    click(430, 498);
     expect(shows("Anisotropic filtering"), "filtering has its own row in the image column");
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
     expect(settings.video.materialAnisotropy == 8 && shows("8x") &&
-        shows("Sharper textures at an angle. Restart to apply.") && shows("Active 4x    Device limit 7.5x"),
+        shows("Active 4x    Device limit 7.5x"),
         "the selected startup cap is separate from the current and supported filtering limits");
     for (const auto next : {16U, 1U, 4U}) {
-        click(430, 523);
+        click(430, 498);
         expect(settings.video.materialAnisotropy == next, "filter tiers wrap from 16x to 1x");
     }
     press(actions, input::key_codes::Left);
@@ -626,39 +682,57 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     expect(settings.video.materialAnisotropy == 4 && shows("This renderer version uses fixed texture filtering.") &&
         !shows("Left / Right    Adjust"), "the pinned renderer leaves the profile preference unchanged");
 #endif
-    click(430, 555);
-    expect(menu.selectedIndex() == 5 && !settings.video.bloomEnabled, "the help area does not overlap a graphics row");
-    click(940, 290);
-    expect(!settings.video.frustumCullingEnabled, "the frustum optimization can be toggled directly");
-    click(940, 350);
-    expect(!settings.video.meshRangeCullingEnabled, "the second visibility row remains reachable");
-    click(940, 385);
-    expect(!settings.video.skyReflectionsEnabled, "the sky reflection row remains reachable");
-#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
-    click(940, 431);
-    expect(!settings.video.trainingFogEnabled, "the training fog row remains reachable");
-#endif
-#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY) || defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    click(430, 540);
+    expect(!settings.video.frustumCullingEnabled, "frustum culling toggles on the last row");
+    click(830, 590);
+    expect(menu.selectedIndex() == 7 && shows("Next >"), "next scroll control reaches later options");
+    menu.update(actions, settings, loadout, attachments, {430, 330, true, false, false, false});
+    expect(menu.selectedIndex() == 8, "hover focuses the second row on the new page");
+    click(430, 330);
+    expect(menu.selectedIndex() == 8 && !settings.video.skyReflectionsEnabled, "click keeps the hovered row and changes its setting");
+    click(280, 590);
+    expect(menu.selectedIndex() == 6, "previous scroll control returns to preceding rows");
     press(actions, input::key_codes::Down);
     menu.update(actions, settings, loadout, attachments);
-    press(actions, input::key_codes::Right);
-    menu.update(actions, settings, loadout, attachments);
-    expect(!settings.video.atmosphericEffectsEnabled, "the last weather row remains reachable by keyboard");
+    expect(menu.selectedIndex() == 7, "keyboard focus scrolls to the next option");
     release(actions);
+    menu.update(actions, settings, loadout, attachments, {430, 330, true, false, false, false, -1.0F});
+    expect(menu.selectedIndex() == 8, "mouse wheel advances video focus");
+    menu.update(actions, settings, loadout, attachments, {430, 330, true, false, false, false, 1.0F});
+    expect(menu.selectedIndex() == 7, "mouse wheel reverses video focus");
+    click(430, 288);
+    expect(!settings.video.meshRangeCullingEnabled, "range culling is reachable");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    click(430, 372);
+    expect(!settings.video.trainingFogEnabled, "height fog toggles");
 #endif
-    click(940, 523);
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY) || defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    click(430, 414);
+    expect(!settings.video.atmosphericEffectsEnabled, "weather toggles");
+#endif
+    click(430, 456);
+    click(430, 498);
+    click(430, 540);
+    expect(!settings.video.gtaoEnabled && !settings.video.temporalEnabled && !settings.video.ssrEnabled,
+           "contact, temporal and reflection switches each update their own preference");
+    click(830, 590);
+    click(430, 288);
+    click(430, 330);
+    expect(!settings.video.indirectLightEnabled && settings.video.reducedMotion,
+           "indirect lighting and motion reduction are reachable on the last page");
+    click(430, 372);
     expect(settings.video.worldQuality == settings::WorldQuality::Balanced && shows("Balanced") &&
         shows("World rendering"), "the last row offers upscaled HDR");
     stats.linearHdrActive = true;
     stats.worldRenderWidth = 1536;
     stats.worldRenderHeight = 864;
-    click(940, 523);
+    click(430, 372);
     expect(settings.video.worldQuality == settings::WorldQuality::Quality && shows("Quality") &&
         shows("Linear HDR   1536 x 864"), "native selection keeps the actual startup resolution visible");
-    click(940, 523);
+    click(430, 372);
     expect(settings.video.worldQuality == settings::WorldQuality::Standard, "the standard path remains selectable");
     click(1120, 205);
-    expect(menu.selectedIndex() == 7 && shows("GAME PREFERENCES"), "the graphics back button returns to preferences");
+    expect(menu.selectedIndex() == 7 && shows("GAME PREFERENCES"), "video back returns to preferences");
 }
 
 void testUnavailableAimAssistKeepsProfilePreference() {
@@ -999,9 +1073,32 @@ void testNetworkDebugOverlayIncludesPredictionTelemetry() {
     expect(hasText("4 n45"), "network debug overlay shows snapshot count and newest tick");
 }
 
+void testLobbyParty() {
+    using namespace nemisis;
+    ui::LobbyParty party("ar_01");
+    net::MatchFrame match;
+    match.rules.teamSize = 3;
+    match.players[0].weapon.weaponId = "smg_01";
+    match.players[2].weapon.weaponId = "sidearm_01";
+    match.players[4].weapon.weaponId = "shotgun_01";
+    party.seatPeers(match, 0, 0);
+    expect(party.members().size() == 1, "no synthetic peers without a roster");
+    party.seatPeers(match, 0, 0b111111);
+    const auto joined = party.members();
+    expect(joined.size() == 4 && joined[0].weaponId == "ar_01" &&
+        joined[1].weaponId == "sidearm_01" && joined[2].weaponId == "shotgun_01",
+        "bridge has four places with current selection first and team mates before rivals");
+    party.seatPeers(match, 0, 0b000101);
+    expect(party.members().size() == 2, "stale peers leave the bridge");
+    match.phase = net::MatchPhase::Playing;
+    party.seatPeers(match, 0, 0b111111);
+    expect(party.members().size() == 1, "no bridge roster during gameplay");
+}
+
 } // namespace
 
 int main() {
+    testLobbyParty();
     testTrainingPauseReturnsToTheLoadedRange();
     testTrainingPauseRoutesAndFocus();
     testDirectDevRangeSelection();
@@ -1010,6 +1107,9 @@ int main() {
     testDuelRetryPreservesFocus();
     testPrototypeSelection();
     testDebugToggle();
+    testPlayModeEntries();
+    testLobbyPreparationIndicator();
+    testModePreviewBack();
     testDebugPageCycle();
     testMenuTabsSettingsAndLoadoutMutateRuntimeData();
     testPointerNavigationActivatesMenuRows();

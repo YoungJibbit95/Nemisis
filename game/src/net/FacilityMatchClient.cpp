@@ -1,4 +1,5 @@
 #include "FacilityMatchCodec.hpp"
+#include "LobbyPresence.hpp"
 #include "PrivateMatch.hpp"
 #include "nemisis/net/FacilityMatch.hpp"
 #include "nemisis/net/MatchRules.hpp"
@@ -32,6 +33,8 @@ struct FacilityMatchClient::Impl {
     Clock::time_point lastPoll{};
     Clock::time_point lastRetry{};
     Clock::time_point challengeTime{};
+    LobbyPresence presence{};
+    Clock::time_point presenceTime{};
 };
 FacilityMatchClient::FacilityMatchClient(std::uint16_t port)
     : FacilityMatchClient(*novacore::net::DatagramEndpoint::parse("127.0.0.1", port)) {}
@@ -41,6 +44,16 @@ FacilityMatchClient::FacilityMatchClient(const MatchRules& localRules)
     : local_(std::make_unique<PrivateMatch>(localRules)) {}
 FacilityMatchClient::~FacilityMatchClient() = default;
 unsigned FacilityMatchClient::slot() const { return local_ ? 0U : impl_->slot; }
+std::uint16_t FacilityMatchClient::lobbyMembers() const {
+    if (authoritative().phase != MatchPhase::Waiting) return 0;
+    if (local_) return 1;
+    const auto& c = *impl_;
+    if (!c.received || !c.token || c.presence.token != c.token ||
+        Clock::now() - c.presenceTime >= std::chrono::seconds(3)) return 0;
+    const unsigned validSlots = (1U << (2 * c.frame.rules.teamSize)) - 1U;
+    if ((c.presence.slots & ~validSlots) || !(c.presence.slots & (1U << c.slot))) return 0;
+    return c.presence.slots;
+}
 const MatchFrame &FacilityMatchClient::authoritative() const { return local_ ? local_->frame() : impl_->frame; }
 const Duelist &FacilityMatchClient::predicted() const { return local_ ? local_->frame().players[0] : impl_->predicted; }
 const dev::GreyboxWorld *FacilityMatchClient::negotiatedWorld() const {
@@ -81,6 +94,16 @@ void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std
             break;
         if (!(packet->source == c.remote))
             continue;
+        if (!wasPlaying && packet->bytes.size() == lobbyPresenceSize) {
+            if (const auto presence = decodeLobbyPresence(packet->bytes)) {
+                if (presence->token == c.token && (c.presence.token != c.token ||
+                                                   presence->sequence > c.presence.sequence)) {
+                    c.presence = *presence;
+                    c.presenceTime = pollTime;
+                }
+                continue;
+            }
+        }
         const auto classicChallenge = decodeMatchChallenge(packet->bytes);
         const auto loreChallenge = decodeMatchChallenge(packet->bytes, true);
         if (classicChallenge || loreChallenge) {

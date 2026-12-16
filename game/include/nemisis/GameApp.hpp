@@ -30,6 +30,8 @@
 #include "nemisis/settings/GameSettings.hpp"
 #include "nemisis/settings/UserSettingsPersistence.hpp"
 #include "nemisis/ui/GameMenu.hpp"
+#include "nemisis/ui/LobbyStage.hpp"
+#include "nemisis/ui/MenuInteractionProbe.hpp"
 #if NEMISIS_HAS_RMLUI
 #include "nemisis/ui/UiShowcase.hpp"
 #include "nemisis/ui/InterfaceFont.hpp"
@@ -92,6 +94,7 @@ struct GameAppOptions final {
     bool autoEnterDevRange = false;
     bool lockDevRange = false;
     bool runMenuFlowSmoke = false;
+    bool runInteractionProbe = false;
     bool runDeploymentSmoke = false;
     bool runPrivateMatchSmoke = false;
     bool traversalCheck = false;
@@ -327,6 +330,10 @@ private:
     bool rangeResourcesLoaded_ = false;
     dev::DevRangeRenderSceneStats latestDevRangeRenderStats_;
     ui::GameMenu menu_;
+    ui::LobbyStage lobbyStage_;
+    bool lobbyStageActive_ = false;
+    ui::MenuInteractionProbe interactionProbe_;
+    bool lobbyMapConfirmed_ = false;
     dev::DevConsole devConsole_;
 #if NEMISIS_HAS_RMLUI
     std::unique_ptr<ui::UiShowcase> uiShowcase_;

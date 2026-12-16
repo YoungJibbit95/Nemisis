@@ -98,6 +98,7 @@ void GameApp::leaveFacilityMatch() {
     privateMap_.reset();
     predictedMatchShot_.reset();
     displayedMatchWorld_ = nullptr;
+    lobbyMapConfirmed_ = false;
     releaseRemoteMatchResources();
     confirmedHitUntil_ = 0;
     confirmedEliminationUntil_ = 0;
@@ -138,7 +139,7 @@ void GameApp::drivePrivateSmokeInput(ui::MenuPointerState& pointer, std::uint64_
             throw std::runtime_error("Private console did not complete the input and restore sequence");
     }
     if (privateSmokeStage_ == 0 && frame >= 4 && menu_.screen() == ui::GameScreen::MainMenu) {
-        pointer = {470, 400, true, true, true, false};
+        pointer = {1034, 515, true, true, true, false};
         privateSmokeStage_ = 1;
         std::cout << "PRIVATE_MATCH_MENU submitted=" << renderer_.backendFrameStats().submittedFrames << '\n';
     } else if (privateSmokeStage_ == 1 && facilityMatch_ && facilityMatch_->isPrivateMatch() &&
@@ -158,12 +159,16 @@ void GameApp::drivePrivateSmokeInput(ui::MenuPointerState& pointer, std::uint64_
                          true, novacore::platform::InputDeviceKind::KeyboardMouse);
         actions_.update(escape);
         privateSmokeStage_ = 2;
-    } else if (privateSmokeStage_ == 2 && menu_.screen() == ui::GameScreen::MainMenu) {
+    } else if (privateSmokeStage_ == 2 && menu_.trainingPaused()) {
+        if (!facilityMatch_) throw std::runtime_error("Pause closed the private match");
+        pointer = {299, 505, true, true, true, false};
+        privateSmokeStage_ = 3;
+    } else if (privateSmokeStage_ == 3 && menu_.screen() == ui::GameScreen::MainMenu) {
         if (facilityMatch_ || privateMap_ || displayedMatchWorld_ || std::ranges::any_of(remoteMatchVisuals_,
                 [](const auto& visual) { return visual.mesh.isValid() || visual.animator || visual.resourcesPrepared; }))
             throw std::runtime_error("Private match retained operator or match state after Escape");
         std::cout << "PRIVATE_MATCH_EXIT menu=1 active_sessions=0 active_remote_meshes=0\n";
-        privateSmokeStage_ = 3;
+        privateSmokeStage_ = 4;
         uiQuitRequested_ = true;
     }
 }

@@ -226,7 +226,7 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
             video.shadowMethod == ShadowMethod::SunAndContact;
     }
 #if defined(NOVACORE_RENDER_HAS_GTAO)
-    if (!frame.lighting.contactShadowsEnabled) frame.gtaoStrength = 0.0F;
+    if (!frame.lighting.contactShadowsEnabled || !video.gtaoEnabled) frame.gtaoStrength = 0.0F;
 #endif
     if (video.shadowResolution) frame.directionalShadows.resolution = video.shadowResolution;
     frame.worldMeshFrustumCulling &= video.frustumCullingEnabled;
@@ -240,9 +240,9 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
     frame.gpuMeshMultiDraw = activeHdr;
     frame.gpuMeshCompaction = activeHdr;
     frame.gpuMeshHiZ = activeHdr && frame.worldMeshFrustumCulling;
-    frame.temporalResolve = activeHdr;
-    frame.screenReflectionStrength = activeHdr && video.skyReflectionsEnabled ? 0.85F : 0.0F;
-    frame.indirectLightingStrength = activeHdr ? 0.7F : 0.0F;
+    frame.temporalResolve = activeHdr && video.temporalEnabled;
+    frame.screenReflectionStrength = activeHdr && video.skyReflectionsEnabled && video.ssrEnabled ? 0.85F : 0.0F;
+    frame.indirectLightingStrength = activeHdr && video.indirectLightEnabled ? 0.7F : 0.0F;
 
 #if defined(NOVACORE_RENDER_HAS_FXAA)
     frame.antiAliasing = video.fxaaEnabled ? novacore::render::RenderAntiAliasing::Fxaa

@@ -69,6 +69,11 @@ struct VideoSettings final {
     bool atmosphericEffectsEnabled = true;
     std::uint32_t materialAnisotropy = 4; // Startup cap for trilinear material maps. 1 keeps ordinary filtering.
     WorldQuality worldQuality = WorldQuality::Standard;
+    bool gtaoEnabled = true;
+    bool temporalEnabled = true;
+    bool ssrEnabled = true;
+    bool indirectLightEnabled = true;
+    bool reducedMotion = false;
     bool operator==(const VideoSettings&) const = default;
 };
 

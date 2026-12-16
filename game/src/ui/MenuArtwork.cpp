@@ -13,15 +13,6 @@ using namespace novacore::render;
 using Vec2 = std::array<float, 2>;
 using Tint = std::array<std::uint8_t, 4>;
 
-Tint tint(std::array<float,4> color) {
-    Tint result{};
-    for (int c=0; c<4; ++c) {
-        const float value = c == 3 ? color[3] : color[c] * color[3];
-        result[c] = static_cast<std::uint8_t>(std::lround(255 * std::clamp(value, 0.0F, 1.0F)));
-    }
-    return result;
-}
-
 void quad(UiDrawData& ui, Vec2 a, Vec2 b, Vec2 c, Vec2 d, Tint ink, Vec2 uv0={0,0}, Vec2 uv1={1,1}) {
     const auto base = static_cast<std::uint32_t>(ui.vertices.size());
     ui.vertices.insert(ui.vertices.end(), {{a,uv0,ink}, {b,{uv1[0],uv0[1]},ink},
@@ -36,48 +27,26 @@ void rectangle(UiDrawData& ui, float x, float y, float w, float h, Tint ink,
 }
 
 MenuArtwork::MenuArtwork(const std::filesystem::path& directory) {
-    operatorPortrait_=loadUiTga(directory / "field_operator.tga");
-    hangar_ = loadUiTga(directory / "orbital_hangar.tga");
-    if (!hangar_) novacore::core::logWarning("ui", "Cannot read the orbital hangar backdrop");
     for (std::size_t i=0; i<portraits_.size(); ++i)
         portraits_[i] = loadUiTga(directory / "armory" / (std::string(kArmoryWeapons[i]) + ".tga"));
 }
 
 void MenuArtwork::submit(RenderFrameInfo& frame, int width, int height, std::optional<MenuTab> page, std::string_view weapon) const {
-    if (!hangar_ || width < 1 || height < 1) return;
+    if (width < 1 || height < 1) return;
     auto& ui = frame.ui;
     const float w = ui.width = static_cast<float>(width), h = ui.height = static_cast<float>(height);
     const auto finish = [&](std::uint32_t first, std::shared_ptr<const UiTexture> image={}) {
         const auto count = static_cast<std::uint32_t>(ui.indices.size()) - first;
         if (count) ui.commands.push_back({first,count,{0,0,w,h},std::move(image)});
     };
-    auto first = static_cast<std::uint32_t>(ui.indices.size());
-    const float cover = std::max(w / hangar_->width, h / hangar_->height);
-    const float u = w / (2 * cover * hangar_->width), v = h / (2 * cover * hangar_->height);
-    rectangle(ui,0,0,w,h,{255,255,255,255},{.5F-u,.5F-v},{.5F+u,.5F+v});
-    finish(first, hangar_);
-    first = static_cast<std::uint32_t>(ui.indices.size());
-    for (const auto& r : frame.debugRects) rectangle(ui,r.x,r.y,r.width,r.height,tint(r.color));
-    for (const auto& line : frame.debugLines) {
-        const float dx=line.x1-line.x0, dy=line.y1-line.y0, length=std::hypot(dx,dy);
-        if (length < .01F) continue;
-        const float nx=-.5F*dy/length, ny=.5F*dx/length;
-        quad(ui,{line.x0+nx,line.y0+ny},{line.x1+nx,line.y1+ny},
-                {line.x1-nx,line.y1-ny},{line.x0-nx,line.y0-ny},tint(line.color));
-    }
-    finish(first);
-    frame.debugRects.clear();
-    frame.debugLines.clear();
     const float scale = std::min(w/1280, h/720);
     const float x = (w-1280*scale)*.5F, y = (h-720*scale)*.5F;
     const auto picture=[&](UiRect rect,const std::shared_ptr<const UiTexture>& texture) {
         if(!texture) return;
-        first=static_cast<std::uint32_t>(ui.indices.size());
+        const auto first=static_cast<std::uint32_t>(ui.indices.size());
         rectangle(ui,x+rect.x*scale,y+rect.y*scale,rect.width*scale,rect.height*scale,{255,255,255,255});
         finish(first,texture);
     };
-    if (page) picture({981,19,37,37},operatorPortrait_);
-    if (page==MenuTab::Character) picture({64,259,267,267},operatorPortrait_);
     if (page!=MenuTab::Loadout) return;
     const auto it=std::ranges::find(kArmoryWeapons,weapon);
     if (it!=kArmoryWeapons.end()) picture(kArmoryHero,portraits_[it-kArmoryWeapons.begin()]);

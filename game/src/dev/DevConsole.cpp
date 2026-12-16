@@ -14,22 +14,28 @@ namespace {
 using namespace novacore;
 using ui::UiRect;
 constexpr UiRect panel{836, 66, 412, 535};
-constexpr UiRect launcher{1030, 660, 212, 38};
+constexpr UiRect launcher{1080, 668, 150, 38};
+constexpr UiRect sceneTab{850, 121, 190, 28}, renderTab{1044, 121, 190, 28};
 constexpr UiRect closeButton{1185, 80, 45, 28};
 constexpr float rowTop = 155, rowHeight = 40, rowStep = 44;
 constexpr std::array names{"Hit volumes", "Mesh shader", "Material textures", "Shadow map", "Local lights",
-                           "Height fog", "Bloom", "GPU pass times", "Restore scene settings"};
-constexpr std::array<std::array<const char*,5>,9> values{{
+                           "Height fog", "Bloom", "GPU pass times", "Restore scene settings",
+    "GTAO", "Temporal AA", "Screen reflections", "Indirect light", "Hi-Z visibility",
+    "GPU compaction", "Multi-draw", "Frustum culling", "Restore scene settings"};
+constexpr std::array<std::array<const char*,5>,18> values{{
     {"Off","On"}, {"Lit","World normals","Base colour"}, {"Scene","On","Off"},
     {"Scene","Off","512","1024","2048"}, {"Scene","Off"}, {"Scene","Off"}, {"Scene","Off"},
-    {"Off","On"}, {"Reset"}
+    {"Off","On"}, {"Reset"},
+    {"Scene","Off"},{"Scene","Off"},{"Scene","Off"},{"Scene","Off"},
+    {"Scene","Off"},{"Scene","Off"},{"Scene","Off"},{"Scene","Off"},{"Reset"}
 }};
-constexpr std::array counts{2,3,3,5,2,2,2,2,1};
+constexpr std::array counts{2,3,3,5,2,2,2,2,1, 2,2,2,2,2,2,2,2,1};
+constexpr int pageSize = 9;
 
 bool inside(ui::MenuPointerState p, UiRect r) {
     return p.available && p.x >= r.x && p.x < r.x+r.width && p.y >= r.y && p.y < r.y+r.height;
 }
-UiRect rowBounds(int row) { return {panel.x+14, rowTop+row*rowStep, panel.width-28, rowHeight}; }
+UiRect rowBounds(int row) { return {panel.x+14, rowTop+(row%pageSize)*rowStep, panel.width-28, rowHeight}; }
 
 void humanoidLines(render::RenderFrameInfo& frame, math::Vec3 feet, float yawDegrees, float height) {
     const float yaw = yawDegrees * std::numbers::pi_v<float> / 180.0F;
@@ -71,8 +77,13 @@ void targetLines(render::RenderFrameInfo& frame, const DebugTargetState& target)
 }
 }
 
+void DevConsole::switchPage() {
+    selected_ = (selected_ + pageSize) % Count;
+}
+
 void DevConsole::change(int direction) {
-    if (selected_ == Reset) { values_.fill(0); return; }
+    static_assert(Count == 2 * pageSize && Count == counts.size() && Count == names.size());
+    if (selected_ == Reset || selected_ == ResetRender) { values_.fill(0); return; }
 #ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
     if (selected_ == Shader) return;
 #endif
@@ -92,12 +103,18 @@ bool DevConsole::update(const novacore::platform::InputActionMap& actions, ui::M
         open_ = false;
         return true;
     }
+    if (pressed(DebugNextPage)) switchPage();
+    if (pointer.primaryPressed && (inside(pointer, sceneTab) || inside(pointer, renderTab))) {
+        selected_ = inside(pointer, sceneTab) ? HitZones : Occlusion;
+        return true;
+    }
     if (pressed(MenuUp)) selected_ = (selected_ + Count - 1) % Count;
     if (pressed(MenuDown)) selected_ = (selected_ + 1) % Count;
     if (pressed(MenuLeft)) change(-1);
     else if (pressed(MenuRight) || pressed(MenuConfirm)) change(1);
     if (pointer.primaryPressed) {
-        for (int row = 0; row < Count; ++row) {
+        const int from = selected_ / pageSize * pageSize;
+        for (int row = from; row < from + pageSize; ++row) {
             if (inside(pointer,rowBounds(row))) {
                 selected_ = row;
                 change(1);
@@ -121,7 +138,24 @@ void DevConsole::apply(novacore::render::RenderFrameInfo& frame, const DevTarget
     if (values_[Lights]) frame.lighting.pointLightCount = 0;
     if (values_[Fog]) frame.lighting.heightFog.density = 0;
     if (values_[Bloom]) frame.bloomStrength = 0;
-    if (values_[Timings]) frame.gpuTimingEnabled = true;
+    if (values_[Timings]) {
+        frame.gpuTimingEnabled = true;
+        frame.cpuTimingEnabled = true;
+    }
+    if (values_[Occlusion]) frame.gtaoStrength = 0;
+    if (values_[Taa]) frame.temporalResolve = false;
+    if (values_[Reflections]) frame.screenReflectionStrength = 0;
+    if (values_[Bounce]) frame.indirectLightingStrength = 0;
+    if (values_[HiZ]) frame.gpuMeshHiZ = false;
+    if (values_[Compaction]) frame.gpuMeshCompaction = false;
+    if (values_[MultiDraw]) {
+        frame.gpuMeshMultiDraw = false;
+        frame.gpuMeshCompaction = false;
+    }
+    if (values_[Culling]) {
+        frame.worldBoxFrustumCulling = frame.worldMeshFrustumCulling = false;
+        frame.gpuMeshHiZ = false;
+    }
 #ifdef NOVACORE_RENDER_HAS_DEBUG_VIEW
     using novacore::render::RenderDebugView;
     constexpr std::array modes{RenderDebugView::Lit, RenderDebugView::WorldNormals, RenderDebugView::BaseColor};
@@ -145,13 +179,13 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
     const auto firstRect = frame.debugRects.size(), firstLine = frame.debugLines.size(), firstText = frame.debugTexts.size();
     ui::UiCanvas canvas;
     canvas.beginFrame();
-    constexpr ui::UiColor surface{.074F,.055F,.108F,.97F};
-    constexpr ui::UiColor recessed{.105F,.085F,.146F,.96F};
-    constexpr ui::UiColor border{.35F,.29F,.43F,.94F};
-    constexpr ui::UiColor active{.245F,.143F,.36F,.99F};
-    constexpr ui::UiColor iris{.78F,.57F,1.F,1.F};
-    constexpr ui::UiColor ink{.96F,.94F,1.F,1.F};
-    constexpr ui::UiColor muted{.78F,.74F,.84F,1.F};
+    constexpr ui::UiColor surface{.043F,.055F,.057F,.965F};
+    constexpr ui::UiColor recessed{.12F,.14F,.14F,.96F};
+    constexpr ui::UiColor border{.285F,.318F,.31F,.88F};
+    constexpr ui::UiColor active{.186F,.235F,.093F,.99F};
+    constexpr ui::UiColor iris{.76F,.98F,.125F,1.F};
+    constexpr ui::UiColor ink{.97F,.98F,.956F,1.F};
+    constexpr ui::UiColor muted{.76F,.79F,.79F,1.F};
     if (!open_) {
         const float x = launcher.x + launcher.width - 137.F, y = launcher.y + 8.F;
         canvas.roundedRect({x, y, 137, 23}, 3, surface);
@@ -169,9 +203,20 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
         canvas.roundedRect(closeButton,3,recessed);
         canvas.text(closeButton.x+9,closeButton.y+8,1.22F,muted,"Esc");
         canvas.line(panel.x+15,panel.y+50,panel.x+panel.width-15,panel.y+50,border);
-        canvas.text(panel.x+20,panel.y+63,1.13F,muted,"Up / Down   Select     Enter   Change");
-        for (int row = 0; row < Count; ++row) {
+        const bool second = selected_ >= Occlusion;
+        canvas.rect(sceneTab, second ? recessed : active);
+        canvas.rect(renderTab, second ? active : recessed);
+        canvas.text(sceneTab.x+15, sceneTab.y+8, 1.28F, second ? muted : iris, "SCENE");
+        canvas.text(renderTab.x+15, renderTab.y+8, 1.28F, second ? iris : muted, "RENDER PIPELINE");
+        const int from = second ? Occlusion : HitZones;
+        for (int row = from; row < from + pageSize; ++row) {
             const char* value = values[row][values_[row]];
+            if (!values_[row]) {
+                if (row == Occlusion) value = stats.gtaoActive ? "Scene / on" : "Scene / off";
+                if (row == Taa) value = stats.temporalResolveActive ? "Scene / on" : "Scene / off";
+                if (row == Reflections) value = stats.screenReflectionsActive ? "Scene / on" : "Scene / off";
+                if (row == Bounce) value = stats.indirectLightingActive ? "Scene / on" : "Scene / off";
+            }
             if (row == HitZones && !canInspectActors) value = "Range / private";
 #ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
             if (row == Shader) value = "Lit only";
@@ -201,7 +246,7 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
                 canvas.rect({x,y+8,3,4},glyph);
                 canvas.rect({x+5,y+4,3,8},glyph);
                 canvas.rect({x+10,y,3,12},glyph);
-            } else if (row == Reset) {
+            } else if (row == Reset || row == ResetRender) {
                 canvas.line(x,y+5,x+11,y+5,glyph);
                 canvas.line(x,y+5,x+4,y+1,glyph);
                 canvas.line(x,y+5,x+4,y+9,glyph);
@@ -219,7 +264,13 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
         }
         const float footer = panel.y+panel.height-42;
         canvas.rect({panel.x+15,footer-5,panel.width-30,1},border);
-        if (values_[Timings]) {
+        if (second) {
+            char draws[96];
+            std::snprintf(draws, sizeof(draws), "GPU calls %zu    compact %zu    Hi-Z rejects %zu",
+                stats.completedGpuMeshCalls, stats.completedGpuMeshCompactedDraws, stats.completedGpuMeshOcclusionRejects);
+            canvas.text(panel.x+18,footer+2,1.08F,ink,draws);
+            canvas.text(panel.x+18,footer+17,1.05F,muted,"Temporary overrides    /    Tab changes page");
+        } else if (values_[Timings]) {
             if (stats.gpuTimings.submittedFrame) {
                 char world[32], shadow[32];
                 std::snprintf(world,sizeof(world),"%.2f ms",stats.gpuTimings.worldMs);
@@ -232,7 +283,7 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
                 canvas.text(panel.x+18,footer+9,1.20F,iris,"Waiting for GPU timings");
             }
         } else {
-            canvas.text(panel.x+18,footer+9,1.20F,muted,"F2 / Esc   Close");
+            canvas.text(panel.x+18,footer+9,1.20F,muted,"Tab   Page      Enter   Change      Esc   Close");
         }
     }
     canvas.appendToRenderFrame(frame);

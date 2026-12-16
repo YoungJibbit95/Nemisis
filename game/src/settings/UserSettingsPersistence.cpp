@@ -148,6 +148,11 @@ std::string serializeUserSettingsSnapshot(const UserSettingsSnapshot& snapshot) 
     stream << "    \"shadow_method\": " << quoted(shadowMethodId(snapshot.settings.video.shadowMethod)) << ",\n";
     stream << "    \"shadow_resolution\": " << snapshot.settings.video.shadowResolution << ",\n";
     stream << "    \"fxaa_enabled\": " << boolText(snapshot.settings.video.fxaaEnabled) << ",\n";
+    stream << "    \"gtao_enabled\": " << boolText(snapshot.settings.video.gtaoEnabled) << ",\n";
+    stream << "    \"temporal_enabled\": " << boolText(snapshot.settings.video.temporalEnabled) << ",\n";
+    stream << "    \"ssr_enabled\": " << boolText(snapshot.settings.video.ssrEnabled) << ",\n";
+    stream << "    \"indirect_light_enabled\": " << boolText(snapshot.settings.video.indirectLightEnabled) << ",\n";
+    stream << "    \"reduced_motion\": " << boolText(snapshot.settings.video.reducedMotion) << ",\n";
     stream << "    \"material_image_budget_mib\": " << snapshot.settings.video.materialImageBudgetMiB << ",\n";
     stream << "    \"material_anisotropy\": " << snapshot.settings.video.materialAnisotropy << ",\n";
     stream << "    \"world_quality\": " << quoted(worldQualityId(snapshot.settings.video.worldQuality)) << ",\n";

@@ -109,7 +109,13 @@ int main(int argc, char** argv) {
     }
     for (int i = 1; i < argc; ++i) {
         const std::string_view argument(argv[i]);
-        if (argument == "--private-match-smoke") {
+        if (argument == "--menu-interaction-smoke") {
+            if (argc != 2) return 2;
+            gameOptions.fullGame = true;
+            gameOptions.preferVulkanRenderer = gameOptions.requireVulkanRenderer = true;
+            gameOptions.runInteractionProbe = true;
+            desc.maxFrames = 12000;
+        } else if (argument == "--private-match-smoke") {
             gameOptions.fullGame = true;
             gameOptions.runPrivateMatchSmoke = true;
             smokeTest = true;

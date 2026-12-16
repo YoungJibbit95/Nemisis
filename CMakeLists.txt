@@ -69,6 +69,7 @@ endif()
 
 add_executable(nemisis_game
     game/src/GameApp.cpp
+    game/src/ui/LobbyStage.cpp
     game/src/dev/DevConsole.cpp
     game/src/audio/GameAudio.cpp
     game/src/assets/DevAssetBindings.cpp

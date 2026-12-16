@@ -79,7 +79,7 @@ constexpr std::array<unsigned,9> kSettingGroups{0,0,1,0,1,1,2,2,1};
 enum class GraphicsSetting {
     Shadows, ShadowResolution, AntiAliasing, ImageBudget, Bloom, Anisotropy,
     FrustumCulling, MeshRangeCulling, SkyReflections, TrainingFog, TrainingAtmosphere,
-    WorldQuality,
+    WorldQuality, Gtao, Temporal, ScreenReflections, IndirectLight, ReduceMotion,
 };
 
 struct GraphicsEntry final {
@@ -120,18 +120,25 @@ constexpr std::array kGraphicsEntries{
     GraphicsEntry{GraphicsSetting::TrainingAtmosphere, "Training weather effects",
         "Allow map-authored cloud motion and atmospheric effects in local sessions."},
 #endif
+    GraphicsEntry{GraphicsSetting::Gtao, "Ambient occlusion", "Ground nearby surfaces with contact occlusion."},
+    GraphicsEntry{GraphicsSetting::Temporal, "Temporal antialiasing", "Accumulate samples over time to reduce shimmering."},
+    GraphicsEntry{GraphicsSetting::ScreenReflections, "Local reflections", "Reflect visible surfaces in the current view."},
+    GraphicsEntry{GraphicsSetting::IndirectLight, "Indirect lighting", "Add diffuse light bounced from the environment."},
+    GraphicsEntry{GraphicsSetting::ReduceMotion, "Reduce motion", "Hold the lobby camera and use instant menu transitions."},
     GraphicsEntry{GraphicsSetting::WorldQuality, "World rendering",
         "Restart for HDR, temporal AA and reflections. Balanced renders at 80%, Quality at 100%."},
 };
 
 constexpr UiRect kGraphicsBack{1004, 192, 230, 33};
+constexpr UiRect kPlayModes{844, 300, 184, 34};
+constexpr UiRect kPlayDuel{1040, 300, 184, 34};
 
-constexpr UiRect graphicsSettingRect(std::size_t index) {
-    // Both columns end above the help divider even with every optional effect present.
-    constexpr std::size_t imageRows = 6;
-    static_assert(kGraphicsEntries.size() <= imageRows * 2);
-    if (index < imageRows) return {248.F, 273.F + static_cast<float>(index) * 46.F, 487.F, 40.F};
-    return {749.F, 273.F + static_cast<float>(index - imageRows) * 46.F, 487.F, 40.F};
+constexpr std::size_t kGraphicsVisible = 7;
+constexpr UiRect kGraphicsPrevious{248, 577, 134, 30};
+constexpr UiRect kGraphicsNext{762, 577, 134, 30};
+constexpr std::size_t graphicsFirst(std::size_t active) { return (active / kGraphicsVisible) * kGraphicsVisible; }
+constexpr UiRect graphicsSettingRect(std::size_t index, std::size_t active) {
+    return {248.F, 270.F + static_cast<float>(index - graphicsFirst(active)) * 42.F, 648.F, 37.F};
 }
 
 template <typename Choice, std::size_t Size>
@@ -171,6 +178,11 @@ std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSetti
     case GraphicsSetting::SkyReflections: return stateLabel(video.skyReflectionsEnabled);
     case GraphicsSetting::TrainingFog: return stateLabel(video.trainingFogEnabled);
     case GraphicsSetting::TrainingAtmosphere: return stateLabel(video.atmosphericEffectsEnabled);
+    case GraphicsSetting::Gtao: return stateLabel(video.gtaoEnabled);
+    case GraphicsSetting::Temporal: return stateLabel(video.temporalEnabled);
+    case GraphicsSetting::ScreenReflections: return stateLabel(video.ssrEnabled);
+    case GraphicsSetting::ReduceMotion: return stateLabel(video.reducedMotion);
+    case GraphicsSetting::IndirectLight: return stateLabel(video.indirectLightEnabled);
     case GraphicsSetting::WorldQuality:
         switch (video.worldQuality) {
         case settings::WorldQuality::Standard: return "Standard";
@@ -182,7 +194,7 @@ std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSetti
     return {};
 }
 
-constexpr UiRect categoryRect(std::size_t index) { return {38,246+index*59.F,174,48}; }
+constexpr UiRect categoryRect(std::size_t index) { return {248+index*188.F,192,178,36}; }
 
 constexpr UiRect settingRect(std::size_t index) {
     constexpr std::array<UiRect,kSettingGroups.size()> rows{{
@@ -197,12 +209,10 @@ constexpr UiRect sliderTrack(std::size_t index) {
     return {r.x+16,r.y+33,r.width-32,16};
 }
 
-constexpr UiRect kPlayMap{946, 450, 280, 161};
-
 [[nodiscard]] UiRect menuRowRect(MenuTab tab, std::size_t index) {
     switch (tab) {
     case MenuTab::Play:
-        return UiRect{56.0F, 216.0F + static_cast<float>(index) * 56.0F, 432.0F, 44.0F};
+        return UiRect{844.0F, 347.0F + static_cast<float>(index) * 49.0F, 380.0F, 43.0F};
     case MenuTab::Gamemodes:
         return UiRect{66.0F, 222.0F + static_cast<float>(index) * 60.0F, 500.0F, 44.0F};
     case MenuTab::Loadout:
@@ -210,7 +220,7 @@ constexpr UiRect kPlayMap{946, 450, 280, 161};
             ? UiRect{52.0F, 216.0F, 274.0F, 44.0F}
             : UiRect{52.0F, 278.0F + static_cast<float>(index - 1U) * 48.0F, 274.0F, 44.0F};
     case MenuTab::Character:
-        return UiRect{370.0F, 216.0F + static_cast<float>(index) * 58.0F, 600.0F, 44.0F};
+        return UiRect{906.0F, 272.0F + static_cast<float>(index) * 55.0F, 302.0F, 44.0F};
     case MenuTab::Settings:
         return settingRect(index);
     case MenuTab::Account:
@@ -555,11 +565,11 @@ void addHudMetric(
     return definition->shortDescription;
 }
 
-constexpr UiColor kViolet{.75F,.47F,1,1};
-constexpr UiColor kLilac{.84F,.78F,.95F,1};
+constexpr UiColor kLime{.61F,.98F,.015F,1};
+constexpr UiColor kMuted{.77F,.80F,.76F,1};
 constexpr UiColor kIvory{.97F,.96F,1,1};
-constexpr UiColor kInk{.055F,.047F,.105F,.89F};
-constexpr UiColor kEdge{.40F,.34F,.53F,.92F};
+constexpr UiColor kInk{.025F,.032F,.042F,.94F};
+constexpr UiColor kEdge{.185F,.21F,.235F,.72F};
 
 void glass(novacore::render::RenderFrameInfo& frame, UiRect r, UiColor fill=kInk,
            UiColor edge=kEdge, float cut=6) {
@@ -611,13 +621,26 @@ void icon(novacore::render::RenderFrameInfo& frame,Symbol which,float x,float y,
 }
 
 void illuminated(novacore::render::RenderFrameInfo& frame,UiRect r) {
-    glass(frame,{r.x-2,r.y-2,r.width+4,r.height+4},{.44F,.14F,.85F,.17F},{.75F,.42F,1,.48F},8);
-    glass(frame,r,{.24F,.078F,.405F,.96F},{.86F,.64F,1,1},6);
+#if defined(NOVACORE_RENDER_HAS_UI_SURFACES)
+    novacore::render::DebugRect glow{r.x - 12, r.y - 8, r.width + 24, r.height + 16,
+        {.57F,.85F,.09F,.22F}};
+    glow.surface = novacore::render::UiSurface::Glow;
+    frame.debugRects.push_back(glow);
+#endif
+    glass(frame,{r.x-2,r.y-2,r.width+4,r.height+4},{.48F,.66F,.10F,.17F},{.62F,.84F,.15F,.48F},8);
+    glass(frame,r,{.117F,.21F,.006F,.96F},{.69F,.89F,.15F,1},6);
+#if defined(NOVACORE_RENDER_HAS_UI_SURFACES)
+    novacore::render::DebugRect gradient{r.x+6,r.y+2,r.width-12,r.height-4,{.014F,.03F,.003F,.83F}};
+    gradient.surface = novacore::render::UiSurface::VerticalGradient;
+    gradient.endColor = {.44F,.72F,.012F,.52F};
+    frame.debugRects.push_back(gradient);
+#else
     for(int i=0;i<6;++i) {
         const float h=(r.height-4)/6;
-        addRect(frame,r.x+6,r.y+2+i*h,r.width-12,h,{.59F,.16F,.96F,.25F-.037F*i});
+        addRect(frame,r.x+6,r.y+2+i*h,r.width-12,h,{.67F,.91F,.12F,.25F-.037F*i});
     }
-    addRect(frame,r.x+5,r.y+r.height-2,r.width-13,2,{.76F,.41F,1,1});
+#endif
+    addRect(frame,r.x+5,r.y+r.height-2,r.width-13,2,{.93F,.36F,.18F,1});
 }
 
 void addTopTabs(novacore::render::RenderFrameInfo& frame, MenuTab selectedTab) {
@@ -627,24 +650,24 @@ void addTopTabs(novacore::render::RenderFrameInfo& frame, MenuTab selectedTab) {
         const bool active=kTabs[i]==selectedTab;
         if (active) {
             illuminated(frame,r);
-            addRect(frame,r.x+4,r.y+r.height-2,r.width-12,2,kViolet);
+            addRect(frame,r.x+4,r.y+r.height-2,r.width-12,2,kLime);
         }
         constexpr std::array glyphs{Symbol::Deploy,Symbol::Squad,Symbol::Case,Symbol::Identity,Symbol::Settings,Symbol::Interface};
-        icon(frame,glyphs[i],r.x+12,r.y+10,15,active?kIvory:kLilac);
-        addText(frame,r.x+37,r.y+11,1.63F,active?kIvory:kLilac,names[i]);
+        icon(frame,glyphs[i],r.x+12,r.y+10,15,active?kIvory:kMuted);
+        addText(frame,r.x+37,r.y+11,1.63F,active?kIvory:kMuted,names[i]);
     }
 }
 
 void addSelectableRow(novacore::render::RenderFrameInfo& frame, float x, float y, float width,
-                      std::string title, std::string value, bool selected, UiColor = kViolet) {
+                      std::string title, std::string value, bool selected, UiColor = kLime) {
     if (selected) illuminated(frame,{x,y,width,44});
     else glass(frame,{x,y,width,44},kInk,kEdge);
     if (selected) {
-        addRect(frame,x+1,y+8,3,28,kViolet);
+        addRect(frame,x+1,y+8,3,28,kLime);
         addLine(frame,x+7,y+42,x+width-9,y+42,{.71F,.39F,1,.85F});
     }
     const float labelScale=width<300?1.52F:1.9F;
-    addText(frame,x+16,y+15,labelScale,selected?kIvory:kLilac,std::move(title));
+    addText(frame,x+16,y+15,labelScale,selected?kIvory:kMuted,std::move(title));
     if (!value.empty()) {
         const float maxWidth=width*(width<300?.52F:.48F)-18;
         // The layout reserves a fixed column for values across different typefaces.
@@ -675,7 +698,7 @@ void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range,
     }
     for (const auto& shape : world.primitives) {
         if (!shape.blocksMovement || shape.kind == dev::GreyboxPrimitiveKind::Floor) { continue; }
-        const auto color = shape.kind == dev::GreyboxPrimitiveKind::WallRunPanel ? kViolet : kLilac;
+        const auto color = shape.kind == dev::GreyboxPrimitiveKind::WallRunPanel ? kLime : kMuted;
         addRect(frame, x(shape.center.x - shape.halfExtents.x), y(shape.center.z + shape.halfExtents.z),
                 std::max(1.2F, 2.0F * shape.halfExtents.x * scale),
                 std::max(1.2F, 2.0F * shape.halfExtents.z * scale), color);
@@ -684,7 +707,7 @@ void renderDeploymentPlan(novacore::render::RenderFrameInfo& frame, bool range,
     const float sy = y(world.playerSpawn.z);
     addLine(frame, sx - 4.0F, sy + 4.0F, sx, sy - 3.0F, palette::Warning);
     addLine(frame, sx, sy - 3.0F, sx + 4.0F, sy + 4.0F, palette::Warning);
-    addText(frame, panel.x + 12.0F, panel.y + 10.0F, 1.2F, kViolet, range ? "RANGE" : prototype ? std::string(prototype->prototype->title) : "FREIGHT DOCK");
+    addText(frame, panel.x + 12.0F, panel.y + 10.0F, 1.2F, kLime, range ? "RANGE" : prototype ? std::string(prototype->prototype->title) : "FREIGHT DOCK");
     addText(frame, panel.x + 12.0F, panel.y + panel.height - 17.0F, 1.0F, palette::Warning, "INSERTION");
 }
 
@@ -699,7 +722,10 @@ void renderPlayTab(
     novacore::render::RenderFrameInfo& frame,
     std::size_t selectedIndex,
     const weapons::AttachmentBuildSummary& buildSummary, const dev::GreyboxWorld* prototype) {
-    const bool range = selectedIndex == 1U;
+    glass(frame, kPlayModes, kInk, kEdge, 4);
+    glass(frame, kPlayDuel, kInk, kLime, 4);
+    addText(frame, kPlayModes.x + 14, kPlayModes.y + 11, 1.32F, kIvory, "GAME MODES");
+    addText(frame, kPlayDuel.x + 14, kPlayDuel.y + 11, 1.32F, kIvory, "JOIN LOCAL DUEL");
     const bool helion = prototype && prototype->prototype->slug == "helion";
     const std::string destination = prototype ? std::string(prototype->prototype->title) : "Outer Facility";
     const std::array<std::string,6> labels{destination,"FIRING RANGE","LOADOUT","PRIVATE MATCH","SETTINGS","EXIT TO DESKTOP"};
@@ -716,13 +742,12 @@ void renderPlayTab(
         addText(frame,r.x+59,r.y+14,2.1F,kIvory,labels[i]);
         if (!values[i].empty()) {
             addLine(frame,r.x+218,r.y+10,r.x+218,r.y+34,kEdge);
-            addText(frame,r.x+230,r.y+17,1.40F,kLilac,values[i]);
+            addText(frame,r.x+230,r.y+17,1.0F,kMuted,i == 0 ? shortId(values[i], 12) : values[i]);
+            if (i == 0) addText(frame,r.x+307,r.y+14,1.55F,kIvory,"<   >");
         }
     }
-    renderDeploymentPlan(frame,range,kPlayMap,prototype);
-    glass(frame,{kPlayMap.x,kPlayMap.y+kPlayMap.height+3,kPlayMap.width,27},kInk,kEdge,3);
-    addText(frame,kPlayMap.x+11,kPlayMap.y+kPlayMap.height+10,1.27F,kLilac,"<    CHANGE DEPLOYMENT MAP    >");
-    addText(frame,58,576,1.27F,kLilac,"EQUIPPED");
+    addText(frame, 844, 643, UiCanvas::fitTextScale(mapType, 380, 1.25F), kMuted, mapType);
+    addText(frame,58,576,1.27F,kMuted,"EQUIPPED");
     addText(frame,58,598,2.05F,kIvory,buildSummary.effectiveWeapon.displayName);
 }
 
@@ -755,27 +780,27 @@ void renderLoadoutTab(
         addSelectableRow(frame,r.x,r.y,r.width,std::string(weapons::attachmentSlotName(slot)),
                          selectedAttachmentName(loadout,slot,attachments),selectedIndex==i+1);
     }
-    glass(frame,{343,216,568,353},{.055F,.052F,.10F,.84F},kEdge,10);
-    addText(frame,365,236,1.25F,kViolet,std::string(weaponClassName(weapon.weaponClass)));
+    glass(frame,{343,216,568,353},{.03F,.04F,.052F,.86F},kEdge,10);
+    addText(frame,365,236,1.25F,kLime,std::string(weaponClassName(weapon.weaponClass)));
     addText(frame,365,259,3.55F,kIvory,weapon.displayName);
     glass(frame,{927,216,303,353});
     addText(frame,946,240,2.25F,kIvory,"Build statistics");
     const auto metric=[&](float y,std::string label,std::string value,float fraction) {
-        addText(frame,946,y,1.48F,kLilac,std::move(label));
+        addText(frame,946,y,1.48F,kMuted,std::move(label));
         addText(frame,1112,y,1.62F,kIvory,std::move(value));
-        addProgress(frame,{946,y+23,258,4},fraction,{.20F,.17F,.26F,1},kViolet);
+        addProgress(frame,{946,y+23,258,4},fraction,{.20F,.17F,.26F,1},kLime);
     };
     metric(296,"Range",fixedOne(weapon.maxRangeMeters)+" m",weapon.maxRangeMeters/120);
     metric(350,"Sight time",fixedTwo(weapon.adsTimeSeconds)+" s",1-weapon.adsTimeSeconds);
     metric(404,"Reload",fixedTwo(weapon.reloadTimeSeconds)+" s",weapon.reloadTimeSeconds/4);
     metric(458,"Magazine",std::to_string(buildSummary.effectiveMagazineSize),buildSummary.effectiveMagazineSize/64.F);
     if (selectedIndex==0) {
-        addText(frame,945,515,1.45F,kLilac,"Cyclic rate");
+        addText(frame,945,515,1.45F,kMuted,"Cyclic rate");
         addText(frame,1112,515,1.62F,kIvory,std::to_string(weapon.fireRateRpm)+" RPM");
     } else {
         const auto slot=static_cast<weapons::AttachmentSlot>(selectedIndex-1);
         addText(frame,54,590,1.6F,kIvory,selectedAttachmentName(loadout,slot,attachments));
-        addText(frame,54,617,1.22F,kLilac,shortId(selectedAttachmentDesc(loadout,slot,attachments),44));
+        addText(frame,54,617,1.22F,kMuted,shortId(selectedAttachmentDesc(loadout,slot,attachments),44));
     }
     constexpr std::array names{"ASSAULT RIFLE","SMG","SIDEARM","BREACH RIFLE"};
     for (std::size_t i=0;i<kArmoryWeapons.size();++i) {
@@ -786,21 +811,30 @@ void renderLoadoutTab(
 }
 
 
-void renderCharacterTab(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex) {
-    glass(frame,{52,216,291,365});
-    addText(frame,70,234,1.35F,kViolet,"OPERATOR PROFILE");
-    addText(frame,71,545,2.4F,kIvory,"Vanguard Pilot");
-    constexpr std::array labels{"Operator","Helmet","Armor","Rig"};
-    constexpr std::array values{"Vanguard Pilot","Sealed field visor","Ceramic plate carrier","Field harness"};
-    for (std::size_t i=0;i<labels.size();++i) {
-        const auto row=menuRowRect(MenuTab::Character,i);
-        addSelectableRow(frame,row.x,row.y,row.width,labels[i],values[i],selectedIndex==i);
+constexpr std::array inspectionAngles{0.F, -78.F, 78.F, 180.F};
+
+void renderCharacterTab(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex,
+                        const weapons::AttachmentBuildSummary& attachment) {
+    glass(frame, {52, 218, 325, 210});
+    addText(frame, 72, 240, 1.4F, kLime, "ACTIVE OPERATOR");
+    addText(frame, 72, 272, 3.2F, kIvory, "Vanguard Pilot");
+    addLine(frame, 72, 318, 357, 318, kEdge);
+    addText(frame, 72, 343, 1.4F, kMuted, "EQUIPPED");
+    addText(frame, 72, 374, 2.1F, kIvory, attachment.effectiveWeapon.displayName);
+    constexpr std::array labels{"Front", "Left side", "Right side", "Back"};
+    static_assert(labels.size() == inspectionAngles.size());
+    glass(frame, {886, 218, 342, 316});
+    addText(frame, 908, 240, 1.4F, kLime, "INSPECT OPERATOR");
+    for (std::size_t i = 0; i < labels.size(); ++i) {
+        const auto row = menuRowRect(MenuTab::Character, i);
+        addSelectableRow(frame, row.x, row.y, row.width, labels[i], selectedIndex == i ? "Active" : "", selectedIndex == i);
     }
+    addText(frame, 910, 496, 1.22F, kMuted, "Hover or use Up / Down to rotate");
 }
 
 void renderSafeAreaPreview(novacore::render::RenderFrameInfo& frame, float safeArea) {
     constexpr UiRect viewport{45, 490, 160, 90};
-    addText(frame, viewport.x, viewport.y - 22, 1.4F, kLilac, "HUD PREVIEW");
+    addText(frame, viewport.x, viewport.y - 22, 1.4F, kMuted, "HUD PREVIEW");
     glass(frame, viewport, kInk, kEdge, 2);
     const float margin = (1.F - std::clamp(safeArea, .80F, 1.F)) * .5F;
     const float left = viewport.x + 4 + margin * viewport.width;
@@ -812,8 +846,8 @@ void renderSafeAreaPreview(novacore::render::RenderFrameInfo& frame, float safeA
         const float insideX = rightSide ? x - 8 : x + 8;
         for (const bool lower : {false, true}) {
             const float y = lower ? bottom : top;
-            addLine(frame, x, y, insideX, y, kLilac);
-            addLine(frame, x, y, x, lower ? y - 6 : y + 6, kLilac);
+            addLine(frame, x, y, insideX, y, kMuted);
+            addLine(frame, x, y, x, lower ? y - 6 : y + 6, kMuted);
         }
     }
     addText(frame, left + 4, bottom - 13, 1.18F, kIvory, "HP");
@@ -822,37 +856,82 @@ void renderSafeAreaPreview(novacore::render::RenderFrameInfo& frame, float safeA
 
 void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex,
     const settings::VideoSettings& video, bool vulkanAvailable, const novacore::render::RenderBackendFrameStats& backend) {
-    glass(frame, {232,180,1022,440}, {.055F,.047F,.105F,.93F});
-    addText(frame, 250, 203, 2.42F, kIvory, "GRAPHICS");
+    addText(frame, 45, 245, 1.35F, kMuted, "VIDEO");
     addLine(frame, 247, 233, 1236, 233, kEdge);
     glass(frame, kGraphicsBack, kInk, kEdge, 4);
-    addText(frame, kGraphicsBack.x + 14, kGraphicsBack.y + 9, 1.55F, kLilac, "Preferences    Esc / B");
+    addText(frame, kGraphicsBack.x + 14, kGraphicsBack.y + 9, 1.55F, kMuted, "Preferences    Esc / B");
     if (!vulkanAvailable) {
-        addText(frame, 250, 266, 1.8F, kLilac, "Graphics options require an active Vulkan renderer.");
+        addText(frame, 250, 266, 1.8F, kMuted, "Graphics options require an active Vulkan renderer.");
         return;
     }
 
-    addText(frame, 250, 246, 1.55F, kViolet, "SHADOWS & IMAGE");
-    addText(frame, 752, 246, 1.55F, kViolet, "WORLD & VISIBILITY");
     const auto active = std::min(selectedIndex, kGraphicsEntries.size() - 1);
-    for (std::size_t i = 0; i < kGraphicsEntries.size(); ++i) {
-        const auto row = graphicsSettingRect(i);
-        const auto& entry = kGraphicsEntries[i];
-        glass(frame, row, i == active ? UiColor{.15F,.075F,.24F,.95F} : kInk, i == active ? kViolet : kEdge, 4);
-        const float textY = row.y + row.height * .5F - 8.F;
-        addText(frame, row.x + 14, textY, 1.74F, kIvory, std::string(entry.label));
-        const auto value = graphicsValue(entry, video);
-        const auto valueScale = UiCanvas::fitTextScale(value, 101.0F, 1.65F);
-        addText(frame, row.x + row.width - 132, textY, valueScale, kLilac, value);
-        if (entry.adjustable) {
-            addText(frame, row.x + row.width - 154, textY, 1.55F, kLilac, "<");
-            addText(frame, row.x + row.width - 21, textY, 1.55F, kLilac, ">");
+    const auto first = graphicsFirst(active);
+    addText(frame, 250, 246, 1.45F, kLime, "VIDEO OPTIONS");
+    for (std::size_t i = first; i < std::min(first + kGraphicsVisible, kGraphicsEntries.size()); ++i) {
+        const auto row = graphicsSettingRect(i, active);
+        const auto& option = kGraphicsEntries[i];
+        glass(frame, row, i == active ? UiColor{.092F,.135F,.021F,.96F} : kInk, i == active ? kLime : kEdge, 3);
+        addText(frame, row.x + 12, row.y + 11, 1.58F, kIvory, std::string(option.label));
+        const auto value = graphicsValue(option, video);
+        glass(frame, {row.x + 427, row.y + 4, 33, 29}, kInk, kEdge, 2);
+        glass(frame, {row.x + 464, row.y + 4, 139, 29}, kInk, kEdge, 2);
+        glass(frame, {row.x + 607, row.y + 4, 33, 29}, kInk, kEdge, 2);
+        addText(frame, row.x + 438, row.y + 11, 1.35F, option.adjustable ? kIvory : kEdge, "<");
+        addText(frame, row.x + 476, row.y + 11, UiCanvas::fitTextScale(value, 114, 1.42F), kIvory, value);
+        addText(frame, row.x + 618, row.y + 11, 1.35F, option.adjustable ? kIvory : kEdge, ">");
+        // Each divider is a discrete setting step. The orange segment is the saved value.
+        const auto step = [](const auto& values, const auto& selected) {
+            return std::pair{static_cast<int>(values.size()), static_cast<int>(std::ranges::find(values, selected) - values.begin())};
+        };
+        const auto [count, selected] = [&] {
+            switch (option.setting) {
+            case GraphicsSetting::Shadows: return step(settings::kShadowMethods, video.shadowMethod);
+            case GraphicsSetting::ShadowResolution: return step(settings::kShadowResolutions, video.shadowResolution);
+            case GraphicsSetting::ImageBudget: return step(settings::kMaterialImageBudgetsMiB, video.materialImageBudgetMiB);
+            case GraphicsSetting::Anisotropy: return step(settings::kMaterialAnisotropyLevels, video.materialAnisotropy);
+            case GraphicsSetting::WorldQuality: return step(settings::kWorldQualityLevels, video.worldQuality);
+            default: return std::pair{2, value == "On" ? 1 : 0};
+            }
+        }();
+        const float span = 136.F / count;
+        for (int j = 0; j < count; ++j) {
+            addRect(frame, row.x + 466 + span * j, row.y + 31, span - 3, 2,
+                j == selected && option.adjustable ? UiColor{.99F,.14F,.035F,1} : kEdge);
         }
     }
-
+    glass(frame, kGraphicsPrevious, kInk, kEdge, 3);
+    glass(frame, kGraphicsNext, kInk, kEdge, 3);
+    addText(frame, 263, 585, 1.35F, first ? kIvory : kEdge, "< Previous");
+    addText(frame, 788, 585, 1.35F, first + kGraphicsVisible < kGraphicsEntries.size() ? kIvory : kEdge, "Next >");
+    addText(frame, 495, 585, 1.25F, kMuted, std::to_string(active + 1) + " / " + std::to_string(kGraphicsEntries.size()));
+    glass(frame, {914, 270, 322, 291}, {.052F,.060F,.075F,.84F}, kEdge, 3);
     const auto& entry = kGraphicsEntries[active];
-    addLine(frame, 247, 550, 1236, 550, kEdge);
-    addText(frame, 250, 562, 1.62F, kLilac, std::string(entry.detail));
+    addText(frame, 932, 290, 1.25F, kLime, "SELECTED OPTION");
+    addText(frame, 932, 320, UiCanvas::fitTextScale(std::string(entry.label), 286, 1.75F), kIvory, std::string(entry.label));
+    addLine(frame, 932, 350, 1218, 350, kEdge);
+    std::string detail(entry.detail);
+    float lineY = 367.F;
+    while (!detail.empty() && lineY < 430.F) {
+        std::size_t end = std::min<std::size_t>(33, detail.size());
+        if (end < detail.size()) {
+            const auto space = detail.rfind(' ', end);
+            if (space != std::string::npos && space > 0) end = space;
+        }
+        addText(frame, 932, lineY, 1.35F, kMuted, detail.substr(0, end));
+        detail.erase(0, end);
+        while (!detail.empty() && detail.front() == ' ') detail.erase(0, 1);
+        lineY += 20.F;
+    }
+    addText(frame, 932, 505, 1.2F, kMuted, entry.adjustable ? "Left / Right    Adjust" : "Unavailable");
+    if ((entry.setting == GraphicsSetting::Temporal || entry.setting == GraphicsSetting::ScreenReflections ||
+         entry.setting == GraphicsSetting::IndirectLight) && !backend.linearHdrActive)
+        addText(frame, 932, 485, 1.16F, kMuted, "Requires Balanced or Quality");
+    if (entry.setting == GraphicsSetting::ScreenReflections && !video.skyReflectionsEnabled)
+        addText(frame, 932, 465, 1.16F, kMuted, "Requires environment reflections");
+    if (entry.setting == GraphicsSetting::Gtao && (video.shadowMethod == settings::ShadowMethod::Off ||
+        video.shadowMethod == settings::ShadowMethod::Sun))
+        addText(frame, 932, 485, 1.16F, kMuted, "Requires contact shadows");
     if (entry.setting == GraphicsSetting::WorldQuality) {
         std::string status = backend.linearHdrActive ? "Linear HDR" : "Standard";
         if (backend.worldRenderWidth && backend.worldRenderHeight)
@@ -860,23 +939,23 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
         if (backend.temporalResolveActive) status += "   TAA";
         if (backend.screenReflectionsActive) status += "   SSR";
         if (backend.indirectLightingActive) status += "   Indirect light";
-        addText(frame, 250, 587, UiCanvas::fitTextScale(status, 740, 1.54F), kIvory, status);
+        addText(frame, 932, 445, UiCanvas::fitTextScale(status, 286, 1.54F, .1F), kIvory, status);
     }
     if (entry.setting == GraphicsSetting::ImageBudget) {
         constexpr std::uint64_t bytesPerMiB = 1024 * 1024;
         if (backend.materialImageBudgetBytes) {
             const auto resident = "Resident " + std::to_string(backend.residentMaterialImageBytes / bytesPerMiB) +
                 " / " + std::to_string(backend.materialImageBudgetBytes / bytesPerMiB) + " MiB active";
-            addText(frame, 250, 587, UiCanvas::fitTextScale(resident, 300, 1.54F, 0.1F), kIvory, resident);
+            addText(frame, 932, 445, UiCanvas::fitTextScale(resident, 286, 1.54F, 0.1F), kIvory, resident);
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION)
             const auto counts = "Reduced images " + std::to_string(backend.residentReducedMaterialImageCount) +
                 "   Total rejections " + std::to_string(backend.materialImageBudgetRejectCount);
 #else
             const auto counts = "Total rejections " + std::to_string(backend.materialImageBudgetRejectCount);
 #endif
-            addText(frame, 570, 587, UiCanvas::fitTextScale(counts, 460, 1.54F, 0.1F), kIvory, counts);
+            addText(frame, 932, 465, UiCanvas::fitTextScale(counts, 286, 1.54F, 0.1F), kIvory, counts);
         } else {
-            addText(frame, 250, 587, 1.54F, kIvory, "Waiting for image budget status");
+            addText(frame, 932, 445, 1.54F, kIvory, "Waiting for image budget status");
         }
     }
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
@@ -885,10 +964,10 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
         if (backend.materialAnisotropySupported <= 1.F) status << "Anisotropy is unavailable on this device.";
         else status << "Active " << backend.materialAnisotropyEnabled << "x    Device limit "
                     << backend.materialAnisotropySupported << "x";
-        addText(frame, 250, 587, 1.54F, kIvory, status.str());
+        addText(frame, 932, 445, 1.54F, kIvory, status.str());
     }
 #endif
-    if (entry.adjustable) addText(frame, 1050, 587, 1.55F, kLilac, "Left / Right    Adjust");
+    if (entry.adjustable) addText(frame, 932, 532, 1.2F, kMuted, "Enter / arrows");
 }
 
 void renderSettingsTab(
@@ -915,72 +994,71 @@ void renderSettingsTab(
         float(settings.gameplay.showHitMarkers),settings.gameplay.screenShakeScale/2,0.F,
         (settings.video.menuSafeArea - .80F) / .20F};
     const auto active=std::min(selectedIndex,labels.size()-1);
+    if (graphicsPage) glass(frame,{232,180,1022,440},{.018F,.023F,.030F,.84F});
+    else glass(frame,{232,180,734,440},{.018F,.023F,.030F,.84F});
     constexpr std::array categories{"Controls","Interface","Graphics"};
     constexpr std::array symbols{Symbol::Controller,Symbol::Interface,Symbol::Display};
-    glass(frame,{27,180,197,440});
-    addText(frame,43,207,1.38F,kLilac,"PREFERENCES");
     for(std::size_t i=0;i<categories.size();++i) {
         const auto r=categoryRect(i);
         if ((graphicsPage ? 2 : kSettingGroups[active]) == i) illuminated(frame,r); else glass(frame,r);
-        icon(frame,symbols[i],r.x+12,r.y+15,19,kLilac);
-        addText(frame,r.x+43,r.y+15,1.78F,kIvory,categories[i]);
+        icon(frame,symbols[i],r.x+12,r.y+9,17,kMuted);
+        addText(frame,r.x+40,r.y+10,1.65F,kIvory,categories[i]);
     }
     if (graphicsPage) {
         renderGraphicsSettings(frame, selectedIndex, settings.video, vulkanAvailable, backend);
         return;
     }
     renderSafeAreaPreview(frame, settings.video.menuSafeArea);
-    glass(frame,{232,180,734,440},{.055F,.047F,.105F,.93F});
-    addText(frame,250,203,2.42F,kIvory,"GAME PREFERENCES");
+    addText(frame,45,245,1.35F,kMuted,"GAME PREFERENCES");
     addLine(frame,247,233,950,233,kEdge);
-    addText(frame,251,245,1.50F,kViolet,"INPUT");
-    addText(frame,626,245,1.50F,kViolet,"COMBAT INTERFACE");
+    addText(frame,251,245,1.50F,kLime,"INPUT");
+    addText(frame,626,245,1.50F,kLime,"COMBAT INTERFACE");
     addLine(frame,247,468,583,468,kEdge);
-    addText(frame,251,488,1.50F,kViolet,"CAMERA & RENDERING");
+    addText(frame,251,488,1.50F,kLime,"CAMERA & RENDERING");
     for (std::size_t i=0; i<labels.size(); ++i) {
         const auto r=settingRect(i);
-        glass(frame,r,i==active?UiColor{.15F,.075F,.24F,.95F}:kInk,i==active?kViolet:kEdge,4);
+        glass(frame,r,i==active?UiColor{.092F,.135F,.021F,.96F}:kInk,i==active?kLime:kEdge,4);
         const bool slider=isSlider(i);
         addText(frame,r.x+14,r.y+(slider?9:18),1.75F,kIvory,labels[i]);
         if (i == kAimAssistSetting) {
-            addText(frame, r.x + r.width - 125, r.y + 18, 1.55F, kLilac, values[i]);
+            addText(frame, r.x + r.width - 125, r.y + 18, 1.55F, kMuted, values[i]);
             continue;
         }
         if (i == kGraphicsPageSetting) {
-            addText(frame, r.x + r.width - 61, r.y + 18, 1.55F, kLilac, "Open >");
+            addText(frame, r.x + r.width - 61, r.y + 18, 1.55F, kMuted, "Open >");
             continue;
         }
-        addText(frame,r.x+r.width-(slider?59:107),r.y+(slider?9:18),1.55F,kLilac,values[i]);
+        addText(frame,r.x+r.width-(slider?59:107),r.y+(slider?9:18),1.55F,kMuted,values[i]);
         if(slider) {
             const auto track=sliderTrack(i);
             const float ratio=std::clamp(fractions[i],0.F,1.F);
-            addProgress(frame,{track.x,track.y+5,track.width,4},ratio,kEdge,kViolet);
-            glass(frame,{track.x+ratio*track.width-4,track.y+1,8,12},kIvory,kViolet,2);
+            addProgress(frame,{track.x,track.y+5,track.width,4},ratio,kEdge,kLime);
+            glass(frame,{track.x+ratio*track.width-4,track.y+1,8,12},kIvory,kLime,2);
         } else {
             const bool enabled=fractions[i]>.5F;
-            glass(frame,{r.x+r.width-54,r.y+15,38,19},enabled?UiColor{.48F,.16F,.78F,1}:kInk,kEdge,4);
+            glass(frame,{r.x+r.width-54,r.y+15,38,19},enabled?UiColor{.54F,.72F,.10F,1}:kInk,kEdge,4);
             glass(frame,{r.x+r.width-(enabled?31:50),r.y+18,12,13},kIvory,kIvory,2);
         }
     }
     glass(frame,{979,180,275,440});
-    icon(frame,Symbol::Interface,997,203,17,kViolet);
-    addText(frame,1023,204,1.38F,kViolet,"SELECTED SETTING");
+    icon(frame,Symbol::Interface,997,203,17,kLime);
+    addText(frame,1023,204,1.38F,kLime,"SELECTED SETTING");
     addText(frame,998,251,2.1F,kIvory,labels[active]);
     addLine(frame,998,302,1231,302,kEdge);
     if (active == kAimAssistSetting) {
-        addText(frame,998,492,1.45F,kViolet,"AVAILABILITY");
+        addText(frame,998,492,1.45F,kLime,"AVAILABILITY");
         addText(frame,998,525,2.35F,kIvory,values[active]);
     } else if (active == kGraphicsPageSetting) {
-        addText(frame,998,580,1.37F,kLilac,"Enter / A     Open");
+        addText(frame,998,580,1.37F,kMuted,"Enter / A     Open");
     } else {
-        addText(frame,998,492,1.45F,kViolet,"CURRENT VALUE");
+        addText(frame,998,492,1.45F,kLime,"CURRENT VALUE");
         addText(frame,998,525,2.85F,kIvory,values[active]);
-        addText(frame,998,580,1.37F,kLilac,"Left / Right    Adjust");
+        addText(frame,998,580,1.37F,kMuted,"Left / Right    Adjust");
     }
     const std::string desc=notes[active];
     const auto split=desc.size()>23?desc.rfind(' ',24):std::string::npos;
-    addText(frame,994,325,1.4F,kLilac,desc.substr(0,split));
-    if (split!=std::string::npos) addText(frame,994,347,1.4F,kLilac,desc.substr(split+1));
+    addText(frame,994,325,1.4F,kMuted,desc.substr(0,split));
+    if (split!=std::string::npos) addText(frame,994,347,1.4F,kMuted,desc.substr(split+1));
 }
 
 
@@ -997,11 +1075,11 @@ void renderAccountTab(
     addMetric(frame, 96.0F, 406.0F, "DAMAGE/MATCH", fixedOne(accountStats.damagePerMatch));
 
     glass(frame,{559,217,546,253});
-    addText(frame, 596.0F, 244.0F, 2.0F, kViolet, "BEST WEAPON");
+    addText(frame, 596.0F, 244.0F, 2.0F, kLime, "BEST WEAPON");
     addMetric(frame, 596.0F, 290.0F, "NAME", accountStats.bestWeapon.displayName);
     addMetric(frame, 596.0F, 324.0F, "ELIMS", std::to_string(accountStats.bestWeapon.eliminations));
     addMetric(frame, 596.0F, 358.0F, "ACCURACY", percent(player::weaponAccuracy(accountStats.bestWeapon)));
-    addText(frame, 596.0F, 410.0F, 2.0F, kLilac, "BEST OPERATOR  " + accountStats.bestOperator.displayName);
+    addText(frame, 596.0F, 410.0F, 2.0F, kMuted, "BEST OPERATOR  " + accountStats.bestOperator.displayName);
 }
 
 void renderMainMenuShell(
@@ -1013,28 +1091,38 @@ void renderMainMenuShell(
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& attachmentSummary,
     const player::AccountStats& accountStats, const dev::GreyboxWorld* prototype) {
-    addRect(frame,0,0,1280,70,{.035F,.025F,.068F,.90F});
+    addRect(frame,0,0,1280,70,{.007F,.010F,.014F,.965F});
     addLine(frame,0,70,1280,70,kEdge);
-    if (tab!=MenuTab::Play) addRect(frame,0,71,1280,589,{.036F,.030F,.071F,.73F});
+    if (tab!=MenuTab::Play && tab!=MenuTab::Character) addRect(frame,0,71,1280,589,{.008F,.012F,.022F,.72F});
+    novacore::render::DebugRect edgeWash{0, 0, 330, 69, {.22F, .36F, .012F, .60F}};
+    edgeWash.surface = novacore::render::UiSurface::HorizontalGradient;
+    edgeWash.endColor = {.06F,.12F,0,0};
+    frame.debugRects.push_back(edgeWash);
+    if (tab == MenuTab::Play || tab == MenuTab::Character) {
+        novacore::render::DebugRect scrim{0, 71, 490, 592, {.005F,.008F,.015F,.61F}};
+        scrim.surface = novacore::render::UiSurface::HorizontalGradient;
+        scrim.endColor = {0,0,0,0};
+        frame.debugRects.push_back(scrim);
+    }
     addTopTabs(frame,tab);
     glass(frame,{977,20,252,36},kInk,kEdge,5);
     addText(frame,1026,31,1.45F,kIvory,shortId(accountStats.accountName,17));
-    addText(frame,1160,32,1.28F,kViolet,"LV  "+std::to_string(accountStats.level));
+    addText(frame,1160,32,1.28F,kLime,"LV  "+std::to_string(accountStats.level));
     constexpr std::array headings{"NEMISIS","GAME MODES","WEAPON LOADOUT","OPERATOR","SETTINGS","ACCOUNT"};
-    addText(frame,56,105,1.36F,kLilac,tab==MenuTab::Play?"P R O J E C T":"P R O J E C T    N E M I S I S");
+    addText(frame,56,105,1.36F,kMuted,tab==MenuTab::Play?"P R O J E C T":"P R O J E C T    N E M I S I S");
     addText(frame,54,132,tab==MenuTab::Play?6.75F:4.7F,kIvory,headings[static_cast<std::size_t>(tab)]);
     if (tab==MenuTab::Play) {
         for (int i=0;i<3;++i) {
             const float x=365+i*13.F;
-            for (int j=0;j<4;++j) addLine(frame,x+j,181,x+17+j,145,kViolet);
+            for (int j=0;j<4;++j) addLine(frame,x+j,181,x+17+j,145,kLime);
         }
     }
-    addRect(frame,0,663,1280,57,{.035F,.025F,.068F,.89F});
+    addRect(frame,0,663,1280,57,{.008F,.010F,.016F,.925F});
     addLine(frame,0,663,1280,663,kEdge);
-    addText(frame,56,683,1.42F,kLilac,"Q / E   or   LB / RB     Tabs");
+    addText(frame,56,683,1.42F,kMuted,"Q / E   or   LB / RB     Tabs");
     if (tab != MenuTab::Settings || graphicsPage || selectedIndex != kAimAssistSetting)
-        addText(frame,322,683,1.42F,kLilac,"Enter / A     Select");
-    addText(frame,548,683,1.42F,kLilac,"Esc / B     Back");
+        addText(frame,322,683,1.42F,kMuted,"Enter / A     Select");
+    addText(frame,548,683,1.42F,kMuted,"Esc / B     Back");
 
 
     switch (tab) {
@@ -1048,7 +1136,7 @@ void renderMainMenuShell(
         renderLoadoutTab(frame, selectedIndex, loadout, attachments, attachmentSummary);
         break;
     case MenuTab::Character:
-        renderCharacterTab(frame, selectedIndex);
+        renderCharacterTab(frame, selectedIndex, attachmentSummary);
         break;
     case MenuTab::Settings:
         break;
@@ -1065,426 +1153,25 @@ void renderLoadingScreen(
     const weapons::AttachmentBuildSummary& attachmentSummary, const dev::GreyboxWorld* prototype) {
     const auto destination = target == GameScreen::OuterFacility ? (prototype ? std::string(prototype->prototype->title) : "Outer Facility") :
         target == GameScreen::DevRange ? "Firing Range" : "Match preview";
-    addRect(frame,0,0,1280,720,{.035F,.025F,.068F,.61F});
+    addRect(frame,0,0,1280,720,{.008F,.012F,.02F,.85F});
     glass(frame,{58,120,745,404},{.056F,.041F,.10F,.86F},kEdge,10);
     if (target == GameScreen::OuterFacility || target == GameScreen::DevRange)
         renderDeploymentPlan(frame,target==GameScreen::DevRange,{82,147,697,350},prototype);
     glass(frame,{819,120,405,404});
-    addText(frame,845,153,1.46F,kViolet,"MISSION DEPLOYMENT");
+    addText(frame,845,153,1.46F,kLime,"MISSION DEPLOYMENT");
     addText(frame,844,200,3.8F,kIvory,destination);
     addLine(frame,845,269,1195,269,kEdge);
-    addText(frame,845,304,1.4F,kLilac,"EQUIPPED");
+    addText(frame,845,304,1.4F,kMuted,"EQUIPPED");
     addText(frame,844,340,2.4F,kIvory,attachmentSummary.effectiveWeapon.displayName);
-    addText(frame,845,391,1.72F,kLilac,std::string(weaponClassName(attachmentSummary.effectiveWeapon.weaponClass)));
+    addText(frame,845,391,1.72F,kMuted,std::string(weaponClassName(attachmentSummary.effectiveWeapon.weaponClass)));
     glass(frame,{58,546,1166,87});
-    addText(frame,81,565,1.55F,kLilac,"DEPLOYING");
+    addText(frame,81,565,1.55F,kMuted,"DEPLOYING");
     addText(frame,1134,563,1.85F,kIvory,percent(progress));
-    addProgress(frame,{81,603,1117,6},progress,kEdge,kViolet);
-    addText(frame,60,667,1.55F,kLilac,"Esc / B    Cancel");
+    addProgress(frame,{81,603,1117,6},progress,kEdge,kLime);
+    addText(frame,60,667,1.55F,kMuted,"Esc / B    Cancel");
 }
 
-void renderHitFeedback(
-    novacore::render::RenderFrameInfo& frame,
-    const dev::DevRangeSessionState& session,
-    const settings::GameplaySettings& settings,
-    const HudLayout& layout) {
-    if (session.hitFeedbackSeconds <= 0.0F) {
-        return;
-    }
-
-    const float remaining = std::clamp(session.hitFeedbackSeconds / dev::kHitFeedbackDurationSeconds, 0.0F, 1.0F);
-    const float opacity = std::min(1.0F, remaining * 2.0F);
-    const auto& hit = session.lastConfirmedHit;
-    auto ink = hit.eliminated ? palette::Warning : palette::TextPrimary;
-    ink[3] *= opacity;
-    if (settings.showHitMarkers) {
-        const float inner = settings.screenShakeScale <= 0.0F ? 8.0F : 6.0F + 3.0F * remaining;
-        const float outer = inner + (hit.eliminated ? 9.0F : 5.0F);
-        for (const float x : {-1.0F, 1.0F}) {
-            for (const float y : {-1.0F, 1.0F}) {
-                const float x0 = 640.0F + x * inner;
-                const float y0 = 360.0F + y * inner;
-                const float x1 = 640.0F + x * outer;
-                const float y1 = 360.0F + y * outer;
-                addHudLine(frame, layout, x0, y0 + 1.0F, x1, y1 + 1.0F, {0.0F, 0.0F, 0.0F, 0.85F * opacity});
-                addHudLine(frame, layout, x0, y0, x1, y1, ink);
-            }
-        }
-    }
-    if (settings.showDamageNumbers) {
-        addHudText(frame, layout, 665.0F, 331.0F, 1.40F, ink, "-" + fixedOne(hit.damageApplied));
-    }
-}
-
-void renderDevRangeHud(
-    novacore::render::RenderFrameInfo& frame,
-    const dev::DevSandboxSample& sample,
-    const weapons::AttachmentBuildSummary& attachmentSummary,
-    const settings::GameSettings& settings,
-    const HudLayout& layout,
-    bool facility,
-    const dev::GreyboxWorld& world,
-    float physicalSightWeight,
-    bool navigationVisible) {
-    const float crosshairGap = 6.0F +
-        (sample.fire.movementSpreadDegrees * 1.4F) -
-        (std::clamp(sample.weapon.adsAlpha, 0.0F, 1.0F) * 1.6F);
-    renderHitFeedback(frame, sample.rangeSession, settings.gameplay, layout);
-
-    MatchHudState vitals;
-    vitals.health = sample.playerHealth.health;
-    vitals.maxHealth = sample.playerHealth.maxHealth;
-    vitals.eliminated = sample.playerHealth.eliminated;
-    vitals.weaponId = sample.weapon.weaponId;
-    vitals.weaponName = attachmentSummary.effectiveWeapon.displayName;
-    vitals.ammo = sample.weapon.ammoInMagazine;
-    vitals.magazineSize = attachmentSummary.effectiveMagazineSize;
-    vitals.reloading = sample.weapon.reloading;
-    vitals.reloadProgress = sample.weapon.reloadProgress;
-    vitals.safeArea = settings.video.menuSafeArea;
-    UiCanvas combat;
-    combat.beginFrame();
-    drawCombatSight(combat, sample.weapon.weaponId, physicalSightWeight, std::max(4.0F, crosshairGap), 12.0F);
-    drawCombatVitals(combat, vitals);
-    if (navigationVisible && !vitals.eliminated && (world.prototype || facility)) {
-        drawCombatMap(combat, world, sample.position, sample.view.yawDegrees, vitals.safeArea);
-    }
-    novacore::render::RenderFrameInfo instruments{};
-    combat.appendToRenderFrame(instruments);
-    for (auto& rect : instruments.debugRects) {
-        rect.x = hudX(layout, rect.x);
-        rect.y = hudY(layout, rect.y);
-        rect.width *= layout.scale;
-        rect.height *= layout.scale;
-        frame.debugRects.push_back(rect);
-    }
-    for (auto& line : instruments.debugLines) {
-        line.x0 = hudX(layout, line.x0);
-        line.x1 = hudX(layout, line.x1);
-        line.y0 = hudY(layout, line.y0);
-        line.y1 = hudY(layout, line.y1);
-        frame.debugLines.push_back(line);
-    }
-    for (auto& text : instruments.debugTexts) {
-        text.x = hudX(layout, text.x);
-        text.y = hudY(layout, text.y);
-        text.scale *= layout.textScale;
-        frame.debugTexts.push_back(std::move(text));
-    }
-    if (sample.movementMode == movement::MovementMode::Sliding) {
-        addHudText(frame, layout, 604.0F, 406.0F, 1.05F, palette::Accent, "SLIDE");
-    } else if (sample.movementMode == movement::MovementMode::WallRunning) {
-        addHudText(frame, layout, 595.0F, 406.0F, 1.05F, palette::Accent, "WALL RUN");
-    }
-
-    if (const auto* prototype = world.prototype) {
-        constexpr UiColor glass{0.065F, 0.049F, 0.105F, 0.92F};
-        constexpr UiColor iris{0.76F, 0.52F, 1.0F, 1.0F};
-        constexpr UiColor silver{0.85F, 0.82F, 0.91F, 1.0F};
-        const float x = layout.safeInsetX, y = layout.safeInsetY;
-        const auto title = std::string(prototype->title);
-        const float space = layout.scale / layout.textScale;
-        appendUiRect(frame, hudRect(layout, x + 4, y, 173.0F, 21.0F), glass);
-        appendUiRect(frame, hudRect(layout, x, y + 4, 4.0F, 17.0F), glass);
-        appendUiRect(frame, hudRect(layout, x + 179, y, 48.0F, 21.0F), glass);
-        addHudLine(frame, layout, x, y + 5, x + 5, y, iris);
-        addHudLine(frame, layout, x + 5, y, x + 85, y, iris);
-        appendUiRect(frame, hudRect(layout, x, y + 23.0F, 227.0F, 16.0F), glass);
-        addHudText(frame, layout, x + 9, y + 4, UiCanvas::fitTextScale(title, 157.0F * space, 1.5F),
-                   palette::TextPrimary, title);
-        addHudText(frame, layout, x + 184, y + 6, 1.0F, world.night ? iris : palette::Warning,
-                   world.night ? "NIGHT" : "DAY");
-        addHudText(frame, layout, x + 8, y + 26, UiCanvas::fitTextScale("T Light   P Respawn   Esc Maps", 212.0F * space, 1.0F),
-                   silver, "T Light   P Respawn   Esc Maps");
-
-        // The game subtracts a rightward mouse delta from view yaw. Map north
-        // faces world +Z, so clockwise bearing runs in the opposite direction.
-        constexpr std::array<const char*, 8> winds{"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
-        const float bearing = std::isfinite(sample.view.yawDegrees) ? std::remainder(-sample.view.yawDegrees, 360.0F) : 0.0F;
-        const int centerTick = static_cast<int>(std::round(bearing / 15.0F));
-        appendUiRect(frame, hudRect(layout, 534.0F, y, 212.0F, 19.0F), glass);
-        for (int tick = centerTick - 4; tick <= centerTick + 4; ++tick) {
-            const float dx = (tick * 15.0F - bearing) * 1.65F;
-            if (std::abs(dx) > 99.0F) continue;
-            const float px = 640.0F + dx;
-            const float height = tick % 3 == 0 ? 5.0F : 3.0F;
-            addHudLine(frame, layout, px, y + 18.0F - height, px, y + 18.0F, silver);
-            if (tick % 3 == 0) {
-                const auto* label = winds[static_cast<std::size_t>((tick / 3 + 8) % 8)];
-                const float halfWidth = UiCanvas::measureText(label, 1.0F).width * 0.5F / space;
-                addHudText(frame, layout, px - halfWidth, y + 2.0F, 1.0F, silver, label);
-            }
-        }
-        addHudLine(frame, layout, 636.0F, y + 22.0F, 640.0F, y + 18.0F, iris);
-        addHudLine(frame, layout, 640.0F, y + 18.0F, 644.0F, y + 22.0F, iris);
-        return;
-    }
-    if (facility) {
-        const auto total = dev::totalTargetCount(sample.targetRange);
-        const auto remaining = dev::aliveTargetCount(sample.targetRange);
-        const float x = layout.safeInsetX;
-        const float y = layout.safeInsetY;
-        addHudPanel(frame, layout, x, y, 280.0F, 74.0F, 3.0F, palette::Accent, true);
-        addHudText(frame, layout, x + 14, y + 9, 1.35F, palette::Accent, "HELION  /  FREIGHT DOCK");
-        std::string detail = "Entering dock";
-        if (total > 0 && remaining == 0) {
-            detail = "P  Replay     Esc  Return";
-        } else if (remaining > 0) {
-            const dev::DevTargetLane* nearest = nullptr;
-            float distance = std::numeric_limits<float>::max();
-            for (const auto& lane : sample.targetRange.lanes) {
-                if (lane.target.eliminated) continue;
-                const float meters = novacore::math::length(lane.target.position - sample.position);
-                if (meters < distance) {
-                    nearest = &lane;
-                    distance = meters;
-                }
-            }
-            if (nearest) detail = nearest->displayName + "   " + std::to_string(std::lround(distance)) + " m";
-        }
-        const std::string objective = total && !remaining ? "Dock secured" :
-            "Clear the dock   " + std::to_string(total - remaining) + " / " + std::to_string(total);
-        addHudText(frame, layout, x + 14, y + 28, 1.9F, palette::TextPrimary, objective);
-        addHudText(frame, layout, x + 14, y + 52, 1.3F, palette::TextSecondary, detail);
-        return;
-    }
-    if (sample.rangeSession.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
-        const auto& drill = sample.rangeSession.drill;
-        addHudPanel(frame, layout, 416, layout.safeInsetY, 508, 84, 10, palette::Success, true);
-        addHudText(frame, layout, 434, layout.safeInsetY + 10, 1.15F, palette::TextSecondary,
-            "MOVEMENT LAB  /  LEDGE RUN");
-        addHudText(frame, layout, 434, layout.safeInsetY + 31, 1.65F, palette::TextPrimary,
-            std::string(dev::devRangeCourseInstruction(drill.courseStage)));
-        addHudText(frame, layout, 434, layout.safeInsetY + 61, 1.05F, palette::TextSecondary,
-            fixedOne(drill.elapsedSeconds) + " s     P  Restart     V  Change drill");
-        return;
-    }
-    addHudPanel(frame, layout, 386.0F, layout.safeInsetY, 508.0F, 84.0F, 10.0F, palette::Success, true);
-    addHudText(
-        frame,
-        layout,
-        404.0F,
-        layout.safeInsetY + 12.0F,
-        0.92F,
-        palette::TextSecondary,
-        "DRILL " + std::string(dev::devRangeDrillVariantName(sample.rangeSession.drill.variant)) +
-            " " + std::string(dev::devRangeDrillStatusName(sample.rangeSession.drill.status)));
-    addHudMetric(frame, layout, 404.0F, layout.safeInsetY + 33.0F, "TIME", fixedOne(sample.rangeSession.drill.timeRemainingSeconds));
-    addHudMetric(frame, layout, 528.0F, layout.safeInsetY + 33.0F, "SCORE", std::to_string(sample.rangeSession.drill.score));
-    addHudMetric(frame, layout, 676.0F, layout.safeInsetY + 33.0F, "TTK", secondsOrDash(sample.rangeSession.drill.latestTtkSeconds));
-    addHudMetric(frame, layout, 786.0F, layout.safeInsetY + 33.0F, "CTRL", percent(sample.rangeSession.drill.recoilControlScore / 100.0F));
-    addHudText(
-        frame,
-        layout,
-        786.0F,
-        layout.safeInsetY + 14.0F,
-        0.70F,
-        palette::TextSecondary,
-        std::string(dev::devRangeDrillObjectiveLabel(sample.rangeSession.drill.variant)));
-    addHudProgress(
-        frame,
-        layout,
-        {404.0F, layout.safeInsetY + 59.0F, 470.0F, 7.0F},
-        dev::devRangeDrillProgress(sample.rangeSession.drill),
-        {0.04F, 0.055F, 0.055F, 0.94F},
-        sample.rangeSession.drill.status == dev::DevRangeDrillStatus::Complete ? palette::Warning : palette::Success);
-
-    const auto activeLaneIndex = sample.targetRange.lanes.empty()
-        ? 0U
-        : std::min(sample.targetRange.activeLaneIndex, sample.targetRange.lanes.size() - 1U);
-    const auto* activeLaneScore = dev::activeDevRangeLaneScore(sample.rangeSession, activeLaneIndex);
-    const auto* activeLane = dev::activeTargetLane(sample.targetRange);
-    const auto laneLabel = activeLaneScore != nullptr && !activeLaneScore->laneName.empty()
-        ? activeLaneScore->laneName
-        : (activeLane != nullptr
-            ? activeLane->displayName
-            : std::string("NO LANE"));
-    const float lanePressure = activeLane != nullptr ? activeLane->pressure01 : 0.0F;
-    addHudText(
-        frame,
-        layout,
-        404.0F,
-        layout.safeInsetY + 68.0F,
-        0.74F,
-        palette::TextSecondary,
-        "LANE " + laneLabel +
-            "  ACC " + (activeLaneScore != nullptr ? percent(dev::devRangeLaneAccuracy(*activeLaneScore)) : "0%") +
-            "  BEST " + (activeLaneScore != nullptr ? secondsOrDash(activeLaneScore->bestTtkSeconds) : "--") +
-            "  PRESS " + percent(lanePressure) +
-            "  LIVE " + std::to_string(dev::aliveTargetCount(sample.targetRange)) + "/" +
-            std::to_string(dev::totalTargetCount(sample.targetRange)));
-
-    if (!sample.rangeSession.eventText.empty()) {
-        addHudText(frame, layout, 536.0F, 248.0F, 1.70F, palette::Accent, sample.rangeSession.eventText);
-    }
-    if (sample.rangeSession.targetRespawnSeconds > 0.0F) {
-        addHudText(frame, layout, 530.0F, 316.0F, 1.00F, palette::Warning, "RESPAWN " + fixedOne(sample.rangeSession.targetRespawnSeconds));
-    }
-}
-
-void renderPlaceholderMode(novacore::render::RenderFrameInfo& frame, GameScreen screen) {
-    const bool tdm = screen == GameScreen::TeamDeathmatch;
-    addHeader(frame, tdm ? "TEAM DEATHMATCH" : "CONTROL", "PLACEHOLDER MODE  -  ESC BACK");
-    addPanel(frame, 76.0F, 236.0F, 640.0F, 148.0F, 10.0F, palette::Accent, true);
-    addText(frame, 98.0F, 272.0F, 3.0F, palette::TextPrimary, tdm ? "MATCH FLOW NEXT" : "OBJECTIVES NEXT");
-    addText(frame, 100.0F, 322.0F, 2.0F, palette::TextSecondary, "SPAWNS TEAMS SCOREBOARD SERVER AUTH");
-    addText(frame, 100.0F, 352.0F, 2.0F, palette::Accent, "This screen already uses loading, tab shell, and gamepad menu navigation.");
-}
-
-void renderDebugOverlay(
-    novacore::render::RenderFrameInfo& frame,
-    DebugPage debugPage,
-    std::string_view debugPageName,
-    std::string_view screenName,
-    const dev::DevSandboxSample& sample,
-    std::string_view rendererBackend,
-    std::string_view vulkanSummary,
-    std::size_t queuedAssets,
-    const assets::DevAssetBindingSummary& assetSummary,
-    const novacore::render::MeshResourceStats& meshStats,
-    const novacore::render::RenderBackendFrameStats& backendFrameStats,
-    const dev::DevRangeRenderSceneStats& sceneStats,
-    const HudLayout& layout) {
-    const float x = layout.safeInsetX;
-    const float y = layout.safeInsetY;
-    addHudPanel(frame, layout, x, y, 364.0F, 166.0F, 10.0F, palette::Accent, true);
-    addHudText(frame, layout, x + 14.0F, y + 13.0F, 1.08F, {0.72F, 0.90F, 0.95F, 1.0F}, "DEBUG " + std::string(debugPageName));
-    addHudText(frame, layout, x + 256.0F, y + 13.0F, 0.78F, palette::TextSecondary, "TAB PAGE");
-    addHudLine(frame, layout, x + 14.0F, y + 35.0F, x + 346.0F, y + 35.0F, {0.08F, 0.28F, 0.32F, 0.82F});
-
-    switch (debugPage) {
-    case DebugPage::Gameplay:
-        addHudMetric(frame, layout, x + 14.0F, y + 48.0F, "SCREEN", std::string(screenName));
-        addHudMetric(frame, layout, x + 14.0F, y + 68.0F, "MODE", std::string(movementModeName(sample.movementMode)));
-        addHudMetric(frame, layout, x + 14.0F, y + 88.0F, "POS", vec3Summary(sample.position));
-        addHudMetric(
-            frame,
-            layout,
-            x + 14.0F,
-            y + 108.0F,
-            "KCC",
-            std::to_string(sample.collision.hitCount) + "h " +
-                std::to_string(sample.collision.contacts.size()) + "c " +
-                std::string(sample.collision.nearWallRunSurface
-                        ? "WallRun"
-                        : sample.collision.mantleCandidate
-                            ? "Mantle"
-                        : sample.collision.onRamp
-                            ? "Ramp"
-                            : sample.collision.stepped ? "Step" : yesNo(sample.collision.blocked)));
-        addHudMetric(
-            frame,
-            layout,
-            x + 14.0F,
-            y + 128.0F,
-            "JUMP",
-            "c " + fixedTwo(sample.coyoteTimeRemaining) +
-                " b " + fixedTwo(sample.jumpBufferRemaining) +
-                " dj " + fixedTwo(sample.doubleJumpBufferRemaining));
-        addHudMetric(
-            frame,
-            layout,
-            x + 190.0F,
-            y + 48.0F,
-            "WEAPON",
-            shortId(sample.weapon.weaponId, 13));
-        addHudMetric(
-            frame,
-            layout,
-            x + 190.0F,
-            y + 68.0F,
-            "AMMO",
-            std::to_string(sample.weapon.ammoInMagazine) + " s" + std::to_string(sample.weapon.shotIndex));
-        addHudMetric(
-            frame,
-            layout,
-            x + 190.0F,
-            y + 88.0F,
-            "TECH",
-            shortId(std::string(movement::movementTechCueName(movement::dominantMovementTechCue(sample.movementTech))), 12));
-        addHudMetric(frame, layout, x + 190.0F, y + 108.0F, "WALL", fixedTwo(sample.wallRunTimeRemaining));
-        addHudMetric(
-            frame,
-            layout,
-            x + 190.0F,
-            y + 128.0F,
-            "SWEEP",
-            sample.collision.sweepHit
-                ? shortId(sample.collision.sweepPrimitiveId, 8) + " " + fixedTwo(sample.collision.sweepFraction)
-                : sample.collision.swept ? contactRoleSummary(sample.collision) : "off");
-        break;
-    case DebugPage::Network:
-        addHudMetric(frame, layout, x + 14.0F, y + 48.0F, "CMD TX", std::to_string(sample.netBridge.sentCommandPackets));
-        addHudMetric(frame, layout, x + 14.0F, y + 68.0F, "CMD RX", std::to_string(sample.netBridge.receivedCommandPackets));
-        addHudMetric(frame, layout, x + 14.0F, y + 88.0F, "PENDING", std::to_string(sample.network.pendingCommandCount));
-        addHudMetric(frame, layout, x + 14.0F, y + 108.0F, "ACK", std::to_string(sample.netBridge.lastAcknowledgedTick));
-        addHudMetric(
-            frame,
-            layout,
-            x + 14.0F,
-            y + 128.0F,
-            "PRED",
-            std::to_string(sample.prediction.storedSamples) + "/" +
-                std::to_string(sample.prediction.unacknowledgedTickSpan));
-        addHudMetric(frame, layout, x + 190.0F, y + 48.0F, "ACK TX", std::to_string(sample.netBridge.sentAckPackets));
-        addHudMetric(frame, layout, x + 190.0F, y + 68.0F, "ACK RX", std::to_string(sample.netBridge.receivedAckPackets));
-        addHudMetric(frame, layout, x + 190.0F, y + 88.0F, "SCENE", std::to_string(sceneStats.worldBoxCount) + "B " + std::to_string(sceneStats.meshInstanceCount) + "M");
-        addHudMetric(frame, layout, x + 190.0F, y + 108.0F, "SKIP", std::to_string(sceneStats.skippedMeshInstanceCount));
-        addHudMetric(
-            frame,
-            layout,
-            x + 190.0F,
-            y + 128.0F,
-            "ERR",
-            sample.prediction.hasLatestError
-                ? fixedTwo(sample.prediction.latestError.positionErrorMeters) + "m"
-                : "--");
-        addHudMetric(
-            frame,
-            layout,
-            x + 14.0F,
-            y + 148.0F,
-            "SNAP",
-            std::to_string(sample.snapshots.storedSnapshots) + " n" +
-                std::to_string(sample.snapshots.newestServerTick));
-        break;
-    case DebugPage::Assets:
-        addHudMetric(frame, layout, x + 14.0F, y + 48.0F, "RENDER", std::string(rendererBackend));
-        addHudMetric(frame, layout, x + 14.0F, y + 68.0F, "VULKAN", shortId(std::string(vulkanSummary), 20));
-        addHudMetric(frame, layout, x + 14.0F, y + 88.0F, "SWAP", std::to_string(backendFrameStats.swapchainWidth) + "x" + std::to_string(backendFrameStats.swapchainHeight));
-        addHudMetric(frame, layout, x + 14.0F, y + 108.0F, "FRAME", std::to_string(backendFrameStats.submittedFrames));
-        addHudMetric(frame, layout, x + 190.0F, y + 48.0F, "MESH CPU", std::to_string(meshStats.registeredResources) + "/" + std::to_string(assetSummary.requiredAssetCount));
-        addHudMetric(frame, layout, x + 190.0F, y + 68.0F, "GPU", std::to_string(meshStats.residentResources) + "r " + std::to_string(meshStats.pendingUploadResources) + "p");
-        addHudMetric(
-            frame,
-            layout,
-            x + 190.0F,
-            y + 88.0F,
-            "DRAW",
-            std::to_string(backendFrameStats.lastSkyDrawCount) + "S " +
-                std::to_string(backendFrameStats.lastWorldBoxCount) + "B " +
-                std::to_string(backendFrameStats.lastWorldMeshCount) + "M");
-        addHudMetric(frame, layout, x + 190.0F, y + 108.0F, "UI", std::to_string(backendFrameStats.lastUiRectCount) + "R " + std::to_string(backendFrameStats.lastUiTextCount) + "T");
-        addHudMetric(
-            frame,
-            layout,
-            x + 190.0F,
-            y + 128.0F,
-            "MAT",
-            std::to_string(sceneStats.materialFallbackProfileCount) + "f " +
-                std::to_string(sceneStats.activeLanePressurePrimitiveCount) + "p");
-        addHudMetric(
-            frame,
-            layout,
-            x + 14.0F,
-            y + 128.0F,
-            "QUEUE",
-            std::to_string(meshStats.uploadQueueLength + queuedAssets) + " q " +
-                std::to_string(meshStats.gpuUploadSuccessCount) + "/" +
-                std::to_string(meshStats.gpuUploadAttemptCount) + " up");
-        break;
-    }
-}
+#include "menu/GameOverlays.inl"
 
 } // namespace
 
@@ -1544,9 +1231,10 @@ void GameMenu::update(
         updateTrainingPause(actions, settings, loadout, attachments, pointer, pointerMoved);
         return;
     }
-    const bool localRange = allowTrainingPause && screen_ == GameScreen::DevRange;
+    const bool localRange = gameplayActive();
     if (localRange && pressed(actions, input::actions::TrainingPause)) {
         pausePage_ = PausePage::Actions;
+        pauseReturnToLobby_ = allowTrainingPause;
         selectedIndex_ = 0;
         return;
     }
@@ -1578,7 +1266,7 @@ void GameMenu::update(
     }
 
     if (screen_ != GameScreen::MainMenu) {
-        if (!localRange && (pressed(actions, input::actions::MenuBack) || pressed(actions, input::actions::SelectMainMenu))) {
+        if (!localRange && (pressed(actions, input::actions::MenuBack) || pressed(actions, input::actions::TrainingPause) || pressed(actions, input::actions::SelectMainMenu))) {
             setScreen(GameScreen::MainMenu);
         }
         return;
@@ -1589,6 +1277,7 @@ void GameMenu::update(
         else setTab(MenuTab::Play);
         return;
     }
+    if (tab_ == MenuTab::Settings && pointer.wheel != 0.0F) adjustSelection(pointer.wheel > 0.0F ? -1 : 1);
     if (pressed(actions, input::actions::MenuDown)) {
         adjustSelection(1);
     }
@@ -1625,12 +1314,24 @@ void GameMenu::update(
         activateSelection(settings, loadout, attachments);
     }
 
-    if (screen_ == GameScreen::MainMenu && pointer.available && (pointerMoved || pointer.primaryPressed)) {
+    if (screen_ == GameScreen::MainMenu && pointer.available && (pointerMoved || pointer.primaryPressed) && (pointer.wheel == 0.0F || pointer.primaryPressed)) {
         updatePointer(pointer, settings, loadout, attachments);
     }
 }
 
 void GameMenu::updateFrame(double deltaSeconds, bool playableResourcesReady) {
+    // Eased 90 ms focus cue. Input always uses the final hit boxes.
+    constexpr float focusDuration = 0.09F;
+    const auto dt = std::isfinite(deltaSeconds) ? static_cast<float>(std::clamp(deltaSeconds, 0.0, .1)) : 0.0F;
+    if (previousFocus_ != selectedIndex_ || previousTab_ != tab_ || previousPause_ != pausePage_) {
+        previousFocus_ = selectedIndex_;
+        previousTab_ = tab_;
+        previousPause_ = pausePage_;
+        focusAge_ = 0;
+    }
+    focusAge_ = std::min(1.0F, focusAge_ + dt / focusDuration);
+    tabPosition_ += (static_cast<float>(tab_) - tabPosition_) * (1.0F - std::exp(-26.0F * dt));
+    uiClock_ = std::fmod(uiClock_ + static_cast<float>(std::clamp(deltaSeconds, 0.0, 0.1)), 1000.0F);
     if (screen_ != GameScreen::Loading) {
         return;
     }
@@ -1701,8 +1402,20 @@ void GameMenu::appendRenderCommands(
     const weapons::AttachmentBuildSummary& attachmentSummary,
     const player::AccountStats& accountStats,
     float physicalSightWeight,
-    bool navigationVisible) const {
+    bool navigationVisible, bool debugOnly) const {
+#if defined(NOVACORE_RENDER_HAS_UI_SURFACES)
+    frame.menuBackdropBlur = (trainingPaused() || (screen_ == GameScreen::MainMenu && tab_ == MenuTab::Settings)) ? 0.8F : 0.0F;
+#endif
     const auto layout = makeHudLayout(backendFrameStats, settings);
+    const auto drawDiagnostics = [&] {
+        if (debugOverlayEnabled_ && !trainingPaused())
+            renderDebugOverlay(frame, debugPage_, debugPageName(), screenName(), sample, rendererBackend,
+                vulkanSummary, queuedAssets, assetSummary, meshStats, backendFrameStats, sceneStats, layout);
+    };
+    if (debugOnly) {
+        drawDiagnostics();
+        return;
+    }
     addRect(frame, 0.0F, 0.0F, layout.screenWidth, layout.screenHeight, {0.0F, 0.0F, 0.0F, 0.05F});
 
     const auto firstRect = frame.debugRects.size();
@@ -1712,6 +1425,18 @@ void GameMenu::appendRenderCommands(
         renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary, prototypePreview());
     } else if (screen_ == GameScreen::MainMenu) {
         renderMainMenuShell(frame, tab_, selectedIndex_, graphicsSettingsOpen_, loadout, attachments, attachmentSummary, accountStats, prototypePreview());
+        if (tab_ == MenuTab::Play && (!frame.camera3D.enabled || frame.worldMeshes.empty())) {
+            addText(frame, 509, 635, 1.16F, kMuted, "PREPARING LOBBY");
+            const float phase = settings.video.reducedMotion ? 0.6F : 0.35F + 0.3F * std::sin(uiClock_ * 3.0F);
+            for (int i = 0; i < 5; ++i)
+                addRect(frame, 630.F + i * 13.F, 638, 8, 3, {0.72F, 0.95F, 0.12F, phase});
+        }
+        if (!settings.video.reducedMotion) {
+            const auto focused = tabRect(static_cast<std::size_t>(tab_));
+            const float shimmer = 0.35F + 0.25F * std::sin(uiClock_ * 2.4F);
+            addRect(frame, tabRect(0).x + tabPosition_ * 142.0F, focused.y + focused.height + 8,
+                    focused.width, 3, {0.61F, 0.94F, 0.025F, shimmer + .35F});
+        }
         if (tab_ == MenuTab::Gamemodes && matchError_ == MatchError::DuelServer) {
             addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
         } else if (tab_ == MenuTab::Play && matchError_) {
@@ -1731,25 +1456,20 @@ void GameMenu::appendRenderCommands(
         renderSettingsTab(frame, selectedIndex_, settings, graphicsSettingsOpen_, vulkanGraphicsAvailable_, backendFrameStats);
     }
 
+    if (!settings.video.reducedMotion && focusAge_ < 1.F &&
+        (screen_ == GameScreen::MainMenu || trainingPaused())) {
+        const auto focus = pausePage_ == PausePage::Actions
+            ? UiRect{98, 287 + 64.0F * static_cast<float>(selectedIndex_), 402, 52}
+            : graphicsSettingsOpen_ ? graphicsSettingRect(selectedIndex_, selectedIndex_) : menuRowRect(tab_, selectedIndex_);
+        if (focus.width > 0) {
+            const float eased = 1.F - (1.F - focusAge_) * (1.F - focusAge_);
+            addRect(frame, focus.x, focus.y + 2, focus.width * eased, 2, {0.7F, 1, .06F, 1 - eased});
+        }
+    }
     if (!gameplayActive()) {
         fitInterfaceCanvas(frame, backendFrameStats, firstRect, firstLine, firstText);
     }
-    if (debugOverlayEnabled_ && !trainingPaused()) {
-        renderDebugOverlay(
-            frame,
-            debugPage_,
-            debugPageName(),
-            screenName(),
-            sample,
-            rendererBackend,
-            vulkanSummary,
-            queuedAssets,
-            assetSummary,
-            meshStats,
-            backendFrameStats,
-            sceneStats,
-            layout);
-    }
+    drawDiagnostics();
 }
 
 GameScreen GameMenu::screen() const {
@@ -1779,6 +1499,11 @@ DebugPage GameMenu::debugPage() const {
 
 float GameMenu::loadingProgress() const {
     return loadingProgress_;
+}
+
+float GameMenu::operatorPreviewYaw() const {
+    return screen_ == GameScreen::MainMenu && tab_ == MenuTab::Character && selectedIndex_ < inspectionAngles.size()
+        ? inspectionAngles[selectedIndex_] : 0.F;
 }
 
 std::size_t GameMenu::selectedIndex() const {
@@ -1852,6 +1577,8 @@ std::string_view GameMenu::debugPageName() const {
         return "Gameplay";
     case DebugPage::Network:
         return "Network";
+    case DebugPage::Rendering:
+        return "Rendering";
     case DebugPage::Assets:
         return "Assets";
     }
@@ -2011,6 +1738,11 @@ void GameMenu::adjustCurrentValue(
             case GraphicsSetting::SkyReflections: video.skyReflectionsEnabled = !video.skyReflectionsEnabled; break;
             case GraphicsSetting::TrainingFog: video.trainingFogEnabled = !video.trainingFogEnabled; break;
             case GraphicsSetting::TrainingAtmosphere: video.atmosphericEffectsEnabled = !video.atmosphericEffectsEnabled; break;
+            case GraphicsSetting::Gtao: video.gtaoEnabled = !video.gtaoEnabled; break;
+            case GraphicsSetting::Temporal: video.temporalEnabled = !video.temporalEnabled; break;
+            case GraphicsSetting::ScreenReflections: video.ssrEnabled = !video.ssrEnabled; break;
+            case GraphicsSetting::ReduceMotion: video.reducedMotion = !video.reducedMotion; break;
+            case GraphicsSetting::IndirectLight: video.indirectLightEnabled = !video.indirectLightEnabled; break;
             case GraphicsSetting::WorldQuality:
                 video.worldQuality = cycleChoice(settings::kWorldQualityLevels, video.worldQuality, direction);
                 break;
@@ -2098,9 +1830,16 @@ void GameMenu::updatePointer(
         return;
     }
 
-    if (tab_ == MenuTab::Play && pointer.primaryPressed && pointerInside(pointer, {kPlayMap.x,kPlayMap.y,kPlayMap.width,kPlayMap.height+30})) {
+    if (tab_ == MenuTab::Play && pointer.primaryPressed && pointerInside(pointer, kPlayModes)) {
+        setTab(MenuTab::Gamemodes); return;
+    }
+    if (tab_ == MenuTab::Play && pointer.primaryPressed && pointerInside(pointer, kPlayDuel)) {
+        setTab(MenuTab::Gamemodes);
+        activateSelection(settings, loadout, attachments); return;
+    }
+    if (tab_ == MenuTab::Play && pointer.primaryPressed && pointerInside(pointer, menuRowRect(MenuTab::Play, 0)) && pointer.x >= 1150.0F) {
         selectedIndex_ = 0;
-        cyclePrototype(pointer.x < kPlayMap.x+kPlayMap.width*.5F ? -1 : 1);
+        cyclePrototype(pointer.x < 1187.0F ? -1 : 1);
         return;
     }
     if (tab_==MenuTab::Loadout && pointer.primaryPressed) {
@@ -2124,13 +1863,19 @@ void GameMenu::updatePointer(
                 return;
             }
             if (!vulkanGraphicsAvailable_) return;
-            for (std::size_t i = 0; i < kGraphicsEntries.size(); ++i) {
-                const auto row = graphicsSettingRect(i);
+            const auto first = graphicsFirst(selectedIndex_);
+            if (pointer.primaryPressed && pointerInside(pointer, kGraphicsPrevious) && first > 0) {
+                selectedIndex_ = first - 1; return;
+            }
+            if (pointer.primaryPressed && pointerInside(pointer, kGraphicsNext) && first + kGraphicsVisible < kGraphicsEntries.size()) {
+                selectedIndex_ = first + kGraphicsVisible; return;
+            }
+            for (std::size_t i = first; i < std::min(first + kGraphicsVisible, kGraphicsEntries.size()); ++i) {
+                const auto row = graphicsSettingRect(i, selectedIndex_);
                 if (!pointerInside(pointer, row)) continue;
                 selectedIndex_ = i;
                 if (pointer.primaryPressed) {
-                    const float leftArrowX = row.x + row.width - 154;
-                    const auto previous = pointer.x >= leftArrowX - 10 && pointer.x <= leftArrowX + 14;
+                    const auto previous = pointerInside(pointer, {row.x + 427, row.y + 4, 33, 29});
                     adjustCurrentValue(previous ? -1 : 1, settings, loadout, attachments);
                 }
                 return;
@@ -2198,6 +1943,9 @@ void GameMenu::cycleDebugPage() {
         debugPage_ = DebugPage::Assets;
         break;
     case DebugPage::Assets:
+        debugPage_ = DebugPage::Rendering;
+        break;
+    case DebugPage::Rendering:
         debugPage_ = DebugPage::Gameplay;
         break;
     }
