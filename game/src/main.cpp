@@ -272,6 +272,19 @@ int main(int argc, char** argv) {
         } else if (argument == "--menu") {
             gameOptions.autoEnterDevRange = false;
             gameOptions.lockDevRange = false;
+        } else if (argument == "--traversal-check") {
+#if defined(NEMISIS_PROJECT_FPS_PREVIEW) && defined(NEMISIS_ENABLE_HAND_IK)
+            if (argc != 2) return 2;
+            gameOptions.traversalCheck = true;
+            gameOptions.projectRifleReady = true;
+            gameOptions.projectFPSPreview = true;
+            gameOptions.firstPersonHandIK = true;
+            gameOptions.materialTextures = true;
+            gameOptions.requireVulkanRenderer = true;
+#else
+            std::cerr << "Traversal check needs Project FPS and hand IK\n";
+            return 2;
+#endif
         } else if (argument == "--a1-landing-check" || argument == "--a1-handling-check" || argument == "--a1-cell-interrupt-check" ||
                    argument == "--m4-handling-check" || argument == "--a1-showcase-survey") {
             if (argument == "--a1-cell-interrupt-check") {
@@ -503,6 +516,7 @@ int main(int argc, char** argv) {
             if (gameOptions.prototypeCameraSurvey) frameCount = surveyCaptureFrame.value_or(surveyFrames - 1) + 1;
             if (gameOptions.a1ShowcaseSurvey) frameCount = 128;
             if (gameOptions.a1LandingCheck) frameCount = 200;
+            if (gameOptions.traversalCheck) frameCount = 300;
             if (gameOptions.a1HandlingCheck) frameCount = 270;
             std::vector<double> handlingFrameMs;
             if (gameOptions.a1HandlingCheck) handlingFrameMs.reserve(frameCount);

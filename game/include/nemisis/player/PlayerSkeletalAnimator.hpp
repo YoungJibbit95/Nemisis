@@ -104,9 +104,19 @@ class PlayerSkeletalAnimator final {
         std::optional<novacore::math::Vec3> plantedAnkle;
     };
 
+    struct TraversalRig final {
+        novacore::animation::JointIndex pelvis{};
+        std::array<std::optional<novacore::animation::JointIndex>, 2> bodyRoots{};
+        std::array<std::optional<novacore::animation::JointIndex>, 2> chestRoots{};
+        std::array<ObserverLeg, 2> legs{};
+        float legLength = 0.0F;
+    };
+
     [[nodiscard]] bool bindObserverGait();
     [[nodiscard]] bool sampleObserverGait(const CharacterAnimationFrame& frame, float deltaSeconds,
                                           const std::optional<ObserverGaitRoot>& root);
+    [[nodiscard]] bool bindTraversalRig();
+    [[nodiscard]] bool sampleTraversalPose(const CharacterAnimationFrame& frame, float deltaSeconds);
     [[nodiscard]] const novacore::animation::AnimationClip* selectClip(CharacterAnimationClip clip) const;
     [[nodiscard]] const novacore::animation::AnimationClip*
     findClipByHints(std::initializer_list<std::string_view> hints) const;
@@ -132,6 +142,8 @@ class PlayerSkeletalAnimator final {
     bool samplePending_ = false;
     novacore::animation::AnimationRuntime runtime_;
     PlayerHandConstraintRig handRig_{};
+    std::optional<WallBracePose> lastBrace_{};
+    float withdrawalAge_ = 0.0F;
     novacore::animation::LocalPose constrainedLocal_;
     novacore::animation::GlobalPose constrainedGlobal_;
     bool constrainedPoseReady_ = false;
@@ -142,6 +154,9 @@ class PlayerSkeletalAnimator final {
     novacore::math::Vec3 observerTravel_{};
     float observerGaitPhase_ = 0.0F;
     float observerGaitWeight_ = 0.0F;
+    TraversalRig traversalRig_{};
+    float traversalRise_ = 0.0F;
+    float traversalFall_ = 0.0F;
     std::array<novacore::animation::JointIndex, 2> projectAimChest_{};
     const novacore::animation::AnimationClip* activeClip_ = nullptr;
     const novacore::animation::AnimationClip* landClip_ = nullptr;

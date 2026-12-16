@@ -200,6 +200,8 @@ void testSlideWallRunAndMantleProduceDistinctPoses() {
     expect(wallFrame.locomotionClip == nemisis::player::CharacterAnimationClip::WallRun, "wallrun clip is selected");
     expect(wallFrame.wallRunAlpha > 0.95F, "wallrun alpha blends in quickly");
     expect(wallFrame.wallRunLean > 0.70F, "wallrun lean follows camera roll");
+    expect(wallFrame.firstPersonBodyRollDegrees < 0 && wallFrame.thirdPersonBodyRollDegrees < 0,
+           "both fallback body poses lean away from a right wall");
     expect(mantleFrame.locomotionClip == nemisis::player::CharacterAnimationClip::Mantle, "mantle clip is selected");
     expect(mantleFrame.mantleAlpha > 0.50F, "mantle alpha respects progress");
     expect(mantleFrame.mantleReachAlpha > 0.95F, "mantle reach cue drives left-hand animation");
@@ -587,9 +589,43 @@ void testSkeletonPoseAndSocketsAreQueryable() {
         "event markers expose stable debug names");
 }
 
+void testWallAndCastTiming() {
+    using namespace nemisis;
+    player::CharacterAnimationState state{};
+    auto input = baseInput();
+    input.movementMode = movement::MovementMode::WallRunning;
+    input.facingRight = {-1, 0, 0};
+    input.movementTech.wallRunNormal = {-1, 0, 0};
+    input.cameraRollDegrees = 0.0F;
+    const auto wall = evaluate(state, input, 10);
+    expect(wall.wallRunLean < -.99F, "wall side comes from contact even for observers without camera roll");
+    expect(wall.firstPersonBodyRollDegrees > 0 && wall.thirdPersonBodyRollDegrees > 0,
+           "both fallback body poses lean away from a left wall");
+    input.movementMode = movement::MovementMode::Airborne;
+    const auto detach = evaluate(state, input);
+    expect(detach.wallRunLean > wall.wallRunLean && detach.wallRunLean < -.5F,
+           "the torso releases the last wall over several ticks");
+    (void)evaluate(state, input, 10);
+    movement::triggerDoubleJumpPlatform(input.movementTech, {});
+    const auto start = evaluate(state, input);
+    input.movementTech.doubleJumpPlatformThrown = false;
+    const auto release = evaluate(state, input, 3);
+    input.movementTech.energyPlatformInFlight = false;
+    input.movementTech.energyPlatformSeconds = movement::kEnergyPlatformCueSeconds;
+    const auto follow = evaluate(state, input, 7);
+    expect(start.platformThrowAlpha > 0 && start.platformThrowAlpha < .5F &&
+        release.platformThrowAlpha > .95F && std::abs(release.platformThrowPhase - .48F) < .001F &&
+        follow.platformThrowPhase > release.platformThrowPhase,
+        "the hand casts at boot crossing and the platform flash cannot restart it");
+    const auto settled = evaluate(state, input, 15);
+    expect(settled.platformThrowAlpha == 0.0F && settled.energyPlatformAlpha > 0,
+        "gesture completion is independent of the platform lifetime");
+}
+
 } // namespace
 
 int main() {
+    testWallAndCastTiming();
     testRemotePoseCadenceSpreadsElevenPeers();
     testRenderedMatchRootsFollowSharedHostTime();
     testIdleProducesBreathingViewmodelPose();

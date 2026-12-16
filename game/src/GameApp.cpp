@@ -3,6 +3,7 @@
 #include "nemisis/net/MatchRules.hpp"
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
+#include "dev/TraversalCheck.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
 #include "nemisis/render/ShowcaseAtmosphere.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
@@ -20,6 +21,7 @@
 #include "nemisis/weapons/WeaponShot.hpp"
 #include "assets/PlayableMeshResidency.hpp"
 #include "player/HandPoseTrace.hpp"
+#include "player/locomotion/TraversalContacts.hpp"
 
 #include "novacore/core/Log.hpp"
 #include "novacore/ecs/Components.hpp"
@@ -470,6 +472,7 @@ void GameApp::onShutdown() {
 void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     auto context = frame;
     confirmedCameraTravel_ = {};
+    supportWall_.reset();
     if (matchRequested() && menu_.gameplayActive()) {
         auto fixedTimer = measureMatchPhase(matchProfile_.cpu.fixedMs);
         if (options_.profileMatch) ++matchProfile_.cpu.fixedTicks;
@@ -526,7 +529,11 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     auto command = devConsole_.isOpen() ? player::PlayerInputCommand{} :
         gameplayInputBuffer_.consumeTick(actions_, context.tickIndex);
     command.tick = context.tickIndex;
-    if (options_.a1HandlingCheck) {
+    if (options_.traversalCheck) {
+        command = dev::traversalCheckInput(context.tickIndex,
+            *world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_),
+            *world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_), cameraRig_, characterAnimation_);
+    } else if (options_.a1HandlingCheck) {
         command = {};
         command.tick = context.tickIndex;
         if (command.tick == 0) {
@@ -586,6 +593,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             collisionWorld, movementCommand, forward, static_cast<float>(context.fixedDeltaSeconds));
         confirmedCameraTravel_ = player::confirmedCameraTravel(
             collisionSample, previousFeet, *movementState, previousCrouchFraction);
+        supportWall_ = player::confirmedSupportWall(greyboxWorld_, collisionSample, *movementState);
         if (auto* transform = world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_);
             transform != nullptr) {
             transform->position = movementState->position;
@@ -794,6 +802,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
                 static_cast<float>(context.fixedDeltaSeconds),
                 settings_.gameplay.screenShakeScale,
                 movementState->wallRunNormal,
+                movementState->landedThisTick ? movementState->lastLandingSpeed : 0.0F,
             });
         if (auto* cameraTransform = world_.getComponent<novacore::ecs::TransformComponent>(cameraEntity_);
             cameraTransform != nullptr) {
@@ -1012,7 +1021,8 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
                 ? player::projectWeaponChestFollowWeight(armsAnimationFrame, cameraRig_.adsAlpha,
                       cameraRig_.view.pitchDegrees, !usesProjectRifleReady())
                 : 0.0F,
-            cameraRig_.view.pitchDegrees + armsAnimationFrame.thirdPersonBodyPitchDegrees,
+            cameraRig_.view.pitchDegrees +
+                player::projectRootWeight(armsAnimationFrame) * armsAnimationFrame.thirdPersonBodyPitchDegrees,
             view != nullptr ? cameraRig_.view.yawDegrees - view->yawDegrees : 0.0F,
         };
         const auto grip = presentedWeaponId() == "sidearm_01" ? player::PlayerGripPose::Sidearm :
@@ -1084,6 +1094,7 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
             *firstPersonPresentation_->rightGripWorld, *firstPersonPresentation_->leftGripWorld};
         handTargets->projectRifleGrip = projectRig && firstPersonPresentation_->weaponAssetId == dev::kProjectReadyWeaponAssetId;
         handTargets->projectSupportRelease = firstPersonPresentation_->projectSupportRelease;
+        player::applyTraversalContacts(*handTargets, armsAnimationFrame, presentationDesc.player.weapon, supportWall_);
         if (presentationDesc.a1MatchPrimary || presentationDesc.projectRifleReady) {
             animator.fitElbowPolesToHands(*handTargets);
         } else if (a1Rifle) {
@@ -1420,7 +1431,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         frameInfo.debugRects.push_back({w*0.5F-4,h*0.5F,9,1,{1,1,1,1}});
         frameInfo.debugRects.push_back({w*0.5F,h*0.5F-4,1,9,{1,1,1,1}});
         frameInfo.debugTexts.push_back({12,12,2,{1,1,1,1},"AUTHORED MAP | P RESET | ESC EXIT"});
-    } else if (!options_.cameraSurvey()) menu_.appendRenderCommands(
+    } else if (!options_.cameraSurvey() && !options_.traversalCheck) menu_.appendRenderCommands(
         frameInfo,
         devSandbox_.latestSample(),
         greyboxWorld_,
@@ -1611,6 +1622,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                       << camera.rollDegrees << ',' << camera.verticalFovDegrees << '\n';
         }
         novacore::animation::Mat4 right, left;
+        if (options_.traversalCheck) {
+            dev::traceTraversalCheck(traversalWitnesses_, latestCharacterAnimationFrame_,
+                                     skeletalArmsAnimator_.stats().handConstraints, frameInfo.camera3D.rollDegrees,
+                                     frameInfo.camera3D.verticalFovDegrees, context.tickIndex);
+        }
         const bool m4 = usesProjectRifleReady();
         if (!pose || !pose->rightGripWorld || !pose->leftGripWorld ||
             !skeletalArmsAnimator_.socketTransform(m4 ? "socket_palm_r" : "socket_hand_r", right) ||
@@ -2913,7 +2929,14 @@ dev::DevRangePlayerRenderState GameApp::currentPlayerRenderState() const {
     if (const auto* movementState = world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_);
         movementState != nullptr) {
         state.position = movementState->position;
-        if (movementState->crouched || movementState->mode == movement::MovementMode::Sliding) {
+        // The motor can shrink the capsule on the first slide tick.
+        // Follow the animated eye into a slide only where a standing capsule fits.
+        const bool enteringSlide = movementState->mode == movement::MovementMode::Sliding &&
+            latestCharacterAnimationFrame_.slideAlpha < 1.0F && usesProjectRig();
+        if ((movementState->crouched || movementState->mode == movement::MovementMode::Sliding) &&
+            !(enteringSlide && dev::canStandFromCrouch(
+                physicsProps_ ? physicsProps_->collisionWorld() : staticCollision_,
+                state.position, movementState->crouchFraction))) {
             stanceEyeCeiling = player::gameplayEyePosition(
                 state.position, movementState->mode, movementState->crouchFraction).y;
         }
@@ -2974,6 +2997,9 @@ dev::DevRangePlayerRenderState GameApp::currentPlayerRenderState() const {
             // Keep the head-excluded body and hands with the eye in low passages.
             state.projectStanceOffsetY = std::min(0.0F, stanceEyeCeiling - state.cameraPosition.y);
             state.cameraPosition.y += state.projectStanceOffsetY;
+            // Keep the eye on its animated socket with only the inertial
+            // residual. The skeletal gait already supplies the stride.
+            state.cameraPosition.y += cameraRig_.airEyeOffset - cameraRig_.landingEyeOffset;
         } else if (hasCharacterAnimationFrame_) {
             throw std::runtime_error("Project FPS animated eye attachment is unavailable");
         }

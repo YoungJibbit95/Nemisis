@@ -1,6 +1,7 @@
 #include "nemisis/player/PlayerCameraRig.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "novacore/render/CameraProjection.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -321,8 +322,16 @@ void testWallContactAndReducedMotion() {
     input.wallRunNormal.x = -1.0F;
     CameraRigState leftState{};
     const auto left = updateCameraRig(leftState, input);
-    expect(right.rollDegrees > 0.0F && left.rollDegrees < 0.0F,
-           "rotating toward either wall follows the contact side with the same forward motion");
+    const auto cameraUp = [](float roll) {
+        return novacore::render::cameraFrame({.rollDegrees = roll}).up;
+    };
+    expect(cameraUp(right.rollDegrees).x > 0.0F && cameraUp(left.rollDegrees).x < 0.0F,
+           "camera up points away from each wall in the renderer's coordinate frame");
+    input.visualMotionScale = .65F;
+    CameraRigState normalState{};
+    const auto normal = updateCameraRig(normalState, input);
+    expect(normal.rollDegrees < -14.0F && normal.rollDegrees >= left.rollDegrees,
+           "default shake keeps a clear, bounded bank on the left wall");
 
     input.visualMotionScale = 0.0F;
     input.authoredView = {30.0F, -10.0F};
@@ -406,9 +415,54 @@ void testGroundedCrouchBlendsCameraStrideAndSprintFov() {
     expect(crouchPeak > 0.0F && crouchPeak < walkPeak * 0.75F, "crouched gait retains a quieter stride");
 }
 
+void testTraversalViewEnvelopes() {
+    using namespace nemisis;
+    player::CameraRigInput input{};
+    input.playerVelocity = {0, 0, 8.6F};
+    input.sprintHeld = true;
+    const auto sample = [&](movement::MovementMode mode) {
+        player::CameraRigState state{};
+        input.movementMode = mode;
+        return player::updateCameraRig(state, input);
+    };
+    const auto running = sample(movement::MovementMode::Grounded);
+    const auto sliding = sample(movement::MovementMode::Sliding);
+    input.wallRunNormal = {1, 0, 0};
+    const auto wall = sample(movement::MovementMode::WallRunning);
+    expect(wall.rollDegrees >= 14 && wall.rollDegrees < 19, "full wall bank stays legible");
+    expect(running.verticalFovDegrees < sliding.verticalFovDegrees &&
+        sliding.verticalFovDegrees < wall.verticalFovDegrees && wall.verticalFovDegrees <= 83,
+        "distinct speed envelopes do not stack held sprint with traversal");
+    input.sprintHeld = false;
+    expectNear(sample(movement::MovementMode::Sliding).verticalFovDegrees, sliding.verticalFovDegrees,
+        .001F, "slide owns the lens even with sprint released");
+    input.weapon.adsAlpha = 1.0F;
+    expectNear(sample(movement::MovementMode::Grounded).verticalFovDegrees,
+        sample(movement::MovementMode::WallRunning).verticalFovDegrees, .001F,
+        "settled aim preserves its visual magnification");
+    input = {};
+    player::CameraRigState state{};
+    (void)player::updateCameraRig(state, input);
+    input.movementMode = movement::MovementMode::Airborne;
+    input.playerVelocity.y = 6.0F;
+    for (int i = 0; i < 10; ++i) (void)player::updateCameraRig(state, input);
+    expect(state.airEyeOffset < -.007F && state.airEyeOffset > -.017F, "bounded inertial takeoff");
+    input.playerVelocity.y = -7.0F;
+    for (int i = 0; i < 10; ++i) (void)player::updateCameraRig(state, input);
+    expect(state.airEyeOffset > .006F && state.airEyeOffset < .017F, "descent leads into compression");
+    input.movementMode = movement::MovementMode::Grounded;
+    input.landingSpeed = 0;
+    (void)player::updateCameraRig(state, input);
+    expect(state.landingKick == 0 && state.airEyeOffset == 0, "no impact from a corrected mode alone");
+    input.landingSpeed = 9;
+    (void)player::updateCameraRig(state, input);
+    expect(state.landingKick > 0, "a confirmed landing is consumed independently of the preview mode edge");
+}
+
 } // namespace
 
 int main() {
+    testTraversalViewEnvelopes();
     testRenderCameraTravelReplaysOnlyConfirmedGroundMotion();
     testCameraInitializesAtEyeHeight();
     testSprintExpandsFovAndBob();

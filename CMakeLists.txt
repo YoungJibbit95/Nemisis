@@ -84,10 +84,12 @@ add_executable(nemisis_game
     game/src/movement/MovementConfig.cpp
     game/src/net/LoopbackCommandBridge.cpp
     game/src/net/SnapshotInterpolation.cpp
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerCommandQueue.cpp
     game/src/player/PlayerFirstPersonRig.cpp
     game/src/player/PlayerProfile.cpp
+    game/src/player/locomotion/TraversalPose.cpp
     game/src/player/PlayerSkeletalAnimator.cpp
     game/src/player/PlayerSpawn.cpp
     game/src/render/RenderTuning.cpp
@@ -364,6 +366,7 @@ add_executable(nemisis_dev_range_render_scene_tests
     game/src/dev/DevRangeRenderScene.cpp
     game/src/dev/DevTargetRange.cpp
     game/src/dev/GreyboxWorld.cpp
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerFirstPersonRig.cpp
     game/src/player/PlayerView.cpp
@@ -379,7 +382,9 @@ target_link_libraries(nemisis_dev_range_render_scene_tests PRIVATE Novacore::Eng
 target_compile_definitions(nemisis_dev_range_render_scene_tests PRIVATE NEMISIS_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME nemisis_dev_range_render_scene_tests COMMAND nemisis_dev_range_render_scene_tests)
 if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
-    target_sources(nemisis_dev_range_render_scene_tests PRIVATE game/src/player/PlayerSkeletalAnimator.cpp)
+    target_sources(nemisis_dev_range_render_scene_tests PRIVATE
+        game/src/player/locomotion/TraversalPose.cpp
+        game/src/player/PlayerSkeletalAnimator.cpp)
     target_compile_definitions(nemisis_dev_range_render_scene_tests PRIVATE
         NEMISIS_PROJECT_FPS_CANDIDATE_ROOT="${project_fps_candidate_dir}")
     add_dependencies(nemisis_dev_range_render_scene_tests nemisis_project_fps_candidate)
@@ -392,6 +397,7 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
 endif()
 
 add_executable(nemisis_player_animation_tests
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     tests/player_animation_tests.cpp
 )
@@ -405,8 +411,10 @@ target_link_libraries(nemisis_player_animation_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_player_animation_tests COMMAND nemisis_player_animation_tests)
 
 add_executable(nemisis_player_skeletal_animator_tests
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     tests/player_skeletal_animator_tests.cpp
+    game/src/player/locomotion/TraversalPose.cpp
     game/src/player/PlayerSkeletalAnimator.cpp
 )
 
@@ -425,6 +433,7 @@ nemisis_copy_mingw_runtime(nemisis_player_skeletal_animator_tests)
 add_test(NAME nemisis_player_skeletal_animator_tests COMMAND nemisis_player_skeletal_animator_tests)
 
 add_executable(nemisis_player_first_person_rig_tests
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerFirstPersonRig.cpp
     tests/player_first_person_rig_tests.cpp
@@ -919,11 +928,13 @@ if(NEMISIS_ENABLE_HAND_IK)
 
     add_executable(nemisis_player_hand_constraints_tests
         tests/player_hand_constraints_tests.cpp
+        game/src/player/locomotion/TraversalPose.cpp
         game/src/player/PlayerSkeletalAnimator.cpp
         game/src/dev/DevRangeRenderScene.cpp
         game/src/dev/DebugTarget.cpp
         game/src/dev/DevTargetRange.cpp
         game/src/dev/GreyboxWorld.cpp
+        game/src/player/locomotion/EquipmentMotion.cpp
         game/src/player/PlayerAnimation.cpp
         game/src/player/PlayerFirstPersonRig.cpp
         game/src/player/PlayerView.cpp)
@@ -933,6 +944,9 @@ if(NEMISIS_ENABLE_HAND_IK)
     nemisis_copy_ozz_notice(nemisis_player_hand_constraints_tests)
     add_test(NAME nemisis_player_hand_constraints_tests COMMAND nemisis_player_hand_constraints_tests)
     if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
+        add_dependencies(nemisis_player_hand_constraints_tests nemisis_project_rifle_ready)
+        target_compile_definitions(nemisis_player_hand_constraints_tests PRIVATE
+            NEMISIS_PROJECT_FPS_CANDIDATE_ROOT="${project_fps_candidate_dir}")
         add_executable(nemisis_project_hand_constraints_tests tests/project_hand_constraints_tests.cpp)
         target_link_libraries(nemisis_project_hand_constraints_tests PRIVATE nemisis_hand_ik)
         target_compile_definitions(nemisis_project_hand_constraints_tests PRIVATE

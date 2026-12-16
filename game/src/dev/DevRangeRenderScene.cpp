@@ -1337,13 +1337,16 @@ std::optional<DetachableEquipmentGeometry> splitEquipmentAttachment(
 
 player::FirstPersonRigAttachment projectFPSPlayerAttachment(const DevRangePlayerRenderState& state) {
     player::FirstPersonRigAttachment attachment{};
-    attachment.position = state.position + (state.hasAnimationFrame ? state.animation.thirdPersonBodyOffset : novacore::math::Vec3{});
+    // Traversal already rotates the pelvis and spine in the sampled rig.
+    // Fade out the old whole-mesh approximation as that pose takes over.
+    const auto& pose = state.animation;
+    const float rootWeight = state.hasAnimationFrame ? player::projectRootWeight(pose) : 0.0F;
+    attachment.position = state.position + pose.thirdPersonBodyOffset * rootWeight;
     attachment.position.y += state.projectStanceOffsetY;
     attachment.scale = {1, 1, 1};
     attachment.yawDegrees = state.view.yawDegrees;
-    attachment.pitchDegrees = state.hasAnimationFrame ? state.animation.thirdPersonBodyPitchDegrees : 0.0F;
-    attachment.rollDegrees = -state.cameraRollDegrees * 0.18F +
-        (state.hasAnimationFrame ? state.animation.thirdPersonBodyRollDegrees : 0.0F);
+    attachment.pitchDegrees = pose.thirdPersonBodyPitchDegrees * rootWeight;
+    attachment.rollDegrees = (pose.thirdPersonBodyRollDegrees - state.cameraRollDegrees * 0.18F) * rootWeight;
     attachment.alpha = 1.0F;
     return attachment;
 }

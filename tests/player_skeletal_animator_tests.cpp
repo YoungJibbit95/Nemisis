@@ -223,9 +223,11 @@ void testCookedA1ObserverGroundedGait() {
                 expect(false, "the equipment mount resolves in both poses");
                 return;
             }
-            expect(closeMount(currentMount, oldMount), "gait preserves the full field-ready weapon mount");
-            upperBodyError = std::max(upperBodyError,
-                math::length(animation::matrixTranslation(currentMount) - animation::matrixTranslation(oldMount)));
+            if (tick < 552) {
+                expect(closeMount(currentMount, oldMount), "grounded gait preserves the full field-ready weapon mount");
+                upperBodyError = std::max(upperBodyError,
+                    math::length(animation::matrixTranslation(currentMount) - animation::matrixTranslation(oldMount)));
+            }
             const auto ankle = location(animator, leftFoot);
             maxFrameTravel = std::max(maxFrameTravel, math::length(ankle - prior));
             prior = ankle;
@@ -271,6 +273,204 @@ void testCookedA1ObserverGroundedGait() {
                   << " m, boot gap " << bootGap << " m, knee "
                   << forwardKnee << " m, maximum frame travel " << maxFrameTravel
                   << " m, equipment socket error " << upperBodyError << " m\n";
+    }
+}
+
+void testFullBodyTraversalPoses() {
+    using namespace nemisis::player;
+    using namespace novacore;
+    struct Rig final {
+        std::string_view path;
+        std::string_view pelvis;
+        std::string_view thigh;
+        std::string_view calf;
+        std::string_view foot;
+        std::string_view shoulder;
+        float minimumSlideDrop;
+    };
+    constexpr std::array rigs{
+        Rig{"assets/generated/studio/chr_a1_field_observer_01.glb",
+            "pelvis", "thigh.", "calf.", "foot.", "upper_arm.", 0.25F},
+        Rig{"assets/processed/normalized/project_assets/chr_project_male1.glb",
+            "ORG-spine", "DEF-thigh.", "DEF-shin.", "DEF-foot.", "DEF-upper_arm.", 0.43F},
+    };
+    for (const auto& rig : rigs) {
+        auto mesh = std::make_shared<assets::GltfMeshData>();
+        PlayerSkeletalAnimator animator;
+        if (!assets::loadGltfMeshData(std::filesystem::path(NEMISIS_SOURCE_ROOT) / rig.path, *mesh).ok() ||
+            !animator.initializeShared(mesh, SkinningOutput::JointPalettes)) {
+            for (const auto& error : animator.errors()) std::cerr << error << '\n';
+            expect(false, "real full-body rig binds traversal poses");
+            continue;
+        }
+        const auto find = [&](std::string_view name) {
+            return animation::findJoint(animator.skeleton(), name).value();
+        };
+        const auto hip = find(rig.pelvis);
+        std::array<animation::JointIndex, 2> thigh, calf, foot, shoulder;
+        for (std::size_t i = 0; i < foot.size(); ++i) {
+            const char side = i == 0 ? 'L' : 'R';
+            thigh[i] = find(std::string(rig.thigh) + side);
+            calf[i] = find(std::string(rig.calf) + side);
+            foot[i] = find(std::string(rig.foot) + side);
+            shoulder[i] = find(std::string(rig.shoulder) + side);
+        }
+        const auto location = [&](animation::JointIndex index) {
+            return animation::matrixTranslation(animator.globalPose()->joints[index]);
+        };
+        const auto eye = [&] {
+            animation::Mat4 socket;
+            expect(animator.socketTransform("socket_camera", socket), "camera marker follows the full-body pose");
+            return animation::matrixTranslation(socket);
+        };
+        const auto sample = [&](const CharacterAnimationFrame& frame, int ticks = 1) {
+            for (int tick = 0; tick < ticks; ++tick) {
+                if (!animator.samplePose(frame, 1.0F / 60.0F) || !animator.skinPose(nullptr, SkinningOutput::JointPalettes)) {
+                    expect(false, "traversal pose samples and skins through the joint palette");
+                    return;
+                }
+            }
+        };
+
+        sample({}, 24);
+        const auto standingPelvis = location(hip);
+        const auto standingEye = eye();
+        const std::array standingBoots{location(foot[0]), location(foot[1])};
+        const std::array upperLength{math::length(location(calf[0]) - location(thigh[0])),
+            math::length(location(calf[1]) - location(thigh[1]))};
+        const std::array lowerLength{math::length(standingBoots[0] - location(calf[0])),
+            math::length(standingBoots[1] - location(calf[1]))};
+        const std::size_t worldLeft = standingBoots[0].x > standingBoots[1].x ? 0 : 1;
+        const std::size_t worldRight = 1 - worldLeft;
+        const auto checkLegs = [&] {
+            for (std::size_t i = 0; i < foot.size(); ++i) {
+                const auto ankle = location(foot[i]);
+                const auto knee = location(calf[i]);
+                const auto origin = location(thigh[i]);
+                expect(animation::isFinite(ankle) && math::length(knee - origin) > 0.1F &&
+                    std::abs(math::length(knee - origin) - upperLength[i]) < 0.025F &&
+                    std::abs(math::length(ankle - knee) - lowerLength[i]) < 0.025F,
+                    "traversal rotates both leg segments within their authored lengths");
+            }
+            expect(location(foot[worldLeft]).x - location(foot[worldRight]).x > 0.065F,
+                "both traversal boots stay on their respective sides");
+        };
+
+        CharacterAnimationFrame slide;
+        slide.locomotionClip = CharacterAnimationClip::Slide;
+        slide.locomotionForward = 1.0F;
+        for (int step = 1; step <= 8; ++step) {
+            const auto prior = location(hip);
+            slide.slideAlpha = static_cast<float>(step) / 8.0F;
+            sample(slide);
+            expect(math::length(location(hip) - prior) < 0.21F, "slide entry lowers the pelvis continuously");
+        }
+        sample(slide, 24);
+        const auto slideEye = eye();
+        const auto seatedPelvis = location(hip);
+        sample(slide, 16);
+        expect(math::length(location(hip) - seatedPelvis) < 0.02F,
+            "the seated slide remains low throughout its moving hold");
+        expect(standingPelvis.y - location(hip).y > rig.minimumSlideDrop,
+            "the slide lowers the full pelvis into a seated silhouette");
+        expect(standingEye.y - slideEye.y > rig.minimumSlideDrop,
+            "the seated slide lowers the head with the torso");
+        expect(location(foot[worldLeft]).z - location(foot[worldRight]).z > 0.11F,
+            "the slide puts one boot forward while the other leg folds under the pelvis");
+        expect(std::abs(location(foot[0]).y - standingBoots[0].y) < 0.095F &&
+            std::abs(location(foot[1]).y - standingBoots[1].y) < 0.095F,
+            "both slide boots track the standing floor");
+        checkLegs();
+        std::cout << rig.pelvis << " seated slide eye drop " << standingEye.y - slideEye.y << " m\n";
+
+        CharacterAnimationFrame wall;
+        wall.locomotionClip = CharacterAnimationClip::WallRun;
+        wall.wallRunAlpha = 1.0F;
+        wall.airborneAlpha = 1.0F;
+        wall.locomotionForward = 1.0F;
+        for (const float side : {-1.0F, 1.0F}) {
+            wall.wallRunLean = side;
+            sample(wall, 12);
+            constexpr float halfYaw = 0.3228859F; // 37 degrees of scene yaw.
+            const math::Quat turn{0.0F, side * std::sin(halfYaw), 0.0F, std::cos(halfYaw)};
+            const auto inWorld = [&](math::Vec3 p) {
+                return math::Vec3{3.0F, 0.9F, -11.0F} + animation::rotate(turn, p);
+            };
+            const auto normal = animation::rotate(turn, {side, 0, 0});
+            const auto plane = inWorld({-0.425F * side, 0, 0});
+            const auto projected = [&](math::Vec3 delta) {
+                return normal.x * delta.x + normal.y * delta.y + normal.z * delta.z;
+            };
+            const auto distanceFromWall = [&](math::Vec3 p) { return projected(inWorld(p) - plane); };
+            expect(projected(inWorld(eye()) - inWorld(location(hip))) > 0.135F,
+                "the running torso tilts away from either wall");
+            const float nearShoulder = std::min(distanceFromWall(location(shoulder[0])),
+                distanceFromWall(location(shoulder[1])));
+            expect(nearShoulder > 0.015F && nearShoulder < 0.31F,
+                "the near shoulder stays in front of the wall and within bracing reach");
+            const auto near = side > 0.0F ? worldRight : worldLeft;
+            const auto far = 1 - near;
+            const float nearHeight = inWorld(location(foot[near])).y - inWorld(location(foot[far])).y;
+            const float nearBoot = distanceFromWall(location(foot[near]));
+            const float farBoot = distanceFromWall(location(foot[far]));
+            std::cout << rig.pelvis << " wall " << side << " shoulder clearance " << nearShoulder
+                      << " m, boot clearance " << nearBoot << " / " << farBoot << " m, lift " << nearHeight << " m\n";
+            expect(nearHeight > 0.07F && nearBoot > 0.02F && nearBoot < farBoot,
+                "the wall-side boot reaches higher and stays on the playable side of the panel");
+            checkLegs();
+        }
+
+        CharacterAnimationFrame air;
+        air.locomotionClip = CharacterAnimationClip::Jump;
+        air.airborneAlpha = 1.0F;
+        air.jumpAlpha = 1.0F;
+        sample(air, 14);
+        const auto highFoot = location(foot[worldLeft]);
+        expect(highFoot.y > standingBoots[worldLeft].y + 0.18F &&
+            highFoot.z > location(foot[worldRight]).z + 0.20F, "takeoff tucks one knee ahead of the other boot");
+        checkLegs();
+        air.locomotionClip = CharacterAnimationClip::Airborne;
+        air.jumpAlpha = 0.0F;
+        sample(air, 14);
+        expect(std::abs(location(foot[worldLeft]).z - location(foot[worldRight]).z) <
+            std::abs(highFoot.z - standingBoots[worldLeft].z) + 0.08F,
+            "the apex gathers the legs between launch and descent");
+        air.locomotionClip = CharacterAnimationClip::Fall;
+        air.fallAlpha = 1.0F;
+        sample(air, 14);
+        expect(location(foot[worldLeft]).y < highFoot.y - 0.11F,
+            "descent extends the raised boot to prepare for the landing");
+        checkLegs();
+
+        air.platformThrowAlpha = 1.0F;
+        air.platformThrowPhase = 0.2F;
+        sample(air);
+        const auto draw = eye();
+        air.platformThrowPhase = 0.65F;
+        sample(air);
+        expect(math::length(eye() - draw) > 0.012F, "the platform toss follows through the upper body while airborne");
+        checkLegs();
+
+        CharacterAnimationFrame land;
+        land.locomotionClip = CharacterAnimationClip::Land;
+        for (int tick = 1; tick <= 8; ++tick) {
+            const auto prior = location(hip);
+            land.airborneAlpha = 1.0F - static_cast<float>(tick) / 8.0F;
+            land.landAlpha = static_cast<float>(tick) / 8.0F;
+            sample(land);
+            expect(math::length(location(hip) - prior) < 0.17F, "landing absorbs the catch across successive poses");
+        }
+        sample(land, 20);
+        expect(location(hip).y <= standingPelvis.y - 0.075F &&
+            std::abs(location(foot[0]).y - standingBoots[0].y) < 0.065F &&
+            std::abs(location(foot[1]).y - standingBoots[1].y) < 0.065F,
+            "landing flexes the pelvis over two floor-level boots");
+        checkLegs();
+        for (int tick = 7; tick >= 0; --tick) {
+            land.landAlpha = static_cast<float>(tick) / 8.0F;
+            sample(land);
+        }
+        expect(std::abs(location(hip).y - standingPelvis.y) < 0.035F, "the landing pose releases into the normal stance");
     }
 }
 
@@ -450,6 +650,7 @@ void testFirstPersonLanding(const std::filesystem::path& path) {
 int main(int argc, char** argv) {
     testCookedCharacterImportsAndAnimates();
     testCookedA1ObserverGroundedGait();
+    testFullBodyTraversalPoses();
     testSelectedCharacterAndArmsKeepAuthoredBindHierarchy();
     const auto arms = argc == 2 ? std::filesystem::path(argv[1]) :
         std::filesystem::path(NEMISIS_SOURCE_ROOT) / "assets/export/gltf/characters/chr_a1_fp_arms_01.glb";
