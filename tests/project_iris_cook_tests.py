@@ -8,7 +8,6 @@ import struct
 import sys
 import tempfile
 import unittest
-import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/assets"))
@@ -24,7 +23,7 @@ CANDIDATE = Path(sys.argv.pop(1))
 SOURCE = (
     Path(sys.argv.pop(1))
     if len(sys.argv) > 1 and not sys.argv[1].startswith("-")
-    else (ROOT / "assets/project_assets/iris/prop_iris_holographic_sight.glb")
+    else (ROOT / "assets/generated/iris/prop_iris_holographic_sight_finish.glb")
 )
 
 
@@ -133,8 +132,17 @@ class IrisCookTests(unittest.TestCase):
         )
         for key, row in props.items():
             src = ROOT / row["source"]
-            data = src.read_bytes()
-            meta = json.loads(src.with_suffix(".metadata.json").read_bytes())
+            original = json.loads(src.with_suffix(".metadata.json").read_bytes())
+            self.assertEqual(
+                hashlib.sha256(src.read_bytes()).hexdigest(), original["sha256"]
+            )
+            cooked = ROOT / row["cooked"]
+            data = cooked.read_bytes()
+            meta = json.loads(cooked.with_suffix(".metadata.json").read_bytes())
+            self.assertEqual(meta["source_sha256"], original["sha256"])
+            self.assertEqual(meta["source"], row["source"])
+            self.assertTrue(meta["modifications"])
+            self.assertEqual(meta["attribution"], original["attribution"])
             self.assertEqual(meta["id"], key)
             self.assertEqual(len(data), row["estimated_bytes"])
             self.assertEqual(hashlib.sha256(data).hexdigest(), meta["sha256"])
@@ -157,7 +165,9 @@ class IrisCookTests(unittest.TestCase):
         )
         self.assertEqual(self.doc["materials"][0], self.original["materials"][0])
         for field in ("images", "textures", "samplers"):
-            self.assertEqual(self.doc[field][:-1], self.original[field])
+            self.assertEqual(
+                self.doc[field][: len(self.original[field])], self.original[field]
+            )
         self.assertEqual(self.doc.get("skins"), self.original.get("skins"))
 
         again, again_bin = copy.deepcopy(self.original), self.original_bin.copy()
@@ -167,7 +177,7 @@ class IrisCookTests(unittest.TestCase):
             encode(copy.deepcopy(self.doc), self.binary.copy()),
         )
 
-    def test_optic_primitives_share_grain_and_preserve_source_factors(self):
+    def test_optic_uses_the_cooked_pbr_maps_and_vertices(self):
         source, source_bin = iris.load_optic(SOURCE)
         original_optic = {
             source["materials"][p["material"]]["name"]: p
@@ -178,7 +188,15 @@ class IrisCookTests(unittest.TestCase):
         for primitive in optic["primitives"]:
             material = copy.deepcopy(self.doc["materials"][primitive["material"]])
             source_primitive = original_optic[material["name"]]
-            reference = material["pbrMetallicRoughness"].pop("metallicRoughnessTexture")
+            pbr = material["pbrMetallicRoughness"]
+            reference = pbr["metallicRoughnessTexture"]
+            for slot in (
+                reference,
+                pbr.get("baseColorTexture"),
+                material.get("normalTexture"),
+            ):
+                if slot is not None:
+                    slot["index"] -= len(self.original["textures"])
             self.assertEqual(reference.get("texCoord", 0), 0)
             referenced.add(reference["index"])
             if material["name"] == "Reticle_Red":
@@ -202,7 +220,7 @@ class IrisCookTests(unittest.TestCase):
                 [(i,) for i in indices],
                 values(source, source_bin, source_primitive["indices"]),
             )
-            for kind in ("POSITION", "NORMAL"):
+            for kind in ("POSITION", "NORMAL", "TEXCOORD_0"):
                 self.assertEqual(
                     values(self.doc, self.binary, attrs[kind]),
                     values(source, source_bin, source_primitive["attributes"][kind]),
@@ -221,34 +239,27 @@ class IrisCookTests(unittest.TestCase):
                 material["name"],
             )
 
-        (texture_index,) = referenced
-        self.assertEqual(texture_index, len(self.original["textures"]))
-        texture = self.doc["textures"][texture_index]
-        self.assertEqual(
-            self.doc["samplers"][texture["sampler"]],
-            {"minFilter": 9987, "magFilter": 9729, "wrapS": 10497, "wrapT": 10497},
-        )
-        image = self.doc["images"][texture["source"]]
-        self.assertEqual(image["mimeType"], "image/png")
-        view = self.doc["bufferViews"][image["bufferView"]]
-        offset = view["byteOffset"]
-        png = self.binary[offset : offset + view["byteLength"]]
-        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
-        self.assertEqual(
-            struct.unpack_from(">IIBBBBB", png, 16), (16, 16, 8, 2, 0, 0, 0)
-        )
-        size = struct.unpack_from(">I", png, 33)[0]
-        self.assertEqual(png[37:41], b"IDAT")
-        rows = zlib.decompress(png[41 : 41 + size])
-        self.assertEqual(len(rows), 16 * (1 + 16 * 3))
-        greens = set()
-        for i in range(0, len(rows), 49):
-            self.assertEqual(rows[i], 0)
-            for j in range(i + 1, i + 49, 3):
-                r, g, b = rows[j : j + 3]
-                self.assertEqual((r, b), (255, 255))
-                greens.add(g)
-        self.assertEqual(greens, set(range(247, 256)))
+        self.assertEqual(referenced, {1})
+        self.assertEqual(len(self.doc["textures"]), len(self.original["textures"]) + 3)
+        for i, original_texture in enumerate(source["textures"]):
+            texture = self.doc["textures"][len(self.original["textures"]) + i]
+            self.assertEqual(
+                self.doc["samplers"][texture["sampler"]],
+                source["samplers"][original_texture["sampler"]],
+            )
+
+            def image_data(doc, binary, texture):
+                image = doc["images"][texture["source"]]
+                self.assertEqual(image["mimeType"], "image/png")
+                view = doc["bufferViews"][image["bufferView"]]
+                start = view["byteOffset"]
+                return binary[start : start + view["byteLength"]]
+
+            png = image_data(self.doc, self.binary, texture)
+            self.assertEqual(png, image_data(source, source_bin, original_texture))
+            self.assertEqual(
+                struct.unpack_from(">IIBBBBB", png, 16), (64, 64, 8, 2, 0, 0, 0)
+            )
 
     def test_unfold_recovers_the_original_poses_and_front_topology(self):
         doc = copy.deepcopy(self.doc)

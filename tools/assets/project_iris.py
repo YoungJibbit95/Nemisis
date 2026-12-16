@@ -9,13 +9,12 @@ import hashlib
 import json
 import math
 import struct
-import zlib
 from pathlib import Path
 
 from asset_readiness_check import gltf_node_local_matrix, mat4_multiply
 from cook_project_fps_candidate import elements, require, values
 
-SOURCE_SHA256 = "d98e2952191f34e64a13d38040227c937208da2ba73bc20fde0462a6ece5781e"
+SOURCE_SHA256 = "2c4ba714d1cb550e894199c7364d7c6c1aa56f372c27597fbe3c7b4e30a10136"
 OPTIC = "Iris_Optic"
 REAR_HINGE = "Iris_Rear_Hinge"
 FRONT_HINGE = "Iris_Front_Hinge"
@@ -75,65 +74,25 @@ def load_optic(asset_path):
     return json.loads(data[20 : 20 + size]), data[28 + size :]
 
 
-def add_optic_roughness(doc, binary):
-    """Share one 16×16 tile of low-contrast surface grain across the optic."""
-
-    def chunk(kind, contents):
-        return (
-            struct.pack(">I", len(contents))
-            + kind
-            + contents
-            + struct.pack(">I", zlib.crc32(kind + contents))
+def copy_finish(doc, binary, source, source_bin):
+    """Append the cooked maps once. Preserve all prior material references."""
+    image_base = len(doc["images"])
+    sampler_base = len(doc["samplers"])
+    texture_base = len(doc["textures"])
+    for image in source["images"]:
+        view = source["bufferViews"][image["bufferView"]]
+        start = view.get("byteOffset", 0)
+        data = source_bin[start : start + view["byteLength"]]
+        doc["images"].append(dict(image, bufferView=append_view(doc, binary, data)))
+    doc["samplers"].extend(copy.deepcopy(source["samplers"]))
+    for texture in source["textures"]:
+        doc["textures"].append(
+            {
+                "source": image_base + texture["source"],
+                "sampler": sampler_base + texture["sampler"],
+            }
         )
-
-    size = 16
-    rows = bytearray()
-    for y in range(size):
-        rows.append(0)  # PNG None filter.
-        for x in range(size):
-            grain = 247 + (3 * (x // 2) + 5 * y + (x ^ y)) % 9
-            # G modulates roughness by 0.969–1.0; B leaves metallic unchanged.
-            rows.extend((255, grain, 255))
-    png = (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(rows, level=0))
-        + chunk(b"IEND", b"")
-    )
-    image = len(doc["images"])
-    doc["images"].append(
-        {
-            "name": "Iris_Roughness_Grain",
-            "mimeType": "image/png",
-            "bufferView": append_view(doc, binary, png),
-        }
-    )
-    sampler = len(doc["samplers"])
-    doc["samplers"].append(
-        {"minFilter": 9987, "magFilter": 9729, "wrapS": 10497, "wrapT": 10497}
-    )
-    texture = len(doc["textures"])
-    doc["textures"].append({"source": image, "sampler": sampler})
-    return texture
-
-
-def add_optic_uvs(doc, binary, position_accessor):
-    # Oblique projection in source model metres keeps continuous grain on
-    # bevels and across the principal sides without splitting vertices.
-    positions = values(doc, binary, position_accessor)
-    tile = 0.018
-    uv = b"".join(
-        struct.pack(
-            "<2f", (0.8 * x + 0.6 * z) / tile, (0.3 * x + 0.866 * y - 0.4 * z) / tile
-        )
-        for x, y, z in positions
-    )
-    return append_accessor(
-        doc,
-        binary,
-        {"type": "VEC2", "componentType": 5126, "count": len(positions)},
-        uv,
-    )
+    return texture_base
 
 
 def add_optic(doc, binary, source, source_bin, roots):
@@ -149,7 +108,7 @@ def add_optic(doc, binary, source, source_bin, roots):
             doc, binary, item, b"".join(elements(source, source_bin, index))
         )
 
-    roughness = add_optic_roughness(doc, binary)
+    texture_base = copy_finish(doc, binary, source, source_bin)
     primitives = []
     for primitive in source["meshes"][source_node["mesh"]]["primitives"]:
         material = copy.deepcopy(source["materials"][primitive["material"]])
@@ -159,16 +118,20 @@ def add_optic(doc, binary, source, source_bin, roots):
             continue
         if material["name"] == "Reticle_Red":
             material["doubleSided"] = True
-        material["pbrMetallicRoughness"]["metallicRoughnessTexture"] = {
-            "index": roughness
-        }
+        pbr = material["pbrMetallicRoughness"]
+        for slot in (
+            pbr["metallicRoughnessTexture"],
+            pbr.get("baseColorTexture"),
+            material.get("normalTexture"),
+        ):
+            if slot is not None:
+                slot["index"] += texture_base
         material_index = len(doc["materials"])
         doc["materials"].append(material)
         attrs = {
             name: copy_accessor(index)
             for name, index in primitive["attributes"].items()
         }
-        attrs["TEXCOORD_0"] = add_optic_uvs(doc, binary, attrs["POSITION"])
         primitives.append(
             {
                 "attributes": attrs,
@@ -330,7 +293,8 @@ def add_iris(doc, binary, asset_path):
     # Keep credit with the derived GLB even outside the project catalog.
     doc["asset"].setdefault("extras", {})["iris"] = {
         **optic["asset"]["extras"],
-        "changes": "Adapted in Nemisis, pane omitted, UVs and roughness grain added",
+        "changes": optic["asset"]["extras"]["nemisis_finish"]["changes"]
+        + " Pane omitted in the first-person model.",
         "url": "https://vinish.dev/free-3d-models/ammo-scopes-and-attachments",
     }
     nodes = doc["nodes"]
