@@ -264,16 +264,33 @@ def run_editor(editor, game, source, output, diagnostics, edit, launch, keymap=N
                 child = wait_for(find_game, 90)
                 xdo("windowfocus", "--sync", child)
                 time.sleep(1)
-                # Play Map now uses the same pause stack as the normal game.
-                # Preserve the child identity before exercising Quit game by keyboard.
-                shortcut("Escape")
-                assert find_game() == child, "Escape closed Play Map instead of pausing"
-                shortcut("Down")          # Resume -> Settings
-                shortcut("Down")          # Settings -> Quit game
-                shortcut("Return")
+                # Wait for the game to acknowledge Escape. The first llvmpipe
+                # frame can span several key presses while Vulkan pipelines load.
+                def game_paused():
+                    return window(r"^NEMISIS \| editor-room / Pause$") == child
+                xdo("keydown", "Escape")
+                try:
+                    wait_for(game_paused, 30)
+                finally:
+                    xdo("keyup", "Escape")
+                print("Play Map paused in the original window", flush=True)
+
+                # Click Quit game in the centered virtual 1280 x 720 canvas.
+                geometry = subprocess.check_output(["xdotool", "getwindowgeometry", "--shell", child],
+                                                  text=True, timeout=5)
+                dims = dict(re.findall(r"^(WIDTH|HEIGHT)=(\d+)$", geometry, re.MULTILINE))
+                width, height = int(dims["WIDTH"]), int(dims["HEIGHT"])
+                scale = min(width / 1280, height / 720)
+                x = round(width / 2 + (299 - 640) * scale)
+                y = round(height / 2 + (441 - 360) * scale)
+                xdo("mousemove", "--window", child, x, y)
                 def child_closed():
-                    return not find_game()
-                wait_for(child_closed, 30)
+                    return not find_game() and not game_paused()
+                xdo("mousedown", 1)
+                try:
+                    wait_for(child_closed, 30)
+                finally:
+                    xdo("mouseup", 1)
                 def child_reaped():
                     if proc.poll() is not None:
                         raise RuntimeError("Editor exited before reaping the game")

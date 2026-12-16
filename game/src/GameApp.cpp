@@ -1298,11 +1298,15 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         }
     }
     syncRelativeMouseMode();
+    if (greyboxWorld_.authored) {
+        window_.setTitle("NEMISIS | " + greyboxWorld_.id + (menu_.trainingPaused() ? " / Pause" : ""));
 #if NEMISIS_HAS_RMLUI
-    window_.setTitle(greyboxWorld_.authored ? "NEMISIS | " + greyboxWorld_.id : (uiShowcase_ ? "NEMISIS | UI Showcase" : menu_.title()));
-#else
-    window_.setTitle(greyboxWorld_.authored ? "NEMISIS | " + greyboxWorld_.id : menu_.title());
+    } else if (uiShowcase_) {
+        window_.setTitle("NEMISIS | UI Showcase");
 #endif
+    } else {
+        window_.setTitle(menu_.title());
+    }
 
     if (!fixedFacilityProfile && !options_.cameraSurvey()) {
         for (const auto& event : configRegistry_.takeCompleted()) {
