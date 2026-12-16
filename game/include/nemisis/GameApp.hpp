@@ -387,8 +387,13 @@ private:
         std::vector<std::string_view> imported;
         std::exception_ptr error;
         bool catalogReady = false;
+        std::unique_ptr<dev::GreyboxWorld> aurelia;
     };
     ImportResult importResult_;
+    bool importingAurelia_ = false;
+    std::unique_ptr<dev::GreyboxWorld> pendingAurelia_;
+    void releaseAurelia();
+    bool uploadAureliaBatch();
     std::atomic_bool importFinished_{false};
     // The barrier is enabled only by the deterministic deployment smoke.
     std::atomic_bool deploymentSmokeAllowImport_{false};

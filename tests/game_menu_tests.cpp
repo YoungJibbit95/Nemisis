@@ -104,8 +104,52 @@ void testPrototypeSelection() {
     }
     press(actions, nemisis::input::key_codes::Right);
     menu.update(actions);
-    expect(!menu.prototypePreview(), "cycling past the seventh map returns to the original facility");
-
+    expect(menu.aureliaSelected() && !menu.prototypePreview(), "cycling past the seventh map selects Aurelia");
+    checkMapRow("Aurelia", "Park / Solo exploration");
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Enter); menu.update(actions);
+    expect(menu.loadingPlayableMap() && menu.loadingTarget() == nemisis::ui::GameScreen::OuterFacility && menu.aureliaSelected(),
+        "Aurelia begins playable map loading");
+    novacore::render::RenderFrameInfo loading;
+    menu.appendRenderCommands(loading, {}, {}, {}, {}, 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+    expect(std::ranges::any_of(loading.debugTexts, [](const auto& text) { return text.text == "AURELIA / PARK"; }),
+        "Aurelia loading uses its own park presentation");
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Escape); menu.update(actions);
+    expect(menu.screen() == nemisis::ui::GameScreen::MainMenu && menu.aureliaSelected(), "cancel keeps Aurelia selected");
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Right); menu.update(actions);
+    expect(!menu.aureliaSelected() && !menu.prototypePreview(), "right from Aurelia wraps to Outer Facility");
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Left); menu.update(actions);
+    expect(menu.aureliaSelected(), "left from Outer Facility selects Aurelia");
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Enter); menu.update(actions);
+    menu.updateFrame(2, true);
+    expect(menu.screen() == nemisis::ui::GameScreen::OuterFacility && menu.screenName() == "Aurelia", "Aurelia completes loading");
+    menu.selectAurelia();
+    menu.showMainMenu(nemisis::ui::MenuTab::Gamemodes);
+    release(actions); menu.update(actions);
+    press(actions, nemisis::input::key_codes::Enter); menu.update(actions);
+    expect(!menu.aureliaSelected() && menu.consumeLocalDuelRequest(), "local duel clears Aurelia selection");
+    menu.showAureliaLoadError();
+    novacore::render::RenderFrameInfo errorFrame;
+    menu.appendRenderCommands(errorFrame, {}, {}, {}, {}, 0, {}, {}, {}, {}, {}, {}, {}, {}, {});
+    expect(menu.aureliaSelected() && menu.screen() == nemisis::ui::GameScreen::MainMenu && menu.selectedIndex() == 0 &&
+        std::ranges::any_of(errorFrame.debugTexts, [](const auto& text) { return text.text == "Aurelia could not load. Check the game log."; }),
+        "Aurelia load failure returns to a retryable selection and explains the failure");
+    menu.selectAurelia();
+    menu.showMainMenu();
+    release(actions);
+    nemisis::settings::GameSettings settings;
+    auto loadout = nemisis::weapons::defaultPrototypeLoadout();
+    nemisis::weapons::AttachmentRegistry attachments;
+    menu.update(actions, settings, loadout, attachments, {1000, 515, true, true, true, false});
+    expect(!menu.aureliaSelected() && menu.consumePrivateMatchRequest() && menu.prototypePreview(),
+        "private match clears Aurelia and selects its match map");
+    menu.selectAurelia();
+    menu.setMatchWorld({});
+    expect(!menu.aureliaSelected(), "server map selection clears Aurelia");
     menu.selectPrototype(&nemisis::dev::kPrototypeMaps.back());
     menu.showMainMenu(nemisis::ui::MenuTab::Gamemodes);
     release(actions);
@@ -497,11 +541,11 @@ void testPointerNavigationActivatesMenuRows() {
     release(actions);
     press(actions, nemisis::input::key_codes::Left);
     menu.update(actions, settings, loadout, attachments);
-    expect(menu.prototypePreview() && menu.prototypePreview()->id == "umbra", "left wraps the selected map");
+    expect(menu.aureliaSelected() && !menu.prototypePreview(), "left selects Aurelia");
     release(actions);
     press(actions, nemisis::input::key_codes::Right);
     menu.update(actions, settings, loadout, attachments);
-    expect(!menu.prototypePreview(), "right returns to Outer Facility");
+    expect(!menu.prototypePreview() && !menu.aureliaSelected(), "right returns to Outer Facility");
     release(actions);
     menu.update(actions, settings, loadout, attachments, {1000, 365, true, true, true, false});
     expect(menu.loadingPlayableMap(), "the first Play row starts loading the facility");

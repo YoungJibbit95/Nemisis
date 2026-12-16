@@ -61,7 +61,7 @@ void renderDevRangeHud(
     combat.beginFrame();
     drawCombatSight(combat, sample.weapon.weaponId, physicalSightWeight, std::max(4.0F, crosshairGap), 12.0F);
     drawCombatVitals(combat, vitals);
-    if (navigationVisible && !vitals.eliminated && (world.prototype || facility)) {
+    if (navigationVisible && !vitals.eliminated && !world.authored && (world.prototype || facility)) {
         drawCombatMap(combat, world, sample.position, sample.view.yawDegrees, vitals.safeArea);
     }
     novacore::render::RenderFrameInfo instruments{};
@@ -92,6 +92,16 @@ void renderDevRangeHud(
         addHudText(frame, layout, 595.0F, 406.0F, 1.05F, palette::Accent, "WALL RUN");
     }
 
+    if (world.authored) {
+        const float x = layout.safeInsetX, y = layout.safeInsetY;
+        appendUiRect(frame, hudRect(layout, x, y, 188, 39), {.038F,.049F,.052F,.90F});
+        appendUiRect(frame, hudRect(layout, x, y, 3, 39), {.76F,.98F,.12F,1});
+        const std::string title = world.id == "aurelia-study" ? "AURELIA  /  PARK" : world.id;
+        addHudText(frame, layout, x + 10, y + 5,
+            UiCanvas::fitTextScale(title, 170.F * layout.scale / layout.textScale, 1.5F), palette::TextPrimary, title);
+        addHudText(frame, layout, x + 10, y + 23, 1.08F, palette::TextSecondary, "P Respawn     Esc Pause");
+        return;
+    }
     if (const auto* prototype = world.prototype) {
         constexpr UiColor glass{0.038F, 0.049F, 0.052F, 0.92F};
         constexpr UiColor iris{0.76F, 0.98F, 0.12F, 1.0F};
@@ -109,8 +119,8 @@ void renderDevRangeHud(
                    palette::TextPrimary, title);
         addHudText(frame, layout, x + 184, y + 6, 1.0F, world.night ? iris : palette::Warning,
                    world.night ? "NIGHT" : "DAY");
-        addHudText(frame, layout, x + 8, y + 26, UiCanvas::fitTextScale("T Light   P Respawn   Esc Maps", 212.0F * space, 1.0F),
-                   silver, "T Light   P Respawn   Esc Maps");
+        addHudText(frame, layout, x + 8, y + 26, UiCanvas::fitTextScale("T Light   P Respawn   Esc Pause", 212.0F * space, 1.0F),
+                   silver, "T Light   P Respawn   Esc Pause");
 
         // The game subtracts a rightward mouse delta from view yaw. Map north
         // faces world +Z, so clockwise bearing runs in the opposite direction.

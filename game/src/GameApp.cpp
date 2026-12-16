@@ -96,6 +96,7 @@ struct DevRangeWeaponPickup final {
 
 [[nodiscard]] std::string loadedMapName(bool facility, const ui::GameMenu& menu) {
     if (!facility) return "firing_range";
+    if (menu.aureliaSelected()) return "aurelia-study";
     if (const auto* world = menu.prototypePreview()) return std::string(world->prototype->slug);
     return "outer_facility";
 }
@@ -223,6 +224,11 @@ void GameApp::onStartup() {
         targetRange_ = greyboxWorld_.prototype ? dev::DevTargetRangeState{{}, 0, false} : dev::makeOuterFacilityTargets();
     } else if (options_.autoEnterDevRange) {
         menu_.showDevRange();
+    }
+
+    if (options_.fullGame && menu_.screen() == ui::GameScreen::MainMenu && !options_.runMenuFlowSmoke &&
+        !options_.runPrivateMatchSmoke && !options_.localMatchPort) {
+        menu_.selectAurelia();
     }
 
     const auto watchConfig = [this](std::string name, std::string path) {
@@ -1202,7 +1208,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     auto setupTimer = measureMatchPhase(matchProfile_.cpu.frameSetupMs);
     const auto previousScreen = menu_.screen();
     const bool wasTrainingPaused = menu_.trainingPaused();
-    const bool canReturnToLobby = !options_.lockDevRange && !greyboxWorld_.authored;
+    const bool canReturnToLobby = !options_.lockDevRange && options_.authoredMap.empty();
     const bool acceptingGameplayInput = menu_.gameplayActive() && !uiConfirmReleasePending_;
     window_.pollEvents(input_);
     if (!fixedFacilityProfile && !options_.scriptedReference()) { actions_.update(window_.inputSnapshot()); }
@@ -1253,6 +1259,10 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     }
     bool playableResourcesReady = true;
     if (options_.fullGame && !options_.runMenuFlowSmoke) {
+        if (greyboxWorld_.authored && !menu_.gameplayActive() && !menu_.trainingPaused()) {
+            releaseAurelia();
+            greyboxWorld_ = dev::createDevRangeGreyboxWorld();
+        }
         playableResourcesReady = updatePlayableResourceLoading();
     } else if (options_.fullGame && previousScreen == ui::GameScreen::Loading && menu_.loadingPlayableMap()) {
         // The fixed-stage diagnostic remains synchronous; ordinary deployments
@@ -1471,7 +1481,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         && !uiShowcase_
 #endif
     ) {
-    if ((nysaWalkthrough || greyboxWorld_.authored) && menu_.gameplayActive() &&
+    if ((nysaWalkthrough || !options_.authoredMap.empty()) && menu_.gameplayActive() &&
         !menu_.debugOverlayEnabled() && !options_.cameraSurvey()) {
         const auto firstRect = frameInfo.debugRects.size(), firstLine = frameInfo.debugLines.size();
         const auto firstText = frameInfo.debugTexts.size();
@@ -1536,11 +1546,13 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         uiShowcase_->render(frameInfo.ui);
     } else if (interfaceFont_ && backendStats.uiGeometryReady) {
         const bool frontEnd = menu_.screen() == ui::GameScreen::MainMenu || menu_.screen() == ui::GameScreen::Loading;
-        if (menu_.screen() == ui::GameScreen::MainMenu && !devConsole_.isOpen() &&
-            (menu_.tab() == ui::MenuTab::Loadout || menu_.tab() == ui::MenuTab::Character)) {
+        const bool loadingPark = menu_.loadingPlayableMap() &&
+            menu_.loadingTarget() == ui::GameScreen::OuterFacility && menu_.aureliaSelected();
+        if (!devConsole_.isOpen() && (loadingPark ||
+            (menu_.screen() == ui::GameScreen::MainMenu && menu_.tab() == ui::MenuTab::Loadout))) {
             if (!menuArtwork_) menuArtwork_ = std::make_unique<ui::MenuArtwork>("assets/ui");
             menuArtwork_->submit(frameInfo, static_cast<int>(backendStats.swapchainWidth),
-                static_cast<int>(backendStats.swapchainHeight), menu_.tab(), activeLoadout_.weaponId);
+                static_cast<int>(backendStats.swapchainHeight), menu_.tab(), activeLoadout_.weaponId, loadingPark);
         }
         interfaceFont_->submit(frameInfo, static_cast<int>(backendStats.swapchainWidth),
             static_cast<int>(backendStats.swapchainHeight), frontEnd || menu_.trainingPaused());
@@ -2095,12 +2107,48 @@ bool GameApp::isHeadless() const {
     return window_.isHeadless();
 }
 
+// Own the authored handles only for this deployment. The renderer defers
+// retirement while submitted draws still reference the old world.
+void GameApp::releaseAurelia() {
+    pendingAurelia_.reset();
+    std::erase_if(devMeshResources_, [this](const auto& entry) {
+        if (!entry.first.starts_with(world::kAuthoredMeshPrefix)) return false;
+        renderer_.releaseMeshResource(entry.second);
+        return true;
+    });
+    rangeResourcesLoaded_ = playableResourcesLoaded_ = false;
+}
+
+bool GameApp::uploadAureliaBatch() {
+    // All GLB decoding has completed on the import worker. Submit a bounded
+    // batch between loading frames, with the same keys used by --map.
+    unsigned remaining = 4;
+    for (const auto& [id, mesh] : pendingAurelia_->authoredMeshes.assets) {
+        const auto key = world::authoredMeshResourceId(id);
+        if (devMeshResources_.contains(key)) continue;
+        const auto handle = renderer_.registerSharedStaticMesh(key, mesh);
+        if (!handle.isValid()) {
+            novacore::core::logWarning("game", "Aurelia mesh registration failed: " + id);
+            releaseAurelia();
+            menu_.showAureliaLoadError();
+            return false;
+        }
+        devMeshResources_.emplace(key, handle);
+        if (--remaining == 0) return false;
+    }
+    return true;
+}
+
 bool GameApp::updatePlayableResourceLoading() {
     const bool loading = menu_.loadingPlayableMap();
     const auto target = loading ? menu_.loadingTarget() : ui::GameScreen::MainMenu;
     const auto* prototype = target == ui::GameScreen::OuterFacility && menu_.prototypePreview()
         ? menu_.prototypePreview()->prototype : nullptr;
 
+    const bool aurelia = target == ui::GameScreen::OuterFacility && menu_.aureliaSelected();
+    if (pendingAurelia_ && !aurelia) releaseAurelia();
+    const bool sameImport = loading && target == importTarget_ && prototype == importPrototype_ &&
+                            aurelia == importingAurelia_;
     if (assetImportThread_.joinable() && importFinished_.load(std::memory_order_acquire)) {
         assetImportThread_.join();
         assetCatalogInitialized_ |= importResult_.catalogReady;
@@ -2112,15 +2160,24 @@ bool GameApp::updatePlayableResourceLoading() {
             }
         }
         const auto error = importResult_.error;
+        if (sameImport && !error && importResult_.aurelia)
+            pendingAurelia_ = std::move(importResult_.aurelia);
         importResult_ = {};
         if (error) {
-            if (loading && target == importTarget_ && prototype == importPrototype_) std::rethrow_exception(error);
+            if (sameImport && !aurelia) std::rethrow_exception(error);
+            if (sameImport) {
+                try { std::rethrow_exception(error); }
+                catch (const std::exception& e) { novacore::core::logWarning("game", e.what()); }
+                releaseAurelia();
+                menu_.showAureliaLoadError();
+                return false;
+            }
             try { std::rethrow_exception(error); }
             catch (const std::exception& e) { novacore::core::logWarning("game", std::string("Cancelled asset import: ") + e.what()); }
         }
     }
     if (assetImportThread_.joinable()) {
-        if (!loading || target != importTarget_ || prototype != importPrototype_) assetImportThread_.request_stop();
+        if (!sameImport) assetImportThread_.request_stop();
         return false;
     }
     if (!loading) return true;
@@ -2129,10 +2186,11 @@ bool GameApp::updatePlayableResourceLoading() {
     const auto requested = playableAssetIds(facilityOnly);
     // The import worker has joined and this frame only draws the loading UI.
     if (!greyboxWorld_.authored) {
-        const bool leavingGallery = rangeResourcesLoaded_ && prototype;
+        const bool leavingGallery = rangeResourcesLoaded_ && (prototype || aurelia);
+        if (aurelia) physicsProps_.reset();
         const PlayableMeshTransition transition{
             .requested = requested,
-            .samePrototype = prototype && greyboxWorld_.prototype == prototype,
+            .samePrototype = (aurelia && pendingAurelia_) || (prototype && greyboxWorld_.prototype == prototype),
             .leavingGallery = leavingGallery,
             .refreshPreview = leavingGallery && options_.projectFPSPreview,
         };
@@ -2162,19 +2220,21 @@ bool GameApp::updatePlayableResourceLoading() {
         if (next != pendingMeshRegistrations_.end()) pendingMeshRegistrations_.erase(next);
         return false;
     }
-    if ((rangeResourcesLoaded_ || (facilityOnly && playableResourcesLoaded_)) &&
+    if (!aurelia && (rangeResourcesLoaded_ || (facilityOnly && playableResourcesLoaded_)) &&
         std::ranges::all_of(requested, [this](auto id) { return devMeshResources_.contains(std::string(id)); })) return true;
     std::vector<std::string_view> missing;
     for (const auto id : requested) {
         if (!devAssetBindings_.meshCatalog().findByAssetId(id)) missing.push_back(id);
     }
-    if (!assetCatalogInitialized_ || !missing.empty()) {
+    const bool readAurelia = aurelia && !pendingAurelia_;
+    if (!assetCatalogInitialized_ || !missing.empty() || readAurelia) {
+        importingAurelia_ = aurelia;
         importResult_ = {};
         importFinished_.store(false, std::memory_order_relaxed);
         importTarget_ = target;
         importPrototype_ = prototype;
         const bool needCatalog = !assetCatalogInitialized_;
-        assetImportThread_ = std::jthread([this, missing = std::move(missing), needCatalog](std::stop_token stop) {
+        assetImportThread_ = std::jthread([this, missing = std::move(missing), needCatalog, readAurelia](std::stop_token stop) {
             ImportResult result;
             try {
                 // Only the smoke holds its first worker long enough to prove
@@ -2188,6 +2248,14 @@ bool GameApp::updatePlayableResourceLoading() {
                     // here; neither the renderer nor the streamer is touched.
                     loadAssetCatalog();
                     result.catalogReady = true;
+                }
+                if (readAurelia && !stop.stop_requested()) {
+                    auto scene = std::make_unique<dev::GreyboxWorld>();
+                    if (auto error = world::loadAuthoredWorld("configs/maps/aurelia-study.world.json", assetCatalog_, *scene))
+                        throw std::runtime_error("Aurelia: " + *error);
+                    if (scene->id != "aurelia-study" || !scene->authored || scene->authoredMeshes.instances.empty())
+                        throw std::runtime_error("Aurelia: invalid playable world");
+                    if (!stop.stop_requested()) result.aurelia = std::move(scene);
                 }
                 for (const auto id : missing) {
                     if (stop.stop_requested()) break;
@@ -2216,6 +2284,7 @@ bool GameApp::updatePlayableResourceLoading() {
         registerDevMeshResources({}, true);
         return false;
     }
+    if (aurelia && !uploadAureliaBatch()) return false;
     finishPlayableResources(target);
     novacore::core::logInfo("game", "Map resources ready: " + loadedMapName(facilityOnly, menu_) +
         " total_meshes=" + std::to_string(devAssetSummary_.renderableAssetCount));
@@ -2223,7 +2292,7 @@ bool GameApp::updatePlayableResourceLoading() {
 }
 
 std::vector<std::string_view> GameApp::playableAssetIds(bool facilityOnly) const {
-    if (greyboxWorld_.authored) {
+    if (greyboxWorld_.authored || (facilityOnly && menu_.aureliaSelected())) {
         // The document owns its scenery. Keep the selectable first-person
         // loadouts and the player rig, without importing the training range.
         std::vector<std::string_view> result;
@@ -2349,7 +2418,7 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
 
 void GameApp::finishPlayableResources(ui::GameScreen screen) {
     const bool facilityOnly = (options_.fullGame || options_.localMatchPort) && screen == ui::GameScreen::OuterFacility;
-    if (options_.physicsProps && !physicsProps_) {
+    if (options_.physicsProps && !physicsProps_ && !(facilityOnly && menu_.aureliaSelected())) {
         physicsProps_ = std::make_unique<dev::DevRangeRigidBodies>();
         const auto* crate = devAssetBindings_.meshCatalog().findByAssetId("map_a2_cover_crate_01");
         const auto handle = devMeshResources_.find("map_a2_cover_crate_01");
@@ -2652,7 +2721,12 @@ void GameApp::syncMatchMap(net::MatchMap map) {
 }
 
 void GameApp::enterPlayableMap(const dev::GreyboxWorld* matchWorld) {
-    if (!greyboxWorld_.authored) {
+    if (pendingAurelia_ && !matchWorld && menu_.screen() == ui::GameScreen::OuterFacility && menu_.aureliaSelected()) {
+        greyboxWorld_ = std::move(*pendingAurelia_);
+        pendingAurelia_.reset();
+        novacore::core::logInfo("game", "Aurelia deployment: spawn=" + greyboxWorld_.playerSpawnId +
+            " authored_meshes=" + std::to_string(greyboxWorld_.authoredMeshes.instances.size()));
+    } else if (!greyboxWorld_.authored) {
         greyboxWorld_ = matchWorld ? *matchWorld : (menu_.screen() == ui::GameScreen::OuterFacility
             ? (menu_.prototypePreview() ? *menu_.prototypePreview() : dev::createOuterFacilityWorld()) : dev::createDevRangeGreyboxWorld());
         greyboxWorld_.night = options_.prototypeNight;

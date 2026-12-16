@@ -27,11 +27,12 @@ void rectangle(UiDrawData& ui, float x, float y, float w, float h, Tint ink,
 }
 
 MenuArtwork::MenuArtwork(const std::filesystem::path& directory) {
+    park_ = loadUiTga(directory / "aurelia_park.tga");
     for (std::size_t i=0; i<portraits_.size(); ++i)
         portraits_[i] = loadUiTga(directory / "armory" / (std::string(kArmoryWeapons[i]) + ".tga"));
 }
 
-void MenuArtwork::submit(RenderFrameInfo& frame, int width, int height, std::optional<MenuTab> page, std::string_view weapon) const {
+void MenuArtwork::submit(RenderFrameInfo& frame, int width, int height, std::optional<MenuTab> page, std::string_view weapon, bool aureliaLoading) const {
     if (width < 1 || height < 1) return;
     auto& ui = frame.ui;
     const float w = ui.width = static_cast<float>(width), h = ui.height = static_cast<float>(height);
@@ -47,7 +48,14 @@ void MenuArtwork::submit(RenderFrameInfo& frame, int width, int height, std::opt
         rectangle(ui,x+rect.x*scale,y+rect.y*scale,rect.width*scale,rect.height*scale,{255,255,255,255});
         finish(first,texture);
     };
-    if (page!=MenuTab::Loadout) return;
+    if (aureliaLoading && park_) {
+        // A 16:9 in-game capture, with the inspection overlay outside the panorama.
+        const auto first = static_cast<std::uint32_t>(ui.indices.size());
+        rectangle(ui, x + 70 * scale, y + 132 * scale, 721 * scale, 298 * scale,
+            {255,255,255,255}, {0.F,.08F}, {1.F,.815F});
+        finish(first, park_);
+    }
+    if (aureliaLoading || page!=MenuTab::Loadout) return;
     const auto it=std::ranges::find(kArmoryWeapons,weapon);
     if (it!=kArmoryWeapons.end()) picture(kArmoryHero,portraits_[it-kArmoryWeapons.begin()]);
     for (std::size_t i=0;i<portraits_.size();++i) {

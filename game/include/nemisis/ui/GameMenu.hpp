@@ -37,7 +37,7 @@ enum class MenuTab {
     Account
 };
 
-enum class MatchError { DuelServer, PrivateSession, PrivateSpawn };
+enum class MatchError { DuelServer, PrivateSession, PrivateSpawn, AureliaLoad };
 
 enum class DebugPage {
     Gameplay,
@@ -83,6 +83,8 @@ public:
     void showDevRange();
     void showOuterFacility();
     void selectPrototype(const dev::PrototypeMap* map);
+    void selectAurelia();
+    [[nodiscard]] bool aureliaSelected() const { return aureliaSelected_; }
     void setMatchWorld(const dev::GreyboxWorld& world);
     [[nodiscard]] const dev::GreyboxWorld* prototypePreview() const {
         return prototypePreview_.prototype ? &prototypePreview_ : nullptr;
@@ -92,6 +94,7 @@ public:
     bool consumeLocalDuelRequest();
     bool consumePrivateMatchRequest();
     void showDuelConnectionError();
+    void showAureliaLoadError();
     void showMatchError(MatchError error);
     void appendRenderCommands(
         novacore::render::RenderFrameInfo& frame,
@@ -181,6 +184,7 @@ private:
     bool localDuelRequested_ = false;
     bool privateMatchRequested_ = false;
     dev::GreyboxWorld prototypePreview_;
+    bool aureliaSelected_ = false;
     void cyclePrototype(int direction);
     std::optional<MatchError> matchError_;
     bool debugOverlayEnabled_ = true;
