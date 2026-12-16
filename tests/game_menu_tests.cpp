@@ -1042,6 +1042,44 @@ void testCombatFeedbackBetweenSimulationTicks() {
     expect(render().debugLines.size() == idle.debugLines.size(), "expired markers leave the crosshair clear");
 }
 
+void testMapBadgeAndDiagnosticsDoNotOverlap() {
+    nemisis::ui::GameMenu menu;
+    menu.showDevRange(); // Direct Studio play uses this screen with an authored world.
+    nemisis::dev::GreyboxWorld world;
+    world.authored = true;
+    world.id = "aurelia-study";
+    nemisis::settings::GameSettings settings;
+    settings.video.menuSafeArea = 0.8F;
+    settings.video.hudScale = 1.25F;
+    for (const auto height : {720U, 1080U}) {
+        novacore::render::RenderBackendFrameStats stats{};
+        stats.swapchainHeight = height;
+        stats.swapchainWidth = height * 16U / 9U;
+        novacore::render::RenderFrameInfo frame;
+        menu.appendRenderCommands(frame, {}, world, {}, {}, 0, {}, {}, stats, {}, settings, {}, {}, {}, {});
+        const auto find = [&](std::string_view value) {
+            return std::ranges::find_if(frame.debugTexts, [&](const auto& text) { return text.text == value; });
+        };
+        const auto hint = find("P Respawn     Esc Pause");
+        const auto debug = find("DEBUG Gameplay");
+        expect(hint != frame.debugTexts.end() && debug != frame.debugTexts.end() &&
+               debug->y >= hint->y + 28.F * static_cast<float>(height) / 720.F,
+               "F1 diagnostics clear the authored map badge and controls at scaled resolutions");
+        expect(find("Aurelia") != frame.debugTexts.end() && find("Dev Range") == frame.debugTexts.end(),
+               "direct play diagnostics identify the authored world");
+
+        nemisis::dev::DevSandboxSample sample{};
+        sample.rangeSession.drill.variant = nemisis::dev::DevRangeDrillVariant::MovementLab;
+        frame = {};
+        menu.appendRenderCommands(frame, sample, {}, {}, {}, 0, {}, {}, stats, {}, settings, {}, {}, {}, {});
+        const auto drill = find("MOVEMENT LAB  /  LEDGE RUN");
+        const auto panel = find("DEBUG Gameplay");
+        expect(drill != frame.debugTexts.end() && panel != frame.debugTexts.end() &&
+               panel->y >= drill->y + 84.F * static_cast<float>(height) / 720.F,
+               "diagnostics leave movement instructions readable with 80 percent safe area");
+    }
+}
+
 void testNetworkDebugOverlayIncludesPredictionTelemetry() {
     auto actions = nemisis::input::createDefaultActionMap();
     nemisis::ui::GameMenu menu;
@@ -1165,6 +1203,7 @@ int main() {
     testCombatFeedbackBetweenSimulationTicks();
     testFacilityObjectiveTracksLiveTargets();
     testMovementLabHudShowsNextActionAndResult();
+    testMapBadgeAndDiagnosticsDoNotOverlap();
     testNetworkDebugOverlayIncludesPredictionTelemetry();
 
     if (failures > 0) {

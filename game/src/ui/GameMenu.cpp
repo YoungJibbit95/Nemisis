@@ -423,9 +423,13 @@ void addHudMetric(
     float x,
     float y,
     std::string label,
-    std::string value) {
-    addHudText(frame, layout, x, y, 0.92F, {0.48F, 0.58F, 0.64F, 1.0F}, std::move(label));
-    addHudText(frame, layout, x + 94.0F, y, 0.96F, palette::TextPrimary, std::move(value));
+    std::string value,
+    float width = 160.F) {
+    const float space = layout.scale / layout.textScale;
+    const float labelScale = UiCanvas::fitTextScale(label, 48.F * space, 0.92F, 0.1F);
+    const float valueScale = UiCanvas::fitTextScale(value, (width - 54.F) * space, 0.96F, 0.1F);
+    addHudText(frame, layout, x, y, labelScale, {0.48F, 0.58F, 0.64F, 1.0F}, std::move(label));
+    addHudText(frame, layout, x + 54.F, y, valueScale, palette::TextPrimary, std::move(value));
 }
 
 [[nodiscard]] std::string fixedOne(float value) {
@@ -1424,9 +1428,19 @@ void GameMenu::appendRenderCommands(
 #endif
     const auto layout = makeHudLayout(backendFrameStats, settings);
     const auto drawDiagnostics = [&] {
-        if (debugOverlayEnabled_ && !trainingPaused())
-            renderDebugOverlay(frame, debugPage_, debugPageName(), screenName(), sample, rendererBackend,
-                vulkanSummary, queuedAssets, assetSummary, meshStats, backendFrameStats, sceneStats, layout);
+        if (!debugOverlayEnabled_ || !gameplayActive()) return;
+        auto diagnostics = layout;
+        // The match HUD is composed separately and has no solo map badge.
+        if (!debugOnly) {
+            const float headerHeight = (greyboxWorld.authored || greyboxWorld.prototype)
+                ? kMapBadgeHeight : (screen_ == GameScreen::OuterFacility ? kFacilityObjectiveHeight : kDrillHeight);
+            diagnostics.safeInsetY += headerHeight + 8.F;
+        }
+        const auto location = greyboxWorld.authored
+            ? (greyboxWorld.id == "aurelia-study" ? std::string("Aurelia") : shortId(greyboxWorld.id, 12))
+            : std::string(screenName());
+        renderDebugOverlay(frame, debugPage_, debugPageName(), location, sample, rendererBackend,
+            vulkanSummary, queuedAssets, assetSummary, meshStats, backendFrameStats, sceneStats, diagnostics);
     };
     if (debugOnly) {
         drawDiagnostics();
