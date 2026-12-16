@@ -41,6 +41,95 @@ nemisis::weapons::ShotTraceResult shotFrom(float x, float y, float z) {
     return shot;
 }
 
+void testSweptHoloStep() {
+    using namespace nemisis;
+    constexpr float dt = 1.0F / 60.0F;
+    const movement::MovementSystem motor;
+    dev::GreyboxWorld world{};
+    world.authored = true;
+    const auto empty = dev::buildGreyboxPhysicsWorld(world);
+    movement::PlayerMovementState start{};
+    start.mode = movement::MovementMode::Airborne;
+    start.position.y = 2.0F;
+    start.velocity = {0, -3, 7};
+    start.groundJumpAvailable = false;
+    start.airborneTimeSeconds = 0.3F;
+    auto free = start;
+    auto replay = start;
+    player::PlayerInputCommand command{};
+    for (int tick = 1; tick <= 5; ++tick) {
+        command.doubleJumpPressed = tick == 1;
+        replay = motor.simulate(replay, command, dt);
+        movement::stepFacilityMotor(free, motor, world, empty, command, {0,0,1}, dt);
+        expect((free.position - replay.position).lengthSquared() == 0 &&
+               free.velocity.y == replay.velocity.y && free.holoStep.active == (tick < 4) &&
+               !free.hasDoubleJump && free.tech.energyPlatformSeconds == replay.tech.energyPlatformSeconds,
+            "an unobstructed sweep matches standalone flight, launch and charge on every tick");
+    }
+
+    // Put the projectile directly above the boots on the crossing tick.
+    // The unsupported replay would grant lift in every case below.
+    start.hasDoubleJump = false;
+    start.holoStep = {{0, 2.1F, 0}, {0, -23, 0}, 0.05F, true};
+    start.tech.energyPlatformInFlight = true;
+    start.tech.energyPlatformSeconds = 0.2F;
+    for (const float radius : {0.5F, 0.501F}) {
+        auto edge = start;
+        edge.velocity.z = 0;
+        edge.holoStep.position.x = radius;
+        movement::stepFacilityMotor(edge, motor, world, empty, {}, {0,0,1}, dt);
+        expect(!edge.holoStep.active && !edge.hasDoubleJump &&
+               (edge.velocity.y == motor.tuning().doubleJumpImpulse) == (radius == 0.5F),
+            "only a crossing on or inside the boot footprint grants lift");
+    }
+    auto expired = start;
+    expired.holoStep.position.y = 4;
+    expired.holoStep.ageSeconds = 0.2F - dt;
+    movement::stepFacilityMotor(expired, motor, world, empty, {}, {0,0,1}, dt);
+    expect(!expired.holoStep.active && expired.tech.energyPlatformSeconds == 0 &&
+           expired.velocity.y < 0 && !expired.hasDoubleJump,
+        "without a crossing the platform expires at the flight limit");
+    const auto collide = [&](movement::PlayerMovementState& state, dev::GreyboxPrimitive obstacle,
+                             player::PlayerInputCommand input = {}) {
+        world.primitives = {obstacle};
+        const auto collision = dev::buildGreyboxPhysicsWorld(world);
+        const auto hit = movement::stepFacilityMotor(state, motor, world, collision, input, {0,0,1}, dt);
+        expect(!state.holoStep.active && !state.tech.energyPlatformInFlight &&
+               state.tech.energyPlatformSeconds == 0.0F,
+            "an interrupted flight leaves no deployed platform cue");
+        return hit;
+    };
+    auto wall = start;
+    const auto side = collide(wall, {"wall", dev::GreyboxPrimitiveKind::Wall,
+        {0, 2, 0.53F}, {3, 2, 0.05F}, {}, true});
+    expect(side.sweepHit && wall.velocity.y < 0 && !wall.hasDoubleJump,
+        "wall impact cancels lift and never refunds a charge");
+    auto ceiling = start;
+    ceiling.velocity.y = 5.0F;
+    const auto overhead = collide(ceiling, {"roof", dev::GreyboxPrimitiveKind::Wall,
+        {0, 3.89F, 0}, {3, 0.05F, 3}, {}, true});
+    expect(overhead.ceilingHit && ceiling.velocity.y == 0 && !ceiling.hasDoubleJump,
+        "a ceiling stops ascent without leaving a successful launch cue");
+    auto floor = start;
+    const auto support = collide(floor, {"deck", dev::GreyboxPrimitiveKind::Floor,
+        {0, 1.85F, 0}, {3, 0.1F, 3}, {}, true});
+    expect(support.grounded && floor.landedThisTick && floor.velocity.y == 0 && floor.hasDoubleJump,
+        "authored support confirms landing and refreshes the charge instead of launching");
+    auto run = start;
+    const auto panel = collide(run, {"panel", dev::GreyboxPrimitiveKind::WallRunPanel,
+        {0.54F, 2, 0}, {0.05F, 2, 3}, {}, true});
+    expect(!panel.sweepHit && run.mode == movement::MovementMode::WallRunning && run.hasDoubleJump,
+        "a wallrun transfer supersedes flight even without a blocking hit");
+    auto climb = start;
+    player::PlayerInputCommand reach{};
+    reach.mantleHeld = true;
+    const auto ledge = collide(climb, {"ledge", dev::GreyboxPrimitiveKind::Ledge,
+        {0, 1.4F, 1.7F}, {3, 1.4F, 1}, {}, true}, reach);
+    expect(ledge.mantleCandidate && climb.mode == movement::MovementMode::Mantling &&
+           climb.velocity.y == 0 && climb.hasDoubleJump,
+        "a valid mantle wins over the platform crossing and refreshes traversal");
+}
+
 void testRoster() {
     MatchRules rules;
     expect(validMatchRules(rules), "default duel is valid");
@@ -744,6 +833,7 @@ void testNysaOpticsClearance() {
 }
 
 int main() {
+    testSweptHoloStep();
     testRoster();
     testDevRangeMantleClearance();
     testLoreMatchSpawns();

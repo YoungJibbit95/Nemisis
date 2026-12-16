@@ -276,6 +276,7 @@ add_executable(nemisis_movement_replay_tests
     game/src/input/InputBindings.cpp
     game/src/input/InputCommandBuilder.cpp
     game/src/movement/MovementConfig.cpp
+    game/src/movement/abilities/HoloStep.cpp
     game/src/movement/MovementSystem.cpp
     game/src/player/PlayerView.cpp
     game/src/settings/GameSettings.cpp
@@ -635,6 +636,7 @@ add_test(NAME nemisis_greybox_world_tests COMMAND nemisis_greybox_world_tests)
 set_tests_properties(nemisis_greybox_world_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 add_executable(nemisis_greybox_collision_tests
+    game/src/movement/abilities/HoloStep.cpp
     game/src/movement/MovementSystem.cpp
     game/src/dev/GreyboxCollision.cpp
     game/src/dev/GreyboxWorld.cpp

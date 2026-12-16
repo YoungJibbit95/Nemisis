@@ -6,6 +6,7 @@ add_library(nemisis_match STATIC
     game/src/dev/GreyboxWorld.cpp
     game/src/movement/FacilityMotor.cpp
     game/src/movement/surfaces/SlideDynamics.cpp
+    game/src/movement/abilities/HoloStep.cpp
     game/src/movement/MovementSystem.cpp
     game/src/player/PlayerView.cpp
     game/src/player/PlayerHealth.cpp
