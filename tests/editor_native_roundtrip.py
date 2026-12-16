@@ -264,9 +264,13 @@ def run_editor(editor, game, source, output, diagnostics, edit, launch, keymap=N
                 child = wait_for(find_game, 90)
                 xdo("windowfocus", "--sync", child)
                 time.sleep(1)
-                xdo("keydown", "Escape")
-                time.sleep(0.4)
-                xdo("keyup", "Escape")
+                # Play Map now uses the same pause stack as the normal game.
+                # Preserve the child identity before exercising Quit game by keyboard.
+                shortcut("Escape")
+                assert find_game() == child, "Escape closed Play Map instead of pausing"
+                shortcut("Down")          # Resume -> Settings
+                shortcut("Down")          # Settings -> Quit game
+                shortcut("Return")
                 def child_closed():
                     return not find_game()
                 wait_for(child_closed, 30)
