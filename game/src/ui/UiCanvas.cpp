@@ -11,14 +11,14 @@ namespace nemisis::ui {
 
 namespace {
 
-constexpr UiColor hudInk{0.97F, 0.96F, 1.00F, 1.0F};
-constexpr UiColor hudCaption{0.78F, 0.76F, 0.86F, 1.0F};
-constexpr UiColor hudIris{0.76F, 0.52F, 1.00F, 1.0F};
-constexpr UiColor hudEdge{0.56F, 0.43F, 0.72F, 0.92F};
-constexpr UiColor hudAmber{1.00F, 0.68F, 0.33F, 1.0F};
-constexpr UiColor hudCritical{1.00F, 0.49F, 0.41F, 1.0F};
-constexpr UiColor hudWell{0.065F, 0.049F, 0.105F, 0.92F};
-constexpr UiColor hudTrack{0.25F, 0.22F, 0.34F, 0.98F};
+constexpr UiColor hudInk{0.97F, 0.98F, 0.95F, 1.0F};
+constexpr UiColor hudCaption{0.78F, 0.82F, 0.81F, 1.0F};
+constexpr UiColor hudIris{0.76F, 0.98F, 0.12F, 1.0F};
+constexpr UiColor hudEdge{0.50F, 0.59F, 0.56F, 0.92F};
+constexpr UiColor hudAmber{1.00F, 0.47F, 0.24F, 1.0F};
+constexpr UiColor hudCritical{1.00F, 0.31F, 0.25F, 1.0F};
+constexpr UiColor hudWell{0.038F, 0.050F, 0.053F, 0.90F};
+constexpr UiColor hudTrack{0.22F, 0.26F, 0.26F, 0.98F};
 
 // The gameplay overlay batches native rectangles and lines. Build the two cut
 // corners from disjoint bands so the translucent face has a uniform opacity.
@@ -35,6 +35,7 @@ void drawClippedPlate(UiCanvas& canvas, UiRect plate, UiColor trim) {
     canvas.line(x + cut, y, right, y, trim);
     canvas.line(right, bottom - cut, right - cut, bottom, trim);
     canvas.line(right - cut, bottom, x, bottom, trim);
+    canvas.rect({x + cut, y, std::min(plate.width * .32F, 56.0F), 2}, trim);
 }
 
 void drawOperatorEmblem(UiCanvas& canvas, float x, float y, UiColor trim) {
@@ -107,7 +108,7 @@ void drawCombatMap(UiCanvas& canvas, const dev::GreyboxWorld& world, novacore::m
     canvas.text(cx - 3.0F,top + 3.0F,1.0F,hudIris,"N");
     const float west = mapX(bounds.x), east = mapX(-bounds.x);
     const float north = mapY(bounds.z), south = mapY(-bounds.z);
-    canvas.rect({west,north,east-west,south-north},{.13F,.105F,.18F,1.F});
+    canvas.rect({west,north,east-west,south-north},{.098F,.122F,.122F,1.F});
     unsigned drawn = 0;
     for (const auto& shape : world.primitives) {
         if (!shape.blocksMovement || shape.kind == dev::GreyboxPrimitiveKind::Floor) continue;

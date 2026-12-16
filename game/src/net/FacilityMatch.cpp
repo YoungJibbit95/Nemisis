@@ -1,6 +1,7 @@
 #include "MatchSimulation.hpp"
 #include "nemisis/net/FacilityMatch.hpp"
 #include "FacilityMatchCodec.hpp"
+#include "LobbyPresence.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -228,10 +229,19 @@ private:
     }
 
     void broadcast(bool measure) {
+        std::uint16_t admitted = 0;
+        if (frame_.phase == MatchPhase::Waiting) {
+            static_assert(maxMatchPlayers <= 16);
+            ++presenceSequence_;
+            for (unsigned i = 0; i < peers_.size(); ++i)
+                if (peers_[i].token) admitted |= static_cast<std::uint16_t>(1U << i);
+        }
         for (unsigned i = 0; i < peers_.size(); ++i) {
             if (!peers_[i].token) continue;
             const auto bytes = encodeMatch(frame_, i, peers_[i].token);
             socket_.send(peers_[i].endpoint, bytes);
+            if (admitted)
+                socket_.send(peers_[i].endpoint, encodeLobbyPresence({peers_[i].token, presenceSequence_, admitted}));
             if (measure) {
                 stats_.snapshotBytes += bytes.size();
                 ++stats_.datagrams;
@@ -246,6 +256,7 @@ private:
     MatchFrame frame_;
     std::array<Challenge, 64> challenges_{};
     std::random_device entropy_;
+    std::uint64_t presenceSequence_ = 0;
     RoundStats stats_;
     bool diagnostic_;
 };
@@ -275,6 +286,7 @@ int runFacilityMatchProbe(Endpoint remote) {
     auto next = Clock::now();
     const auto deadline = next + 45s;
     bool tracedPrediction = false, tracedAck = false, wasEliminated = false, sawRespawn = false;
+    std::uint16_t observedMembers = 0;
     while (Clock::now() < deadline) {
         player::PlayerInputCommand command{};
         if (!tracedPrediction) command.move.y = 1;
@@ -296,7 +308,14 @@ int runFacilityMatchProbe(Endpoint remote) {
         // Hold additional inputs until the first acknowledgement is applied.
         client.tick(tracedPrediction && !tracedAck ? std::nullopt : std::optional{command});
         const auto& frame = client.authoritative();
-        if (frame.phase == MatchPhase::Waiting) client.confirmMapReady();
+        if (frame.phase == MatchPhase::Waiting) {
+            const auto admitted = client.lobbyMembers();
+            if (admitted != observedMembers) {
+                observedMembers = admitted;
+                std::cout << "MATCH_LOBBY slot=" << client.slot() << " members=" << admitted << std::endl;
+            }
+            client.confirmMapReady();
+        }
         if (frame.phase != MatchPhase::Waiting && !tracedPrediction) {
             std::cout << "MATCH_RULES " << matchMapName(frame.rules.map) << ' ' << modeName(frame.rules.mode)
                 << ' ' << frame.rules.teamSize << "\nMATCH_SLOT " << client.slot()

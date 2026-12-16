@@ -13,7 +13,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from editor_native_roundtrip import (wait_for, window, xdo, click, shortcut,
                                       read, equivalent, request_close,
-                                      camera_events, exercise_camera)
+                                      camera_events, exercise_camera, pause_and_quit_editor_room)
 
 
 def latest_widgets(log):
@@ -107,13 +107,7 @@ def edit_session(editor, game, source, output, log, layout, screenshot, edit):
                   "Studio reopened map with saved layout; data preserved", flush=True)
             if edit:
                 press_widget(wid, log, "play-map")
-                def find_game():
-                    return window(r"^NEMISIS \| editor-room$")
-                child = wait_for(find_game, 90)
-                xdo("windowfocus", "--sync", child)
-                time.sleep(1)
-                shortcut("Escape")
-                wait_for(lambda: not find_game(), 30)
+                pause_and_quit_editor_room()
                 def reaped():
                     match = re.search(r"^NOVACORE_PLAYTEST_EXIT code=(-?\d+)$",
                                       log.read_text(errors="replace"), re.M)

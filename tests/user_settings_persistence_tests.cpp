@@ -39,6 +39,11 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.video.shadowMethod = nemisis::settings::ShadowMethod::Sun;
     snapshot.settings.video.shadowResolution = 2048;
     snapshot.settings.video.fxaaEnabled = true;
+    snapshot.settings.video.gtaoEnabled = false;
+    snapshot.settings.video.temporalEnabled = false;
+    snapshot.settings.video.ssrEnabled = false;
+    snapshot.settings.video.indirectLightEnabled = false;
+    snapshot.settings.video.reducedMotion = true;
     snapshot.settings.video.materialImageBudgetMiB = 1536;
     snapshot.settings.video.materialAnisotropy = 16;
     snapshot.settings.video.worldQuality = nemisis::settings::WorldQuality::Balanced;

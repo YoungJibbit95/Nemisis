@@ -42,7 +42,8 @@ enum class MatchError { DuelServer, PrivateSession, PrivateSpawn };
 enum class DebugPage {
     Gameplay,
     Network,
-    Assets
+    Assets,
+    Rendering
 };
 
 struct MenuPointerState final {
@@ -52,6 +53,7 @@ struct MenuPointerState final {
     bool primaryDown = false;
     bool primaryPressed = false;
     bool primaryReleased = false;
+    float wheel = 0.0F;
 };
 
 // Fit only the newly appended 1280x720 canvas primitives into the swapchain.
@@ -108,7 +110,7 @@ public:
         const weapons::AttachmentBuildSummary& attachmentSummary,
         const player::AccountStats& accountStats,
         float physicalSightWeight = 0.0F,
-        bool navigationVisible = true) const;
+        bool navigationVisible = true, bool debugOnly = false) const;
 
     [[nodiscard]] GameScreen screen() const;
     [[nodiscard]] MenuTab tab() const;
@@ -121,6 +123,7 @@ public:
     [[nodiscard]] DebugPage debugPage() const;
     [[nodiscard]] float loadingProgress() const;
     [[nodiscard]] std::size_t selectedIndex() const;
+    [[nodiscard]] float operatorPreviewYaw() const;
     [[nodiscard]] weapons::AttachmentSlot selectedAttachmentSlot() const;
     [[nodiscard]] std::string title() const;
     [[nodiscard]] std::string_view screenName() const;
@@ -135,6 +138,7 @@ private:
         const weapons::AttachmentRegistry& attachments, MenuPointerState pointer, bool pointerMoved);
     void appendTrainingPause(novacore::render::RenderFrameInfo& frame) const;
     PausePage pausePage_ = PausePage::Closed;
+    bool pauseReturnToLobby_ = false;
     void activateSelection(
         settings::GameSettings& settings,
         weapons::WeaponLoadout& loadout,
@@ -163,6 +167,12 @@ private:
     DebugPage debugPage_ = DebugPage::Gameplay;
     std::size_t selectedIndex_ = 0;
     float loadingProgress_ = 0.0F;
+    float uiClock_ = 0.0F;
+    float tabPosition_ = 0.0F;
+    float focusAge_ = 1.0F;
+    std::size_t previousFocus_ = 0;
+    MenuTab previousTab_ = MenuTab::Play;
+    PausePage previousPause_ = PausePage::Closed;
     MenuPointerState previousPointer_{};
     int activeSlider_ = -1;
     bool graphicsSettingsOpen_ = false;

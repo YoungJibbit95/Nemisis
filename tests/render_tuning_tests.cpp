@@ -503,6 +503,15 @@ void testVideoSettingsUseRenderedFrameContracts() {
         profile.skyReflectionsEnabled = false;
         nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
         expect(world.screenReflectionStrength == 0, "reflection toggle also disables local reflections");
+        profile.skyReflectionsEnabled = true;
+        profile.gtaoEnabled = profile.temporalEnabled = profile.ssrEnabled = profile.indirectLightEnabled = false;
+        world.gtaoStrength = 1.0F;
+        world.lighting.contactShadowsEnabled = true;
+        nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
+        expect(!world.temporalResolve && world.screenReflectionStrength == 0 &&
+            world.indirectLightingStrength == 0 && world.gtaoStrength == 0 &&
+            world.gpuDrivenMeshes == hdr && world.lighting.contactShadowsEnabled,
+            "per-effect overrides leave mesh submission and contact shadows intact");
     }
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     novacore::render::RendererCreateInfo startup;

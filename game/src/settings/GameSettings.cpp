@@ -86,6 +86,11 @@ GameSettings gameSettingsFromConfig(
     }
     video.shadowResolution = videoNumberOr(document, "video.shadow_resolution", video.shadowResolution, kShadowResolutions);
     video.fxaaEnabled = boolOr(document, "video.fxaa_enabled", video.fxaaEnabled);
+    video.gtaoEnabled = boolOr(document, "video.gtao_enabled", video.gtaoEnabled);
+    video.temporalEnabled = boolOr(document, "video.temporal_enabled", video.temporalEnabled);
+    video.ssrEnabled = boolOr(document, "video.ssr_enabled", video.ssrEnabled);
+    video.indirectLightEnabled = boolOr(document, "video.indirect_light_enabled", video.indirectLightEnabled);
+    video.reducedMotion = boolOr(document, "video.reduced_motion", video.reducedMotion);
     video.materialImageBudgetMiB = videoNumberOr(document, "video.material_image_budget_mib",
         video.materialImageBudgetMiB, kMaterialImageBudgetsMiB);
     video.materialAnisotropy = videoNumberOr(document, "video.material_anisotropy",

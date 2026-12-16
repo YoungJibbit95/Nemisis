@@ -107,6 +107,12 @@ def play_round(executable, workspace, server, player_count, rules, deadline, imp
             round_results = [line for line in lines if line.startswith("MATCH_RESULT ")]
             assert len(slot_lines) == len(round_results) == 1, lines
             slots.append(int(slot_lines[0].split()[1]))
+            if impair:
+                # The first client waits alone and both then remain in Waiting behind the ready gate.
+                slot = slots[-1]
+                if slot == 0:
+                    assert "MATCH_LOBBY slot=0 members=1" in lines, lines
+                assert f"MATCH_LOBBY slot={slot} members=3" in lines, lines
             results.append(round_results[0])
 
         assert sorted(slots) == list(range(player_count)), slots

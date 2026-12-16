@@ -19,10 +19,12 @@ public:
               bool mainMenu, bool canInspectActors) const;
 
 private:
-    enum Row { HitZones, Shader, Textures, ShadowMap, Lights, Fog, Bloom, Timings, Reset, Count };
+    enum Row { HitZones, Shader, Textures, ShadowMap, Lights, Fog, Bloom, Timings, Reset,
+               Occlusion, Taa, Reflections, Bounce, HiZ, Compaction, MultiDraw, Culling, ResetRender, Count };
     std::array<int, Count> values_{};
     int selected_ = 0;
     bool open_ = false;
     void change(int direction);
+    void switchPage();
 };
 }

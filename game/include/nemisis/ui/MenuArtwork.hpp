@@ -16,8 +16,6 @@ public:
     void submit(novacore::render::RenderFrameInfo& frame, int width, int height,
                 std::optional<MenuTab> page, std::string_view weapon) const;
 private:
-    std::shared_ptr<const novacore::render::UiTexture> hangar_;
-    std::shared_ptr<const novacore::render::UiTexture> operatorPortrait_;
     std::array<std::shared_ptr<const novacore::render::UiTexture>, 4> portraits_;
 };
 }
