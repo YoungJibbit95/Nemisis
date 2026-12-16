@@ -74,6 +74,22 @@ void walk(const GreyboxWorld& world, const PhysicsWorld& physics, const std::str
         throw std::runtime_error(id + " stopped at " + location(feet) + " expected " + location(target));
 }
 
+void checkArcadeWall(const GreyboxWorld& world, const PhysicsWorld& physics) {
+    const auto& facade = box(world, "obj-0451"); // North arcade, east of the entrance.
+    const float z = facade.center.z + facade.halfExtents.z + kPlayerCapsuleRadius + .05F;
+    for (int step = -12; step <= 12; ++step) {
+        GreyboxCollisionQuery query{};
+        query.position = {facade.center.x + .20F * static_cast<float>(step), .85F, z};
+        query.previousPosition = query.position - Vec3{.12F, 0, 0};
+        query.wallProbeDistance = .12F;
+        query.useSweep = true;
+        const auto side = resolveGreyboxPlayerCollision(world, physics, query);
+        check(side.wallPrimitiveId == facade.id && side.nearWallRunSurface &&
+              side.wallNormal.z > .98F && side.wallKind == GreyboxPrimitiveKind::Cover,
+              "north arcade lost facade contact at " + location(query.position));
+    }
+}
+
 void staircase(const GreyboxWorld& world, const PhysicsWorld& physics,
                const std::string& id, int levels) {
     std::vector<Vec3> route;
@@ -112,6 +128,7 @@ int checkAurelia(const char* root) {
                 project/"configs/maps/aurelia-study.world.json",catalog,world,project))
             throw std::runtime_error(*error);
         const auto physics = buildGreyboxPhysicsWorld(world);
+        checkArcadeWall(world, physics);
         int houses = 0;
         int storeys = 0;
         for (const auto& object : world.authoredMeshes.instances) {

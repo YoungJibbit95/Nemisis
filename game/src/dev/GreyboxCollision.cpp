@@ -1,4 +1,5 @@
 #include "nemisis/dev/GreyboxCollision.hpp"
+#include "nemisis/dev/WallRunSurface.hpp"
 #include "collision/RampWallResponse.hpp"
 
 #include "novacore/physics/CharacterController.hpp"
@@ -230,7 +231,20 @@ GreyboxCollisionResult resolveGreyboxPlayerCollision(
     result.ceilingHit = swept.ceilingHit;
     result.sweepPrimitiveId = swept.hitColliderId;
     result.groundKind = kindForPrimitiveId(world, resolved.groundColliderId, resolved.groundKind);
-    result.wallKind = kindForPrimitiveId(world, resolved.wallColliderId, resolved.wallKind);
+    result.wallKind = fallbackKindForPhysics(resolved.wallKind);
+    if (!resolved.wallColliderId.empty()) {
+        if (const auto* wall = findPrimitive(world, resolved.wallColliderId)) {
+            result.wallKind = wall->kind;
+            result.nearWallRunSurface = wall->blocksMovement && canRunAlongFace(
+                wall->kind, wall->center, wall->halfExtents, result.wallNormal, result.position.y);
+        } else if (!result.nearWallRunSurface) {
+            // Rotated Studio collision proxies have no matching greybox primitive.
+            const auto* box = physicsWorld.findStaticCollider(resolved.wallColliderId);
+            result.nearWallRunSurface = box && box->blocksMovement && box->velocity.lengthSquared() == 0.F &&
+                canRunAlongFace(result.wallKind, box->center, box->halfExtents, result.wallNormal,
+                                result.position.y, box->yawDegrees);
+        }
+    }
     result.sweepKind = kindForPrimitiveId(world, swept.hitColliderId, swept.hitKind);
     result.sweepStartPosition = swept.startPosition;
     result.requestedDisplacement = query.useSweep ? swept.desiredDisplacement : novacore::math::Vec3{};

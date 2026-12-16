@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nemisis/dev/GreyboxCollision.hpp"
+#include "nemisis/dev/WallRunSurface.hpp"
 #include "nemisis/player/PlayerAnimation.hpp"
 #include "nemisis/player/PlayerHandConstraints.hpp"
 
@@ -16,7 +17,8 @@ namespace nemisis::player {
     if (motion.mode != movement::MovementMode::WallRunning || !motion.hasWallRunContact ||
         !sweep.nearWallRunSurface || sweep.wallPrimitiveId.empty()) return std::nullopt;
     const auto* panel = dev::findPrimitive(world, sweep.wallPrimitiveId);
-    if (!panel || panel->kind != dev::GreyboxPrimitiveKind::WallRunPanel || !panel->blocksMovement)
+    if (!panel || !panel->blocksMovement || !dev::canRunAlongFace(
+            panel->kind, panel->center, panel->halfExtents, sweep.wallNormal, motion.position.y))
         return std::nullopt;
     return SupportWall{panel->center, panel->halfExtents, sweep.wallNormal, 1.0F};
 }
