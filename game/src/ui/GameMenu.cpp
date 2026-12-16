@@ -721,17 +721,17 @@ int deploymentMapIndex(const dev::PrototypeMap* map) {
 void renderPlayTab(
     novacore::render::RenderFrameInfo& frame,
     std::size_t selectedIndex,
-    const weapons::AttachmentBuildSummary& buildSummary, const dev::GreyboxWorld* prototype) {
+    const weapons::AttachmentBuildSummary& buildSummary, const dev::GreyboxWorld* prototype, bool aurelia) {
     glass(frame, kPlayModes, kInk, kEdge, 4);
     glass(frame, kPlayDuel, kInk, kLime, 4);
     addText(frame, kPlayModes.x + 14, kPlayModes.y + 11, 1.32F, kIvory, "GAME MODES");
     addText(frame, kPlayDuel.x + 14, kPlayDuel.y + 11, 1.32F, kIvory, "JOIN LOCAL DUEL");
     const bool helion = prototype && prototype->prototype->slug == "helion";
-    const std::string destination = prototype ? std::string(prototype->prototype->title) : "Outer Facility";
+    const std::string destination = aurelia ? "Aurelia" : (prototype ? std::string(prototype->prototype->title) : "Outer Facility");
     const std::array<std::string,6> labels{destination,"FIRING RANGE","LOADOUT","PRIVATE MATCH","SETTINGS","EXIT TO DESKTOP"};
     const auto index=deploymentMapIndex(prototype ? prototype->prototype : nullptr);
-    const auto mapType = prototype ? "Solo exploration   "+std::to_string(index)+" / "+std::to_string(dev::kPrototypeMaps.size()) :
-        std::string("Freight dock / Target practice");
+    const auto mapType = aurelia ? std::string("Park / Solo exploration") : (prototype ? "Solo exploration   "+std::to_string(index)+" / "+std::to_string(dev::kPrototypeMaps.size()) :
+        std::string("Freight dock / Target practice"));
     const std::array<std::string,6> values{mapType,"Training drills","Weapons & attachments",
                                            helion?"Helion / 2v2 / 3 bots":"Nysa-3 / 2v2 / 3 bots","",""};
     constexpr std::array glyphs{Symbol::Deploy,Symbol::Target,Symbol::Case,Symbol::Squad,Symbol::Settings,Symbol::Exit};
@@ -1090,7 +1090,7 @@ void renderMainMenuShell(
     const weapons::WeaponLoadout& loadout,
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& attachmentSummary,
-    const player::AccountStats& accountStats, const dev::GreyboxWorld* prototype) {
+    const player::AccountStats& accountStats, const dev::GreyboxWorld* prototype, bool aurelia) {
     addRect(frame,0,0,1280,70,{.007F,.010F,.014F,.965F});
     addLine(frame,0,70,1280,70,kEdge);
     if (tab!=MenuTab::Play && tab!=MenuTab::Character) addRect(frame,0,71,1280,589,{.008F,.012F,.022F,.72F});
@@ -1127,7 +1127,7 @@ void renderMainMenuShell(
 
     switch (tab) {
     case MenuTab::Play:
-        renderPlayTab(frame, selectedIndex, attachmentSummary, prototype);
+        renderPlayTab(frame, selectedIndex, attachmentSummary, prototype, aurelia);
         break;
     case MenuTab::Gamemodes:
         renderGamemodesTab(frame, selectedIndex);
@@ -1150,13 +1150,21 @@ void renderLoadingScreen(
     novacore::render::RenderFrameInfo& frame,
     GameScreen target,
     float progress,
-    const weapons::AttachmentBuildSummary& attachmentSummary, const dev::GreyboxWorld* prototype) {
-    const auto destination = target == GameScreen::OuterFacility ? (prototype ? std::string(prototype->prototype->title) : "Outer Facility") :
+    const weapons::AttachmentBuildSummary& attachmentSummary, const dev::GreyboxWorld* prototype, bool aurelia) {
+    const auto destination = target == GameScreen::OuterFacility ? (aurelia ? std::string("Aurelia") : (prototype ? std::string(prototype->prototype->title) : "Outer Facility")) :
         target == GameScreen::DevRange ? "Firing Range" : "Match preview";
     addRect(frame,0,0,1280,720,{.008F,.012F,.02F,.85F});
     glass(frame,{58,120,745,404},{.056F,.041F,.10F,.86F},kEdge,10);
-    if (target == GameScreen::OuterFacility || target == GameScreen::DevRange)
+    if (target == GameScreen::OuterFacility && aurelia) {
+        addRect(frame, 70, 132, 721, 298, kInk);
+        addRect(frame, 70, 430, 721, 2, kLime);
+        addRect(frame, 70, 432, 721, 80, kInk);
+        addText(frame, 88, 451, 1.35F, kLime, "AURELIA / PARK");
+        addText(frame, 88, 477, 2.2F, kIvory, "Solo exploration");
+        addText(frame, 475, 483, 1.45F, kMuted, "Market square   /   Park   /   Arcades");
+    } else if (target == GameScreen::OuterFacility || target == GameScreen::DevRange) {
         renderDeploymentPlan(frame,target==GameScreen::DevRange,{82,147,697,350},prototype);
+    }
     glass(frame,{819,120,405,404});
     addText(frame,845,153,1.46F,kLime,"MISSION DEPLOYMENT");
     addText(frame,844,200,3.8F,kIvory,destination);
@@ -1359,18 +1367,26 @@ void GameMenu::showDevRange() {
 }
 
 void GameMenu::selectPrototype(const dev::PrototypeMap* map) {
+    aureliaSelected_ = false;
     prototypePreview_ = map ? dev::loadPrototypeWorld(*map) : dev::GreyboxWorld{};
 }
 
+void GameMenu::selectAurelia() {
+    prototypePreview_ = {};
+    aureliaSelected_ = true;
+}
+
 void GameMenu::setMatchWorld(const dev::GreyboxWorld& world) {
+    aureliaSelected_ = false;
     prototypePreview_ = world.prototype ? world : dev::GreyboxWorld{};
 }
 
 void GameMenu::cyclePrototype(int direction) {
-    const int size = static_cast<int>(dev::kPrototypeMaps.size()) + 1;
-    const int current = deploymentMapIndex(prototypePreview_.prototype);
+    const int size = static_cast<int>(dev::kPrototypeMaps.size()) + 2;
+    const int current = aureliaSelected_ ? size - 1 : deploymentMapIndex(prototypePreview_.prototype);
     const int next = (current + direction + size) % size;
-    selectPrototype(next == 0 ? nullptr : &dev::kPrototypeMaps[static_cast<std::size_t>(next - 1)]);
+    if (next == size - 1) selectAurelia();
+    else selectPrototype(next == 0 ? nullptr : &dev::kPrototypeMaps[static_cast<std::size_t>(next - 1)]);
 }
 
 void GameMenu::showOuterFacility() {
@@ -1422,9 +1438,9 @@ void GameMenu::appendRenderCommands(
     const auto firstLine = frame.debugLines.size();
     const auto firstText = frame.debugTexts.size();
     if (screen_ == GameScreen::Loading) {
-        renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary, prototypePreview());
+        renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary, prototypePreview(), aureliaSelected_);
     } else if (screen_ == GameScreen::MainMenu) {
-        renderMainMenuShell(frame, tab_, selectedIndex_, graphicsSettingsOpen_, loadout, attachments, attachmentSummary, accountStats, prototypePreview());
+        renderMainMenuShell(frame, tab_, selectedIndex_, graphicsSettingsOpen_, loadout, attachments, attachmentSummary, accountStats, prototypePreview(), aureliaSelected_);
         if (tab_ == MenuTab::Play && (!frame.camera3D.enabled || frame.worldMeshes.empty())) {
             addText(frame, 509, 635, 1.16F, kMuted, "PREPARING LOBBY");
             const float phase = settings.video.reducedMotion ? 0.6F : 0.35F + 0.3F * std::sin(uiClock_ * 3.0F);
@@ -1441,8 +1457,10 @@ void GameMenu::appendRenderCommands(
             addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
         } else if (tab_ == MenuTab::Play && matchError_) {
             glass(frame, {56, 628, 432, 28}, kInk, kEdge, 3);
-            addText(frame, 66, 636, 1.4F, palette::Warning, *matchError_ == MatchError::PrivateSpawn
-                ? "Team spawn blocked. Check the map in Studio." : "Private match failed. Check the game log.");
+            addText(frame, 66, 636, 1.4F, palette::Warning, *matchError_ == MatchError::AureliaLoad
+                ? "Aurelia could not load. Check the game log."
+                : (*matchError_ == MatchError::PrivateSpawn ? "Team spawn blocked. Check the map in Studio."
+                   : "Private match failed. Check the game log."));
         }
     } else if (trainingPaused()) {
         appendTrainingPause(frame);
@@ -1542,7 +1560,7 @@ std::string_view GameMenu::screenName() const {
     case GameScreen::Loading:
         return "Loading";
     case GameScreen::OuterFacility:
-        return prototypePreview_.prototype ? prototypePreview_.prototype->title : "Outer Facility";
+        return aureliaSelected_ ? "Aurelia" : (prototypePreview_.prototype ? prototypePreview_.prototype->title : "Outer Facility");
     case GameScreen::DevRange:
         return "Dev Range";
     case GameScreen::TeamDeathmatch:
@@ -1665,6 +1683,11 @@ bool GameMenu::consumePrivateMatchRequest() {
     return std::exchange(privateMatchRequested_, false);
 }
 
+void GameMenu::showAureliaLoadError() {
+    selectAurelia();
+    showMatchError(MatchError::AureliaLoad);
+}
+
 void GameMenu::showDuelConnectionError() {
     showMatchError(MatchError::DuelServer);
 }
@@ -1672,7 +1695,7 @@ void GameMenu::showDuelConnectionError() {
 void GameMenu::showMatchError(MatchError error) {
     const bool duel = error == MatchError::DuelServer;
     showMainMenu(duel ? MenuTab::Gamemodes : MenuTab::Play);
-    selectedIndex_ = duel ? 0U : 3U;
+    selectedIndex_ = duel || error == MatchError::AureliaLoad ? 0U : 3U;
     matchError_ = error;
 }
 
