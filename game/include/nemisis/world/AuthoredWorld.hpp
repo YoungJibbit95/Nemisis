@@ -7,7 +7,7 @@
 #include <string>
 
 namespace nemisis::world {
-inline constexpr std::size_t kAuthoredPlaytestObjectLimit = 4096;
+inline constexpr std::size_t kAuthoredPlaytestObjectLimit = 6144;
 // Transactional adapter. One grounded spawn, explicit box geometry.
 // Schema 2 static meshes render without implicit collision. Unsupported assets
 // and markers are errors, not silent omissions.

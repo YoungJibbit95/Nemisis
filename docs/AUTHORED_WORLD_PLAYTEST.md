@@ -8,7 +8,7 @@ Both engine pins now target the actual integrated NovaCore main revision
 cac2d00b112a4585019ba2595d2dd692829d30fd (merged NovaCore #63). The integration PR is not yet merged; exact-head consumer CI,
 independent review and applicable physical-GPU acceptance remain required.
 
-Supported: schema-1 and schema-2 documents, one spawn marker, up to 4096
+Supported: schema-1 and schema-2 documents, one spawn marker, up to 6144
 objects, axis-aligned solid boxes and nonblocking visible boxes. IDs are
 preserved. Schema 2 additionally supports render-only static mesh instances
 resolved through the actual project catalog; mesh collision is not supported.

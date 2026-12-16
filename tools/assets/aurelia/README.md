@@ -327,13 +327,21 @@ py -3 -S -B tools/assets/aurelia/verify.py
 
 ## Rione, the two open storefronts and park
 
-The authored world is the source for placement. Search for Passaggio in the
-World Editor to find ten two-sided interiors. The florist and osteria each
-have a centre screen, side aisles, a tiled floor, shelving and their own
-street frontage. Furniture is baked into the shop GLB. Keep the matching
-collision boxes with each building when editing the block. The metadata
-lists their local positions, sizes and the two turns in the passage.
-Upper storeys and the fourteen new street shells remain closed.
+Search for Passaggio in the World Editor. Each of the five florists has
+three upper floors and each of the five osterias has two. Both ground-floor
+doors open to the same stairwell. Fourteen separate street shells remain
+closed. The shop GLBs contain their furniture and window trim. The authored
+boxes are separate in Studio. Move a building and all its matching boxes
+together, preserving the ID prefix. Check the metadata placement_recipe for
+the local stairs, collision boxes and waypoints. The current smallest X/Z
+scales are 0.90 and 0.8667. Recheck clearance after changing any scale.
+
+The nemisis_aurelia_walk CTest takes the actual standing capsule up and
+down all 25 floor connections. It also checks transactional failure above
+the new 6,144-object game limit. In the catalog, search for Passeggio to find
+the benches, lamps, amphorae, striped awnings, climbing vines, reeds and
+water lilies. In the World Editor search for Vicoli and Parco. Keep lily
+pads just above the pond surface and keep each seat with its two boxes.
 
 Search for Bosco for the mixed beds, willows, poplars, flowering shrubs
 and hedge runs. The park uses a continuous Grass003 meadow beneath three
@@ -342,10 +350,11 @@ short paving sections to avoid stretching the pattern. Mosaic inlays,
 drainage edging, door aprons and the street balustrades remain separate
 objects. Edit the path or its collision footprint before regenerating grass.
 The 1 m exclusion grid protects the water margin, mapped routes and
-ground-level solid boxes. It does not resolve every decorative mesh.
+ground-level solid boxes and tiled shop floors. It does not resolve every decorative mesh.
 
 ~~~powershell
 py -3 -B tools/assets/aurelia/casa.py --output-root build/casa
+py -3 -B tools/assets/aurelia/passeggio.py --output-root build/passeggio
 py -3 -B tools/assets/aurelia/rione.py --output-root build/rione
 py -3 -B tools/assets/aurelia/bosco.py --source-root build/bosco/source --output-root build/bosco/export --evidence build/bosco/evidence --catalog build/bosco/rows.json
 py -3 -B tools/assets/aurelia/erba.py --source-root build/prato/source --output-root build/erba

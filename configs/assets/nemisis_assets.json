@@ -4591,7 +4591,7 @@
       "cooked": "assets/generated/aurelia/env_aur_casa_osteria.glb",
       "streamable": true,
       "priority": 40,
-      "estimated_bytes": 4040548,
+      "estimated_bytes": 3926476,
       "tags": [
         "environment",
         "aurelia",
@@ -4611,7 +4611,7 @@
       "cooked": "assets/generated/aurelia/env_aur_casa_fioraio.glb",
       "streamable": true,
       "priority": 40,
-      "estimated_bytes": 5304464,
+      "estimated_bytes": 4489616,
       "tags": [
         "environment",
         "aurelia",
@@ -4682,6 +4682,125 @@
         "vertical",
         "foregrip",
         "category:Equipment/First person"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_panca",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_panca.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 739856,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_anfora",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_anfora.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 1107840,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_lampione",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_lampione.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 745724,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_ninfee",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_ninfee.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 1017212,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_canne",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_canne.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 881368,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_tenda",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_tenda.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 701460,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_edera",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_edera.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 1014932,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
       ]
     }
   ]

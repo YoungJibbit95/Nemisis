@@ -39,12 +39,16 @@ add_executable(nemisis_authored_world_tests
     game/src/player/PlayerFirstPersonRig.cpp
     game/src/player/PlayerView.cpp
     tests/world/authored_world_tests.cpp
+    tests/world/aurelia_walk_tests.cpp
 )
 target_include_directories(nemisis_authored_world_tests PRIVATE game/include)
 target_link_libraries(nemisis_authored_world_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_authored_world_tests COMMAND nemisis_authored_world_tests
     "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/editor-room.world.json"
     "${CMAKE_CURRENT_SOURCE_DIR}/configs/assets/nemisis_assets.json")
+add_test(NAME nemisis_aurelia_walk COMMAND nemisis_authored_world_tests
+    --aurelia "${CMAKE_CURRENT_SOURCE_DIR}")
+set_tests_properties(nemisis_aurelia_walk PROPERTIES TIMEOUT 210)
 add_test(NAME nemisis_authored_map_check COMMAND nemisis_game
     --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/editor-room.world.json" --check-map)
 set_tests_properties(nemisis_authored_map_check PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)

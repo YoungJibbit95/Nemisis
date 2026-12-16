@@ -8,17 +8,18 @@ import sys
 from itertools import pairwise
 from pathlib import Path
 
-from verify_vicoli import intersects
+from verify_piano import verify_piano
 from verify_rione import check_corridors
+from verify_vicoli import intersects
 
 EXPECTED = {
     "env_aur_casa_osteria": (
-        "718176631bd62e516661b2d54151c7d909cc2da3d7ae92fbc9123326bd36f986",
-        "7df3916d9232765b0051acb743f48ebb6de4b9fa12ac5171936e25dfc85b06af",
+        "890d17c27c767daf5da622b68f4501802a1058337edff75082fd80a821ea9b8d",
+        "49661b7101ce4e80a658c6ab26fa3888e1760ee357d27cb58c51eac7e512b757",
     ),
     "env_aur_casa_fioraio": (
-        "571a94275ec16f577c4931d2ff7a269399503c1cdb3870e5fa23a1b3a6d17f52",
-        "f4b5ee9412cbe0f8c974da4d37de7863511a1783550b60066f2b9d631d0036b2",
+        "e98698b63e73bf8036d87758cc59206b8d504429240e4551778cbc136a52f580",
+        "ec1dbf98a7ff5d78d150c58d1dbbac3fabf334f67748fe328180b7ab9e65302c",
     ),
 }
 
@@ -32,7 +33,7 @@ def route(recipe, scale):
     sx, _, sz = scale
     walk = [(sx * x, sz * z) for x, z in recipe["path"]]
     require(min(scale) > 0 and all(math.isfinite(x) for x in scale), "invalid scale")
-    paths = [walk, [(-x, -z) for x, z in walk]]
+    paths = [walk, list(reversed(walk))]
     return [segment for path in paths for segment in pairwise(path)]
 
 
@@ -220,12 +221,15 @@ def verify_casa(root):
         if o["kind"] == "box" and o["blocksMovement"]
     ]
     passages = {}
+    stair_recipes = {}
     for name in EXPECTED:
         rows_here = [r for r in rows if r["id"] == name]
         require(len(rows_here) == 1, name + " catalog entry")
         recipe, bounds = verify_asset(root, rows_here[0])
-        # Include the narrowest horizontal scales among the initial candidates.
+        stair_recipes[name] = recipe
+        # Keep the original kit clearance as well as today's narrowest house.
         verify_clearance(name, recipe, bounds, (0.72, 0.918, 0.8111))
+        verify_clearance(name, recipe, bounds, (0.9, 0.918, 0.8667))
         houses = [o for o in world if o.get("assetId") == name]
         require(houses or not integrated, name + " placement")
         for house in houses:
@@ -248,6 +252,7 @@ def verify_casa(root):
     if integrated:
         require(len(passages) == 10, "ten public passages")
         check_corridors(passages, world)
+    verify_piano(stair_recipes)
     print("Verified open townhouse meshes, portals, furniture and both ground routes")
 
 
