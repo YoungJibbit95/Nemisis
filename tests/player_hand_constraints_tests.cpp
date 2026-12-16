@@ -654,6 +654,13 @@ void testWallContactPolicy() {
     motion.hasWallRunContact = true;
     hit.wallPrimitiveId = "cover_right_mid";
     expect(!confirmedSupportWall(world, hit, motion), "ordinary cover cannot become a brace");
+    dev::GreyboxWorld street;
+    street.primitives.push_back({"house", dev::GreyboxPrimitiveKind::Cover, {0, 3, 0}, {.2F, 3, 4}, {}, true});
+    hit.wallPrimitiveId = "house";
+    expect(confirmedSupportWall(street, hit, motion).has_value(), "a fresh facade contact supplies hand support");
+    hit.wallNormal = {0, 0, 1};
+    expect(!confirmedSupportWall(street, hit, motion), "a thin end face cannot support a wallrun");
+    hit.wallNormal = {-1, 0, 0};
     hit.wallPrimitiveId = "absent";
     expect(!confirmedSupportWall(world, hit, motion), "missing panel cannot become a brace");
 

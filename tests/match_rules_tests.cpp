@@ -41,6 +41,55 @@ nemisis::weapons::ShotTraceResult shotFrom(float x, float y, float z) {
     return shot;
 }
 
+void testFacadeWallRun() {
+    using namespace nemisis;
+    constexpr float dt = 1.F / 60.F;
+    const movement::MovementSystem motor;
+    for (const bool facade : {true, false}) {
+        dev::GreyboxWorld world{};
+        world.authored = true;
+        world.primitives = {
+            {"pavement", dev::GreyboxPrimitiveKind::Floor, {0, -.5F, 0}, {24, .5F, 30}, {}, true},
+            {"obstacle", dev::GreyboxPrimitiveKind::Wall, {.6F, 2, 0}, {.1F, 2, facade ? 3.5F : .45F}, {}, true},
+        };
+        const auto collision = dev::buildGreyboxPhysicsWorld(world);
+        movement::PlayerMovementState state{};
+        state.position.z = -3.2F;
+        int runTicks = 0;
+        bool sawSide = false;
+        bool detached = false;
+        bool landed = false;
+        for (int tick = 0; tick < 160; ++tick) {
+            player::PlayerInputCommand command{};
+            command.tick = tick;
+            command.move.y = detached ? 0.F : 1.F;
+            command.sprintHeld = !detached;
+            const bool wallJump = runTicks == 6 && !detached;
+            command.jumpPressed = command.doubleJumpPressed = (tick == 20 || wallJump);
+            const auto contact = movement::stepFacilityMotor(state, motor, world, collision, command, {0, 0, 1}, dt);
+            const bool side = contact.wallPrimitiveId == "obstacle" && contact.wallNormal.x < -.9F;
+            sawSide |= side && state.position.y >= motor.tuning().wallRunMinHeight;
+            if (state.mode == movement::MovementMode::WallRunning) {
+                expect(side && contact.wallKind == dev::GreyboxPrimitiveKind::Wall &&
+                       state.velocity.z >= motor.tuning().wallRunEntryMinSpeed && !contact.grounded,
+                       "running along the house retains the ordinary wall contact and forward speed");
+                ++runTicks;
+            }
+            if (wallJump) {
+                detached = true;
+                expect(state.mode == movement::MovementMode::Airborne && state.tech.wallJumpDetachTriggered &&
+                       state.velocity.x < 0 && state.velocity.y > 0, "a second jump pushes away from the facade");
+            }
+            landed |= detached && state.landedThisTick && contact.groundPrimitiveId == "pavement";
+        }
+        expect(sawSide, "the jump passes within reach of the vertical face");
+        if (facade)
+            expect(runTicks == 6 && detached && landed, "sprint and jump along a seven-metre facade, kick off and land");
+        else
+            expect(runTicks == 0, "a narrow post cannot sustain a wallrun");
+    }
+}
+
 void testSweptHoloStep() {
     using namespace nemisis;
     constexpr float dt = 1.0F / 60.0F;
@@ -833,6 +882,7 @@ void testNysaOpticsClearance() {
 }
 
 int main() {
+    testFacadeWallRun();
     testSweptHoloStep();
     testRoster();
     testDevRangeMantleClearance();
