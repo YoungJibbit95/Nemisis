@@ -4,6 +4,7 @@
 #include "novacore/render/CameraProjection.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -74,6 +75,166 @@ void testRenderCameraTravelReplaysOnlyConfirmedGroundMotion() {
     swept.requestedDisplacement = moved.position - previous;
     expect(player::confirmedCameraTravel(swept, previous, moved, 1.0F).lengthSquared() == 0.0F,
            "a large positional discontinuity takes effect immediately");
+}
+
+void testRenderCameraTravelResamplesClearFlight() {
+    using namespace nemisis;
+    using novacore::math::Vec3;
+    constexpr double ticksPerSecond = 60.0;
+    for (const float verticalStep : {0.10F, -0.10F}) {
+        const Vec3 origin{4.0F, 4.0F, 6.0F};
+        const Vec3 step{0.12F, verticalStep, -0.04F};
+        for (const int renderRate : {30, 60, 120, 165, 240}) {
+            float largestErrorSquared = 0.0F;
+            float largestVerticalStep = 0.0F;
+            float previousRenderY = 0.0F;
+            int stationaryFrames = 0;
+            for (int frame = 0; frame <= renderRate / 4; ++frame) {
+                const double tickTime = 1.0 + frame * ticksPerSecond / renderRate;
+                const int tick = static_cast<int>(tickTime);
+                movement::PlayerMovementState motor;
+                motor.mode = movement::MovementMode::Airborne;
+                motor.position = origin + step * static_cast<float>(tick);
+                const auto previousFeet = origin + step * static_cast<float>(tick - 1);
+                dev::GreyboxCollisionResult sweep;
+                sweep.swept = true;
+                sweep.sweepStartPosition = previousFeet;
+                sweep.position = motor.position;
+                sweep.requestedDisplacement = motor.position - previousFeet;
+                const auto travel = player::confirmedCameraTravel(sweep, previousFeet, motor, motor.crouchFraction);
+                const auto displayed = motor.position + player::cameraTravelRenderOffset(travel, tickTime - tick);
+                const auto expected = origin + step * static_cast<float>(tickTime - 1.0);
+                largestErrorSquared = std::max(largestErrorSquared, (displayed - expected).lengthSquared());
+                if (frame > 0) {
+                    const float distance = std::abs(displayed.y - previousRenderY);
+                    largestVerticalStep = std::max(largestVerticalStep, distance);
+                    stationaryFrames += distance < 0.00001F ? 1 : 0;
+                }
+                previousRenderY = displayed.y;
+            }
+            std::cout << "clear flight " << (verticalStep > 0.0F ? "rise" : "fall") << ' ' << renderRate
+                      << " Hz: largest vertical frame step " << largestVerticalStep * 1000.0F
+                      << " mm, stationary frames " << stationaryFrames << '\n';
+            expect(largestErrorSquared < 1e-8F, "clear flight presents the solved segment at each render fraction");
+            expectNear(largestVerticalStep, std::abs(verticalStep) * 60.0F / renderRate, 0.00001F,
+                       "vertical frame steps track render cadence throughout clear flight");
+            expect(stationaryFrames == 0, "clear flight advances on fractional render frames");
+        }
+    }
+}
+
+void testFlightCameraTravelRejectsSupportAndCorrections() {
+    using namespace nemisis;
+    using novacore::math::Vec3;
+    const Vec3 previousFeet{4.0F, 4.0F, 6.0F};
+    movement::PlayerMovementState motor;
+    motor.mode = movement::MovementMode::Airborne;
+    motor.position = previousFeet + Vec3{0.12F, -0.10F, 0.0F};
+    dev::GreyboxCollisionResult sweep;
+    sweep.swept = true;
+    sweep.sweepStartPosition = previousFeet;
+    sweep.position = motor.position;
+    sweep.requestedDisplacement = motor.position - previousFeet;
+    const auto travel = [&](const auto& candidateSweep, const auto& candidateMotor) {
+        return player::confirmedCameraTravel(candidateSweep, previousFeet, candidateMotor, motor.crouchFraction);
+    };
+    expect(travel(sweep, motor).lengthSquared() > 0.0F, "clear descending sweep is eligible");
+    for (const auto blocker : {&dev::GreyboxCollisionResult::grounded, &dev::GreyboxCollisionResult::sweepHit,
+                              &dev::GreyboxCollisionResult::blocked, &dev::GreyboxCollisionResult::stepped,
+                              &dev::GreyboxCollisionResult::onRamp, &dev::GreyboxCollisionResult::ceilingHit}) {
+        auto contact = sweep;
+        contact.*blocker = true;
+        expect(travel(contact, motor).lengthSquared() == 0.0F, "air travel stops interpolating at solved contact");
+    }
+    auto invalidSweep = sweep;
+    invalidSweep.swept = false;
+    expect(travel(invalidSweep, motor).lengthSquared() == 0.0F, "missing sweep uses the current pose");
+    invalidSweep = sweep;
+    invalidSweep.sweepStartPosition.x += 0.02F;
+    expect(travel(invalidSweep, motor).lengthSquared() == 0.0F, "reconciliation or depenetration uses the current pose");
+    invalidSweep = sweep;
+    invalidSweep.position.y -= 0.02F;
+    expect(travel(invalidSweep, motor).lengthSquared() == 0.0F, "stale sweep endpoint uses the current pose");
+    invalidSweep = sweep;
+    invalidSweep.requestedDisplacement.y -= 0.02F;
+    expect(travel(invalidSweep, motor).lengthSquared() == 0.0F, "corrected flight path uses the current pose");
+    auto changed = motor;
+    changed.crouchFraction = 0.5F;
+    expect(travel(sweep, changed).lengthSquared() == 0.0F, "airborne stance change uses the current pose");
+    for (const auto mode : {movement::MovementMode::WallRunning, movement::MovementMode::Mantling,
+                           movement::MovementMode::Dashing}) {
+        changed = motor;
+        changed.mode = mode;
+        expect(travel(sweep, changed).lengthSquared() == 0.0F, "special traversal uses the current pose");
+    }
+    auto landing = sweep;
+    landing.grounded = true;
+    changed = motor;
+    changed.mode = movement::MovementMode::Grounded;
+    expect(travel(landing, changed).lengthSquared() == 0.0F, "first landing height is applied immediately");
+    changed.position.y = previousFeet.y;
+    changed.landedThisTick = true;
+    landing.position = changed.position;
+    landing.requestedDisplacement = changed.position - previousFeet;
+    expect(travel(landing, changed).lengthSquared() == 0.0F, "confirmed impact uses the current pose even on a flat sweep");
+
+    changed = motor;
+    changed.position = previousFeet + Vec3{0.12F, -0.51F, 0.0F};
+    auto jump = sweep;
+    jump.position = changed.position;
+    jump.requestedDisplacement = changed.position - previousFeet;
+    expect(travel(jump, changed).lengthSquared() == 0.0F, "airborne warp uses the current pose");
+}
+
+void testTakeoffAndLandingWithChangingRenderIntervals() {
+    using namespace nemisis;
+    player::CameraRigState state{};
+    player::CameraRigInput input{};
+    const auto standing = player::updateCameraRig(state, input);
+    input.playerPosition.y = 0.10F;
+    input.playerVelocity.y = 6.0F;
+    input.movementMode = movement::MovementMode::Airborne;
+    input.authoredView.yawDegrees = 42.0F;
+    const auto takeoff = player::updateCameraRig(state, input);
+
+    movement::PlayerMovementState motor;
+    motor.mode = input.movementMode;
+    motor.position = input.playerPosition;
+    dev::GreyboxCollisionResult sweep;
+    sweep.swept = true;
+    sweep.position = motor.position;
+    sweep.requestedDisplacement = motor.position;
+    const auto travel = player::confirmedCameraTravel(sweep, {}, motor, 0.0F);
+    float previousEye = takeoff.position.y + player::cameraTravelRenderOffset(travel, 0.0).y;
+    expectNear(previousEye, standing.position.y, 0.005F, "takeoff starts near the preceding presented height");
+    for (const double alpha : {0.25, 0.68, 0.93, 1.0}) {
+        const float eye = takeoff.position.y + player::cameraTravelRenderOffset(travel, alpha).y;
+        expect(eye > previousEye, "takeoff progresses between fixed ticks with irregular render intervals");
+        previousEye = eye;
+    }
+    expectNear(previousEye, takeoff.position.y, 0.00001F, "takeoff ends at the current solved camera");
+    expectNear(takeoff.view.yawDegrees, 42.0F, 0.00001F, "look responds on the takeoff tick");
+
+    input.playerPosition.y = 0.03F;
+    input.playerVelocity.y = -7.0F;
+    (void)player::updateCameraRig(state, input);
+    const auto previousFeet = input.playerPosition;
+    input.playerPosition = {};
+    input.playerVelocity = {};
+    input.movementMode = movement::MovementMode::Grounded;
+    input.landingSpeed = 7.0F;
+    const auto landed = player::updateCameraRig(state, input);
+    motor.position = input.playerPosition;
+    motor.mode = input.movementMode;
+    motor.landedThisTick = true;
+    sweep = {};
+    sweep.swept = sweep.sweepHit = sweep.grounded = true;
+    sweep.sweepStartPosition = previousFeet;
+    sweep.requestedDisplacement.y = -7.0F * input.fixedDeltaSeconds;
+    const auto contactTravel = player::confirmedCameraTravel(sweep, previousFeet, motor, 0.0F);
+    expectNear(landed.position.y + player::cameraTravelRenderOffset(contactTravel, 0.0).y,
+        standing.position.y, 0.00001F, "landing presents the solved eye at the first contact sample");
+    expect(landed.weaponSwayOffset.y < 0.0F, "confirmed contact still drives the first-person landing response");
 }
 
 void testCameraInitializesAtEyeHeight() {
@@ -464,6 +625,9 @@ void testTraversalViewEnvelopes() {
 int main() {
     testTraversalViewEnvelopes();
     testRenderCameraTravelReplaysOnlyConfirmedGroundMotion();
+    testRenderCameraTravelResamplesClearFlight();
+    testFlightCameraTravelRejectsSupportAndCorrections();
+    testTakeoffAndLandingWithChangingRenderIntervals();
     testCameraInitializesAtEyeHeight();
     testSprintExpandsFovAndBob();
     testCameraFollowsSolvedTravelAndJumpOnTheSameTick();
