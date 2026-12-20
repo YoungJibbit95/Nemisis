@@ -1,9 +1,11 @@
 """Validate the Logge art kit, physical supports and walkway clearances."""
 
 import math
+from itertools import pairwise
 
 from verify_casa import transformed
 from verify_contrada import require, verify_prop
+from verify_vicoli import WALKS, intersects
 
 PREFIX = "env_aur_logge_"
 # Frozen independently of future recooks. See the visual review in docs/recovery.
@@ -104,6 +106,18 @@ def verify_trough(obj, scene):
 
 def verify_placements(objects):
     scene = {o["id"]: o for o in objects}
+    for prefix, style, count in (
+        ("via-clock", "orologio", 4),
+        ("via-selci", "selci", 14),
+        ("iris", "iris", 18),
+    ):
+        for i in range(1, count + 1):
+            name = f"lg-{prefix}-{i:02}"
+            require(
+                scene.get(name, {}).get("assetId") == PREFIX + style,
+                "Logge incomplete " + name,
+            )
+    covered = set()
     occupied = set()
     posts = set()
     facades = set()
@@ -173,6 +187,17 @@ def verify_placements(objects):
             street = scene["obj-0001"]
             surface = street["position"][1] + street["halfExtents"][1]
             require(0.001 <= y - surface <= 0.008, k + " drain height")
+            # A transverse edit of up to 25 cm retains the drain under the route.
+            routes = {
+                route
+                for route, path in WALKS.items()
+                if any(
+                    intersects(a, b, ((x, x), (z, z)), 0.25) for a, b in pairwise(path)
+                )
+            }
+            require(routes, k + " off route")
+            covered.update(routes)
+    require(covered == set(WALKS), "Logge incomplete street coverage")
     floors = set()
     for key in scene:
         if "-upper-bench-" in key and not key.startswith("lg-"):

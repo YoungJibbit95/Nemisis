@@ -38,8 +38,19 @@ class LoggeTests(unittest.TestCase):
                 finally:
                     obj[attribute] = original
 
-    def test_each_floor_and_facade(self):
-        for name in ("lg-vic-tintore-nord", "lg-vic-teatro-upper-bench-1-1"):
+    def test_drain_off_route(self):
+        self.scene["lg-via-selci-10"]["position"] = [-198, 0.004, 75]
+        with self.assertRaisesRegex(ValueError, "off route"):
+            verify_placements(self.objects)
+
+    def test_complete_sets(self):
+        for name in (
+            "lg-vic-tintore-nord",
+            "lg-vic-teatro-upper-bench-1-1",
+            "lg-via-selci-02",
+            "lg-via-clock-01",
+            "lg-iris-08",
+        ):
             with (
                 self.subTest(name=name),
                 self.assertRaisesRegex(ValueError, "incomplete"),
