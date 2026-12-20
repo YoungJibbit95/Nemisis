@@ -1,4 +1,5 @@
 #include "FacilityMatchCodec.hpp"
+#include "MatchCommandQueue.hpp"
 #include "LobbyPresence.hpp"
 #include "PrivateMatch.hpp"
 #include "nemisis/net/FacilityMatch.hpp"
@@ -7,7 +8,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <deque>
 #include <stdexcept>
 namespace nemisis::net {
 namespace {
@@ -23,9 +23,8 @@ struct FacilityMatchClient::Impl {
     std::unique_ptr<MatchArena> arena;
     unsigned slot = 0;
     MatchFrame frame{};
-    Duelist predicted{};
-    std::deque<MatchInput> pending;
-    std::uint64_t nextInput = 0, token = 0;
+    MatchCommandHistory history;
+    std::uint64_t token = 0;
     bool received = false;
     bool ready = false;
     bool lore = false;
@@ -55,7 +54,9 @@ std::uint16_t FacilityMatchClient::lobbyMembers() const {
     return c.presence.slots;
 }
 const MatchFrame &FacilityMatchClient::authoritative() const { return local_ ? local_->frame() : impl_->frame; }
-const Duelist &FacilityMatchClient::predicted() const { return local_ ? local_->frame().players[0] : impl_->predicted; }
+const Duelist &FacilityMatchClient::predicted() const {
+    return local_ ? local_->frame().players[0] : impl_->history.predicted();
+}
 const dev::GreyboxWorld *FacilityMatchClient::negotiatedWorld() const {
     if (local_) return &local_->world();
     return impl_->received && impl_->arena ? &impl_->arena->world() : nullptr;
@@ -141,15 +142,8 @@ void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std
         c.received = true;
         c.slot = newest->slot;
         c.frame = std::move(newest->frame);
-        c.predicted = c.frame.players[c.slot];
-        while (!c.pending.empty() && c.pending.front().command.tick <= c.predicted.acknowledged)
-            c.pending.pop_front();
-        if (c.frame.phase == MatchPhase::Finished) {
-            c.pending.clear();
-            return;
-        }
-        for (const auto &input : c.pending)
-            c.arena->simulate(c.predicted, input.command);
+        c.history.reconcile(*c.arena, c.frame.players[c.slot], c.frame.phase);
+        if (c.frame.phase == MatchPhase::Finished) return;
     }
     // Consume queued playing snapshots before considering a fresh lobby handshake.
     if (!newest && c.received && c.frame.phase == MatchPhase::Waiting &&
@@ -178,21 +172,9 @@ void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std
         }
         return;
     }
-    if (command && c.pending.size() < 120) {
-        command->tick = ++c.nextInput;
-        sanitizeMatchCommand(*command);
-        c.pending.push_back({*command, wasPlaying ? observedTick : c.frame.tick});
-        // Only the new input step belongs to this presentation interval. Reconciled history may jump.
-        c.arena->simulate(c.predicted, *command, predictedSweep);
-    }
-    if (!c.pending.empty()) {
-        // Carry the first gap as well as fresh inputs, even if the RTT exceeds eight ticks.
-        const auto recent = std::min<std::size_t>(7, c.pending.size() - 1);
-        std::vector<MatchInput> inputs;
-        inputs.reserve(1 + recent);
-        inputs.push_back(c.pending.front());
-        inputs.insert(inputs.end(), c.pending.end() - recent, c.pending.end());
-        c.socket.send(c.remote, encodeMatchCommands(c.slot, c.token, inputs, c.lore));
-    }
+    if (command)
+        c.history.predict(*c.arena, *command, wasPlaying ? observedTick : c.frame.tick, predictedSweep);
+    if (!c.history.empty())
+        c.socket.send(c.remote, encodeMatchCommands(c.slot, c.token, c.history.resendBatch(), c.lore));
 }
 } // namespace nemisis::net
