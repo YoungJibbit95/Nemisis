@@ -370,6 +370,7 @@ void PlayerSkeletalAnimator::reset() {
     traversalRig_ = {};
     traversalRise_ = 0.0F;
     traversalFall_ = 0.0F;
+    traversalStrafe_ = 0.0F;
     activeClip_ = nullptr;
     landClip_ = nullptr;
     gloveCarryClip_ = nullptr;
@@ -636,6 +637,7 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
         // panel edge removes contact in one tick. Solve afresh in the moving
         // shoulder frame so the arm cannot stay pinned to a vanished wall.
         if (!handTargets->allowWallWithdrawal ||
+            (handTargets->projectRifleGrip && lastBrace_ && lastBrace_->side == 0) ||
             handTargets->projectSupportRelease > .001F || handTargets->slideAlpha > 0.F ||
             handTargets->platformThrowAlpha > 0.F) {
             lastBrace_.reset();

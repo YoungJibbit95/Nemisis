@@ -318,6 +318,11 @@ bool PlayerSkeletalAnimator::sampleTraversalPose(const CharacterAnimationFrame& 
     const float wall = std::clamp(frame.wallRunAlpha, 0.0F, 1.0F);
     const float air = std::clamp(frame.airborneAlpha, 0.0F, 1.0F) * (1.0F - std::max(slide, wall));
     const float land = landClip_ == nullptr ? std::clamp(frame.landAlpha, 0.0F, 1.0F) : 0.0F;
+    const float compression = landClip_ == nullptr ? landingCompression(frame) : 0.0F;
+    // Camera right is model -X. Let resolved travel redirect the
+    // approaching foot without snapping a knee, then hold the plant.
+    const float lateral = -frame.locomotionRight * frame.stride01;
+    traversalStrafe_ = std::lerp(traversalStrafe_, std::clamp(lateral, -1.0F, 1.0F), response * (1.0F - land));
     const float throwWeight = std::clamp(frame.platformThrowAlpha, 0.0F, 1.0F);
     const float total = slide + wall + air + land;
     const float poseWeight = std::min(total, 1.0F);
@@ -338,14 +343,14 @@ bool PlayerSkeletalAnimator::sampleTraversalPose(const CharacterAnimationFrame& 
     const float hipTowardWall = observerPelvis_ ? 0.145F : 0.205F;
     const float actionNormalization = 1.0F / std::max(1.0F, total);
     const auto shift = ((slideHeading * (-0.12F * slide)) +
-        Vec3{-hipTowardWall * wallLean, -pelvisDrop * slide - 0.11F * land - 0.03F * wall, 0.04F * land})
+        Vec3{-hipTowardWall * wallLean, -pelvisDrop * slide - 0.11F * compression - 0.03F * wall, 0.04F * compression})
         * actionNormalization;
     const auto bodyTurn = modelTurn(
-        (-13.0F * slide + 10.0F * wall + (5.0F - 11.0F * traversalRise_) * air + 14.0F * land) * actionNormalization,
+        (-13.0F * slide + 10.0F * wall + (5.0F - 11.0F * traversalRise_) * air + 14.0F * compression) * actionNormalization,
         (0.50F * slideYaw * slide - 7.0F * wallLean) * actionNormalization + 0.25F * throwTwist,
         (-18.0F * wallLean - 4.0F * slide) * actionNormalization + 4.0F * throwWeight);
     const auto chestTurn = modelTurn(
-        (-9.0F * slide - 4.0F * wall + 8.0F * land) * actionNormalization + 4.0F * throwWeight,
+        (-9.0F * slide - 4.0F * wall + 8.0F * compression) * actionNormalization + 4.0F * throwWeight,
         throwTwist, 2.0F * wallLean * actionNormalization);
 
     const auto& skeleton = animationAsset_.skeleton;
@@ -389,10 +394,12 @@ bool PlayerSkeletalAnimator::sampleTraversalPose(const CharacterAnimationFrame& 
             const Vec3 wallStep{-wallSide * (0.05F + 0.21F * nearWall) - restBootCenter,
                 0.18F + 0.23F * nearWall + 0.09F * step, (0.19F + 0.06F * nearWall) * step};
             // Takeoff splits the legs; the apex draws them together before the catch.
-            const Vec3 airStep{side * std::lerp(0.035F, 0.095F, traversalFall_),
+            // Widen the receiving stance on the leading side only.
+            const float leadOut = side * std::max(0.0F, side * traversalStrafe_);
+            const Vec3 airStep{side * std::lerp(0.035F, 0.095F, traversalFall_) + 0.08F * leadOut,
                 (0.22F + 0.16F * lead) * (1.0F - 0.73F * traversalFall_) + traversalRise_ * 0.10F * lead,
                 std::lerp(-0.15F, 0.14F, lead) + (2.0F * lead - 1.0F) * 0.16F * traversalRise_};
-            const Vec3 landStep{side * 0.04F, 0.0F, 0.0F};
+            const Vec3 landStep{side * 0.04F + 0.08F * leadOut, 0.0F, 0.0F};
             const auto ankle = leg.ankleAtRest + (slideStep * slide + wallStep * wall + airStep * air + landStep * land)
                 * (legLength / total);
             const float toe = (-std::lerp(5.0F, 16.0F, lead) * slide + (12.0F - 13.0F * traversalFall_) * air

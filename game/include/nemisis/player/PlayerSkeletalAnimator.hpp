@@ -157,6 +157,7 @@ class PlayerSkeletalAnimator final {
     TraversalRig traversalRig_{};
     float traversalRise_ = 0.0F;
     float traversalFall_ = 0.0F;
+    float traversalStrafe_ = 0.0F;
     std::array<novacore::animation::JointIndex, 2> projectAimChest_{};
     const novacore::animation::AnimationClip* activeClip_ = nullptr;
     const novacore::animation::AnimationClip* landClip_ = nullptr;

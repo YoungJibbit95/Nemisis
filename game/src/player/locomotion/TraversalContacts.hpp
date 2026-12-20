@@ -31,13 +31,24 @@ inline void applyTraversalContacts(PlayerHandTargets& targets, const CharacterAn
     const float action = std::max({pose.reloadAlpha, pose.equipLowerAlpha,
                                    targets.projectSupportRelease, pose.mantleAlpha});
     const float free = weapon.reloading ? 0.0F : std::clamp(1.0F - std::max({aim, action, pose.fireAlpha}), 0.0F, 1.0F);
+    // The ready rifle keeps its firing palm on the trigger. Its support
+    // hand can finish withdrawing through recoil even on the last wall tick.
     targets.allowWallWithdrawal = !weapon.reloading && action <= .001F && aim < 1.0F &&
-        (!wall || pose.fireAlpha <= .001F);
+        (targets.projectRifleGrip || !wall || pose.fireAlpha <= .001F);
     targets.slideAlpha = pose.slideAlpha * free;
     targets.platformThrowAlpha = pose.platformThrowAlpha * free;
     targets.platformThrowPhase = pose.platformThrowPhase;
     targets.supportWall = wall;
-    if (targets.supportWall) targets.supportWall->weight *= pose.wallRunAlpha * free;
+    if (!wall) return;
+    // Use the current arm frame, not the bank angle still fading from a
+    // previous wall. Model +X points left, and the normal faces the player.
+    const auto& arms = targets.armsWorld;
+    const float inward = wall->normal.x * arms.at(0, 0) + wall->normal.z * arms.at(2, 0);
+    if (targets.projectRifleGrip && inward > 0.0F) {
+        targets.supportWall.reset();
+        return;
+    }
+    targets.supportWall->weight *= pose.wallRunAlpha * free;
 }
 
 } // namespace nemisis::player
