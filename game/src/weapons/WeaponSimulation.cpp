@@ -1,4 +1,5 @@
 #include "nemisis/weapons/WeaponSimulation.hpp"
+#include "MovementSpread.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -31,20 +32,6 @@ constexpr float kBurstResetSeconds = 0.28F;
 
 [[nodiscard]] float clampAbs(float value, float limit) {
     return std::clamp(value, -std::max(0.0F, limit), std::max(0.0F, limit));
-}
-
-[[nodiscard]] float movementSpread(const WeaponDefinition& definition, const FireRequest& request) {
-    const float movementScale = request.adsHeld
-        ? definition.adsMovementSpreadPerMeter
-        : definition.hipMovementSpreadPerMeter;
-    float spread = std::max(0.0F, request.movementSpeed) * movementScale;
-    if (request.airborne) {
-        spread += definition.airborneSpreadPenaltyDegrees;
-    }
-    if (request.sprinting) {
-        spread += definition.sprintSpreadPenaltyDegrees;
-    }
-    return spread;
 }
 
 void updateAds(const WeaponDefinition& definition, WeaponRuntimeState& state, const FireRequest& request) {
@@ -197,7 +184,8 @@ FireResult simulateWeaponTick(
     result.recoilPitchOffsetDegrees = state.recoilPitchOffsetDegrees;
     result.recoilYawOffsetDegrees = state.recoilYawOffsetDegrees;
     result.reloadProgress = state.reloadProgress;
-    result.movementSpreadDegrees = movementSpread(definition, request);
+    result.movementSpreadDegrees = movementSpread(definition, request.movementSpeed, state.adsAlpha,
+        request.airborne, request.sprinting);
     return result;
 }
 
