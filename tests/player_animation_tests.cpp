@@ -1,6 +1,8 @@
 #include "nemisis/player/PlayerAnimation.hpp"
 #include "nemisis/net/RemotePoseCadence.hpp"
 #include "nemisis/net/RemoteMatchPlayback.hpp"
+#include "../game/src/player/locomotion/TraversalContacts.hpp"
+#include "../game/src/player/locomotion/TraversalMotion.hpp"
 
 #include <algorithm>
 #include <array>
@@ -622,9 +624,147 @@ void testWallAndCastTiming() {
         "gesture completion is independent of the platform lifetime");
 }
 
+void testWallJumpAimAndLandingContinuity() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    using movement::MovementMode;
+    CharacterAnimationState state{};
+    auto input = baseInput();
+    input.velocity = {0, 0, 8};
+    input.speed01 = 0.9F;
+    (void)evaluate(state, input, 10);
+    input.movementMode = MovementMode::Airborne;
+    input.velocity.y = 6.0F;
+    (void)evaluate(state, input, 5);
+    input.movementMode = MovementMode::WallRunning;
+    input.velocity.y = 0.0F;
+    input.movementTech.wallRunNormal = {-1, 0, 0};
+    const auto wall = evaluate(state, input, 14);
+    PlayerHandTargets targets{};
+    applyTraversalContacts(targets, wall, input.weapon, SupportWall{{}, {0.1F, 2, 4}, {-1, 0, 0}, 1});
+    expect(targets.supportWall && nearlyEqual(targets.supportWall->weight, 1.0F),
+           "wall run reaches its full contact before push-off");
+
+    input.movementMode = MovementMode::Airborne;
+    input.velocity = {-4, 6, 6};
+    float elapsed = 0.0F;
+    float previousWeight = 1.0F;
+    int wallEnds = 0;
+    for (int tick = 0; tick < 10; ++tick) {
+        // Interrupt a partial aim, then request it again while the hand is returning.
+        input.adsHeld = tick != 2;
+        input.weapon.adsAlpha = std::clamp(input.weapon.adsAlpha +
+            (input.adsHeld ? 1.F : -1.F) * input.fixedDeltaSeconds / .18F, 0.F, 1.F);
+        const auto frame = evaluate(state, input);
+        wallEnds += hasCharacterAnimationEvent(frame, CharacterAnimationEvent::WallRunEnd);
+        applyTraversalContacts(targets, frame, input.weapon);
+        elapsed = advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, frame, false);
+        const float weight = targets.allowWallWithdrawal ? remainingWallBraceWeight(elapsed) : 0.0F;
+        expect(!targets.supportWall && weight <= previousWeight && previousWeight - weight < .26F,
+               "aiming on detach releases the cached hand monotonically without a new contact");
+        if (tick == 0) {
+            expect(weight > .9F && weight < 1.F, "the first aim tick keeps the incoming wrist pose");
+            expect(hasCharacterAnimationEvent(frame, CharacterAnimationEvent::AdsEnter),
+                   "the aim marker is immediate during push-off");
+            const auto carry = evaluateProjectWeaponMotion(frame, input.weapon, weapons::WeaponClass::AssaultRifle, 0, 0);
+            expect(carry.pitchDegrees > 0.F && carry.pitchDegrees < .65F, "push-off eases into the rising carry");
+            const auto aimed = evaluateProjectWeaponMotion(frame, input.weapon, weapons::WeaponClass::AssaultRifle, 1, 0);
+            expect(frame.wallRunAlpha > .9F && aimed.position.lengthSquared() == 0.F &&
+                   aimed.pitchDegrees == 0.F && aimed.yawDegrees == 0.F && aimed.rollDegrees == 0.F,
+                   "full sight alignment wins while wall bank is still releasing");
+            auto firingState = state;
+            auto firing = input;
+            firing.weaponFired = true;
+            const auto shot = evaluate(firingState, firing);
+            const auto kick = evaluateProjectWeaponMotion(shot, firing.weapon, weapons::WeaponClass::AssaultRifle, 1, 0);
+            expect(hasCharacterAnimationEvent(shot, CharacterAnimationEvent::Fire) &&
+                   shot.fireAlpha == 1.F && kick.pitchDegrees < -2.F && kick.position.z < -.015F,
+                   "a shot during withdrawal has its marker and recoil on the firing tick");
+            applyTraversalContacts(targets, shot, firing.weapon);
+            expect(targets.allowWallWithdrawal &&
+                   advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, shot, false) < kWallWithdrawalSeconds &&
+                   advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, shot, true) >= kWallWithdrawalSeconds,
+                   "recoil retains a detached support hand's return but immediately closes the firing grip");
+        }
+        previousWeight = weight;
+    }
+    expect(previousWeight == 0.F && wallEnds == 1, "the hand returns to the grip and wall exit fires once");
+
+    input.adsHeld = false;
+    input.weapon.adsAlpha = 0;
+    input.velocity.y = -7;
+    const auto fall = evaluate(state, input, 18);
+    const auto rifle = [&](const CharacterAnimationFrame& frame, float ads = 0.F) {
+        return evaluateProjectWeaponMotion(frame, input.weapon, weapons::WeaponClass::AssaultRifle, ads, 0);
+    };
+    const auto descending = rifle(fall);
+    expect(descending.pitchDegrees < -1.F, "sustained descent retains the falling carry");
+    input.movementMode = MovementMode::Grounded;
+    input.velocity = {5, 0, 0};
+    const auto contact = evaluate(state, input);
+    const auto landed = rifle(contact);
+    expect(hasCharacterAnimationEvent(contact, CharacterAnimationEvent::Land) && contact.locomotionRight > .9F,
+           "a landing with a direction reversal keeps its marker and new heading");
+    expect(landed.pitchDegrees > descending.pitchDegrees && landed.pitchDegrees - descending.pitchDegrees < 1.F &&
+           std::abs(landed.position.y - descending.position.y) < .006F,
+           "first landing step carries the outgoing descent into compression");
+    const auto sight = rifle(contact, 1.F);
+    expect(sight.position.lengthSquared() == 0.F && sight.pitchDegrees == 0.F && sight.rollDegrees == 0.F,
+           "settled aim suppresses the complete traversal offset");
+    input.movementMode = MovementMode::Airborne;
+    input.velocity.y = 6.F;
+    const auto rebound = evaluate(state, input);
+    expect(hasCharacterAnimationEvent(rebound, CharacterAnimationEvent::JumpStart) &&
+           std::abs(rifle(rebound).pitchDegrees - landed.pitchDegrees) < .7F,
+           "a fresh jump continues from the interrupted landing pose");
+}
+
+void testTraversalTimingAndGripPriority() {
+    using namespace nemisis::player;
+    for (const int hz : {60, 120, 165, 240, 0}) {
+        CharacterAnimationState state{};
+        auto input = baseInput();
+        input.movementMode = nemisis::movement::MovementMode::Airborne;
+        input.velocity.y = 6.F;
+        constexpr std::array irregular{.007F, .023F, .011F, .019F, 1.F / 15.F - .060F};
+        const int steps = hz ? hz / 15 : static_cast<int>(irregular.size());
+        float age = 0.F;
+        CharacterAnimationFrame frame{};
+        for (int step = 0; step < steps; ++step) {
+            input.fixedDeltaSeconds = hz ? 1.F / hz : irregular[step];
+            frame = evaluate(state, input);
+            age = advanceWallWithdrawal(age, input.fixedDeltaSeconds, frame, false);
+        }
+        const auto motion = evaluateProjectWeaponMotion(frame, input.weapon,
+            nemisis::weapons::WeaponClass::AssaultRifle, 0, 0);
+        expect(nearlyEqual(motion.pitchDegrees, 1.8F * (1.F - std::exp(-20.F / 15.F))),
+               "equal elapsed flight has the same equipment response across sample rates");
+        expect(nearlyEqual(remainingWallBraceWeight(age), remainingWallBraceWeight(1.F / 15.F)),
+               "the hand returns at the same rate on regular and uneven samples");
+    }
+
+    CharacterAnimationFrame frame{};
+    float elapsed = 0.F;
+    for (const float dt : {.007F, .023F, .011F, .019F}) {
+        elapsed = advanceWallWithdrawal(elapsed, dt, frame, false);
+    }
+    expect(nearlyEqual(remainingWallBraceWeight(elapsed), .5F), "elapsed time drives irregular withdrawal samples");
+    for (auto action : {&CharacterAnimationFrame::adsAlpha, &CharacterAnimationFrame::fireAlpha,
+                        &CharacterAnimationFrame::reloadAlpha, &CharacterAnimationFrame::mantleAlpha,
+                        &CharacterAnimationFrame::equipLowerAlpha, &CharacterAnimationFrame::platformThrowAlpha,
+                        &CharacterAnimationFrame::slideAlpha}) {
+        frame = {};
+        frame.*action = 1.F;
+        expect(remainingWallBraceWeight(advanceWallWithdrawal(elapsed, .01F, frame, true)) == 0.F,
+               "full aim or an exclusive hand action cancels a cached brace");
+    }
+}
+
 } // namespace
 
 int main() {
+    testWallJumpAimAndLandingContinuity();
+    testTraversalTimingAndGripPriority();
     testWallAndCastTiming();
     testRemotePoseCadenceSpreadsElevenPeers();
     testRenderedMatchRootsFollowSharedHostTime();

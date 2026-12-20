@@ -1,5 +1,6 @@
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "../PlayerPoseMath.hpp"
+#include "TraversalMotion.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -310,7 +311,7 @@ bool PlayerSkeletalAnimator::sampleTraversalPose(const CharacterAnimationFrame& 
     using novacore::math::Vec3;
     const float legLength = traversalRig_.legLength;
     if (legLength <= 0.0F) return true;
-    const float response = 1.0F - std::exp(-20.0F * dt);
+    const float response = traversalResponse(dt);
     traversalRise_ = std::lerp(traversalRise_, std::clamp(frame.jumpAlpha, 0.0F, 1.0F), response);
     traversalFall_ = std::lerp(traversalFall_, std::clamp(frame.fallAlpha, 0.0F, 1.0F), response);
     const float slide = std::clamp(frame.slideAlpha, 0.0F, 1.0F);

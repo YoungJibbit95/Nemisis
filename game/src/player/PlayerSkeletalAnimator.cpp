@@ -1,6 +1,7 @@
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/player/VesperCellPose.hpp"
 #include "PlayerPoseMath.hpp"
+#include "locomotion/TraversalMotion.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -479,9 +480,8 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
     }
     const float dt = std::max(0.0F, deltaSeconds);
     if (lastBrace_) {
-        withdrawalAge_ += dt;
-        if (std::max({frame.adsAlpha, frame.reloadAlpha, frame.fireAlpha, frame.equipLowerAlpha,
-                      frame.mantleAlpha, frame.slideAlpha, frame.platformThrowAlpha}) > .001F) {
+        withdrawalAge_ = advanceWallWithdrawal(withdrawalAge_, dt, frame, lastBrace_->side == 0);
+        if (withdrawalAge_ >= kWallWithdrawalSeconds) {
             lastBrace_.reset();
         }
     }
@@ -635,18 +635,16 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
         // Ease the last real brace into the current grip, even if a jump or
         // panel edge removes contact in one tick. Solve afresh in the moving
         // shoulder frame so the arm cannot stay pinned to a vanished wall.
-        constexpr float returnSeconds = .12F;
         if (!handTargets->allowWallWithdrawal ||
             handTargets->projectSupportRelease > .001F || handTargets->slideAlpha > 0.F ||
-            handTargets->platformThrowAlpha > 0.F || withdrawalAge_ >= returnSeconds) {
+            handTargets->platformThrowAlpha > 0.F) {
             lastBrace_.reset();
         }
         std::optional<PlayerHandTargets> returning;
         if (lastBrace_) {
             returning = *handTargets;
             returning->withdrawal = *lastBrace_;
-            const float t = withdrawalAge_ / returnSeconds;
-            returning->withdrawal->weight *= 1.F - t * t * (3.F - 2.F * t);
+            returning->withdrawal->weight *= remainingWallBraceWeight(withdrawalAge_);
             handTargets = &*returning;
         }
         stats_.handConstraints = applyPlayerHandConstraints(
