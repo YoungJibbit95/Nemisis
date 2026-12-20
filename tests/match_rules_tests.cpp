@@ -6,7 +6,10 @@
 #include "nemisis/net/MatchRules.hpp"
 #include "nemisis/player/PlayerCameraRig.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "nemisis/weapons/WeaponSimulation.hpp"
+#include "nemisis/weapons/WeaponSystem.hpp"
 #include "novacore/core/FixedStep.hpp"
+#include "../game/src/net/MatchSimulation.hpp"
 
 #include <array>
 #include <chrono>
@@ -812,6 +815,104 @@ void testTeamsAndCover() {
     expect(frame.players[0].hits == 1, "static wall before target stops hit");
 }
 
+void testCoverShotAcrossPresentationRates() {
+    using namespace nemisis;
+    MatchArena arena(MatchMap::DevRange);
+    weapons::WeaponSystem registry;
+    registry.registerPrototypeLoadout();
+    const auto& rifle = *registry.findWeapon("ar_01");
+    // At exact contact a solid face wins. Include a ray going over the
+    // near edge but crossing the top before the far edge of the low box.
+    for (const float height : {1.59F, 1.60F, 1.61F}) {
+        const auto shot = shotFrom(8.F, height, 2.F);
+        const auto hit = dev::traceDevRangeShot({}, shot, arena.world().primitives);
+        expect(height <= 1.60F ? hit.distanceMeters == 1.F : hit.distanceMeters > 3.F,
+               "a horizontal shot grazing the mid cover edge is blocked");
+    }
+    auto sloping = shotFrom(0.F, 1.18F, 5.5F);
+    sloping.direction = player::viewVectors({0.F, -7.F}).forward;
+    const auto top = dev::traceDevRangeShot({}, sloping, arena.world().primitives);
+    expect(top.distanceMeters > 1.2F && top.distanceMeters < 2.8F,
+           "a downward shot can strike the top even when the front edge is clear");
+
+    struct Case { float x, z, targetX, pitch; bool crouch, jump, open; };
+    for (const auto scenario : {Case{8.F, 2.F, 8.F, -.4F, false, false, true},
+                                Case{-8.F, 2.F, -8.F, 0.F, true, false, false},
+                                Case{8.F, 2.F, 8.F, -7.5F, false, true, true},
+                                // Aim through the centre of one leg behind the low box.
+                                Case{0.F, 5.5F, .12F, -8.F, true, false, false},
+                                Case{0.F, 5.5F, .12F, -3.F, true, false, true}}) {
+        weapons::ShotTraceResult reference{};
+        for (const int hz : {60, 120, 165, 240, 0}) {
+            arena.clearRewindHistory();
+            MatchFrame frame;
+            frame.rules.map = MatchMap::DevRange;
+            frame.phase = MatchPhase::Playing;
+            auto& shooter = frame.players[0];
+            auto& target = frame.players[1];
+            arena.spawn(shooter, 0);
+            arena.spawn(target, 1);
+            shooter.movement.position = {scenario.x, 0, scenario.z};
+            shooter.view = {0, scenario.pitch};
+            target.movement.position = {scenario.targetX, 0, scenario.z + 5.F};
+            target.view = {};
+            dev::DevTargetRangeState range;
+            auto& mannequin = range.lanes.emplace_back().target;
+            mannequin.position = target.movement.position + novacore::math::Vec3{0, 1.65F, 0};
+            mannequin.humanoidHitZones = true;
+            auto trainingWeapon = shooter.weapon;
+            constexpr std::array intervals{.004, .011, .038, .006, .015};
+            novacore::core::FixedStepAccumulator clock({60.0, .25});
+            unsigned presents = 0;
+            while (frame.tick < 24 && presents < 200) {
+                clock.advance(hz ? 1.0 / hz : intervals[presents % intervals.size()]);
+                ++presents;
+                while (clock.shouldStep() && frame.tick < 24) {
+                    const auto tick = frame.tick + 1U;
+                    std::array<MatchInput, 2> inputs{};
+                    auto& cmd = inputs[0].command;
+                    cmd.tick = tick;
+                    cmd.crouchHeld = scenario.crouch;
+                    cmd.jumpPressed = scenario.jump && tick == 16;
+                    cmd.adsHeld = true;
+                    cmd.fireHeld = tick == 20;
+                    inputs[0].observedTick = tick - 1;
+                    auto predicted = shooter;
+                    const auto predictedShot = arena.simulate(predicted, cmd);
+                    const auto events = advanceMatch(arena, frame, inputs);
+                    clock.consumeStep();
+                    const auto& motion = shooter.movement;
+                    const bool air = motion.mode == movement::MovementMode::Airborne;
+                    const auto fire = weapons::simulateWeaponTick(rifle, trainingWeapon,
+                        {cmd.fireHeld, false, true, air, false, 0.F, 1.F / 60.F});
+                    expect(events.fired[0] == cmd.fireHeld && fire.fired == cmd.fireHeld &&
+                           predictedShot.has_value() == cmd.fireHeld, "all paths fire once on the requested command");
+                    if (!predictedShot) continue;
+                    const auto shot = weapons::buildShotTrace(rifle, {
+                        player::gameplayEyePosition(motion.position, motion.mode, motion.crouchFraction),
+                        player::viewVectors(shooter.view).forward, tick, fire.shotIndex, 0.F, fire.adsAlpha,
+                        fire.recoilPitchOffsetDegrees, fire.recoilYawOffsetDegrees, true, air, false});
+                    if (hz == 60) reference = shot;
+                    expect(air == scenario.jump && shot.seed == predictedShot->seed && shot.shotIndex == 1 &&
+                           (shot.origin - predictedShot->origin).lengthSquared() < 1.e-10F &&
+                           (shot.direction - predictedShot->direction).lengthSquared() < 1.e-10F &&
+                           (shot.origin - reference.origin).lengthSquared() < 1.e-10F &&
+                           (shot.direction - reference.direction).lengthSquared() < 1.e-10F,
+                           "fixed-step prediction and training agree on origin, spread and recoil");
+                    const auto contact = dev::traceDevRangeShot(range, shot, arena.world().primitives);
+                    expect(dev::traceShotToDebugTarget(mannequin, shot).hit &&
+                           contact.targetLane.has_value() == scenario.open && events.hits[0] == unsigned(scenario.open),
+                           "only the visible target receives the same shot in training and on the server");
+                }
+            }
+            expect(frame.tick == 24 && shooter.hits == unsigned(scenario.open) &&
+                   (target.health.health < target.health.maxHealth) == scenario.open &&
+                   shooter.weapon.shotIndex == 1 && shooter.weapon.ammoInMagazine + 1 == rifle.magazineSize,
+                   "one round spent and only a confirmed hit changes health");
+        }
+    }
+}
+
 void testNysaOpticsClearance() {
     using namespace nemisis;
     const auto world = dev::loadPrototypeWorld(*matchPrototype(MatchMap::Nysa));
@@ -882,6 +983,7 @@ void testNysaOpticsClearance() {
 }
 
 int main() {
+    testCoverShotAcrossPresentationRates();
     testFacadeWallRun();
     testSweptHoloStep();
     testRoster();
