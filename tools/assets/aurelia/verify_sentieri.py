@@ -4,6 +4,7 @@ from collections import Counter
 
 from verify_rione import check_corridors
 from verify_vicoli import intersects
+from world_precision import same_scalar
 
 PATHS = {
     "Fontana west": [(-143, 43), (-109, 43), (-103, 43)],
@@ -79,7 +80,9 @@ def verify_sentieri(objects):
     # Each approach to the raised pavilion has a half-height stone step.
     steps = [o for o in fixed if o["id"].startswith("sen-gradino-")]
     if len(steps) != 4 or any(
-        o["position"][1] != 0.09 or o["halfExtents"][1] != 0.09 for o in steps
+        not same_scalar(o[key][1], 0.09)
+        for o in steps
+        for key in ("position", "halfExtents")
     ):
         raise ValueError("Missing or displaced pavilion step")
     expected = {

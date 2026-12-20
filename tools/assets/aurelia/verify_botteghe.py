@@ -6,6 +6,8 @@ import struct
 from collections import Counter
 from pathlib import Path
 
+from world_precision import same_scalar
+
 
 def verify_botteghe(root, objects, by_id):
     root = Path(root)
@@ -34,10 +36,11 @@ def verify_botteghe(root, objects, by_id):
         yaw = shelf['rotationDegrees'][1] % 180
         assert (half[0] > half[2]) if yaw == 0 else (half[0] < half[2])
     vaults = [x for x in objects if x['id'].startswith('aur-vault-')]
-    assert len(vaults) == 20 and all(x['position'][1] == 7.6 for x in vaults)
+    assert len(vaults) == 20 and all(same_scalar(x['position'][1], 7.6) for x in vaults)
     for mesh, support in [('aur-giardino-bridge-deck', 'obj-0028'), ('aur-giardino-bridge-rail-west', 'obj-0029'), ('aur-giardino-bridge-rail-east', 'obj-0030')]:
         a, b = placed[mesh], placed[support]
         assert b['blocksMovement'] and a['position'][::2] == b['position'][::2]
         assert a['scale'] == [1, 1, 1] and a['rotationDegrees'] == [0, 0, 0]
-    assert placed['obj-0028']['position'][1] + placed['obj-0028']['halfExtents'][1] == 0.24
+    deck = placed['obj-0028']
+    assert same_scalar(deck['position'][1] + deck['halfExtents'][1], 0.24)
     print('Verified market meshes, stocked gallery, vaulted roof and bridge supports')

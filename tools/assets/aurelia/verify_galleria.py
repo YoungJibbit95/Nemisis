@@ -8,6 +8,8 @@ import sys
 from itertools import pairwise
 from pathlib import Path
 
+from world_precision import same_vector
+
 PREFIX = "env_aur_galleria_"
 SOURCE = "tools/assets/aurelia/galleria.py"
 SHELVES = {"libreria", "archivio"}
@@ -211,7 +213,7 @@ def check_placements(world):
             key not in shelves
             and box["kind"] == "box"
             and box["blocksMovement"]
-            and box["halfExtents"] == expected
+            and same_vector(box["halfExtents"], expected)
             and math.dist(o["position"], (x, y - 1.05, z)) < 1e-5
             and o["scale"] == [1, 1, 1],
             key + " cover fit",
@@ -224,7 +226,7 @@ def check_placements(world):
             beam["kind"] == "box"
             and beam["blocksMovement"]
             and beam["position"][1:] == [10, 0]
-            and beam["halfExtents"] == [0.23, 0.23, 44],
+            and same_vector(beam["halfExtents"], [0.23, 0.23, 44]),
             "roof beam",
         )
     require(len(roofs) == 20, "roof count")

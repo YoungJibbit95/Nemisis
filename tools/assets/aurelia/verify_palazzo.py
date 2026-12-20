@@ -7,6 +7,8 @@ import math
 import struct
 from pathlib import Path
 
+from world_precision import same_vector
+
 EXPECTED = {"window": 34, "eave": 2, "balcony": 5}
 SOURCE = "tools/assets/aurelia/palazzo.py"
 INSULA_WINDOWS = {
@@ -166,10 +168,11 @@ def verify_palazzo(root):
                 f"{obj['id']} position",
             )
     require(
-        by_id["aur-palazzo-eave-01"]["position"] == [1, 9.34, 48.35], "eave placement"
+        same_vector(by_id["aur-palazzo-eave-01"]["position"], [1, 9.34, 48.35]),
+        "eave placement",
     )
     require(
-        by_id["aur-palazzo-balcony-01"]["position"] == [2.5, 4.8, 48.35],
+        same_vector(by_id["aur-palazzo-balcony-01"]["position"], [2.5, 4.8, 48.35]),
         "balcony placement",
     )
 

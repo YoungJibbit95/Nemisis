@@ -10,10 +10,19 @@ from pathlib import Path
 
 from verify_giardino import parse_glb
 from verify_rione import GARDEN
+from world_precision import same_scalar
 
 ROOT = Path(__file__).resolve().parents[3]
 WORLD = ROOT / "configs/maps/aurelia-study.world.json"
 ROUTES = tuple(GARDEN.values())
+
+
+def grid_coordinate(value):
+    # Recover exact edge contact on the authored 0.1 mm grid. For example,
+    # Studio stores 18.7 + 4.3 as 18.7000008 + 4.30000019, just past cell 23.
+    # Preserve any off-grid edit distinguishable in WorldDocument.
+    snapped = round(value, 4)
+    return snapped if same_scalar(value, snapped) else value
 
 
 def box_masks(objects):
@@ -29,8 +38,8 @@ def box_masks(objects):
             continue
         if o["kind"] != "box" or o["id"] in ("obj-0001", "obj-0006"):
             continue
-        x, y, z = o["position"]
-        ex, ey, ez = o["halfExtents"]
+        x, y, z = map(grid_coordinate, o["position"])
+        ex, ey, ez = map(grid_coordinate, o["halfExtents"])
         if (
             y - ey > 0.122
             or y + ey < 0.022
@@ -156,7 +165,7 @@ def verify_erba(root):
         w = round(size * sx)
         d = round(size * sz)
         assert (
-            y == 0.022
+            same_scalar(y, 0.022)
             and o["rotationDegrees"] == [0, 0, 0]
             and sy == 1
             and abs(w - size * sx) < 1e-8
