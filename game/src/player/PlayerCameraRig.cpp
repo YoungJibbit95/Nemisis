@@ -208,16 +208,24 @@ float cameraRigHorizontalSpeed(novacore::math::Vec3 velocity) {
 
 novacore::math::Vec3 confirmedCameraTravel(const dev::GreyboxCollisionResult& collision,
     novacore::math::Vec3 previousFeet, const movement::PlayerMovementState& movement, float previousCrouchFraction) {
-    if (!collision.swept || !collision.grounded || collision.sweepHit || collision.blocked || collision.stepped ||
-        collision.onRamp || collision.ceilingHit || movement.crouchFraction != previousCrouchFraction ||
-        (movement.mode != movement::MovementMode::Grounded && movement.mode != movement::MovementMode::Sliding)) {
+    if (!collision.swept || collision.sweepHit || collision.blocked || collision.stepped ||
+        collision.onRamp || collision.ceilingHit || movement.landedThisTick ||
+        movement.crouchFraction != previousCrouchFraction) {
         return {};
     }
+    const auto travel = movement.position - previousFeet;
+    const bool flatSupportTravel = collision.grounded && travel.y == 0.0F &&
+        (movement.mode == movement::MovementMode::Grounded || isSliding(movement.mode));
+    const bool clearFlightTravel = !collision.grounded && isAirborne(movement.mode) &&
+        (movement.position - collision.position).lengthSquared() == 0.0F;
+    if (!flatSupportTravel && !clearFlightTravel) {
+        return {};
+    }
+
     constexpr float contactToleranceSquared = 0.000001F;
     constexpr float maxTravelSquared = 0.5F * 0.5F;
-    const auto travel = movement.position - previousFeet;
     // A depenetrated start, ground snap, large warp, or corrected end must use the latest pose.
-    if (!(travel.lengthSquared() <= maxTravelSquared && travel.y == 0.0F &&
+    if (!(travel.lengthSquared() <= maxTravelSquared &&
         (previousFeet - collision.sweepStartPosition).lengthSquared() <= contactToleranceSquared &&
         (travel - collision.requestedDisplacement).lengthSquared() <= contactToleranceSquared)) {
         return {};
