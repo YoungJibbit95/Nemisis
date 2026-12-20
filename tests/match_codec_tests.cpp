@@ -1,8 +1,44 @@
 #include "../game/src/net/FacilityMatchCodec.hpp"
+#include "../game/src/net/MatchCommandQueue.hpp"
+#include <array>
 #include <iostream>
 #include <limits>
 
+namespace {
+bool queueBoundaries() {
+    using namespace nemisis;
+    constexpr std::uint64_t token = 37;
+    net::MatchCommandQueue queue;
+    net::MatchInput first{}, second{}, outside{};
+    first.command.tick = 1;
+    first.command.move.x = 2.F;
+    second.command.tick = 2;
+    second.command.fireHeld = true;
+    second.observedTick = 7;
+    outside.command.tick = 121;
+    const auto packet = net::decodeMatchCommands(net::encodeMatchCommands(0, token, {second, outside}));
+    if (!packet) return false;
+    queue.receive(0, packet->inputs);
+    if (queue.takeNext(0).command.tick) return false;
+    auto duplicate = second;
+    duplicate.command.fireHeld = false;
+    duplicate.observedTick = 9;
+    const std::array repair{first, duplicate};
+    queue.receive(0, repair);
+    const auto one = queue.takeNext(0);
+    queue.receive(1, repair);
+    const auto two = queue.takeNext(1);
+    queue.receive(2, repair);
+    return one.command.tick == 1 && one.command.move.x == 1.F && two.command.tick == 2 &&
+        two.command.fireHeld && two.observedTick == 7 && !queue.takeNext(0).command.tick &&
+        !queue.takeNext(1).command.tick &&
+        !queue.takeNext(120).command.tick;
+}
+} // namespace
+
 int main() {
+    if (!queueBoundaries()) { std::cerr << "Server command-window arbitration failed\n"; return 16; }
+
     using namespace nemisis::net;
     MatchFrame frame{};
     frame.rules.mode = MatchMode::TeamDeathmatch;

@@ -1,6 +1,7 @@
 #include "MatchSimulation.hpp"
 #include "nemisis/net/FacilityMatch.hpp"
 #include "FacilityMatchCodec.hpp"
+#include "MatchCommandQueue.hpp"
 #include "LobbyPresence.hpp"
 
 #include <algorithm>
@@ -30,7 +31,6 @@ using Endpoint = novacore::net::DatagramEndpoint;
 using Socket = novacore::net::DatagramSocket;
 using namespace std::chrono_literals;
 constexpr auto stepTime = std::chrono::nanoseconds(1'000'000'000 / 60);
-constexpr unsigned inputWindow = 120;
 
 const char* modeName(MatchMode mode) { return mode == MatchMode::Duel ? "duel" : "tdm"; }
 
@@ -44,7 +44,7 @@ struct Peer {
     Endpoint endpoint{};
     std::uint64_t token = 0;
     Clock::time_point lastSeen{};
-    std::map<std::uint64_t, MatchInput> inputs;
+    MatchCommandQueue inputs;
     unsigned firstAckSamples = 0;
     unsigned shotsFired = 0;
     unsigned profileShots = 0, profileHits = 0;
@@ -168,12 +168,7 @@ private:
         if (!packet || packet->slot != slot || packet->token != peer->token) return;
         peer->lastSeen = now;
         const auto ack = frame_.players[slot].acknowledged;
-        for (auto input : packet->inputs) {
-            const auto tick = input.command.tick;
-            if (tick <= ack || tick - ack > inputWindow) continue;
-            sanitizeMatchCommand(input.command);
-            peer->inputs.try_emplace(tick, input);
-        }
+        peer->inputs.receive(ack, packet->inputs);
     }
 
     void handshake(Endpoint source, const std::vector<std::uint8_t>& bytes, Clock::time_point now) {
@@ -201,11 +196,7 @@ private:
     void simulate() {
         std::array<MatchInput, maxMatchPlayers> inputs{};
         for (unsigned i = 0; i < peers_.size(); ++i) {
-            auto& queue = peers_[i].inputs;
-            if (!queue.empty() && queue.begin()->first == frame_.players[i].acknowledged + 1) {
-                inputs[i] = queue.begin()->second;
-                queue.erase(queue.begin());
-            }
+            inputs[i] = peers_[i].inputs.takeNext(frame_.players[i].acknowledged);
         }
         const auto events = advanceMatch(arena_, frame_, std::span(inputs).first(peers_.size()));
         if (!diagnostic_) return;
