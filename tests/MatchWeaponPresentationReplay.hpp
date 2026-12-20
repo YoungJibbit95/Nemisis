@@ -212,7 +212,9 @@ inline void checkWeaponPresentationReplay() {
     arena.spawn(initial, 0);
     // Align a normal jump with the last open command without hard-coding
     // a gravity constant. The following two attempts reuse the same state.
-    initial.movement.position = {0, 0, -7};
+    // Use the range spawn. The firing fixture at z=-7 faces the
+    // display wall in mantle range and cannot guarantee a vertical jump.
+    initial.view = {180.F, 0.F};
     arena.simulate(initial, {});
     auto jumper = initial;
     unsigned flight = 0;
@@ -220,6 +222,8 @@ inline void checkWeaponPresentationReplay() {
         player::PlayerInputCommand jump{};
         jump.jumpPressed = flight == 0;
         arena.simulate(jumper, jump);
+        if (flight == 0) check(jumper.movement.mode == movement::MovementMode::Airborne &&
+                              jumper.movement.velocity.y > 0.F, "standing jump failed to take off");
         ++flight;
     } while (!jumper.movement.landedThisTick && flight < matchInputWindow);
     check(flight > 1 && flight < matchInputWindow, "a standing jump must land inside the input window");
