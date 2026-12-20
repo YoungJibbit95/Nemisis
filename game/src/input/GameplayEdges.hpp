@@ -69,7 +69,10 @@ inline void captureGameplayEdges(GameplayInputBufferState& pending,
         // actively changing stick replaces the whole vector.
         const bool steering = (sample.held.x != 0.F && sample.held.x != pending.lastHeldMove.x) ||
                               (sample.held.y != 0.F && sample.held.y != pending.lastHeldMove.y);
-        if (newTraversal || sample.pressed || steering) pending.traversalMove = sample.chord;
+        // A later jump, mantle or slide can share this tick without
+        // retargeting the dash. A second dash samples its own direction.
+        const bool captureDirection = dash || (newTraversal && !pending.dashPressed);
+        if (captureDirection || sample.pressed || steering) pending.traversalMove = sample.chord;
         pending.lastHeldMove = sample.held;
     }
     pending.jumpPressed = pending.jumpPressed || jump;

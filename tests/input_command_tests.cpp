@@ -523,7 +523,9 @@ void testDirectionalTraversalChords() {
            "simultaneous range keys use established primary, SMG, sidearm priority");
 }
 
-void testHeldForwardWithBriefStrafe() {
+enum class JumpPoll { NoJump, WithDash, AfterDash };
+
+void testHeldForwardWithBriefStrafe(JumpPoll timing) {
     using namespace nemisis::input;
     using namespace novacore::platform;
     for (const int side : {-1, 1}) {
@@ -548,14 +550,32 @@ void testHeldForwardWithBriefStrafe() {
                 if (!releaseInPoll) poll();
                 key(strafe, false);
                 key(key_codes::LeftAlt, false);
+                if (timing == JumpPoll::AfterDash) poll();
+                if (timing != JumpPoll::NoJump) {
+                    key(key_codes::Space, true);
+                    key(key_codes::Space, false);
+                }
                 poll();
                 for (int i = 0; i < extraPolls; ++i) poll();
                 const auto dash = buffer.consumeTick(map, 1);
                 const auto held = buffer.consumeTick(map, 2);
                 expect(dash.dashPressed && dash.move.x == side && dash.move.y == 1.F,
                        "a held forward key cannot erase either side of a short diagonal dash");
+                expect(dash.jumpPressed == (timing != JumpPoll::NoJump) && !held.jumpPressed,
+                       "a jump shares the correct dash tick across poll boundaries");
                 expect(!held.dashPressed && held.move.x == 0.F && held.move.y == 1.F,
                        "only forward remains after the dash tick");
+                key(strafe, true);
+                key(strafe, false);
+                key(key_codes::LeftAlt, true);
+                key(key_codes::LeftAlt, false);
+                poll();
+                key(key_codes::LeftAlt, true);
+                key(key_codes::LeftAlt, false);
+                poll();
+                const auto redirected = buffer.consumeTick(map, 3);
+                expect(redirected.dashPressed && redirected.move.x == 0.F && redirected.move.y == 1.F,
+                       "a second dash can replace a pending direction");
             }
         }
     }
@@ -627,7 +647,8 @@ int main() {
     testMouseDisplacementAcrossRenderRates();
     testMixedLookSourcesAndShortTriggerTap();
     testDirectionalTraversalChords();
-    testHeldForwardWithBriefStrafe();
+    for (const auto timing : {JumpPoll::NoJump, JumpPoll::WithDash, JumpPoll::AfterDash})
+        testHeldForwardWithBriefStrafe(timing);
     testChordsAcrossFixedStepBoundaries();
 
     if (failures > 0) {
