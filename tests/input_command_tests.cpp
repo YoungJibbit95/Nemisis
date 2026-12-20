@@ -4,7 +4,9 @@
 #include "nemisis/settings/GameSettings.hpp"
 #include "novacore/core/FixedStep.hpp"
 
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
@@ -442,6 +444,170 @@ void testMixedLookSourcesAndShortTriggerTap() {
            "clearing gameplay input discards pending look and tap at a menu or map boundary");
 }
 
+void testDirectionalTraversalChords() {
+    using namespace nemisis::input;
+    using namespace novacore::platform;
+    auto map = createDefaultActionMap();
+    InputSnapshot snapshot;
+    GameplayInputBuffer buffer;
+    const auto key = [&](std::uint16_t code, bool down) {
+        snapshot.setButton({InputControlKind::KeyboardKey, code}, down, InputDeviceKind::KeyboardMouse);
+    };
+    const auto tap = [&](std::uint16_t code) { key(code, true); key(code, false); };
+    const auto poll = [&] {
+        map.update(snapshot);
+        buffer.captureFrame(map);
+        snapshot.beginFrame();
+    };
+
+    key(key_codes::D, true);
+    key(key_codes::LeftAlt, true);
+    poll();
+    key(key_codes::D, false);
+    key(key_codes::LeftAlt, false);
+    poll();
+    poll();
+    const auto dash = buffer.consumeTick(map, 1);
+    expect(dash.dashPressed && dash.move.x == 1.F && dash.move.y == 0.F,
+           "release-only polls retain a co-pressed strafe dash");
+    expect(buffer.consumeTick(map, 2).move.lengthSquared() == 0.F, "a completed chord leaves no movement tail");
+
+    tap(key_codes::Space);
+    tap(key_codes::W);
+    poll();
+    tap(key_codes::A);
+    poll();
+    poll();
+    const auto jump = buffer.consumeTick(map, 3);
+    expect(jump.jumpPressed && jump.doubleJumpPressed && jump.mantlePressed && !jump.jumpHeld &&
+           jump.move.x == -1.F && jump.move.y == 0.F, "a newer steer replaces the whole vector before jump");
+
+    tap(key_codes::D);
+    tap(key_codes::C);
+    poll();
+    tap(key_codes::A);
+    tap(key_codes::D);
+    poll();
+    const auto slide = buffer.consumeTick(map, 4);
+    expect(slide.slidePressed && !slide.slideHeld && !slide.crouchHeld && slide.move.lengthSquared() == 0.F,
+           "opposing inputs explicitly cancel pending direction without creating a hold");
+
+    const InputControl stick{InputControlKind::GamepadAxis, gamepad_axes::LeftX};
+    const InputControl button{InputControlKind::GamepadButton, gamepad_buttons::A};
+    snapshot.setAxis(stick, -.36F, InputDeviceKind::Controller);
+    snapshot.setButton(button, true, InputDeviceKind::Controller);
+    poll();
+    snapshot.setAxis(stick, .48F, InputDeviceKind::Controller);
+    poll();
+    snapshot.setAxis(stick, 0.F, InputDeviceKind::Controller);
+    snapshot.setButton(button, false, InputDeviceKind::Controller);
+    poll();
+    const auto analog = buffer.consumeTick(map, 5);
+    expect(analog.jumpPressed && analog.move.x == .48F, "released analog chord preserves the last active strength");
+
+    tap(key_codes::W);
+    poll();
+    expect(buffer.consumeTick(map, 6).move.lengthSquared() == 0.F, "ordinary movement remains level-driven");
+    tap(key_codes::Space);
+    tap(key_codes::D);
+    poll();
+    buffer.clear();
+    const auto cleared = buffer.consumeTick(map, 7);
+    expect(!cleared.jumpPressed && cleared.move.lengthSquared() == 0.F, "clearing drops direction with its pulse");
+
+    tap(key_codes::Digit6);
+    tap(key_codes::Digit5);
+    poll();
+    const auto slot = buffer.consumeTick(map, 8);
+    expect(slot.switchWeaponSmgPressed && !slot.switchWeaponSidearmPressed && !slot.switchWeaponPrimaryPressed,
+           "simultaneous range keys use established primary, SMG, sidearm priority");
+}
+
+void testHeldForwardWithBriefStrafe() {
+    using namespace nemisis::input;
+    using namespace novacore::platform;
+    for (const int side : {-1, 1}) {
+        for (const int extraPolls : {0, 1, 3}) {
+            for (const bool releaseInPoll : {true, false}) {
+                auto map = createDefaultActionMap();
+                InputSnapshot snapshot;
+                GameplayInputBuffer buffer;
+                const auto key = [&](std::uint16_t code, bool down) {
+                    snapshot.setButton({InputControlKind::KeyboardKey, code}, down, InputDeviceKind::KeyboardMouse);
+                };
+                const auto poll = [&] {
+                    map.update(snapshot);
+                    buffer.captureFrame(map);
+                    snapshot.beginFrame();
+                };
+                key(key_codes::W, true);
+                poll();
+                const auto strafe = side > 0 ? key_codes::D : key_codes::A;
+                key(strafe, true);
+                key(key_codes::LeftAlt, true);
+                if (!releaseInPoll) poll();
+                key(strafe, false);
+                key(key_codes::LeftAlt, false);
+                poll();
+                for (int i = 0; i < extraPolls; ++i) poll();
+                const auto dash = buffer.consumeTick(map, 1);
+                const auto held = buffer.consumeTick(map, 2);
+                expect(dash.dashPressed && dash.move.x == side && dash.move.y == 1.F,
+                       "a held forward key cannot erase either side of a short diagonal dash");
+                expect(!held.dashPressed && held.move.x == 0.F && held.move.y == 1.F,
+                       "only forward remains after the dash tick");
+            }
+        }
+    }
+}
+
+void testChordsAcrossFixedStepBoundaries() {
+    using namespace nemisis::input;
+    using namespace novacore::platform;
+    constexpr std::array intervals{.004, .011, .038, .006, .015};
+    for (const int hz : {60, 120, 165, 240, 0}) {
+        auto map = createDefaultActionMap();
+        GameplayInputBuffer buffer;
+        InputSnapshot snapshot;
+        novacore::core::FixedStepAccumulator clock({60., .25});
+        const auto tap = [&](InputControl control) {
+            snapshot.setButton(control, true, InputDeviceKind::KeyboardMouse);
+            snapshot.setButton(control, false, InputDeviceKind::KeyboardMouse);
+        };
+        bool sent = false;
+        int noSteps = 0, catchUp = 0, ticks = 0;
+        for (unsigned frame = 0; frame < 100 && ticks < 9; ++frame) {
+            clock.advance(hz ? 1. / hz : intervals[frame % intervals.size()]);
+            const int before = ticks;
+            while (clock.shouldStep()) {
+                const auto cmd = buffer.consumeTick(map, ++ticks);
+                clock.consumeStep();
+                const bool edge = ticks == 5;
+                expect(cmd.fireHeld == edge && cmd.reloadPressed == edge && cmd.dashPressed == edge &&
+                       cmd.switchWeaponPrimaryPressed == edge && !cmd.switchWeaponSmgPressed &&
+                       !cmd.switchWeaponSidearmPressed && !cmd.adsHeld, "one poll owns one set of action edges");
+                expect(cmd.move.x == (edge ? 1.F : 0.F) && cmd.move.y == (edge ? 1.F : 0.F),
+                       "a diagonal dash survives a same-poll release exactly once");
+            }
+            if (before == ticks) ++noSteps;
+            if (ticks - before > 1) ++catchUp;
+            snapshot.beginFrame();
+            if (ticks == 4 && !sent) {
+                sent = true;
+                for (auto key : {key_codes::W, key_codes::D, key_codes::LeftAlt, key_codes::R,
+                                 key_codes::Digit4, key_codes::Digit5, key_codes::Digit6})
+                    tap({InputControlKind::KeyboardKey, key});
+                tap({InputControlKind::MouseButton, mouse_codes::Left});
+                tap({InputControlKind::MouseButton, mouse_codes::Right});
+            }
+            map.update(snapshot);
+            buffer.captureFrame(map, {}, WeaponSlots::PrimaryAndSidearm);
+        }
+        expect(sent && ticks >= 9 && (hz == 60 || noSteps > 0) && (hz != 0 || catchUp > 0),
+               "poll follows fixed ticks across 60/120/165/240 Hz and irregular presentations");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -460,6 +626,9 @@ int main() {
     testSlotSelectionRespectsLoadout();
     testMouseDisplacementAcrossRenderRates();
     testMixedLookSourcesAndShortTriggerTap();
+    testDirectionalTraversalChords();
+    testHeldForwardWithBriefStrafe();
+    testChordsAcrossFixedStepBoundaries();
 
     if (failures > 0) {
         std::cerr << failures << " input command test(s) failed\n";

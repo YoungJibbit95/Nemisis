@@ -7,6 +7,17 @@
 
 namespace nemisis::player {
 
+enum class WeaponSelection { Unchanged, Primary, Smg, Sidearm };
+
+// A poll has no ordering among its keys. Match the training slot priority
+// before comparing to the currently equipped weapon, including on replay.
+[[nodiscard]] constexpr WeaponSelection requestedWeaponSlot(bool primary, bool smg, bool sidearm) {
+    if (primary) return WeaponSelection::Primary;
+    if (smg) return WeaponSelection::Smg;
+    if (sidearm) return WeaponSelection::Sidearm;
+    return WeaponSelection::Unchanged;
+}
+
 struct PlayerInputCommand final {
     std::uint64_t tick = 0;
     novacore::math::Vec2 move{};

@@ -1,8 +1,11 @@
 #include "nemisis/player/PlayerView.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -84,6 +87,54 @@ void testHumanRightMatchesProperCameraAtEveryYaw() {
     }
 }
 
+void testLocalRadialLimitPreservesHeading() {
+    using namespace nemisis::player;
+    constexpr std::array<novacore::math::Vec2, 8> samples{{
+        {1, 1}, {-1, 1}, {1, -1}, {-1, -1}, {.35F, -.6F}, {-.95F, .85F}, {0, 0}, {0, .1F}}};
+    for (int degree = -180; degree <= 180; ++degree) {
+        const float yaw = static_cast<float>(degree);
+        const PlayerViewComponent view{yaw, -63.F};
+        const auto basis = viewVectors(view);
+        for (const auto move : samples) {
+            PlayerInputCommand cmd{};
+            cmd.tick = 117;
+            cmd.move = move;
+            cmd.look = {-2.F, .3F};
+            cmd.fireHeld = cmd.adsHeld = cmd.dashPressed = true;
+            const auto result = commandRelativeToView(cmd, view);
+            const auto component = [&](novacore::math::Vec3 axis) {
+                return result.move.x * axis.x + result.move.y * axis.z;
+            };
+            const float length = std::hypot(move.x, move.y);
+            const float divisor = std::max(1.F, length);
+            expectNear(component(basis.horizontalRight), move.x / divisor, .00001F, "camera-right intent");
+            expectNear(component(basis.horizontalForward), move.y / divisor, .00001F, "camera-forward intent");
+            expectNear(std::hypot(result.move.x, result.move.y), std::min(length, 1.F), .00001F,
+                       "analog strength up to the unit circle at any heading");
+            expect(result.tick == cmd.tick && result.look.x == cmd.look.x && result.look.y == cmd.look.y &&
+                   result.fireHeld && result.adsHeld && result.dashPressed, "rotation preserves action and aim");
+        }
+    }
+}
+
+void testInvalidAxesCannotPoisonLaterCommands() {
+    using namespace nemisis::player;
+    const auto nan = std::numeric_limits<float>::quiet_NaN();
+    const auto infinity = std::numeric_limits<float>::infinity();
+    PlayerInputCommand cmd{};
+    cmd.move = {nan, .25F};
+    auto move = commandRelativeToView(cmd, {}).move;
+    expect(move.x == 0.F && move.y == .25F, "a malformed side axis leaves valid analog motion intact");
+    cmd.move = {-infinity, infinity};
+    expect(commandRelativeToView(cmd, {}).move.lengthSquared() == 0.F, "infinite axes yield neutral motion");
+    PlayerViewComponent view{15.F, 20.F};
+    applyLook(view, {nan, infinity});
+    applyLook(view, {3.F, -1.F});
+    expect(view.yawDegrees == 12.F && view.pitchDegrees == 19.F, "a later look survives malformed displacement");
+    applyLook(view, {1092.F, 0.F});
+    expect(view.yawDegrees == 0.F, "a multi-turn displacement retains its signed remainder");
+}
+
 } // namespace
 
 int main() {
@@ -91,6 +142,8 @@ int main() {
     testViewVectorsUseYaw();
     testCommandMovesRelativeToView();
     testHumanRightMatchesProperCameraAtEveryYaw();
+    testLocalRadialLimitPreservesHeading();
+    testInvalidAxesCannotPoisonLaterCommands();
 
     if (failures > 0) {
         std::cerr << failures << " player view test(s) failed\n";

@@ -1,8 +1,8 @@
 #include "nemisis/input/InputCommandBuilder.hpp"
 
 #include "nemisis/input/InputBindings.hpp"
+#include "GameplayEdges.hpp"
 
-#include <algorithm>
 #include <array>
 #include <string_view>
 
@@ -22,15 +22,6 @@ namespace {
 
 [[nodiscard]] bool pressed(const novacore::platform::InputActionMap& actions, std::string_view action) {
     return state(actions, action).pressed;
-}
-
-[[nodiscard]] float activePositiveValue(const novacore::platform::InputActionMap& actions, std::string_view action) {
-    const auto current = state(actions, action);
-    if (!current.down) {
-        return 0.0F;
-    }
-
-    return std::max(0.0F, current.value);
 }
 
 [[nodiscard]] novacore::platform::InputDeviceKind dominantDevice(
@@ -110,29 +101,13 @@ player::PlayerInputCommand buildPlayerInputCommandWithLook(
     command.tick = tick;
     command.look = look;
 
-    const float right = activePositiveValue(actions, actions::MoveRight);
-    const float left = activePositiveValue(actions, actions::MoveLeft);
-    const float forward = activePositiveValue(actions, actions::MoveForward);
-    const float backward = activePositiveValue(actions, actions::MoveBackward);
-
-    command.move.x = std::clamp(right - left, -1.0F, 1.0F);
-    command.move.y = std::clamp(forward - backward, -1.0F, 1.0F);
+    sampleGameplayLevels(actions, command);
     command.jumpPressed = pressed(actions, actions::Jump);
-    command.jumpHeld = down(actions, actions::Jump);
     command.doubleJumpPressed = pressed(actions, actions::DoubleJump);
-    command.crouchHeld = down(actions, actions::Slide);
     command.slidePressed = pressed(actions, actions::Slide);
-    command.slideHeld = down(actions, actions::Slide);
-    command.sprintHeld = down(actions, actions::Sprint);
-    command.tacticalSprintHeld = down(actions, actions::TacticalSprint);
     command.dashPressed = pressed(actions, actions::Dash);
     command.mantlePressed = pressed(actions, actions::Mantle);
-    command.mantleHeld = down(actions, actions::Mantle);
-
-    command.fireHeld = down(actions, actions::Fire);
-    command.adsHeld = down(actions, actions::Ads);
     command.reloadPressed = pressed(actions, actions::Reload);
-    command.reloadHeld = down(actions, actions::Reload);
     command.pickupWeaponPressed = pressed(actions, actions::PickupWeapon);
     command.switchWeaponPrimaryPressed = pressed(actions, actions::SwitchWeaponPrimary);
     command.switchWeaponSmgPressed = pressed(actions, actions::SwitchWeaponSmg);

@@ -15,12 +15,10 @@ constexpr float kPitchClampDegrees = 89.0F;
 }
 
 [[nodiscard]] float wrapDegrees(float value) {
-    while (value >= 180.0F) {
-        value -= 360.0F;
-    }
-    while (value < -180.0F) {
-        value += 360.0F;
-    }
+    // At very large magnitudes subtracting 360 can round back to value.
+    if (value >= 360.0F || value <= -360.0F) value = std::fmod(value, 360.0F);
+    if (value >= 180.0F) value -= 360.0F;
+    if (value < -180.0F) value += 360.0F;
     return value;
 }
 
@@ -38,8 +36,9 @@ constexpr float kPitchClampDegrees = 89.0F;
 void applyLook(PlayerViewComponent& view, novacore::math::Vec2 lookDegrees) {
     // Wire input +X means a human turn to the right. World yaw stays the
     // established rotation toward +X; a proper camera looking +Z has right -X.
-    view.yawDegrees = wrapDegrees(view.yawDegrees - lookDegrees.x);
-    view.pitchDegrees = std::clamp(view.pitchDegrees + lookDegrees.y, -kPitchClampDegrees, kPitchClampDegrees);
+    if (std::isfinite(lookDegrees.x)) view.yawDegrees = wrapDegrees(view.yawDegrees - lookDegrees.x);
+    if (std::isfinite(lookDegrees.y))
+        view.pitchDegrees = std::clamp(view.pitchDegrees + lookDegrees.y, -kPitchClampDegrees, kPitchClampDegrees);
 }
 
 PlayerViewVectors viewVectors(const PlayerViewComponent& view) {
@@ -68,12 +67,18 @@ PlayerViewVectors viewVectors(const PlayerViewComponent& view) {
 
 PlayerInputCommand commandRelativeToView(PlayerInputCommand command, const PlayerViewComponent& view) {
     const auto vectors = viewVectors(view);
+    // Keep local commands on the same axis domain as sanitizeMatchCommand.
+    const auto axis = [](float v) { return std::isfinite(v) ? std::clamp(v, -1.F, 1.F) : 0.F; };
+    const novacore::math::Vec2 local{axis(command.move.x), axis(command.move.y)};
+    // Limit the stick in its local plane. Clipping individual world axes
+    // changes the heading of a diagonal dash as the camera turns.
+    const float lengthSquared = local.lengthSquared();
+    const float scale = lengthSquared > 1.0F ? 1.0F / std::sqrt(lengthSquared) : 1.0F;
     const auto worldMove =
-        (vectors.horizontalRight * command.move.x) +
-        (vectors.horizontalForward * command.move.y);
+        (vectors.horizontalRight * (local.x * scale)) +
+        (vectors.horizontalForward * (local.y * scale));
 
-    command.move.x = std::clamp(worldMove.x, -1.0F, 1.0F);
-    command.move.y = std::clamp(worldMove.z, -1.0F, 1.0F);
+    command.move = {worldMove.x, worldMove.z};
     return command;
 }
 
