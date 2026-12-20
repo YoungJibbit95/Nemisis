@@ -27,10 +27,12 @@ inline void applyTraversalContacts(PlayerHandTargets& targets, const CharacterAn
                                    const weapons::WeaponRuntimeState& weapon,
                                    const std::optional<SupportWall>& wall = {}) {
     // Keep established grip and interaction poses in charge of both hands.
-    const float busy = std::max({pose.adsAlpha, weapon.adsAlpha, pose.reloadAlpha, pose.equipLowerAlpha,
-                                 pose.fireAlpha, targets.projectSupportRelease, pose.mantleAlpha});
-    const float free = weapon.reloading ? 0.0F : std::clamp(1.0F - busy, 0.0F, 1.0F);
-    targets.allowWallWithdrawal = free >= .999F;
+    const float aim = std::max(pose.adsAlpha, weapon.adsAlpha);
+    const float action = std::max({pose.reloadAlpha, pose.equipLowerAlpha,
+                                   targets.projectSupportRelease, pose.mantleAlpha});
+    const float free = weapon.reloading ? 0.0F : std::clamp(1.0F - std::max({aim, action, pose.fireAlpha}), 0.0F, 1.0F);
+    targets.allowWallWithdrawal = !weapon.reloading && action <= .001F && aim < 1.0F &&
+        (!wall || pose.fireAlpha <= .001F);
     targets.slideAlpha = pose.slideAlpha * free;
     targets.platformThrowAlpha = pose.platformThrowAlpha * free;
     targets.platformThrowPhase = pose.platformThrowPhase;

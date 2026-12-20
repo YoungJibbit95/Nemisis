@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerAnimation.hpp"
+#include "locomotion/TraversalMotion.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -653,7 +654,12 @@ CharacterAnimationFrame updateCharacterAnimation(
     state.previousReloading = input.weapon.reloading;
     state.previousAdsActive = adsActive;
 
-    return evaluateCharacterAnimation(state, input);
+    auto frame = evaluateCharacterAnimation(state, input);
+    // Follow the same 20/s response as the traversal skeleton. Retain the
+    // incoming motion across a push-off, landing or interrupted recovery.
+    state.airborneCarry = std::lerp(state.airborneCarry, airborneCarryTarget(frame), traversalResponse(dt));
+    frame.airborneCarry = state.airborneCarry;
+    return frame;
 }
 
 CharacterAnimationFrame evaluateCharacterAnimation(
@@ -688,6 +694,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         clamp01((input.velocity.y + 0.35F) / 4.0F) : 0.0F;
     frame.fallAlpha = input.movementMode == movement::MovementMode::Airborne ?
         clamp01((-input.velocity.y + 0.35F) / 5.5F) : 0.0F;
+    frame.airborneCarry = state.airborneCarry;
     frame.energyPlatformAlpha = cueAlpha(
         input.movementTech.energyPlatformSeconds,
         movement::kEnergyPlatformCueSeconds);

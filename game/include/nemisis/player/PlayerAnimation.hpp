@@ -200,6 +200,7 @@ struct CharacterAnimationState final {
     float mantleBlend = 0.0F;
     float slideBlend = 0.0F;
     float airborneBlend = 0.0F;
+    float airborneCarry = 0.0F;
     std::string previousWeaponId;
     movement::MovementMode previousMode = movement::MovementMode::Grounded;
 
@@ -265,6 +266,8 @@ struct CharacterAnimationFrame final {
     float turnLean = 0.0F;
     float jumpAlpha = 0.0F;
     float fallAlpha = 0.0F;
+    // Signed equipment response. The jump and fall markers above remain instantaneous.
+    float airborneCarry = 0.0F;
     float landAlpha = 0.0F;
     float crouchAlpha = 0.0F;
 
