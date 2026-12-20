@@ -33,6 +33,7 @@ from verify_passeggio import verify_passeggio
 from verify_bosco import verify_bosco
 from verify_erba import verify_erba
 from verify_rione import verify_rione
+from verify_sentieri import verify_sentieri
 from verify_market_detail import verify_market_detail
 from verify_palazzo import verify_palazzo
 from vegetation_lods import PLANTS, SCRIPT as VEGETATION_LOD_SCRIPT, vegetation_paths, verify_variant
@@ -400,6 +401,7 @@ def main():
     verify_isolato(args.root)
     verify_houses(objects, by_id)
     verify_walks(objects)
+    verify_sentieri(objects)
     verify_rione(args.root, objects, by_id, verify_mesh)
     verify_casa(args.root)
     verify_passeggio(args.root)

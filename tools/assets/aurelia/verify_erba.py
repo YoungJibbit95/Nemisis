@@ -10,10 +10,19 @@ from pathlib import Path
 
 from verify_giardino import parse_glb
 from verify_rione import GARDEN
+from world_precision import same_scalar
 
 ROOT = Path(__file__).resolve().parents[3]
 WORLD = ROOT / "configs/maps/aurelia-study.world.json"
 ROUTES = tuple(GARDEN.values())
+
+
+def grid_coordinate(value):
+    # Recover exact edge contact on the authored 0.1 mm grid. For example,
+    # Studio stores 18.7 + 4.3 as 18.7000008 + 4.30000019, just past cell 23.
+    # Preserve any off-grid edit distinguishable in WorldDocument.
+    snapped = round(value, 4)
+    return snapped if same_scalar(value, snapped) else value
 
 
 def box_masks(objects):
@@ -29,12 +38,16 @@ def box_masks(objects):
             continue
         if o["kind"] != "box" or o["id"] in ("obj-0001", "obj-0006"):
             continue
-        x, y, z = o["position"]
-        ex, ey, ez = o["halfExtents"]
+        x, y, z = map(grid_coordinate, o["position"])
+        ex, ey, ez = map(grid_coordinate, o["halfExtents"])
         if (
             y - ey > 0.122
             or y + ey < 0.022
-            or not (o.get("blocksMovement") or "path" in o["name"].lower())
+            or not (
+                o.get("blocksMovement")
+                or "path" in o["name"].lower()
+                or "sentiero" in o["name"].lower()
+            )
         ):
             continue
         radius = math.hypot(ex, ez) + 2.0
@@ -152,7 +165,7 @@ def verify_erba(root):
         w = round(size * sx)
         d = round(size * sz)
         assert (
-            y == 0.022
+            same_scalar(y, 0.022)
             and o["rotationDegrees"] == [0, 0, 0]
             and sy == 1
             and abs(w - size * sx) < 1e-8
@@ -160,12 +173,20 @@ def verify_erba(root):
         )
         i = round(x + 147 - w / 2)
         j = round(z + 73 - d / 2)
-        assert abs(x - (-147 + i + w / 2)) < 1e-8 and abs(z - (-73 + j + d / 2)) < 1e-8
+        # A quarter-metre Studio snap still covers the same nominal cell centres.
+        # Check shifted patches against the actual obstacles as well as the grid.
+        offset_x = x - (-147 + i + w / 2)
+        offset_z = z - (-73 + j + d / 2)
+        assert all(delta in (-0.25, 0, 0.25) for delta in (offset_x, offset_z))
+        assert -147 <= x - w / 2 and x + w / 2 <= -51
+        assert -73 <= z - d / 2 and z + d / 2 <= 73
         for di in range(w):
             for dj in range(d):
                 cell = (i + di, j + dj)
                 assert cell not in occupied and 0 <= cell[0] < 96 and 0 <= cell[1] < 146
                 assert safe_cell(*cell, boxes)
+                if offset_x or offset_z:
+                    assert safe_cell(cell[0] + offset_x, cell[1] + offset_z, boxes)
                 occupied.add(cell)
     eligible = {(i, j) for i in range(96) for j in range(146) if safe_cell(i, j, boxes)}
     assert occupied == eligible

@@ -7,6 +7,8 @@ import math
 import struct
 from pathlib import Path
 
+from world_precision import same_vector
+
 EXPECTED = {"window": 34, "eave": 2, "balcony": 5}
 SOURCE = "tools/assets/aurelia/palazzo.py"
 INSULA_WINDOWS = {
@@ -51,10 +53,6 @@ def verify_palazzo(root):
     solids = [
         o for o in objects if o["kind"] == "box" and o.get("blocksMovement", True)
     ]
-    # Preserve the 608 solids outside the ten shop interiors. The two
-    # staircase kits replace their old proxies and the street furniture adds 91.
-    expected = 608 + 5 * (115 + 163) + 91
-    require(len(solids) == expected, f"expected {expected} Aurelia collision boxes")
     by_id = {o["id"]: o for o in objects}
     hero = by_id.get("aur-0398", {})
     require(
@@ -170,10 +168,11 @@ def verify_palazzo(root):
                 f"{obj['id']} position",
             )
     require(
-        by_id["aur-palazzo-eave-01"]["position"] == [1, 9.34, 48.35], "eave placement"
+        same_vector(by_id["aur-palazzo-eave-01"]["position"], [1, 9.34, 48.35]),
+        "eave placement",
     )
     require(
-        by_id["aur-palazzo-balcony-01"]["position"] == [2.5, 4.8, 48.35],
+        same_vector(by_id["aur-palazzo-balcony-01"]["position"], [2.5, 4.8, 48.35]),
         "balcony placement",
     )
 

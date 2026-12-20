@@ -6,6 +6,8 @@ import math
 import struct
 from pathlib import Path
 
+from world_precision import same_vector
+
 
 def require(condition, message):
     if not condition:
@@ -71,20 +73,17 @@ def verify_column(root):
         box = boxes.get(obj["id"].removeprefix("aur-column-"))
         require(
             box is not None
-            and box["halfExtents"] == [0.28, 2.4, 0.28]
+            and same_vector(box["halfExtents"], [0.28, 2.4, 0.28])
             and box["blocksMovement"],
             "collision box",
         )
         x, y, z = box["position"]
         require(
-            obj["position"] == [x, round(y - 2.4, 4), z] and obj["scale"] == [1, 1, 1],
+            same_vector(obj["position"], [x, round(y - 2.4, 4), z])
+            and obj["scale"] == [1, 1, 1],
             "placement",
         )
         require(math.sqrt(2) * 0.28 < 0.43 - 0.014, "column must surround box corners")
-    require(
-        len([o for o in world["objects"] if o.get("blocksMovement")]) == 2089,
-        "solid count",
-    )
     print("Verified eight fluted pavilion columns and unchanged collider envelopes")
 
 

@@ -74,6 +74,41 @@ void walk(const GreyboxWorld& world, const PhysicsWorld& physics, const std::str
         throw std::runtime_error(id + " stopped at " + location(feet) + " expected " + location(target));
 }
 
+// Probe both directions at walking height, including the turns off the bridge.
+void checkParkPaths(const GreyboxWorld& world, const PhysicsWorld& physics) {
+    auto checkPath = [&](const std::string& name, const std::vector<Vec3>& path) {
+        auto feet = path.front();
+        for (const auto& target : path) walk(world, physics, name, feet, target);
+        for (auto it = path.rbegin(); it != path.rend(); ++it) walk(world, physics, name, feet, *it);
+    };
+    checkPath("Fontana west", {
+        {-143, 0, 43}, {-109, 0, 43}, {-103, 0, 43}});
+    checkPath("Pavilion west", {
+        {-143, 0, 12}, {-104, 0, 12}});
+    checkPath("Pavilion east", {
+        {-104, 0, 12}, {-96, .36F, 12}, {-88, 0, 12}, {-60, 0, 12}});
+    checkPath("Pavilion crossing", {
+        {-95, 0, 0}, {-94.25F, .36F, 3}, {-94.25F, .36F, 13.25F},
+        {-95, .36F, 16}, {-96, 0, 18}});
+    checkPath("Lungolago", {
+        {-80, 0, -66}, {-80, 0, -51}, {-80, 0, -7}});
+    checkPath("Pergola", {
+        {-97, .24F, -28}, {-97, 0, -35.6F}, {-97, 0, -43},
+        {-93, 0, -43}, {-93, 0, -51},
+        {-80, 0, -51}});
+    checkPath("East promenade", {
+        {-57, 0, -67}, {-57, 0, -25}, {-57.6F, 0, -20}, {-57.6F, 0, 6},
+        {-58.25F, 0, 10}, {-58.25F, 0, 22}, {-57, 0, 25}, {-57, 0, 65}});
+    checkPath("West promenade", {
+        {-143, 0, -67}, {-143, 0, -50}, {-141.35F, 0, -47}, {-141.35F, 0, -43.75F},
+        {-143, 0, -40}, {-143, 0, 22}, {-144.65F, 0, 25}, {-144.65F, 0, 28.5F},
+        {-143, 0, 32}, {-143, 0, 65}});
+    checkPath("North promenade", {
+        {-143, 0, -67}, {-57, 0, -67}});
+    checkPath("South promenade", {
+        {-143, 0, 65}, {-57, 0, 65}});
+}
+
 void checkArcadeWall(const GreyboxWorld& world, const PhysicsWorld& physics) {
     const auto& facade = box(world, "obj-0451"); // North arcade, east of the entrance.
     const float z = facade.center.z + facade.halfExtents.z + kPlayerCapsuleRadius + .05F;
@@ -129,6 +164,7 @@ int checkAurelia(const char* root) {
             throw std::runtime_error(*error);
         const auto physics = buildGreyboxPhysicsWorld(world);
         checkArcadeWall(world, physics);
+        checkParkPaths(world, physics);
         int houses = 0;
         int storeys = 0;
         for (const auto& object : world.authoredMeshes.instances) {
