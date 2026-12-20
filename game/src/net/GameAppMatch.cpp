@@ -1,4 +1,5 @@
 #include "nemisis/GameApp.hpp"
+#include "MatchWeaponPresentation.hpp"
 #include "../player/locomotion/TraversalContacts.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/player/PlayerView.hpp"
@@ -211,7 +212,6 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     const auto oldTick = before.tick;
     const auto oldPhase = before.phase;
     const auto oldWeapon = facilityMatch_->predicted().weapon;
-    const auto oldHolstered = facilityMatch_->predicted().holstered;
     auto clientTimer = measureMatchPhase(matchProfile_.cpu.clientTickMs);
     const auto previousFeet = facilityMatch_->predicted().movement.position;
     const float previousCrouch = facilityMatch_->predicted().movement.crouchFraction;
@@ -241,7 +241,8 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     }
     const auto& actor = facilityMatch_->predicted();
     const auto& motion = actor.movement;
-    if (continuingLife && oldSlot == facilityMatch_->slot() && !oldState.health.eliminated) {
+    const bool sameLocalLife = continuingLife && oldSlot == facilityMatch_->slot() && !oldState.health.eliminated;
+    if (sameLocalLife) {
         confirmedCameraTravel_ = player::confirmedCameraTravel(predictedSweep, previousFeet, motion, previousCrouch);
         supportWall_ = player::confirmedSupportWall(greyboxWorld_, predictedSweep, motion);
     }
@@ -250,8 +251,13 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     *world_.getComponent<weapons::WeaponRuntimeState>(localPlayerEntity_) = actor.weapon;
     *world_.getComponent<player::PlayerHealthComponent>(localPlayerEntity_) = actor.health;
     world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_)->position = motion.position;
-    if (roundStarted || (oldState.health.eliminated && !actor.health.eliminated)) {
+    const bool resetPose = roundStarted || (oldState.health.eliminated && !actor.health.eliminated);
+    if (resetPose) {
         player::resetCameraRig(cameraRig_);
+    }
+    // Two accepted snapshots can straddle the entire eliminated interval.
+    // A new life must not inherit the previous weapon kick or reload blend.
+    if (resetPose || oldSlot != facilityMatch_->slot() || oldState.spawnTick != confirmed.spawnTick) {
         player::resetCharacterAnimation(characterAnimation_);
     }
     const auto camera = player::updateCameraRig(cameraRig_,{motion.position,motion.velocity,motion.mode,
@@ -265,25 +271,24 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     animation.aimPitchDegrees = actor.view.pitchDegrees;
     animation.mantleProgress01 = std::clamp(
         motion.mantleProgressSeconds / std::max(.001F, movement_.tuning().mantleDurationSeconds), 0.0F, 1.0F);
-    const auto& previous = oldWeapon.weaponId == actor.weapon.weaponId ? oldWeapon : oldHolstered;
-    animation.weaponFired = actor.weapon.shotIndex > previous.shotIndex;
-    if (actor.health.eliminated || roundStarted || oldWeapon.weaponId != actor.weapon.weaponId)
-        predictedMatchShot_.reset();
-    if (snapshot.phase == net::MatchPhase::Playing && command.fireHeld && animation.weaponFired)
-        predictedMatchShot_ = std::pair{actor.weapon.weaponId, actor.weapon.shotIndex};
+    const auto fire = presentMatchWeapon(predictedMatchShot_, oldWeapon, actor.weapon, command, {
+        .simulated = predictedSweep.swept,
+        .sameLife = sameLocalLife,
+        .canShowFlash = snapshot.phase == net::MatchPhase::Playing && !actor.health.eliminated});
+    animation.weaponFired = fire.fired;
     latestCharacterAnimationFrame_ = player::updateCharacterAnimation(characterAnimation_,animation);
     hasCharacterAnimationFrame_ = true;
     pendingAnimationSeconds_ += 1.0F/60.0F;
-    weapons::FireResult fire{};
-    fire.fired = animation.weaponFired;
-    fire.startedReload = !oldWeapon.reloading && actor.weapon.reloading;
     const bool newHit = continuingLife && confirmed.hits > oldState.hits;
     const bool newElimination = continuingLife && confirmed.score > oldState.score;
     if (newHit) confirmedHitUntil_ = snapshot.tick + hitCueTicks;
     if (newElimination) confirmedEliminationUntil_ = snapshot.tick + eliminationCueTicks;
-    const auto queued = audio_.onTick({command.tick,fire,actor.weapon.weaponId == "ar_01" ? weapons::WeaponClass::AssaultRifle : weapons::WeaponClass::Sidearm,command.fireHeld,
-        newHit,newElimination,&motion,
-        std::span(latestCharacterAnimationFrame_.events).first(latestCharacterAnimationFrame_.eventCount)});
+    const auto weaponClass = actor.weapon.weaponId == "ar_01" ? weapons::WeaponClass::AssaultRifle
+                                                             : weapons::WeaponClass::Sidearm;
+    audio::TickAudio tickAudio{command.tick, fire, weaponClass, command.fireHeld, newHit, newElimination, &motion,
+        std::span(latestCharacterAnimationFrame_.events).first(latestCharacterAnimationFrame_.eventCount)};
+    filterMatchMotionAudio(tickAudio, predictedSweep.swept);
+    const auto queued = audio_.onTick(tickAudio);
     if (options_.matchCombatCheck && newHit) {
         const auto cue = newElimination ? audio::Cue::Elimination : audio::Cue::Hit;
         std::cout << "MATCH_FEEDBACK tick=" << snapshot.tick << " hits=" << confirmed.hits
