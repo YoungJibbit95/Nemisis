@@ -969,3 +969,8 @@ endif()
 
 include(cmake/RmlUi.cmake)
 include(cmake/FacilityMatch.cmake)
+
+if(Python3_Interpreter_FOUND)
+    add_test(NAME nemisis_route_report_tests
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/route_report_tests.py")
+endif()
