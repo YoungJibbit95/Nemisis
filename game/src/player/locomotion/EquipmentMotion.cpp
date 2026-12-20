@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerAnimation.hpp"
+#include "TraversalMotion.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -77,7 +78,7 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     const float lowRifleCarry = weaponClass == weapons::WeaponClass::AssaultRifle ? sprint : 0.0F;
     const float gait = frame.stride01 * free * (1.0F - frame.airborneAlpha) * (1.0F - frame.slideAlpha);
     const float slide = frame.slideAlpha * free;
-    const float jump = (frame.jumpAlpha - 0.6F * frame.fallAlpha) * free;
+    const float jump = (frame.simulationTick ? frame.airborneCarry : airborneCarryTarget(frame)) * free;
     const float land = frame.landAlpha * free;
     const float mantle = frame.mantleReachAlpha * free;
     const float wall = frame.wallRunLean * free;
