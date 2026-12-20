@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_logge_rosaio",
+  "source": "tools/assets/aurelia/logge.py",
+  "export": "assets/generated/aurelia/env_aur_logge_rosaio.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.746,
+    1.69895,
+    0.72215
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 6888,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "77278166477c5d0b9c977a0e597643e86e0818144d3ea4dd228a5ee47abccc3a"
+}

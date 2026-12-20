@@ -19,6 +19,7 @@ from verify_contrada import verify_contrada
 from verify_galleria import verify_galleria
 from verify_giardino import verify_giardino
 from verify_lago import verify_lago
+from verify_logge import verify_logge
 from verify_vetrate import verify_vetrate
 from verify_parco import verify_parco
 from verify_prato import verify_prato
@@ -409,6 +410,7 @@ def main():
     verify_erba(args.root)
     verify_botteghe(args.root, objects, by_id)
     verify_contrada(args.root)
+    verify_logge(args.root, objects, by_id)
     verify_galleria(args.root)
     verify_giardino(args.root)
     verify_lago(args.root)

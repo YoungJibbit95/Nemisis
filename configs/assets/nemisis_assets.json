@@ -4802,6 +4802,150 @@
         "passeggio",
         "category:Environment/Park Props"
       ]
+    },
+    {
+      "id": "env_aur_logge_orologio",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_orologio.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 781584,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "orologio",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_logge_gerani",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_gerani.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 959400,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "gerani",
+        "pbr",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_logge_valigia",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_valigia.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 785328,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "valigia",
+        "pbr",
+        "category:Props/Interiors"
+      ]
+    },
+    {
+      "id": "env_aur_logge_pittore",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_pittore.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 731428,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "pittore",
+        "pbr",
+        "category:Props/Interiors"
+      ]
+    },
+    {
+      "id": "env_aur_logge_mandolino",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_mandolino.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 837932,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "mandolino",
+        "pbr",
+        "category:Props/Interiors"
+      ]
+    },
+    {
+      "id": "env_aur_logge_iris",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_iris.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 852744,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "iris",
+        "pbr",
+        "category:Environment/Vegetation"
+      ]
+    },
+    {
+      "id": "env_aur_logge_rosaio",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_rosaio.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1059100,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "rosaio",
+        "pbr",
+        "category:Environment/Vegetation"
+      ]
+    },
+    {
+      "id": "env_aur_logge_selci",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_selci.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 833540,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "selci",
+        "pbr",
+        "category:Props/Street"
+      ]
     }
   ]
 }

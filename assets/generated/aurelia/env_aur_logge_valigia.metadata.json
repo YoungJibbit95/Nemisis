@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_logge_valigia",
+  "source": "tools/assets/aurelia/logge.py",
+  "export": "assets/generated/aurelia/env_aur_logge_valigia.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.873,
+    0.4212,
+    0.3525
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 1884,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "1f1ce5e5a6d3d88f9bd0a5f77370ad85c100b770b40a0a8d6c6e876d3f985065"
+}
