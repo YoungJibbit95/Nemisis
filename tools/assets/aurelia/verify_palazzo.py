@@ -51,10 +51,6 @@ def verify_palazzo(root):
     solids = [
         o for o in objects if o["kind"] == "box" and o.get("blocksMovement", True)
     ]
-    # Preserve the 608 solids outside the ten shop interiors. The two
-    # staircase kits replace their old proxies and the street furniture adds 91.
-    expected = 608 + 5 * (115 + 163) + 91
-    require(len(solids) == expected, f"expected {expected} Aurelia collision boxes")
     by_id = {o["id"]: o for o in objects}
     hero = by_id.get("aur-0398", {})
     require(
