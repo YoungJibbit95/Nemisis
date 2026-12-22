@@ -1,3 +1,4 @@
+#include "nemisis/dev/SurfaceWeather.hpp"
 #include "nemisis/world/SurfaceExposure.hpp"
 #include "nemisis/render/RenderTuning.hpp"
 #include "nemisis/render/ShowcaseAtmosphere.hpp"
@@ -10,6 +11,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -223,9 +225,119 @@ void testSurfaceWeather() {
         {"b","Inside",{0,0,0},deck},
         {"c","Above",{0,5,0},deck},
         {"d","Pond",{7,0,0},WorldMeshInstance{"env_aur_lago_acqua"}},
-        {"e","Interior",{7,0,0},WorldMeshInstance{"env_aur_galleria_libreria"}}};
-    expect(nemisis::world::outdoorExposure(objects) == std::vector<std::uint8_t>{1,0,0,1,0,0},
+        {"e","Interior",{7,0,0},WorldMeshInstance{"env_aur_galleria_libreria"}},
+        {"f","Character",{7,0,0},WorldMeshInstance{"operator"},"env_aur_prato_sentiero"},
+        {"g","Covered seat",{2,0,3},WorldMeshInstance{"env_aur_passeggio_panca"}}};
+    const std::map<std::string,novacore::assets::StaticMeshBounds> bounds{
+        {deck.assetId, {{0,0,0},{1,.1F,.5F}}},
+        {"env_aur_passeggio_panca", {{0,.5F,0},{.5F,.5F,.2F}}},
+        {"env_aur_canopy_red", {{1,0,0},{2,.2F,.5F}}}};
+    expect(nemisis::world::outdoorExposure(objects, bounds) == std::vector<std::uint8_t>{1,0,0,1,0,0,0,0},
            "exposure follows instance order, texture overrides and shelter");
+    const std::vector<WorldObject> awning{
+        {"roof","Awning",{0,4,0},WorldMeshInstance{"env_aur_canopy_red",{0,90,0},{2,1,1}},"fabric"},
+        {"i","Beneath offset roof",{0,0,-5},deck},
+        {"j","Past short end",{0,0,3},deck},
+        {"k","Partial overlap",{1.25F,0,-5},deck},
+        {"l","Above awning",{0,6,-5},deck},
+        {"m","Under roof edge",{9.3F,0,10},deck},
+        {"box","Roof slab",{10,4,10},WorldBox{{.5F,.1F,2},false}}};
+    expect(nemisis::world::outdoorExposure(awning, bounds) == std::vector<std::uint8_t>{0,0,1,0,1,0},
+           "rotated off-centre roof and slab protect partial footprints without covering objects above");
+    expect(nemisis::world::outdoorExposure(awning, {}).empty(), "missing roof bounds fail closed");
+}
+
+void testWeatherControls() {
+    using namespace nemisis::dev;
+    constexpr auto rain = SurfaceLayer::Rain, snow = SurfaceLayer::Snow;
+    constexpr auto live = SurfaceStatus::Live;
+    SurfaceWeather weather;
+    const SurfaceLevels scene{.625F,.3F};
+    auto sample = weather.advance(0, scene, live);
+    expect(sample.rainFilm == scene.rainFilm && sample.snowCover == scene.snowCover,
+           "configured captures have no unwanted startup ramp");
+    weather.step(rain, 1);
+    expect(weather.target(rain) == .68F && !weather.overridden(snow), "one edit owns only one channel");
+    sample = weather.advance(1, {.25F,.9F}, live);
+    expect(sample.rainFilm == .68F && sample.snowCover == .9F, "reload updates unedited values");
+    weather.dry();
+    sample = weather.advance(.05, scene, live);
+    expect(sample.rainFilm > 0 && sample.rainFilm < .68F && sample.snowCover > 0 && sample.snowCover < .9F,
+           "dry reset eases both channels");
+    sample = weather.advance(.7, scene, live);
+    expect(sample.rainFilm == 0 && sample.snowCover == 0, "dry reset wins over wet configuration exactly");
+    weather.followConfig();
+    sample = weather.advance(1, scene, live);
+    expect(sample.rainFilm == .625F && sample.snowCover == .3F, "restore follows current configuration");
+    for (int i = 0; i != 30; ++i) {
+        weather.step(rain, -1);
+        weather.step(snow, 1);
+    }
+    expect(weather.target(rain) == 0 && weather.target(snow) == 1, "step inputs saturate without wrapping");
+    weather.followConfig();
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    sample = weather.advance(1, {nan,2}, live);
+    expect(sample.rainFilm == 0 && sample.snowCover == 1, "unsafe configuration is bounded");
+    weather.set(rain, 1);
+    weather.set(snow, nan);
+    sample = weather.advance(nan, {}, live);
+    sample = weather.advance(-1, {}, live);
+    expect(sample.rainFilm == 0 && sample.snowCover == 1 && weather.target(snow) == 0,
+           "invalid elapsed time cannot advance a transition");
+    expect(surfaceStatus(true,true,true,true) == SurfaceStatus::Match &&
+           surfaceStatus(false,false,true,true) == SurfaceStatus::LocalMapRequired &&
+           surfaceStatus(true,false,false,true) == SurfaceStatus::EffectsOff &&
+           surfaceStatus(true,false,true,false) == SurfaceStatus::NoReceivers &&
+           surfaceStatus(true,false,true,true) == live, "only enabled, local, exposed scenery is live");
+    for (auto status : {SurfaceStatus::Match, SurfaceStatus::EffectsOff, SurfaceStatus::LocalMapRequired,
+                        SurfaceStatus::NoReceivers, SurfaceStatus::MaterialsOff}) {
+        sample = weather.advance(0, scene, status);
+        expect(sample.rainFilm == 0 && sample.snowCover == 0, "disallowed scenes never inherit weather");
+        sample = weather.advance(.1, scene, live);
+        expect(sample.rainFilm > 0 && sample.rainFilm < 1 && sample.snowCover == 0,
+               "returning to local surfaces fades toward the retained overrides");
+    }
+}
+
+void testWeatherCadence() {
+    using namespace nemisis::dev;
+    // Split at identical wall-clock events, including interrupted fades and
+    // an edit while the other channel remains in motion.
+    const auto trace = [](int rate) {
+        constexpr std::array irregular{.043,.001,.031,.003,.008,.077,.006};
+        SurfaceWeather w;
+        std::size_t n = 0;
+        auto sample = w.advance(0, {}, SurfaceStatus::Live);
+        const auto run = [&](double remaining) {
+            while (remaining > 0) {
+                const double dt = std::min(remaining, rate ? 1. / rate : irregular[n++ % irregular.size()]);
+                sample = w.advance(dt, {}, SurfaceStatus::Live);
+                remaining -= dt;
+            }
+            return sample;
+        };
+        w.set(SurfaceLayer::Rain, 1);
+        w.set(SurfaceLayer::Snow, .8F);
+        const auto a = run(.125);
+        w.set(SurfaceLayer::Rain, .17F);
+        const auto b = w.advance(0, {}, SurfaceStatus::Live);
+        expect(a.rainFilm == b.rainFilm && a.snowCover == b.snowCover, "retarget stays continuous");
+        const auto c = run(.25);
+        expect(a.rainFilm > c.rainFilm && a.snowCover < c.snowCover, "retarget leaves snow progressing");
+        w.dry();
+        const auto d = run(.25);
+        const auto e = run(.5);
+        expect(e.rainFilm == 0 && e.snowCover == 0, "settled dry is exact at every cadence");
+        return std::array{a,c,d,e};
+    };
+    const auto reference = trace(0);
+    for (const int rate : {60,120,165,240}) {
+        const auto actual = trace(rate);
+        for (std::size_t i = 0; i < reference.size(); ++i)
+            expect(std::abs(reference[i].rainFilm - actual[i].rainFilm) < 1e-6F &&
+                   std::abs(reference[i].snowCover - actual[i].snowCover) < 1e-6F,
+                   "weather follows elapsed time across regular and irregular frames");
+    }
 }
 
 void testRenderTuningLoadsLightingAndCamera() {
@@ -378,6 +490,7 @@ void testDevRangeProfileSunIsVisibleAtLevelPitch() {
     novacore::core::ConfigDocument document;
     expect(novacore::core::parseJsonConfig(text, document).ok(), "actual Dev Range profile parses");
     const auto tuning = nemisis::render::devRenderTuningFromConfig(document);
+    expect(tuning.rainFilm == 0 && tuning.snowCover == 0, "shipped training profile stays dry");
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     expect(tuning.facilityHeightFog.density > 0.0F && tuning.facilityHeightFog.startDistance == 8.0F,
         "shipped Facility atmosphere leaves the first eight metres clear");
@@ -592,6 +705,8 @@ int main() {
     testAtmosphereBounds();
 #endif
     testSurfaceWeather();
+    testWeatherControls();
+    testWeatherCadence();
     testRenderTuningLoadsLightingAndCamera();
     testRenderTuningClampsUnsafeValues();
     testRenderTuningPreservesFallbacksWhenMissing();

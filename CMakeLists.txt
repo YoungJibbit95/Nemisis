@@ -312,6 +312,7 @@ add_test(NAME nemisis_input_command_tests COMMAND nemisis_input_command_tests)
 
 add_executable(nemisis_game_menu_tests
     game/src/dev/DebugTarget.cpp
+    game/src/dev/DevConsole.cpp
     game/src/dev/OuterFacility.cpp
     game/src/dev/GreyboxWorld.cpp
     game/src/dev/DevRangeSession.cpp

@@ -1374,6 +1374,10 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     }
     if (options_.runInteractionProbe && lobbyVisible) interactionProbe_.stageReady = true;
     const bool showWorld = !lobbyVisible && (menu_.gameplayActive() || menu_.trainingPaused());
+    const auto weather = devConsole_.advanceWeather(context.deltaSeconds,
+        {renderTuning_.rainFilm, renderTuning_.snowCover},
+        dev::surfaceStatus(showWorld && greyboxWorld_.authored, matchRequested(),
+                           settings_.video.atmosphericEffectsEnabled, greyboxWorld_.authoredMeshes.hasOutdoorReceivers));
     const bool nysaWalkthrough = !options_.prototypeLayout.empty() && greyboxWorld_.id == "nysa" &&
         !matchRequested() && !options_.cameraSurvey();
     if (!lobbyVisible) frameInfo.clearColor = showWorld ? devSandbox_.clearColor() : menu_.clearColor();
@@ -1412,8 +1416,6 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             firstPersonPresentation_ && !options_.cameraSurvey()
             ? player::cameraTravelRenderOffset(confirmedCameraTravel_, context.alpha)
             : novacore::math::Vec3{};
-        const bool outdoorWeather = greyboxWorld_.authored && !matchRequested() &&
-                                    settings_.video.atmosphericEffectsEnabled;
         latestDevRangeRenderStats_ = devRangeRenderer_.append(
             frameInfo,
             dev::DevRangeRenderSceneDesc{
@@ -1437,8 +1439,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
                 cameraTravelOffset,
                 false,
-                outdoorWeather ? renderTuning_.rainFilm : 0.F,
-                outdoorWeather ? renderTuning_.snowCover : 0.F,
+                weather.rainFilm,
+                weather.snowCover,
             });
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
         if (menu_.screen() == ui::GameScreen::OuterFacility && greyboxWorld_.prototype == nullptr) {

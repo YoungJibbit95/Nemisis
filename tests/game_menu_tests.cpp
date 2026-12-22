@@ -1,4 +1,6 @@
 #include "nemisis/input/InputBindings.hpp"
+#include "nemisis/dev/DevConsole.hpp"
+#include "nemisis/ui/UiCanvas.hpp"
 #include "nemisis/dev/DevTargetRange.hpp"
 #include "nemisis/dev/GreyboxWorld.hpp"
 #include "nemisis/settings/GameSettings.hpp"
@@ -36,6 +38,104 @@ void press(novacore::platform::InputActionMap& actions, std::uint16_t key) {
 void release(novacore::platform::InputActionMap& actions) {
     novacore::platform::InputSnapshot snapshot;
     actions.update(snapshot);
+}
+
+void testDeveloperWeather() {
+    using namespace nemisis;
+    namespace keys = input::key_codes;
+    auto actions = input::createDefaultActionMap();
+    dev::DevConsole console;
+    const auto key = [&](std::uint16_t code) {
+        press(actions, code);
+        expect(console.update(actions, {}, false), "console consumes its key");
+        release(actions);
+    };
+    const auto pointer = [&](float x, float y, bool down = true, bool pressed = true) {
+        expect(console.update(actions, {x,y,true,down,pressed,!down}, false), "console owns pointer");
+    };
+    const auto levels = [&](double dt = 1.) {
+        return console.advanceWeather(dt, {.25F,.7F}, dev::SurfaceStatus::Live);
+    };
+    key(keys::F2);
+    key(keys::Tab);
+    key(keys::Tab);
+    novacore::render::RenderFrameInfo frame;
+    const auto shows = [&](std::string_view text) {
+        return std::ranges::any_of(frame.debugTexts, [&](const auto& t) { return t.text == text; });
+    };
+    const auto first = levels();
+    console.draw(frame, {}, false, false);
+#ifdef NOVACORE_RENDER_HAS_SURFACE_WEATHER
+    expect(first.rainFilm == .25F && first.snowCover == .7F && shows("WEATHER") && shows("Rain film") &&
+           shows("Snow cover") && shows("Outdoor surfaces active"), "third tab shows configured layers");
+    for (const auto& text : frame.debugTexts) {
+        const auto bounds = ui::UiCanvas::measureText(text.text, text.scale);
+        expect(text.x >= 836 && text.x + bounds.width <= 1248 && text.y >= 66 && text.y + bounds.height <= 601,
+               "weather labels stay inside the developer panel");
+    }
+    key(keys::Right);
+    key(keys::Down);
+    novacore::platform::InputSnapshot pad;
+    pad.setButton({novacore::platform::InputControlKind::GamepadButton, input::gamepad_buttons::DPadLeft},
+                  true, novacore::platform::InputDeviceKind::Controller);
+    actions.update(pad);
+    expect(console.update(actions, {}, false), "D-pad edits weather");
+    pad.beginFrame();
+    actions.update(pad);
+    expect(console.update(actions, {}, false), "holding the D-pad stays in the console");
+    release(actions);
+    const auto edited = levels();
+    expect(edited.rainFilm == .3F && edited.snowCover == .65F, "distinct five point edits, once per edge");
+    pointer(1042, 217);
+    expect(levels().rainFilm == .5F, "middle of track selects 50 percent");
+    pointer(976, 217, false, false);
+    expect(levels().rainFilm == .25F, "a release between frames keeps the final pointer position");
+    pointer(1042, 217);
+    expect(levels().rainFilm == .5F, "a new drag starts from the actual pointer");
+    pointer(1290, 315, true, false);
+    const auto dragged = levels(.08);
+    expect(dragged.rainFilm > .5F && dragged.rainFilm < 1 && dragged.snowCover == .65F,
+           "drag captures just the initial layer, clamps and eases");
+    pointer(1290, 315, false, false);
+    pointer(870, 315);
+    expect(levels().rainFilm == 1 && levels().snowCover == .6F, "release then minus nudges only snow");
+    pointer(1204, 315);
+    expect(levels().snowCover == .65F, "plus nudges snow");
+    pointer(932, 380);
+    const auto dry = levels();
+    expect(dry.rainFilm == 0 && dry.snowCover == 0, "dry reset ignores nonzero config");
+    key(keys::Down);
+    key(keys::Enter);
+    const auto restored = levels();
+    expect(restored.rainFilm == .25F && restored.snowCover == .7F, "follow restores both channels");
+    key(keys::Tab);
+    pointer(1030, 263);
+    pointer(1030, 263);
+    pointer(1170, 133);
+    expect(levels().snowCover == 0, "scene texture override suppresses surface effects");
+    pointer(1174, 217);
+    frame = {};
+    console.draw(frame, {}, false, false);
+    expect(shows("Material textures disabled") && shows("SET 100%") && shows("LIVE   0%") && shows("MANUAL"),
+           "readouts distinguish requested and suppressed levels");
+    pointer(904, 133);
+    pointer(1030, 527);
+    expect(levels().rainFilm == .25F, "restore scene clears weather overrides");
+    pointer(1170, 133);
+    pointer(1042, 217);
+    key(keys::Escape);
+    expect(!console.isOpen() && levels().rainFilm == .5F, "close retains the session edit");
+    key(keys::F2);
+    pointer(1190, 217, true, false);
+    expect(levels().rainFilm == .5F, "reopening cannot resume an abandoned drag");
+    const auto match = console.advanceWeather(0, {.25F,.7F}, dev::SurfaceStatus::Match);
+    expect(match.rainFilm == 0 && match.snowCover == 0, "entering a match cancels both levels immediately");
+#else
+    expect(first.rainFilm == 0 && first.snowCover == 0 && !shows("WEATHER") && shows("Hit volumes"),
+           "older engine keeps its original two pages and never claims live weather");
+#endif
+    key(keys::Escape);
+    expect(!console.isOpen() && !console.update(actions, {}, false), "game input returns after close");
 }
 
 void testDirectDevRangeSelection() {
@@ -1216,6 +1316,7 @@ void testLobbyParty() {
 } // namespace
 
 int main() {
+    testDeveloperWeather();
     testLobbyParty();
     testTrainingPauseReturnsToTheLoadedRange();
     testTrainingPauseRoutesAndFocus();
