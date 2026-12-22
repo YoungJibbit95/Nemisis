@@ -1,4 +1,5 @@
 #include "nemisis/weapons/WeaponShot.hpp"
+#include "MovementSpread.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -56,17 +57,8 @@ ShotTraceResult buildShotTrace(
     const float baseSpreadDegrees =
         (definition.hipSpreadDegrees * (1.0F - adsAlpha)) +
         (definition.adsSpreadDegrees * adsAlpha);
-    float movementSpreadDegrees =
-        request.movementSpeed *
-        ((definition.hipMovementSpreadPerMeter * (1.0F - adsAlpha)) +
-         (definition.adsMovementSpreadPerMeter * adsAlpha));
-    if (request.airborne) {
-        movementSpreadDegrees += definition.airborneSpreadPenaltyDegrees;
-    }
-    if (request.sprinting) {
-        movementSpreadDegrees += definition.sprintSpreadPenaltyDegrees;
-    }
-    movementSpreadDegrees = std::clamp(movementSpreadDegrees, 0.0F, 2.25F);
+    const float movementSpreadDegrees = movementSpread(definition, request.movementSpeed, adsAlpha,
+        request.airborne, request.sprinting);
     const float spreadDegrees = std::max(0.0F, baseSpreadDegrees + movementSpreadDegrees);
 
     std::uint32_t randomState =
@@ -76,14 +68,12 @@ ShotTraceResult buildShotTrace(
 
     const float spreadYaw = signedUnitRandom(randomState) * spreadDegrees;
     const float spreadPitch = signedUnitRandom(randomState) * spreadDegrees;
-    const float fallbackRecoilYaw = definition.recoilYawPerShotDegrees * static_cast<float>(request.shotIndex);
-    const float fallbackRecoilPitch = definition.recoilPitchPerShotDegrees * static_cast<float>(request.shotIndex);
-    const float recoilYaw = std::abs(request.recoilYawDegrees) > 0.0001F
-        ? request.recoilYawDegrees
-        : fallbackRecoilYaw;
-    const float recoilPitch = std::abs(request.recoilPitchDegrees) > 0.0001F
-        ? request.recoilPitchDegrees
-        : fallbackRecoilPitch;
+    const auto offset = [&](std::optional<float> runtime, float perShot) {
+        if (runtime && std::isfinite(*runtime)) return *runtime;
+        return perShot * static_cast<float>(request.shotIndex);
+    };
+    const float recoilYaw = offset(request.recoilYawDegrees, definition.recoilYawPerShotDegrees);
+    const float recoilPitch = offset(request.recoilPitchDegrees, definition.recoilPitchPerShotDegrees);
 
     const float yawRadians = degreesToRadians(spreadYaw + recoilYaw);
     const float pitchRadians = degreesToRadians(spreadPitch + recoilPitch);
