@@ -103,7 +103,9 @@ struct GameAppOptions final {
     unsigned cellInterruptTick = 0;
     bool a1ShowcaseSurvey = false;
     bool a1MatchPresentation = false;
-    [[nodiscard]] bool usesA1FieldKit() const { return (a1HandlingCheck && !projectFPSPreview) || a1MatchPresentation; }
+    [[nodiscard]] bool usesA1FieldKit() const {
+        return ((a1HandlingCheck || traversalCheck) && !projectFPSPreview) || a1MatchPresentation;
+    }
     [[nodiscard]] bool cameraSurvey() const { return prototypeCameraSurvey || a1ShowcaseSurvey; }
     [[nodiscard]] bool a1ArmsCheck() const { return traversalCheck || a1LandingCheck || a1HandlingCheck; }
     [[nodiscard]] bool scriptedReference() const { return prototypeReferenceRun || a1ArmsCheck() || a1ShowcaseSurvey; }
