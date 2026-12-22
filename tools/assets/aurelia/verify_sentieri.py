@@ -2,6 +2,7 @@
 
 from collections import Counter
 
+from verify_loggia import FIXED as LOGGIA_SOLIDS, verify_loggia
 from verify_rione import check_corridors
 from verify_vicoli import intersects
 from world_precision import same_scalar
@@ -97,6 +98,8 @@ def verify_sentieri(objects):
         expected.update(f"sen-nicchia-{i}{side}-pilastro" for side in (-1, 1))
         expected.add(f"sen-nicchia-{i}-podio")
         expected.add(f"sen-edicola-{i}-cover")
+    verify_loggia(objects)
+    expected.update(LOGGIA_SOLIDS)
     if len(fixed) != 2023 + len(expected) or not expected <= {o["id"] for o in fixed}:
         raise ValueError("Unexpected city or park collision layout")
     by_id = {o["id"]: o for o in objects}

@@ -74,6 +74,130 @@ void walk(const GreyboxWorld& world, const PhysicsWorld& physics, const std::str
         throw std::runtime_error(id + " stopped at " + location(feet) + " expected " + location(target));
 }
 
+// An open path can still pass if cover was dropped by the runtime importer.
+// Cross from the lane towards the opposite side and require the authored hit.
+void checkMarketCover(const GreyboxWorld& world, const PhysicsWorld& physics) {
+    auto probe = [&](const std::string& id, Vec3 from, Vec3 to) {
+        GreyboxCollisionQuery query{};
+        query.previousPosition = from;
+        query.position = to;
+        query.useSweep = true;
+        const auto result = resolveGreyboxPlayerCollision(world, physics, query);
+        check(result.sweepHit && result.sweepPrimitiveId == id &&
+              result.grounded && result.sweepFraction < 1.0F,
+              "expected " + id + " from " + location(from) + ", hit " + result.sweepPrimitiveId);
+    };
+    probe("a13-nord1-base", {10.6F, 0, -9.7F}, {10.6F, 0, -13});
+    probe("a13-sud3-base", {23.4F, 0, -6.2F}, {23.4F, 0, -3});
+    probe("a13-crollo-core", {20.65F, 0, -9.7F}, {20.65F, 0, -6.12F});
+    probe("a13-crollo-core", {20.65F, 0, -6.12F}, {20.65F, 0, -9.7F});
+    probe("aur-via-sole-core", {49, 0, -14}, {45.5F, 0, -14});
+    probe("obj-0530", {-57, 0, -37}, {-54.5F, 0, -37});
+    probe("cf-muro-sud", {-57, 0, -33}, {-54.5F, 0, -33});
+}
+
+// Two market lanes, both cross passages, the arcade and the shop flanks.
+// Heights are surveyed floor levels. The KCC must actually step up and down.
+void checkMarketPaths(const GreyboxWorld& world, const PhysicsWorld& physics) {
+    auto checkPath = [&](const std::string& name, const std::vector<Vec3>& path) {
+        auto feet = path.front();
+        auto advance = [&](Vec3 target) {
+            walk(world, physics, name, feet, target);
+            // The Pensione floor is only 5 cm high, below the general walk tolerance.
+            if (std::abs(feet.y - target.y) > 0.01F)
+                throw std::runtime_error(name + " wrong floor height at " + location(target));
+        };
+        for (const auto& target : path) advance(target);
+        for (auto it = path.rbegin(); it != path.rend(); ++it) advance(*it);
+    };
+
+    checkPath("Loggia north to Galleria", {
+        {8.9F, 0, -9.6F}, {10.6F, 0, -9.7F}, {13.8F, 0, -9.8F},
+        {17, 0, -9.76F}, {20.4F, 0, -9.7F}, {23.4F, 0, -9.75F},
+        {26.5F, 0, -9.85F}, {30, 0, -10}, {35.5F, 0, -9},
+        {48, 0, -9}, {48, 0, 0}, {56, 0, 0}});
+    checkPath("Loggia south to Vetrai", {
+        {8.9F, 0, -6.27F}, {10.6F, 0, -6.24F}, {13.9F, 0, -6.16F},
+        {17, 0, -6.22F}, {20.5F, 0, -6.12F}, {23.4F, 0, -6.2F},
+        {25, 0, -6.16F}, {25, 0, -4}, {35.5F, 0, -4},
+        {35.5F, 0, -9}});
+    checkPath("Loggia crossing", {
+        {18, 0, -16.8F}, {18, 0, -13.7F}, {15.26F, 0, -13.1F},
+        {15.26F, 0, -10}, {15.26F, 0, -5.35F}, {15.26F, 0, -2},
+        {18, 0, 0}, {19, 0, 0}});
+    checkPath("Loggia east bypass", {
+        {18, 0, -16.8F}, {18.8F, 0, -13.5F}, {19.7F, 0, -11.4F},
+        {19.8F, 0, -9.9F}, {24.95F, 0, -9.9F}, {25.2F, 0, -6.1F},
+        {25.2F, 0, -4}, {25.2F, 0, 0}, {22, 0, 0},
+        {19, 0, 0}});
+    checkPath("Loggia mosaic", {
+        {8.9F, 0, -8}, {10.6F, 0, -8}, {11.62F, 0, -8},
+        {11.62F, 0, -9.75F}, {14.6F, 0, -9.76F}});
+    checkPath("Loggia return", {
+        {10.6F, 0, -8}, {11.62F, 0, -8}, {11.62F, 0, -6.2F},
+        {13.8F, 0, -6.16F}, {13.8F, 0, -3}, {15.4F, 0, -1.7F},
+        {18, 0, 0}});
+    checkPath("Galleria doors", {
+        {48, 0, -20}, {52, 0, -20}, {57, 0, -20},
+        {57, 0, -14}, {57, 0, -9}, {57, 0, 0},
+        {55, 0, 0}, {52, 0, 0}, {48, 0, 0}});
+    checkPath("Citrus cart", {
+        {48, 0, -20}, {46.2F, 0, -21}, {48.9F, 0, -19},
+        {49, 0, -10}, {48, 0, -9}});
+
+    checkPath("Caffe Porta nord", {
+        {-48, 0, -44}, {-48, 0.067F, -39}, {-50.5F, 0.067F, -37.9F},
+        {-54.52F, 0.067F, -37.9F}, {-54.52F, 0.067F, -35}, {-58.4F, 0, -35}});
+    checkPath("Caffe Porta sud", {
+        {-48, 0, -23}, {-48, 0.067F, -30.8F}, {-50.5F, 0.067F, -32.1F},
+        {-54.52F, 0.067F, -32.1F}, {-54.52F, 0.067F, -35}, {-58.4F, 0, -35}});
+    checkPath("Caffe Banco ovest", {
+        {-48, 0, -44}, {-48, 0.067F, -38.5F}, {-50.75F, 0.067F, -37},
+        {-50.75F, 0.067F, -32.8F}, {-48, 0.067F, -31}, {-48, 0, -23}});
+    checkPath("Caffe Banco est", {
+        {-48, 0, -44}, {-48, 0.067F, -38.5F}, {-44.95F, 0.067F, -37.35F},
+        {-44.95F, 0.067F, -32.5F}, {-48, 0.067F, -31}, {-48, 0, -23}});
+
+    checkPath("Edicola ovest", {
+        {-25, 0, -52.6F}, {-25, 0, -49.25F}, {-28.13F, 0, -46.9F},
+        {-28.13F, 0, -39.55F}, {-25, 0, -36.83F}, {-25, 0, -33.4F}});
+    checkPath("Edicola est", {
+        {-25, 0, -52.6F}, {-25, 0, -49.25F}, {-21.87F, 0, -46.9F},
+        {-21.87F, 0, -39.55F}, {-25, 0, -36.83F}, {-25, 0, -33.4F}});
+    checkPath("Ottica ovest", {
+        {18, 0, -52.6F}, {18, 0, -49.25F}, {14.87F, 0, -46.9F},
+        {14.87F, 0, -39.55F}, {18, 0, -36.83F}, {18, 0, -33.4F}});
+    checkPath("Ottica est", {
+        {18, 0, -52.6F}, {18, 0, -49.25F}, {21.13F, 0, -46.9F},
+        {21.13F, 0, -39.55F}, {18, 0, -36.83F}, {18, 0, -33.4F}});
+    checkPath("Trattoria ovest", {
+        {-25, 0, 33.4F}, {-25, 0, 36.75F}, {-28.13F, 0, 39.1F},
+        {-28.13F, 0, 46.45F}, {-25, 0, 49.17F}, {-25, 0, 52.6F}});
+    checkPath("Trattoria est", {
+        {-25, 0, 33.4F}, {-25, 0, 36.75F}, {-21.87F, 0, 39.1F},
+        {-21.87F, 0, 46.45F}, {-25, 0, 49.17F}, {-25, 0, 52.6F}});
+    checkPath("Ciclofficina ovest", {
+        {22, 0, 33.4F}, {22, 0, 36.75F}, {18.87F, 0, 39.1F},
+        {18.87F, 0, 46.45F}, {20.96F, 0, 47.85F}, {20.96F, 0, 50},
+        {20.96F, 0, 52.6F}});
+    checkPath("Ciclofficina est", {
+        {22, 0, 33.4F}, {22, 0, 36.75F}, {25.13F, 0, 39.1F},
+        {25.13F, 0, 46.45F}, {20.96F, 0, 47.85F}, {20.96F, 0, 50},
+        {20.96F, 0, 52.6F}});
+    checkPath("Pensione ovest", {
+        {-45, 0, 63.4F}, {-45, 0.05F, 66.75F}, {-48.13F, 0.05F, 69.1F},
+        {-48.13F, 0.05F, 76.45F}, {-45, 0.05F, 79.17F}, {-45, 0, 82.6F}});
+    checkPath("Pensione est", {
+        {-45, 0, 63.4F}, {-45, 0.05F, 66.75F}, {-41.87F, 0.05F, 69.1F},
+        {-41.87F, 0.05F, 76.45F}, {-45, 0.05F, 79.17F}, {-45, 0, 82.6F}});
+    checkPath("Portineria ovest", {
+        {45, 0, -85.6F}, {45, 0, -82.25F}, {41.87F, 0, -79.9F},
+        {41.87F, 0, -72.55F}, {45, 0, -69.83F}, {45, 0, -66.4F}});
+    checkPath("Portineria est", {
+        {45, 0, -85.6F}, {45, 0, -82.25F}, {48.13F, 0, -79.9F},
+        {48.13F, 0, -72.55F}, {45, 0, -69.83F}, {45, 0, -66.4F}});
+}
+
 // Probe both directions at walking height, including the turns off the bridge.
 void checkParkPaths(const GreyboxWorld& world, const PhysicsWorld& physics) {
     auto checkPath = [&](const std::string& name, const std::vector<Vec3>& path) {
@@ -164,6 +288,8 @@ int checkAurelia(const char* root) {
             throw std::runtime_error(*error);
         const auto physics = buildGreyboxPhysicsWorld(world);
         checkArcadeWall(world, physics);
+        checkMarketCover(world, physics);
+        checkMarketPaths(world, physics);
         checkParkPaths(world, physics);
         int houses = 0;
         int storeys = 0;
