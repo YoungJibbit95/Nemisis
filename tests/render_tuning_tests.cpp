@@ -1,3 +1,4 @@
+#include "nemisis/world/SurfaceExposure.hpp"
 #include "nemisis/render/RenderTuning.hpp"
 #include "nemisis/render/ShowcaseAtmosphere.hpp"
 #include "novacore/world/WorldDocument.hpp"
@@ -203,6 +204,28 @@ void testShowcaseAtmosphere() {
     expect(lab.atmosphericEffects.size() == 1 && lab.atmosphericEffects[0].seconds == 0.125F,
            "projector starts another pulse in the next cycle");
 #endif
+}
+
+void testSurfaceWeather() {
+    novacore::core::ConfigDocument doc;
+    doc.set("weather.rain_film", "0.625");
+    doc.set("weather.snow_cover", "1.5");
+    const auto tuning = nemisis::render::devRenderTuningFromConfig(doc);
+    const auto reset = nemisis::render::devRenderTuningFromConfig({}, tuning);
+    expect(reset.rainFilm == 0.F && reset.snowCover == 0.F, "removing keys clears weather on reload");
+    expect(tuning.rainFilm == .625F && tuning.snowCover == 1.F, "weather levels are independent and bounded");
+    using namespace novacore::world;
+    const auto deck = WorldMeshInstance{"env_aur_giardino_bridge_deck"};
+    const std::vector<WorldObject> objects{
+        {"a","Outside",{7,0,0},deck,"stone"},
+        {"roof","Carport",{0,4,0},WorldBox{{2,.2F,3},false},"tile"},
+        {"marker","Ignored",{},WorldMarker{"spawn"}},
+        {"b","Inside",{0,0,0},deck},
+        {"c","Above",{0,5,0},deck},
+        {"d","Pond",{7,0,0},WorldMeshInstance{"env_aur_lago_acqua"}},
+        {"e","Interior",{7,0,0},WorldMeshInstance{"env_aur_galleria_libreria"}}};
+    expect(nemisis::world::outdoorExposure(objects) == std::vector<std::uint8_t>{1,0,0,1,0,0},
+           "exposure follows instance order, texture overrides and shelter");
 }
 
 void testRenderTuningLoadsLightingAndCamera() {
@@ -568,6 +591,7 @@ int main() {
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     testAtmosphereBounds();
 #endif
+    testSurfaceWeather();
     testRenderTuningLoadsLightingAndCamera();
     testRenderTuningClampsUnsafeValues();
     testRenderTuningPreservesFallbacksWhenMissing();

@@ -188,6 +188,8 @@ struct DevRangeRenderSceneDesc final {
     // Applies the confirmed render interpolation to the eye and cached anatomical viewmodel together.
     novacore::math::Vec3 cameraTravelOffset{};
     bool a1MatchPrimary = false;
+    float rainFilm = 0.F;
+    float snowCover = 0.F;
 };
 
 [[nodiscard]] FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderSceneDesc& desc);

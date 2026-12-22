@@ -1953,7 +1953,9 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
     std::string key{world::kAuthoredMeshPrefix};
     const ErbaDrawDistance erbaDetail{desc.greyboxWorld->id, frame.camera3D};
     // Schema 2 uses exactly the same authored TRS conversion as Studio.
-    for (const auto& object:desc.greyboxWorld->authoredMeshes.instances) {
+    const auto& authored = desc.greyboxWorld->authoredMeshes;
+    for (std::size_t index = 0; index < authored.instances.size(); ++index) {
+        const auto& object = authored.instances[index];
         const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
         const auto detail = erbaDetail(object, mesh);
         if (!detail.visible()) continue;
@@ -1965,6 +1967,13 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
             if (resource != desc.meshResources->end()) handle = resource->second;
         }
         if (auto draw=novacore::render::worldMeshDraw(object,handle)) {
+#if defined(NOVACORE_RENDER_HAS_SURFACE_WEATHER)
+            if ((desc.rainFilm > 0.F || desc.snowCover > 0.F) &&
+                index < authored.outdoor.size() && authored.outdoor[index]) {
+                draw->surfaceWetness = desc.rainFilm;
+                draw->surfaceSnow = desc.snowCover;
+            }
+#endif
             draw->scale.y *= detail.heightScale;
             draw->castsShadow &= detail.castsShadow;
             frame.worldMeshes.push_back(std::move(*draw));

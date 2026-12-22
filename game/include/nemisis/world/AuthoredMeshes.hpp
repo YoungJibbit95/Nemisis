@@ -1,6 +1,7 @@
 #pragma once
 
 #include "novacore/world/WorldDocument.hpp"
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -22,6 +23,7 @@ struct AuthoredMeshes {
     std::map<std::string,std::shared_ptr<const novacore::assets::WorldSurfaceMaterial>> surfaces;
     std::size_t surfaceImageBytes = 0;
     std::size_t vertices=0,indices=0;
+    std::vector<std::uint8_t> outdoor;
 };
 inline constexpr std::string_view kAuthoredMeshPrefix = "authored:";
 inline std::string authoredMeshResourceId(std::string_view id) {

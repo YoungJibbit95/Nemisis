@@ -46,7 +46,10 @@ struct DevRenderTuning final {
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     novacore::render::RenderHeightFog facilityHeightFog{};
 #endif
+    float rainFilm = 0.F;
+    float snowCover = 0.F;
 };
+
 
 [[nodiscard]] DevRenderTuning devRenderTuningFromConfig(
     const novacore::core::ConfigDocument& document,
