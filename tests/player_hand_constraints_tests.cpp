@@ -119,6 +119,101 @@ struct Fixture {
 
 void verifyContacts(const Fixture& f, const animation::GlobalPose& global, const PlayerHandTargets& targets);
 
+void testA1SupportPalmOnReachableWall(Fixture& f) {
+    auto targets = f.targets(0);
+    CharacterAnimationFrame frame{};
+    PlayerSkeletalAnimator animator;
+    if (!animator.initialize(f.mesh)) {
+        expect(false, "the authored A1 arm rig initializes for a wall contact");
+        return;
+    }
+    // A NaN can silently disappear in std::max or a closest-point comparison.
+    // Check both meshes before comparing them, including the withdrawal ticks.
+    const auto finitePose = [&](const PlayerSkeletalAnimator& pose) {
+        const auto* mesh = pose.skinnedMesh();
+        if (!mesh || mesh->primitives.size() != f.mesh.primitives.size()) return false;
+        for (std::size_t p = 0; p < mesh->primitives.size(); ++p) {
+            const auto& positions = mesh->primitives[p].positions;
+            if (positions.size() != f.mesh.primitives[p].positions.size()) return false;
+            for (const auto& point : positions) {
+                if (!animation::isFinite(point) ||
+                    !animation::isFinite(animation::transformPoint(targets.armsWorld, point))) return false;
+            }
+        }
+        for (const auto* name : {"socket_hand_l", "socket_hand_r"}) {
+            animation::Mat4 hand;
+            if (!pose.socketTransform(name, hand) ||
+                !std::ranges::all_of(hand.values, [](float v) { return std::isfinite(v); }) ||
+                !animation::isFinite(animation::transformPoint(targets.armsWorld, animation::matrixTranslation(hand)))) return false;
+        }
+        const auto& brace = pose.stats().handConstraints.brace;
+        return !brace || (animation::isFinite(brace->offset) && animation::isFinite(brace->palm) &&
+                          animation::isFinite(brace->fingers) && animation::isFinite(brace->bend) &&
+                          std::isfinite(brace->weight));
+    };
+    const auto sample = [&](float dt = 0.F) {
+        const bool ok = animator.update(frame, dt, &targets) && finitePose(animator);
+        expect(ok, "the wall contact samples finite arm vertices and hands");
+        return ok;
+    };
+    if (!sample()) return;
+    const auto original = *animator.skinnedMesh();
+    targets.supportWall = SupportWall{{5.10F, 1.5F, -2.0F}, {.18F, 1.5F, 3.4F}, {-1, 0, 0}, 1.0F};
+    if (!sample()) return;
+    expect(meshDifference(original, *animator.skinnedMesh()) < 0.00001F,
+           "unreachable walls leave the ordinary two-hand pose intact");
+    targets.supportWall->center.x = 3.60F;
+    if (!sample()) return;
+    expect(animator.stats().handConstraints.brace && animator.stats().handConstraints.brace->side == 1,
+           "the finite panel receives only the support hand");
+    const auto& mesh = *animator.skinnedMesh();
+    float palmX = -std::numeric_limits<float>::infinity();
+    float gloveX = palmX;
+    std::string closestJoint;
+    for (std::size_t p = 0; p < f.mesh.primitives.size(); ++p) {
+        const auto& source = f.mesh.primitives[p];
+        if (source.skinIndex < 0) continue;
+        const auto& joints = f.mesh.animationData->skins[source.skinIndex].joints;
+        for (std::size_t v = 0; v < source.positions.size(); ++v) {
+            const auto x = animation::transformPoint(targets.armsWorld, mesh.primitives[p].positions[v]).x;
+            for (std::size_t j = 0; j < 4; ++j) {
+                if (source.weights[v][j] <= 0.5F) continue;
+                const auto& name = joints[source.joints[v][j]].name;
+                if (name == "hand.L") palmX = std::max(palmX, x);
+                if (name.ends_with(".L") && x > gloveX) { gloveX = x; closestJoint = name; }
+            }
+        }
+    }
+    std::cout << "A1 wall clearance (palm / whole left arm, m): " << 3.42F - palmX << " / " << 3.42F - gloveX << " at " << closestJoint << '\n';
+    expect(std::abs(3.42F - palmX) < 0.003F, "deformed support palm reaches the face within three millimetres");
+    expect(gloveX <= 3.42F, "the rendered left arm and fingers stay outside the wall");
+    animation::Mat4 firing;
+    expect(animator.socketTransform("socket_hand_r", firing) &&
+        distance(animation::transformPoint(targets.armsWorld, animation::matrixTranslation(firing)),
+                 animation::matrixTranslation(targets.rightGripWorld)) < 0.001F,
+        "right hand retains its equipment grip while the left palm takes load");
+    targets.supportWall->center.x += 1.50F;
+    // Keep the new finite face in the input. It cannot renew the old brace,
+    // even while a short, shoulder-relative withdrawal is allowed to finish.
+    PlayerSkeletalAnimator baseline;
+    auto neutral = targets;
+    neutral.supportWall.reset();
+    if (!baseline.initialize(f.mesh) || !baseline.update(frame, 0.F, &neutral) || !finitePose(baseline)) {
+        expect(false, "ordinary two-hand control initializes with finite vertices and hands");
+        return;
+    }
+    for (int tick = 0; tick < 8; ++tick) {
+        if (!sample(1.F / 60.F)) return;
+        if (!baseline.update(frame, 1.F / 60.F, &neutral) || !finitePose(baseline)) {
+            expect(false, "two-hand control advances with finite vertices and hands");
+            return;
+        }
+        expect(!animator.stats().handConstraints.brace, "a distant panel cannot renew contact");
+    }
+    expect(meshDifference(*baseline.skinnedMesh(), *animator.skinnedMesh()) < 0.00001F,
+           "release from a lost face rejoins the current two-hand pose");
+}
+
 void testPhysicalOwnershipAcrossRifleSmgSwitch(Fixture& f) {
     PlayerSkeletalAnimator animator, unconstrained;
     expect(animator.initialize(f.mesh) && unconstrained.initialize(f.mesh), "actual weighted legacy arms initialize");
@@ -975,6 +1070,7 @@ int main() {
     Fixture fixture;
     const bool ready = fixture.initialize(); expect(ready, "actual M4 and filtered weighted arms import into one NovaCore rig");
     if (ready) { testFieldObserver(fixture); testActualWeaponConstraints(fixture); testBoundsAndInvalidInputs(fixture); testAnimatorUsesOneFinalPose(fixture);
+        testA1SupportPalmOnReachableWall(fixture);
         testForearmRollAtFixedContacts(fixture);
         testTraversalHands(fixture.mesh, fixture.asset, fixture.rig, fixture.targets(0));
         testWallWithdrawal(fixture);
