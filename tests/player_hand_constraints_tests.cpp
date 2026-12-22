@@ -127,9 +127,33 @@ void testA1SupportPalmOnReachableWall(Fixture& f) {
         expect(false, "the authored A1 arm rig initializes for a wall contact");
         return;
     }
+    // A NaN can silently disappear in std::max or a closest-point comparison.
+    // Check both meshes before comparing them, including the withdrawal ticks.
+    const auto finitePose = [&](const PlayerSkeletalAnimator& pose) {
+        const auto* mesh = pose.skinnedMesh();
+        if (!mesh || mesh->primitives.size() != f.mesh.primitives.size()) return false;
+        for (std::size_t p = 0; p < mesh->primitives.size(); ++p) {
+            const auto& positions = mesh->primitives[p].positions;
+            if (positions.size() != f.mesh.primitives[p].positions.size()) return false;
+            for (const auto& point : positions) {
+                if (!animation::isFinite(point) ||
+                    !animation::isFinite(animation::transformPoint(targets.armsWorld, point))) return false;
+            }
+        }
+        for (const auto* name : {"socket_hand_l", "socket_hand_r"}) {
+            animation::Mat4 hand;
+            if (!pose.socketTransform(name, hand) ||
+                !std::ranges::all_of(hand.values, [](float v) { return std::isfinite(v); }) ||
+                !animation::isFinite(animation::transformPoint(targets.armsWorld, animation::matrixTranslation(hand)))) return false;
+        }
+        const auto& brace = pose.stats().handConstraints.brace;
+        return !brace || (animation::isFinite(brace->offset) && animation::isFinite(brace->palm) &&
+                          animation::isFinite(brace->fingers) && animation::isFinite(brace->bend) &&
+                          std::isfinite(brace->weight));
+    };
     const auto sample = [&](float dt = 0.F) {
-        const bool ok = animator.update(frame, dt, &targets) && animator.skinnedMesh();
-        expect(ok, "the wall contact samples the equipped pose");
+        const bool ok = animator.update(frame, dt, &targets) && finitePose(animator);
+        expect(ok, "the wall contact samples finite arm vertices and hands");
         return ok;
     };
     if (!sample()) return;
@@ -174,13 +198,14 @@ void testA1SupportPalmOnReachableWall(Fixture& f) {
     PlayerSkeletalAnimator baseline;
     auto neutral = targets;
     neutral.supportWall.reset();
-    if (!baseline.initialize(f.mesh) || !baseline.update(frame, 0.F, &neutral)) {
-        expect(false, "ordinary two-hand control initializes");
+    if (!baseline.initialize(f.mesh) || !baseline.update(frame, 0.F, &neutral) || !finitePose(baseline)) {
+        expect(false, "ordinary two-hand control initializes with finite vertices and hands");
         return;
     }
     for (int tick = 0; tick < 8; ++tick) {
-        if (!sample(1.F / 60.F) || !baseline.update(frame, 1.F / 60.F, &neutral)) {
-            expect(false, "wall release and control advance together");
+        if (!sample(1.F / 60.F)) return;
+        if (!baseline.update(frame, 1.F / 60.F, &neutral) || !finitePose(baseline)) {
+            expect(false, "two-hand control advances with finite vertices and hands");
             return;
         }
         expect(!animator.stats().handConstraints.brace, "a distant panel cannot renew contact");
