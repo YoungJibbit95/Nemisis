@@ -35,17 +35,17 @@
     "47874a3a882a337a89fb5ebad890bf8f1449f39ccad5cd8056a48358d6568295"
   ],
   "seed": 23355,
-  "leaves_and_petals": 4712,
-  "sha256": "a5978b9f571583563c88abc46503a31b5c425575ad93a9e22d04031875d40f1d",
-  "near_sha256": "76f92ffdf60aca9feb45503001a507c694cfddb4d265e3810e4ee86eb7ec9376",
-  "bytes": 1077704,
-  "near_triangles": 10912,
+  "leaves_and_petals": 4025,
+  "sha256": "7c95009003a265a07cc538caccf492ccd4775524be7c68e532cdfc951f472406",
+  "near_sha256": "e5862cc3f28b6464ed42c015b7782a75de32a0deda5b03ec8becede1c49ac64c",
+  "bytes": 942896,
+  "near_triangles": 9600,
   "index_lod_triangles": [
-    10912,
-    9744,
-    9456
+    9600,
+    9000,
+    8924
   ],
-  "minimum_silhouette_iou": 0.9977685,
+  "minimum_silhouette_iou": 0.9992361,
   "material_count": 1,
   "texture_dimensions": {
     "diffuse.jpg": [

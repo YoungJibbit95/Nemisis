@@ -28,7 +28,7 @@ def scans(botany, kit, source_root, download):
     return files
 
 
-def channels(files, key):
+def channels(files, key, species=None):
     def read(channel):
         return files[f"{key}_1K-JPG_{channel}.jpg"]
 
@@ -38,15 +38,27 @@ def channels(files, key):
     orm[:, :, 0] = read("AmbientOcclusion")[:, :, 0] if key.startswith("Bark") else 255
     orm[:, :, 1] = read("Roughness")[:, :, 0]
     if key.startswith("Leaf"):
-        # Extract one intact leaf, rotating the horizontal scan and its tangent frame.
+        # These two shrubs use the intact left and middle leaves. The
+        # shared legacy crop starts halfway inside the middle leaf.
+        shrub = key == "LeafSet018" and species in ("oleandro", "ginestra")
+        if shrub:
+            from bosco_shrubs import scan_coordinates
+
+            coordinates = scan_coordinates(species)
+
         def crop(img):
+            if shrub:
+                return cv2.remap(img, *coordinates, interpolation=cv2.INTER_LINEAR)
             if key == "LeafSet018":
                 return img[56:443, 478:682]
             return np.rot90(img[449:618, 160:496], -1)
 
         mask = crop(read("Opacity"))[:, :, 0] > 150
         normal = crop(normal).copy()
-        if key == "LeafSet006":
+        if shrub:
+            # Turning the source from tip-first to root-first flips both axes.
+            normal[:, :, :2] = 255 - normal[:, :, :2]
+        elif key == "LeafSet006":
             normal[:, :, :2] = np.stack(
                 (normal[:, :, 1], 255 - normal[:, :, 0]), axis=-1
             )
@@ -60,7 +72,9 @@ def channels(files, key):
 
 
 def material(plant, files, encoder):
-    bark, leaf = [channels(files, key) for key in plant["materials"]]
+    species = plant["species"]
+    shrub = species in ("oleandro", "ginestra")
+    bark, leaf = [channels(files, key, species) for key in plant["materials"]]
     colors = np.array(plant["palette_srgb"])
     side = plant["texture_side"]
     result = {}
@@ -89,7 +103,7 @@ def material(plant, files, encoder):
                 (tile.mean(2) / tile.mean() - 1) * 2.1 + 0.60 + 0.50 * y, 0.33, 1.42
             )
             tone += 0.15 * np.exp(-(((x - 0.5) * 35) ** 2))
-            for row in range(8):
+            for row in range(6 if shrub else 8):
                 if row >= 6 and len(colors) > 2:
                     # Veined petals and warm throats share the same atlas gutters.
                     petal = (
@@ -108,6 +122,10 @@ def material(plant, files, encoder):
             from bosco_hedge import leaf_detail
 
             leaf_detail(strip, i, plant["species"])
+        elif shrub:
+            from bosco_shrubs import shrub_surface
+
+            shrub_surface(tree, strip, i, plant["species"], colors)
         data = np.hstack((tree, strip))
         if i == 1:
             data = (unit(data / 127.5 - 1) + 1) * 127.5

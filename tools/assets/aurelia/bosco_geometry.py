@@ -64,6 +64,10 @@ class Plant:
         )
         i = (np.arange(l - 1)[:, None] * (sides + 1) + np.arange(sides)).ravel()
         j = i + sides + 1
+        if self.species in ("oleandro", "ginestra"):
+            # Standalone strips for mature bark and green lateral shoots.
+            u = 0.05 if path[0, 1] == 0 else 0.43
+            uv[:, :, 0] = np.linspace(u, u + 0.22, sides + 1)
         self.append(p, n, uv, np.column_stack((i, i + 1, j, j, i + 1, j + 1)))
         return path
 
@@ -305,49 +309,55 @@ def pioppo(m):
 
 
 def flowers(m):
+    """Arching primary stems and rising laterals with attached blooms."""
+    from bosco_shrubs import blossom, foliage
+
     pink = m.species == "oleandro"
     rng = m.rng
-    for i in range(23 if pink else 31):
-        a = i * TURN
+    for i in range(23 if pink else 25):
+        a = i * TURN + rng.uniform(-0.15, 0.15)
         d = radial(a)
         side = np.cross(d, UP)
         width = rng.uniform(0.08, 0.72)
         start = d * width * 0.2
-        head = d * width + UP * (
-            (1.30 if pink else 0.96) - width**2 * 0.65
-        ) * rng.uniform(0.86, 1.1)
-        stem = m.wood(
-            [
-                start,
-                0.64 * start + 0.36 * head - d * 0.09 + side * 0.04,
-                0.32 * start + 0.68 * head + side * 0.06,
-                head,
-            ],
-            0.018,
-            0.004,
-            4,
-        )
-        m.fronds(stem, 28, 0.23 if pink else 0.135, 0.14, 0.56, a)
+        height = ((1.30 if pink else 0.96) - width**2 * 0.65) * rng.uniform(0.86, 1.1)
+        # Oleander branches carry the broad outer sprays. Keep broom
+        # canes closer together at the foot before they fan out.
+        t = np.linspace(0, 1, 5)[:, None]
+        bend = np.sin(np.pi * t)
+        sway = rng.uniform(-0.10, 0.10)
+        spread = t + (0.038 if pink else -0.070) * bend
+        rise = t + (0.10 if pink else 0.03) * bend
+        path = start + d * width * 0.8 * spread + UP * height * rise
+        path += side * (sway * bend + 0.029 * np.sin(2 * np.pi * t + a) * t)
+        stem = m.wood(path, 0.018 if pink else 0.013, 0.004, 4)
+        foliage(m, stem, 24 if pink else 29, 0.225 if pink else 0.114, a, along)
         for j in range(4):
-            base = along(stem, 0.34 + 0.61 * j / 3)
-            direction = radial(a + j * TURN)
-            end = (
-                base
-                + direction * rng.uniform(0.103, 0.225)
-                + UP * rng.uniform(0.13, 0.25)
+            base = along(stem, 0.32 + 0.62 * j / 3)
+            angle = a + j * TURN + rng.uniform(-0.21, 0.21)
+            direction = radial(angle)
+            length = rng.uniform(0.116, 0.235) if pink else rng.uniform(0.084, 0.207)
+            end = base + direction * length + UP * rng.uniform(0.145, 0.268)
+            lateral = side * rng.uniform(-0.023, 0.023)
+            segments = [base, end]
+            if pink or j == 0:
+                bow = direction * (0.018 if pink else 0.044)
+                segments.insert(1, (base + end) * 0.5 + bow + lateral)
+            branch = m.wood(segments, 0.008 if pink else 0.005, 0.002, 3)
+            foliage(
+                m, branch, 39 if pink else 18, 0.213 if pink else 0.120, angle, along
             )
-            branch = m.wood([base, end], 0.008, 0.003, 3)
-            m.fronds(branch, 16, 0.21 if pink else 0.103, 0.151, 0.57, a + j)
-            if pink:
-                m.spray(end, 0.175, 30, [1, 1.1, 1], UP * 0.65, 0.126)
-                if j >= 2:
-                    for k in range(3):
-                        center = end + radial(a + TURN * k) * 0.043 + UP * 0.113
-                        m.wood([end, center], 0.003, 0.002, 3)
-                        m.flower(center, 0.057, a + TURN * k)
-            else:
-                for k in range(3):
-                    m.flower(along(branch, 0.52 + 0.24 * k), 0.032, a + TURN * k)
+            if pink and j < 2:
+                continue
+            for k in range(3):
+                yaw = angle + TURN * k
+                if pink:
+                    center = end + radial(yaw) * 0.059 + UP * rng.uniform(0.097, 0.156)
+                    m.wood([end, center], 0.003, 0.0015, 3)
+                else:
+                    center = along(branch, 0.50 + 0.25 * k)
+                radius = (0.059 if pink else 0.037) * rng.uniform(0.83, 1.15)
+                blossom(m, center, yaw, radius)
 
 
 def hedge(m):
