@@ -7,7 +7,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
+#include <string>
 #include <string_view>
 
 namespace {
@@ -21,11 +25,44 @@ void require(bool condition, std::string_view message) {
 }
 bool near(float a,float b) { return std::abs(a-b)<0.01F; }
 bool same(Vec3 a,Vec3 b) { return near(a.x,b.x)&&near(a.y,b.y)&&near(a.z,b.z); }
+
+void checkAureliaHeadroom(const std::filesystem::path& project) {
+    using nemisis::world::kAuthoredPlaytestObjectLimit;
+    static_assert(kAuthoredPlaytestObjectLimit == 8192, "Studio playtest capacity contract");
+    // Measure authored objects directly. Textured boxes also appear in the mesh list.
+    std::ifstream file(project / "configs/maps/aurelia-study.world.json", std::ios::binary);
+    require(file.is_open(), "open Aurelia for the playtest capacity check");
+    const std::string bytes{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
+    WorldDocument study;
+    require(!deserializeWorldJson(bytes, study) && study.id == "aurelia-study", "read Aurelia object count");
+    const auto used = study.objects.size();
+    require(used <= kAuthoredPlaytestObjectLimit, "Aurelia exceeds playtest capacity");
+    const auto remaining = kAuthoredPlaytestObjectLimit - used;
+    std::cout << "Aurelia objects=" << used << " limit=" << kAuthoredPlaytestObjectLimit
+              << " remaining=" << remaining << '\n';
+
+    // Exercise the same admission failure as --check-map, before any asset imports.
+    for (auto i = used; i < kAuthoredPlaytestObjectLimit + 2; ++i) {
+        study.objects.push_back({"capacity-probe-" + std::to_string(i), "Trim", {8,1,1},
+                                 WorldBox{{1,1,1},false}});
+    }
+    GreyboxWorld current;
+    current.id = "previous";
+    const nemisis::assets::GameAssetCatalog empty;
+    const auto error = nemisis::world::buildAuthoredWorld(study, empty, current, project);
+    require(error && error->find(std::to_string(study.objects.size()) + " objects") != std::string::npos &&
+            error->find("maximum " + std::to_string(kAuthoredPlaytestObjectLimit)) != std::string::npos &&
+            error->find("Remove at least 2 ") != std::string::npos && current.id == "previous",
+            "report actual size, limit and excess without replacing the active world");
+}
 }
 int checkAurelia(const char* root);
 
 int main(int argc, char** argv) {
-    if (argc == 3 && std::string_view{argv[1]} == "--aurelia") return checkAurelia(argv[2]);
+    if (argc == 3 && std::string_view{argv[1]} == "--aurelia") {
+        checkAureliaHeadroom(argv[2]);
+        return checkAurelia(argv[2]);
+    }
     require(argc==3, "map and catalog paths required");
     nemisis::assets::GameAssetCatalog catalog;
     require(catalog.loadFromJson(argv[2]).ok(), "actual game asset catalog");
