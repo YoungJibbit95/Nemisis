@@ -829,8 +829,89 @@ void testWallWithdrawal(Fixture& fixture) {
     expect(sampleGap() < .001F, "no withdrawal without a solved contact");
 }
 
-void testTraversalCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets::GltfMeshData& arms,
-                          const assets::GltfMeshData* body = nullptr) {
+enum class RifleRoute { Traversal, Brake, SprintToAim, FastAim };
+
+// Match the opening of --m4-handling-check and --a1-handling-check.
+// Brake repeats the same approach, then lets go without aiming.
+PlayerInputCommand handlingInput(unsigned tick, RifleRoute route) {
+    PlayerInputCommand cmd{};
+    cmd.tick = tick;
+    cmd.sprintHeld = cmd.tacticalSprintHeld = tick >= 12 && tick < 66;
+    cmd.move.y = cmd.sprintHeld ? 1.F : 0.F;
+    cmd.adsHeld = route != RifleRoute::Brake && tick >= 66 && tick < 98;
+    cmd.fireHeld = cmd.adsHeld && tick >= 86 && tick < 94;
+    return cmd;
+}
+
+struct RifleDrawTrace {
+    math::Vec3 previousMuzzle{};
+    math::Vec3 previousSupport{};
+    float peakMuzzleStep = 0.F;
+    float peakSupportStep = 0.F;
+    bool aimedBeforeZoom = false;
+    bool firedFromAim = false;
+
+    void sample(unsigned tick, const nemisis::dev::DevRangeRenderSceneDesc& scene,
+                const nemisis::dev::FirstPersonPresentation& active, bool fired) {
+        const auto& p = scene.player;
+        if (!active.muzzleWorld || !active.leftGripWorld) {
+            expect(false, "handling capture needs both the muzzle and support grip");
+            return;
+        }
+        // Stationary look until the shot. Exclude translation of the running player.
+        const auto muzzle = animation::matrixTranslation(*active.muzzleWorld) - p.cameraPosition;
+        const auto support = animation::matrixTranslation(*active.leftGripWorld) - p.cameraPosition;
+        expect(animation::isFinite(muzzle) && animation::isFinite(support), "finite rifle draw");
+        if (tick == 65) expect(p.animation.sprintCarryAlpha > .99F, "capture starts in full carry");
+        if (tick >= 66 && tick < 86) {
+            peakMuzzleStep = std::max(peakMuzzleStep, distance(muzzle, previousMuzzle));
+            peakSupportStep = std::max(peakSupportStep, distance(support, previousSupport));
+        }
+        previousMuzzle = muzzle;
+        previousSupport = support;
+        if (tick == 85) expect(p.animation.sprintCarryAlpha < .001F, "the carry has finished");
+
+        if (p.weapon.adsAlpha < .999F || (tick >= 86 && !fired)) return;
+        const auto* asset = scene.meshCatalog ? scene.meshCatalog->findByAssetId(active.weaponAssetId) : nullptr;
+        if (!asset || !asset->meshData) {
+            expect(false, "handling capture uses the imported weapon");
+            return;
+        }
+        const auto& markers = asset->meshData->nodeMarkers;
+        const auto sight = std::ranges::find_if(markers, [](const auto& m) { return m.name == "socket_ads_sight"; });
+        if (sight == markers.end()) {
+            expect(false, "the physical sight marker exists");
+            return;
+        }
+        const auto forward = viewVectors(p.cameraView).forward;
+        const auto axis = unit(animation::transformDirection(active.weaponWorld, sight->worldForward));
+        if (fired) {
+            firedFromAim |= tick == 86;
+            expect(p.animation.fireAlpha > .99F && distance(axis, forward) > .01F, "ADS retains the shot impulse");
+            return;
+        }
+        expect(p.animation.sprintCarryAlpha < .001F, "a completed draw leaves no sprint pose to resurface");
+        const auto optic = animation::transformPoint(active.weaponWorld, sight->worldPosition);
+        const auto target = p.cameraPosition + forward * (scene.projectRifleReady ? .14F : .52F);
+        expect(distance(optic, target) < .0005F && distance(axis, forward) < .0001F,
+               "the physical sight stays centered from the first fully aimed tick until fire");
+        aimedBeforeZoom |= p.adsAlpha < .8F;
+    }
+
+    void verify(bool project, RifleRoute route) const {
+        expect(peakMuzzleStep > .01F && peakMuzzleStep < (project ? .08F : .18F),
+               "the rifle leaves sprint without a one-tick muzzle sweep");
+        expect(peakSupportStep < .05F, "the forward grip travels less than five cm per tick during the draw");
+        if (route != RifleRoute::Brake) expect(aimedBeforeZoom && firedFromAim, "the capture includes early lock and aimed fire");
+        const char* phase = route == RifleRoute::Brake ? "brake" : route == RifleRoute::FastAim ? "fast" : "ADS";
+        std::cout << "rifle_draw " << (project ? "M4 " : "Vesper ") << phase
+                  << " muzzle_step_m=" << peakMuzzleStep << " support_step_m=" << peakSupportStep << '\n';
+    }
+};
+
+
+void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets::GltfMeshData& arms,
+                      const assets::GltfMeshData* body, RifleRoute route) {
     using namespace nemisis;
     constexpr float dt = 1.F / 60.F;
     const auto world = dev::createDevRangeGreyboxWorld();
@@ -847,14 +928,22 @@ void testTraversalCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const ass
         expect(false, "traversal rig and rifle initialize");
         return;
     }
+    // Exercise both the base rifle and a quick-handling kit, without
+    // depending on a particular set of attachments in this rig test.
+    auto weapon = *rifle;
+    if (route == RifleRoute::FastAim) weapon.adsTimeSeconds = .13F;
     auto& p = scene.player;
     p.activeWeaponId = p.weapon.weaponId = rifle->id;
     p.weapon.ammoInMagazine = 30;
     p.hasCameraRig = p.hasAnimationFrame = p.hasMovementState = true;
     unsigned seen = 0;
     unsigned withoutRightWall = 0;
-    for (unsigned tick = 0; tick < 300; ++tick) {
-        const auto cmd = dev::traversalCheckInput(tick, motion, p.view, camera, state);
+    const bool traversal = route == RifleRoute::Traversal;
+    RifleDrawTrace draw;
+    if (!traversal) motion.position = {9.5F, 0.F, -19.F};
+    for (unsigned tick = 0; tick < (traversal ? 300U : 98U); ++tick) {
+        const auto cmd = traversal ? dev::traversalCheckInput(tick, motion, p.view, camera, state)
+                                   : handlingInput(tick, route);
         applyLook(p.view, cmd.look);
         const auto view = viewVectors(p.view);
         const auto hit = movement::stepFacilityMotor(motion, motor, world, collision,
@@ -868,10 +957,14 @@ void testTraversalCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const ass
         weapons::FireRequest request{};
         request.adsHeld = cmd.adsHeld;
         request.sprinting = cmd.sprintHeld;
+        request.triggerHeld = cmd.fireHeld;
+        request.movementSpeed = cameraRigHorizontalSpeed(motion.velocity);
+        request.airborne = motion.mode == movement::MovementMode::Airborne;
         request.fixedDeltaSeconds = dt;
-        (void)weapons::simulateWeaponTick(*rifle, p.weapon, request);
+        const auto shot = weapons::simulateWeaponTick(weapon, p.weapon, request);
+        if (shot.fired) p.shotFeedback = dev::FirstPersonShotFeedback{p.weapon.weaponId, shot.shotIndex};
         const auto cam = updateCameraRig(camera, {motion.position, motion.velocity, motion.mode, p.view,
-            p.weapon, cmd.adsHeld, cmd.sprintHeld, false, motion.crouchFraction, dt, .65F, motion.wallRunNormal,
+            p.weapon, cmd.adsHeld, cmd.sprintHeld, cmd.tacticalSprintHeld, motion.crouchFraction, dt, .65F, motion.wallRunNormal,
             motion.landedThisTick ? motion.lastLandingSpeed : 0.F});
         p.cameraPosition = cam.position;
         p.cameraView = cam.view;
@@ -884,8 +977,8 @@ void testTraversalCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const ass
         p.animation = updateCharacterAnimation(state, {.velocity = motion.velocity, .movementMode = motion.mode,
             .movementTech = motion.tech, .weapon = p.weapon, .speed01 = cam.speed01, .cameraRollDegrees = cam.rollDegrees,
             .fixedDeltaSeconds = dt, .hasWallRunContact = motion.hasWallRunContact, .adsHeld = cmd.adsHeld,
-            .sprintHeld = cmd.sprintHeld, .crouchHeld = motion.crouched, .facingForward = view.horizontalForward,
-            .facingRight = view.horizontalRight});
+            .sprintHeld = cmd.sprintHeld, .tacticalSprintHeld = cmd.tacticalSprintHeld, .crouchHeld = motion.crouched,
+            .facingForward = view.horizontalForward, .facingRight = view.horizontalRight, .weaponFired = shot.fired});
         auto pose = p.animation;
         if (body) {
             pose.upperBodyAlpha = 0.F;
@@ -928,6 +1021,13 @@ void testTraversalCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const ass
             return;
         }
         const auto& contacts = animator.stats().handConstraints;
+        if (!traversal) {
+            expect(contacts.reached[0] && contacts.reached[1] && !contacts.brace &&
+                   contacts.residualMeters[0] < .001F && contacts.residualMeters[1] < .001F,
+                   "both hands stay on the rifle through sprint, braking and recoil");
+            draw.sample(tick, scene, active, shot.fired);
+            continue;
+        }
         std::optional<float> triggerGap;
         if (body) {
             animation::Mat4 palm;
@@ -953,9 +1053,20 @@ void testTraversalCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const ass
                                       tick < 225 ? wall : std::nullopt, triggerGap);
         }
     }
+    if (!traversal) {
+        draw.verify(body != nullptr, route);
+        return;
+    }
     expect(withoutRightWall == 31U, "losing the second panel leaves the capture incomplete");
     expect(seen == (body ? 95U : 63U), "each capture must satisfy its own complete traversal contract");
     std::cout << "traversal_mask " << (body ? "Project" : "A1") << ' ' << seen << '\n';
+}
+
+void testRifleCaptures(const nemisis::dev::DevRangeRenderSceneDesc& scene, const assets::GltfMeshData& arms,
+                       const assets::GltfMeshData* body = nullptr) {
+    for (const auto route : {RifleRoute::Traversal, RifleRoute::Brake, RifleRoute::SprintToAim, RifleRoute::FastAim}) {
+        testRifleCapture(scene, arms, body, route);
+    }
 }
 
 
@@ -1093,7 +1204,7 @@ void testIrisTraversal() {
     desc.player.hasCameraRig = desc.player.hasMovementState = desc.player.hasAnimationFrame = true;
     desc.player.activeWeaponId = desc.player.weapon.weaponId = "ar_01";
     desc.player.activeWeaponClass = nemisis::weapons::WeaponClass::AssaultRifle;
-    testTraversalCapture(desc, arms, &body);
+    testRifleCaptures(desc, arms, &body);
     using Clip = CharacterAnimationClip;
     struct Sample { Clip clip; float panelX; float phase; };
     math::Vec3 windup{};
@@ -1209,7 +1320,7 @@ int main() {
         scene.meshCatalog = &fixture.catalog;
         scene.meshResources = &fixture.lookup;
         scene.a1MatchPrimary = scene.useHandConstraints = true;
-        testTraversalCapture(scene, fixture.mesh);
+        testRifleCaptures(scene, fixture.mesh);
         testA1SupportPalmOnReachableWall(fixture);
         testForearmRollAtFixedContacts(fixture);
         testTraversalHands(fixture.mesh, fixture.asset, fixture.rig, fixture.targets(0));

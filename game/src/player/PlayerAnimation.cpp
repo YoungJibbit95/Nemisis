@@ -607,7 +607,20 @@ CharacterAnimationFrame updateCharacterAnimation(
     }
     const bool sprinting = desiredLocomotion == CharacterAnimationClip::Sprint && !adsActive &&
         !input.weapon.reloading && state.fireKickSeconds == 0.0F;
-    state.sprintCarry = approach(state.sprintCarry, sprinting ? 1.0F : 0.0F, sprinting ? 7.0F : 12.0F, dt);
+    // The full-length rifle turns across the chest in a sprint. On the
+    // ground give it one ready-up stroke, including a stop without ADS.
+    // Other actions still take the hand back on their original schedule.
+    const bool runningRifle = input.weapon.weaponId == "ar_01" &&
+        input.movementMode == movement::MovementMode::Grounded && !input.weapon.reloading &&
+        !changedWeapon && state.fireKickSeconds == 0.F;
+    constexpr float rifleCarrySeconds = 0.18F;
+    const float carryRate = runningRifle ? 1.F / rifleCarrySeconds : (sprinting ? 7.F : 12.F);
+    state.sprintCarry = approach(state.sprintCarry, sprinting ? 1.F : 0.F, carryRate, dt);
+    if (runningRifle && input.adsHeld) {
+        // A faster kit can finish early. Consume the remaining carry here
+        // so a quick ADS release cannot bring the sprint pose back.
+        state.sprintCarry = std::min(state.sprintCarry, 1.F - clamp01(input.weapon.adsAlpha));
+    }
     if (input.weapon.weaponId == "shotgun_01") {
         // Allow the long held rifle to settle after the gait cross-fade, with
         // a consistent shoulder and contact frame through deceleration.
