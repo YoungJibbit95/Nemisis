@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
+#include "../game/src/net/FacilityMatchCodec.hpp"
 
 #include "novacore/assets/GltfDocument.hpp"
 
@@ -298,7 +299,21 @@ void testFullBodyTraversalPoses() {
         auto mesh = std::make_shared<assets::GltfMeshData>();
         PlayerSkeletalAnimator animator;
         if (!assets::loadGltfMeshData(std::filesystem::path(NEMISIS_SOURCE_ROOT) / rig.path, *mesh).ok() ||
-            !animator.initializeShared(mesh, SkinningOutput::JointPalettes)) {
+            !mesh->animationData) {
+            expect(false, "traversal rig imports");
+            continue;
+        }
+        // The procedural test below deliberately holds the peak for 20 ticks.
+        // Preserve that fallback on the A1 hierarchy as well as on the project
+        // rig. The unmodified 240 ms action is exercised by testObserverLanding.
+        if (rig.pelvis == "pelvis") {
+            auto fallback = std::make_shared<assets::GltfAnimationData>(*mesh->animationData);
+            expect(std::erase_if(fallback->animations, [](const auto& clip) {
+                return clip.name == "chr_a1_field_observer_01_land";
+            }) == 1, "only the observer landing is removed for the fallback test");
+            mesh->animationData = fallback;
+        }
+        if (!animator.initializeShared(mesh, SkinningOutput::JointPalettes)) {
             for (const auto& error : animator.errors()) std::cerr << error << '\n';
             expect(false, "real full-body rig binds traversal poses");
             continue;
@@ -645,9 +660,105 @@ void testFirstPersonLanding(const std::filesystem::path& path) {
     std::cout << "A1 landing max hand travel (m): " << maxTravel << '\n';
 }
 
+void testObserverLanding(int hz) {
+    using namespace nemisis;
+    using namespace novacore;
+    const auto path = std::filesystem::path(NEMISIS_SOURCE_ROOT) /
+        "assets/generated/studio/chr_a1_field_observer_01.glb";
+    auto mesh = std::make_shared<novacore::assets::GltfMeshData>();
+    if (!novacore::assets::loadGltfMeshData(path, *mesh).ok()) {
+        expect(false, "cooked observer imports");
+        return;
+    }
+    player::PlayerSkeletalAnimator animator;
+    if (!animator.initializeShared(mesh, player::SkinningOutput::JointPalettes)) {
+        expect(false, "observer initializes through remote palette path");
+        return;
+    }
+    const auto pelvis = animation::findJoint(animator.skeleton(), "pelvis");
+    const auto left = animation::findJoint(animator.skeleton(), "foot.L");
+    const auto right = animation::findJoint(animator.skeleton(), "foot.R");
+    if (!pelvis || !left || !right) {
+        expect(false, "observer exposes pelvis and both ankle joints");
+        return;
+    }
+    const auto validPose = [&] {
+        const auto* pose = animator.globalPose();
+        return pose && pose->joints.size() > std::max({*pelvis, *left, *right});
+    };
+    if (!validPose()) {
+        expect(false, "observer has a complete initial pose");
+        return;
+    }
+    auto position = [&](animation::JointIndex joint) {
+        return animation::transformPoint(animator.globalPose()->joints[joint], {});
+    };
+    const auto restPelvis = position(*pelvis);
+    const auto restLeft = position(*left);
+    const auto restRight = position(*right);
+    player::CharacterAnimationState semantic{};
+    nemisis::net::MatchFrame host{};
+    host.phase = nemisis::net::MatchPhase::Playing;
+    host.rules.mode = nemisis::net::MatchMode::TeamDeathmatch;
+    host.rules.teamSize = 6;
+    constexpr unsigned remoteSlot = 1;
+    auto& motion = host.players[remoteSlot].movement;
+    const float dt = 1.0F / static_cast<float>(hz);
+    auto sample = [&] {
+        ++host.tick;
+        const auto packet = nemisis::net::decodeMatch(nemisis::net::encodeMatch(host, 0, 123));
+        if (!packet) return false;
+        const auto& remote = packet->frame.players[remoteSlot];
+        player::CharacterAnimationInput input{};
+        input.fixedDeltaSeconds = dt;
+        input.movementMode = remote.movement.mode;
+        input.velocity = remote.movement.velocity;
+        input.weapon = remote.weapon;
+        const auto frame = player::updateCharacterAnimation(semantic, input);
+        return animator.samplePose(frame, dt) && animator.skinPose(nullptr, player::SkinningOutput::JointPalettes)
+            && validPose();
+    };
+    motion.mode = movement::MovementMode::Airborne;
+    motion.velocity.y = -7.0F;
+    for (int tick = 0; tick < hz * 3 / 10; ++tick) {
+        if (!sample()) {
+            expect(false, "observer samples falling snapshot");
+            return;
+        }
+    }
+    motion.mode = movement::MovementMode::Grounded;
+    motion.velocity = {};
+    float drop = 0, footDrift = 0;
+    bool playedLanding = false;
+    int planted = 0;
+    for (int tick = 0; tick < hz / 2; ++tick) {
+        if (!sample()) {
+            expect(false, "observer samples grounded snapshot");
+            return;
+        }
+        if (animator.stats().currentClip == "chr_a1_field_observer_01_land") {
+            playedLanding = true;
+            drop = std::max(drop, restPelvis.y - position(*pelvis).y);
+            // Once the short crossfade from the airborne walk fallback is over,
+            // each authored ankle stays at its planted position during recovery.
+            if ((tick + 1) * dt >= .09F) {
+                ++planted;
+                footDrift = std::max({footDrift, (position(*left) - restLeft).lengthSquared(),
+                                      (position(*right) - restRight).lengthSquared()});
+            }
+        }
+    }
+    expect(playedLanding && drop > .075F, "remote landing selects authored pelvis compression");
+    expect(planted >= 3 && footDrift < .000025F, "both planted ankles drift less than five millimetres");
+    expect(animator.stats().currentClip.find("idle") != std::string::npos &&
+           std::abs(position(*pelvis).y - restPelvis.y) < .02F, "observer recovers to standing idle");
+    std::cout << "Observer landing hz=" << hz << " drop_m=" << drop << " foot_drift_m=" << std::sqrt(footDrift) << '\n';
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
+    for (int hz : {30, 60, 120}) testObserverLanding(hz);
     testCookedCharacterImportsAndAnimates();
     testCookedA1ObserverGroundedGait();
     testFullBodyTraversalPoses();

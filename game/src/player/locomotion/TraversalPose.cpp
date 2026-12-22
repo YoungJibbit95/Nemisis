@@ -316,7 +316,11 @@ bool PlayerSkeletalAnimator::sampleTraversalPose(const CharacterAnimationFrame& 
     traversalFall_ = std::lerp(traversalFall_, std::clamp(frame.fallAlpha, 0.0F, 1.0F), response);
     const float slide = std::clamp(frame.slideAlpha, 0.0F, 1.0F);
     const float wall = std::clamp(frame.wallRunAlpha, 0.0F, 1.0F);
-    const float air = std::clamp(frame.airborneAlpha, 0.0F, 1.0F) * (1.0F - std::max(slide, wall));
+    // The airborne blend outlasts the landing crossfade. Once the authored
+    // catch owns the ankles, do not solve the old airborne step over them.
+    const float plant = landClip_ && activeClip_ == landClip_ && frame.locomotionClip == CharacterAnimationClip::Land
+        ? std::clamp(frame.locomotionTransitionAlpha, 0.0F, 1.0F) : 0.0F;
+    const float air = std::clamp(frame.airborneAlpha, 0.0F, 1.0F) * (1.0F - std::max({slide, wall, plant}));
     const float land = landClip_ == nullptr ? std::clamp(frame.landAlpha, 0.0F, 1.0F) : 0.0F;
     const float compression = landClip_ == nullptr ? landingCompression(frame) : 0.0F;
     // Camera right is model -X. Let resolved travel redirect the
