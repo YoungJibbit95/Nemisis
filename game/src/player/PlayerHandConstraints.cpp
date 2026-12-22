@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <string>
 #include <string_view>
 
 namespace nemisis::player {
@@ -120,7 +121,196 @@ math::Quat fromOzz(const ozz::math::SimdQuaternion& value) {
     return {elements[0], elements[1], elements[2], elements[3]};
 }
 
+// Both cooks point the phalanges down local Y. The authored palms have
+// different roll and rest curl. Remove swing toward the palm while retaining
+// the bind roll of each individual segment, including the thumb.
+void calibrateFingers(const animation::Skeleton& skeleton, PlayerHandConstraintRig& rig, bool project) {
+    constexpr std::array names{"index", "middle", "ring", "little", "thumb"};
+    constexpr std::array fan{.22F, .065F, -.065F, -.24F, .86F};
+    for (std::size_t side = 0; side < rig.arms.size(); ++side) {
+        auto& arm = rig.arms[side];
+        const float mirror = side == 1 ? 1.F : -1.F;
+        for (std::size_t finger = 0; finger < names.size(); ++finger) {
+            const std::string prefix = project ? (finger == 4 ? "DEF-thumb" :
+                std::string("DEF-f_") + (finger == 3 ? "pinky" : names[finger])) : names[finger];
+            math::Quat parentInHand{};
+            for (int link = 0; link < 3; ++link) {
+                const auto joint = animation::findJoint(skeleton,
+                    prefix + ".0" + std::to_string(link + 1) + (side == 1 ? ".L" : ".R"));
+                if (!joint) break;
+                const auto& bone = skeleton.joints[*joint];
+                if (link == 0) {
+                    auto ancestor = bone.parent;
+                    while (ancestor >= 0 && static_cast<animation::JointIndex>(ancestor) != arm.wrist) {
+                        const auto& parent = skeleton.joints[ancestor];
+                        parentInHand = animation::multiply(parent.bindLocal.rotation, parentInHand);
+                        ancestor = parent.parent;
+                    }
+                    if (ancestor < 0) break;
+                } else if (bone.parent != static_cast<int>(arm.openHand[finger * 3 + link - 1].joint)) {
+                    break;
+                }
+                const auto rest = animation::multiply(parentInHand, bone.bindLocal.rotation);
+                const auto y = animation::rotate(rest, {0, 1, 0});
+                const float spread = fan[finger] * (finger == 4 && link > 0 ? .7F : 1.F);
+                math::Vec3 direction;
+                const float curl = finger == 4 ? -.05F : .055F * static_cast<float>(link + 1);
+                const auto axis = project ? math::Vec3{mirror * curl, 1.F, spread} :
+                    math::Vec3{-spread, 1.F, mirror * curl};
+                if (!unit(axis, direction) || dot(y, direction) < -.999F) break;
+                const auto v = cross(y, direction);
+                const auto swing = animation::normalize({v.x, v.y, v.z, 1.F + dot(y, direction)});
+                // Swing is expressed in the hand frame, so convert it to the
+                // immediate parent's frame before storing the local rotation.
+                const auto extended = animation::multiply(swing, rest);
+                arm.openHand[finger * 3 + link] = {
+                    *joint, animation::multiply(animation::conjugate(parentInHand), extended)};
+                parentInHand = extended;
+            }
+        }
+    }
+}
+
+float smooth(float t) {
+    t = std::clamp(t, 0.F, 1.F);
+    return t * t * (3.F - 2.F * t);
+}
+
 } // namespace
+
+bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animation::Skeleton& skeleton,
+                           const animation::GlobalPose& base, const PlayerHandTargets& targets,
+                           math::Vec3& position, math::Quat& rotation, math::Vec3& pole, animation::LocalPose& local,
+                           PlayerHandConstraintResult& result) {
+    const bool throwing = targets.platformThrowAlpha > 0.F;
+    bool bracing = !throwing && targets.supportWall && targets.supportWall->weight > 0.F;
+    const bool withdrawing = targets.withdrawal && targets.withdrawal->side == side &&
+        !throwing && targets.slideAlpha <= 0.F && targets.allowWallWithdrawal;
+    if (!bracing && !withdrawing && (side == 0 || (!throwing && !(targets.slideAlpha > 0.F)))) return false;
+    UniformFrame world;
+    if (!frameFromMatrix(targets.armsWorld, world)) return false;
+    const auto shoulder = animation::matrixTranslation(base.joints[arm.shoulder]);
+    const auto elbow = animation::matrixTranslation(base.joints[arm.elbow]);
+    const auto wrist = animation::matrixTranslation(base.joints[arm.wrist]);
+    const auto reach = std::sqrt((elbow - shoulder).lengthSquared()) + std::sqrt((wrist - elbow).lengthSquared());
+    const bool project = skeleton.joints[arm.wrist].name.starts_with("DEF-");
+    const float mirror = side == 1 ? 1.F : -1.F;
+    math::Vec3 offset, fingers, palm, bend;
+    float weight, extension = 1.F;
+    if (bracing) {
+        const auto& wall = *targets.supportWall;
+        const auto n = wall.normal;
+        const bool xFace = std::abs(n.x) == 1.F && n.y == 0.F && n.z == 0.F;
+        const bool zFace = std::abs(n.z) == 1.F && n.y == 0.F && n.x == 0.F;
+        const auto toModel = animation::conjugate(world.rotation);
+        const auto away = animation::rotate(toModel, n);
+        if ((!xFace && !zFace) || away.x * mirror > -.65F || !animation::isFinite(wall.center) ||
+            !animation::isFinite(wall.halfExtents)) return false;
+        const auto up = math::Vec3{0, 1, 0};
+        const auto tangent = cross(up, n) * mirror;
+        const auto start = animation::transformPoint(targets.armsWorld, shoulder);
+        const auto depth = xFace ? wall.halfExtents.x : wall.halfExtents.z;
+        const auto clearance = (dot(start - wall.center, n) - depth) / world.scale;
+        if (!(depth > 0.F && clearance > 0.F)) return false;
+        const auto forward = animation::rotate(toModel, tangent);
+        // Wrist to the furthest weighted glove vertex along the palm normal.
+        // A1's hands have different geometry. Iris has a mirrored pair.
+        const float glove = project ? .038F : (side == 1 ? .041F : .047F);
+        // On the outside of the wall-run corridor, draw the wrist back along
+        // the wall to preserve elbow flexion before fading an unreachable goal.
+        // As the runner rises, skim below the lip with an open palm. A fixed
+        // height would send the fingers over the edge and curl them mid-run.
+        const auto top = (wall.center.y + wall.halfExtents.y - start.y) / world.scale;
+        const float lift = project ? std::clamp(top - .22F, -.34F, -.045F) : .062F;
+        const auto across = away * (glove - clearance) + animation::rotate(toModel, up) * lift;
+        const float spare = .88F * .88F * reach * reach - across.lengthSquared();
+        const float along = std::sqrt(std::max(.14F * .14F, spare));
+        offset = forward * std::min((project ? .78F : .70F) * reach, along) + across;
+        const auto pad = start + animation::rotate(world.rotation, offset) * world.scale - wall.center;
+        const float span = xFace ? wall.halfExtents.z : wall.halfExtents.x;
+        // Fade out before the spread fingers leave the finite face or the arm
+        // locks straight. A distant or backside face preserves the original grip.
+        const float lateral = (span - std::abs(dot(pad, tangent))) / world.scale;
+        const float vertical = (wall.halfExtents.y - std::abs(pad.y)) / world.scale;
+        const float verticalFade = project ? smooth((vertical - .18F) / .035F) : smooth((vertical - .195F) / .08F);
+        weight = wall.weight * std::min(verticalFade, smooth((lateral - .195F) / .08F)) *
+            smooth((.97F - std::sqrt(offset.lengthSquared()) / reach) / .08F);
+        // The two hands arrive with different pronation from the carry.
+        // Guide the right elbow down, tuck the left toward the ribs, and
+        // lead with the fingertips instead of rolling through the wrist.
+        const float rake = project ? (side == 1 ? 1.12F : 1.40F) : .76F / .65F;
+        fingers = animation::rotate(toModel, tangent * rake + up);
+        palm = away * -1.F;
+        const float tuck = project ? (side == 1 ? .78F : .10F) : .42F;
+        bend = away * tuck + animation::rotate(toModel, up) * -1.F;
+        // A glove can pass the top edge before the feet leave the wall.
+        // Start the same timed release as a wall jump, without renewing
+        // the cached contact after the hand has left the panel.
+        if (withdrawing && weight < targets.withdrawal->weight) bracing = false;
+    }
+    if (!bracing && withdrawing) {
+        const auto& pose = *targets.withdrawal;
+        offset = pose.offset;
+        fingers = pose.fingers;
+        palm = pose.palm;
+        bend = pose.bend;
+        weight = pose.weight;
+    } else if (!bracing && throwing) {
+        // Draw in at the ribs, snap down and forward, then let the fingers
+        // trail the wrist as the hand returns to the support socket.
+        const float phase = targets.platformThrowPhase;
+        const float cast = smooth((phase - .16F) / .32F);
+        const float recover = smooth((phase - .52F) / .42F);
+        weight = targets.platformThrowAlpha;
+        offset = math::Vec3{.015F + .13F * cast, -.015F - .25F * cast + .16F * recover,
+                            .55F + .35F * cast - .26F * recover} * reach;
+        fingers = {.12F + .38F * cast, .42F - .92F * cast + .33F * recover, 1.F};
+        palm = {-.45F + .42F * cast, -1.F, 0};
+        bend = {.48F, -1.F, -.18F};
+        extension = .48F + .52F * smooth((phase - .23F) / .21F) - .22F * recover;
+    } else if (!bracing) {
+        weight = targets.slideAlpha;
+        offset = math::Vec3{.155F, -.32F, .84F} * reach;
+        fingers = {.54F, -.06F, 1.F};
+        palm = {-.12F, -1.F, 0};
+        bend = {.78F, -1.F, -.16F};
+        extension = .91F;
+    }
+    if (!std::isfinite(weight) || weight <= 0.F || !unit(fingers, fingers) ||
+        !unit(palm - fingers * dot(palm, fingers), palm)) return false;
+    weight = std::min(weight, 1.F);
+    const auto x = project ? palm * mirror : cross(fingers, palm) * mirror;
+    const auto z = cross(x, fingers);
+    animation::Mat4 basis;
+    basis.values = {x.x, fingers.x, z.x, 0, x.y, fingers.y, z.y, 0, x.z, fingers.z, z.z, 0, 0, 0, 0, 1};
+    UniformFrame hand;
+    math::Vec3 blendedPole;
+    if (!frameFromMatrix(basis, hand) || !unit(animation::lerp(pole, bend, weight), blendedPole)) return false;
+    if (bracing) result.brace = WallBracePose{side, offset, fingers, palm, bend, weight};
+    const auto& socket = skeleton.sockets[arm.socketIndex].local;
+    const auto target = shoulder + offset + animation::rotate(hand.rotation, socket.translation);
+    const auto orientation = animation::multiply(world.rotation, animation::multiply(hand.rotation, socket.rotation));
+    position = animation::lerp(position, animation::transformPoint(targets.armsWorld, target), weight);
+    if (project && !throwing && !bracing && !withdrawing) {
+        // The carried and face-down palms are nearly opposite. Pass through
+        // a thumb-up pose so the shortest arc cannot flip as the chest turns.
+        // In the left hand's joint frame +X is the palm and +Y the
+        // fingers. Point them inward (-X) and forward (+Z) at mid reach.
+        constexpr math::Quat thumbUp{0.F, .70710678F, .70710678F, 0.F};
+        const auto midway = animation::multiply(world.rotation, animation::multiply(thumbUp, socket.rotation));
+        rotation = weight < .5F ? animation::slerp(rotation, midway, 2.F * weight)
+                                : animation::slerp(midway, orientation, 2.F * weight - 1.F);
+    } else {
+        rotation = animation::slerp(rotation, orientation, weight);
+    }
+    pole = blendedPole;
+    for (const auto& digit : arm.openHand) {
+        if (digit.joint >= local.joints.size()) continue;
+        auto& q = local.joints[digit.joint].rotation;
+        q = animation::slerp(q, digit.extended, weight * extension);
+    }
+    return true;
+}
 
 bool buildPlayerHandConstraintRig(const animation::Skeleton& skeleton, PlayerHandConstraintRig& outRig) {
     outRig = {};
@@ -128,7 +318,9 @@ bool buildPlayerHandConstraintRig(const animation::Skeleton& skeleton, PlayerHan
         return false;
     }
     if (animation::findJoint(skeleton, "DEF-upper_arm.R")) {
-        return detail::buildProjectHandConstraintRig(skeleton, outRig);
+        if (!detail::buildProjectHandConstraintRig(skeleton, outRig)) return false;
+        calibrateFingers(skeleton, outRig, true);
+        return true;
     }
     PlayerHandConstraintRig candidate;
     constexpr std::array names{
@@ -188,48 +380,11 @@ bool buildPlayerHandConstraintRig(const animation::Skeleton& skeleton, PlayerHan
         arm.poleParent = animation::rotate(animation::conjugate(parent.rotation), pole);
         arm.bendAxisMid = animation::rotate(animation::conjugate(elbow.rotation), plane);
     }
+    calibrateFingers(skeleton, candidate, false);
     candidate.valid = true;
     outRig = candidate;
     return true;
 }
-
-namespace {
-bool braceA1Palm(const A1SupportWall& wall, const UniformFrame& armsWorld,
-                 const UniformFrame& shoulder, const UniformFrame& wrist, float reach,
-                 const animation::Socket& socket, UniformFrame& grip) {
-    const auto normal = wall.normal;
-    const bool xFace = std::abs(normal.x) == 1.0F && normal.y == 0.0F && normal.z == 0.0F;
-    const bool zFace = std::abs(normal.z) == 1.0F && normal.y == 0.0F && normal.x == 0.0F;
-    if ((!xFace && !zFace) || !(wall.weight > 0.0F)) return false;
-    const math::Vec3 up{0, 1, 0};
-    const auto tangent = cross(up, normal);
-    const auto shoulderWorld = armsWorld.position + animation::rotate(armsWorld.rotation, shoulder.position) * armsWorld.scale;
-    const auto facePoint = wall.center + normal * (xFace ? wall.halfExtents.x : wall.halfExtents.z);
-    const float clearance = dot(shoulderWorld - facePoint, normal);
-    if (clearance <= 0.0F) return false;
-    const float scale = wrist.scale * armsWorld.scale;
-    // On the A1 glove the skin reaches 40 mm along hand-local +Z from the wrist.
-    const auto goal = shoulderWorld + tangent * (0.25F * scale) + up * (0.03F * scale)
-        + normal * (0.040F * scale - clearance);
-    const auto pad = goal - wall.center;
-    const float halfLength = xFace ? wall.halfExtents.z : wall.halfExtents.x;
-    // The full open glove, including fingertips, must fit on this finite face.
-    if (std::abs(dot(pad, tangent)) + .20F * scale > halfLength ||
-        std::abs(pad.y) + .20F * scale > wall.halfExtents.y ||
-        (goal - shoulderWorld).lengthSquared() >= reach * reach) return false;
-    const auto y = tangent * .6F + up * .8F;
-    const auto z = normal * -1.0F;
-    const auto x = cross(y, z);
-    animation::Mat4 basis;
-    basis.values = {x.x, y.x, z.x, 0, x.y, y.y, z.y, 0, x.z, y.z, z.z, 0, 0, 0, 0, 1};
-    UniformFrame hand;
-    if (!frameFromMatrix(basis, hand)) return false;
-    const auto weight = std::clamp(wall.weight, 0.0F, 1.0F);
-    grip.position = animation::lerp(grip.position, goal + animation::rotate(hand.rotation, socket.local.translation * scale), weight);
-    grip.rotation = animation::slerp(grip.rotation, animation::multiply(hand.rotation, socket.local.rotation), weight);
-    return true;
-}
-} // namespace
 
 PlayerHandConstraintResult applyPlayerHandConstraints(
     const PlayerHandConstraintRig& rig, const animation::Skeleton& skeleton,
@@ -293,28 +448,9 @@ PlayerHandConstraintResult applyPlayerHandConstraints(
         if (targets.elbowPolesModel && !unit((*targets.elbowPolesModel)[side], pole)) {
             return invalid();
         }
-        if (side == 1 && targets.supportWall) {
-            const float reach = armsWorld.scale * (std::sqrt((shoulder.position - elbow.position).lengthSquared()) +
-                std::sqrt((elbow.position - wrist.position).lengthSquared())) * .98F;
-            if (braceA1Palm(*targets.supportWall, armsWorld, shoulder, wrist, reach, socket, grip)) {
-                grips[side] = animation::matrixFromTransform({grip.position, grip.rotation});
-                // Bend below the wrist and into free space instead of through the panel.
-                const auto away = targets.supportWall->normal + math::Vec3{0, -1, 0};
-                const auto wallPole = animation::rotate(animation::conjugate(armsWorld.rotation), away);
-                const auto weight = std::clamp(targets.supportWall->weight, 0.0F, 1.0F);
-                pole = animation::lerp(pole, wallPole, weight);
-                for (std::size_t joint = 0; joint < skeleton.joints.size(); ++joint) {
-                    const auto& bone = skeleton.joints[joint];
-                    if (!bone.name.ends_with(".L") || !(bone.name.starts_with("index.") || bone.name.starts_with("middle.") ||
-                        bone.name.starts_with("ring.") || bone.name.starts_with("little.") || bone.name.starts_with("thumb."))) continue;
-                    const auto bind = bone.bindLocal.rotation;
-                    // Retain finger spread in the palm plane while releasing the equipment grip.
-                    const auto open = animation::normalize({0, 0, bind.z, bind.w});
-                    auto& finger = outLocal.joints[joint].rotation;
-                    finger = animation::slerp(finger, open, weight);
-                }
-            }
-        }
+        const bool released = detail::traversalGrip(arm, side, skeleton, *global, targets,
+            grip.position, grip.rotation, pole, outLocal, result);
+        if (released) grips[side] = animation::matrixFromTransform({grip.position, grip.rotation});
         const auto desiredHand = animation::multiply(animation::multiply(animation::conjugate(armsWorld.rotation),
             grip.rotation), animation::conjugate(animation::normalize(socket.local.rotation)));
         const auto gripModel = animation::rotate(animation::conjugate(armsWorld.rotation), grip.position - armsWorld.position) *
@@ -375,7 +511,7 @@ PlayerHandConstraintResult applyPlayerHandConstraints(
         const auto correctedParent = animation::multiply(animation::multiply(parent.rotation,
             outLocal.joints[arm.shoulder].rotation), outLocal.joints[arm.elbow].rotation);
         auto wristLocal = animation::multiply(animation::conjugate(correctedParent), desiredHand);
-        if (targets.elbowPolesModel) {
+        if (targets.elbowPolesModel || released) {
             // Roll the forearm about its own length. The hand keeps the final
             // contact frame while the glove cuff shares the axial rotation.
             math::Vec3 foreAxis;

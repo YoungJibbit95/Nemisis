@@ -1,0 +1,135 @@
+{
+  "provider": "Mint",
+  "creator": "Mint Modeler (AI-generated)",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "catalog": [
+    "https://mint.gg/free-3d-models/category/plants/catalog.csv",
+    "https://mint.gg/free-3d-models/category/trees/catalog.csv"
+  ],
+  "retrieved": "2026-12-13",
+  "models": [
+    {
+      "id": "prop_mint_fir",
+      "title": "Fir Tree",
+      "page": "https://mint.gg/free-3d-models/fir-tree",
+      "download": "https://cdn.mint.gg/owned-artifacts/f07443dcd18777ec271f5efe3a97ca71efd548dff625ac033a742d1b7d2d56b8",
+      "license": "CC0-1.0",
+      "bytes": 3266420,
+      "sha256": "12db5a919e3b2058e1cff745225ce4d7671c2da27faad1cea11651299952e7dd",
+      "triangles": 19754,
+      "span_m": 7.4,
+      "tags": [
+        "vegetation",
+        "nature",
+        "tree",
+        "evergreen",
+        "conifer"
+      ]
+    },
+    {
+      "id": "prop_mint_quaking_aspen",
+      "title": "Quaking Aspen Tree",
+      "page": "https://mint.gg/free-3d-models/quaking-aspen-tree",
+      "download": "https://cdn.mint.gg/owned-artifacts/f605f89e947420046fa3df884c74320f11b16705f81624c910c1f3776a626bd8",
+      "license": "CC0-1.0",
+      "bytes": 3493492,
+      "sha256": "eee46b1f7b6973324ab5dad3f7b47751af0819ab163434c209936792a3bc01f3",
+      "triangles": 19592,
+      "span_m": 6.7,
+      "tags": [
+        "vegetation",
+        "nature",
+        "tree",
+        "aspen",
+        "deciduous"
+      ],
+      "foliage_offsets_m": [
+        [18764, 19397, 0.066430616, -0.146471145, 0.014333502],
+        [19397, 19725, 0.042699732, -0.053613521, -0.083501295],
+        [19725, 19931, 0.06681705, -0.114168257, -0.154158925],
+        [19931, 20139, -0.167164219, 0.04289969, -0.059087729],
+        [20139, 20262, 0.044680541, 0.018200082, 0.017507625],
+        [20262, 20347, -0.088149391, -0.050719609, -0.067210487],
+        [20347, 20428, 0.019090118, -0.082594716, 0.032167916]
+      ]
+    },
+    {
+      "id": "prop_mint_lemongrass",
+      "title": "Lemongrass Plant",
+      "page": "https://mint.gg/free-3d-models/lemongrass-plant",
+      "download": "https://cdn.mint.gg/owned-artifacts/b8dd47c4c57bbd368a8975425ac7c988b2f93df5b63f78dcf0bf219765ee91f2",
+      "license": "CC0-1.0",
+      "bytes": 2583148,
+      "sha256": "8a22547ae7426425ebe8daed28e0ecc0de968d95c9afe03d30ee44635d594bf8",
+      "triangles": 19020,
+      "span_m": 0.7,
+      "tags": [
+        "vegetation",
+        "nature",
+        "grass",
+        "herb"
+      ],
+      "foliage_offsets_m": [
+        [21215, 21464, -0.009013781, -0.006070841, 0.001585333],
+        [21464, 21723, -0.003564651, -0.002711311, -0.011385686],
+        [21723, 21979, -0.003838869, -0.00259085, 0.007037976],
+        [21979, 22172, -0.003344477, -0.004841017, 0.005440567],
+        [22172, 22422, 0.011424413, 0.004601506, -0.0017663]
+      ]
+    },
+    {
+      "id": "prop_mint_hydrangea",
+      "title": "Flowering Hydrangea Shrub",
+      "page": "https://mint.gg/free-3d-models/flowering-hydrangea-shrub",
+      "download": "https://cdn.mint.gg/owned-artifacts/95080a2aaa8047e9a22f169a11ab4eba80d29fab8d727f3a2b616428904bc0f5",
+      "license": "CC0-1.0",
+      "bytes": 2760300,
+      "sha256": "aaeb5789fe3c94c2b68e71bffce38873dc94d3e036f20e875c66ad6fa23aa36a",
+      "triangles": 18868,
+      "span_m": 1.15,
+      "tags": [
+        "vegetation",
+        "nature",
+        "shrub",
+        "flower"
+      ],
+      "foliage_offsets_m": [
+        [6729, 8380, -0.001318812, -0.003497919, 0.03215439],
+        [8380, 10049, 0.001652379, 0.004724719, -0.030570366],
+        [10049, 11748, 0.009009001, 0.00184429, -0.030238617],
+        [11748, 13445, 0.005117938, 0.001799501, 0.031274686],
+        [13445, 15120, 0.000103409, -0.000759178, 0.021436436],
+        [15120, 16847, 0.001373297, -0.015710203, -0.007064598],
+        [16847, 17190, -0.000270302, 0.005749379, -0.011026983],
+        [17190, 17518, -0.002610857, -0.014214524, 0.021975862],
+        [17518, 17859, -0.016215046, 0.005257629, 0.000120889],
+        [17859, 18191, 0.013555526, 0.003557508, 8.2469e-05]
+      ]
+    },
+    {
+      "id": "prop_mint_blueberry",
+      "title": "Blueberry Bush",
+      "page": "https://mint.gg/free-3d-models/blueberry-bush",
+      "download": "https://cdn.mint.gg/owned-artifacts/ea6a558a279dcb0b60cf34e6cf105081b2f317d0db5f4f087a8f1a7d04f45e1f",
+      "license": "CC0-1.0",
+      "bytes": 3243168,
+      "sha256": "0932f4f83d199be36769fe93c4848551c8192b980dbcd02693e84d3b9bc76a44",
+      "triangles": 19582,
+      "span_m": 1.38,
+      "tags": [
+        "vegetation",
+        "nature",
+        "bush",
+        "berry"
+      ],
+      "foliage_offsets_m": [
+        [19244, 19314, 0.003500411, 0.022762608, 0.006979514],
+        [19314, 19376, 0.003455737, 0.022685264, -0.006708096],
+        [19376, 19459, -0.003129247, 0.023003444, -0.006560642],
+        [19459, 19531, -0.004200905, 0.02521371, 0.008147479],
+        [19531, 19589, -0.009426913, 0.027543036, 0.000329081],
+        [19589, 19607, -0.001858078, -0.008371519, 0.000335766]
+      ]
+    }
+  ]
+}

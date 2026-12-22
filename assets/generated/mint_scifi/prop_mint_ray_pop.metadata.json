@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_ray_pop",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_ray_pop.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.18381692469120026,
+    0.4538472592830658,
+    0.5199999809265137
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 19116,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/cartoon-ray-gun"
+  ],
+  "sha256": "72d6b418a6fb0a41cea6e0e31516e604a5f6fe2283c4af3dd5788eb9e937f054"
+}

@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="NovaCore World Studio - Aurelia Relief Study" type="CMakeRunConfiguration" factoryName="Application"
+                 PROJECT_NAME="Nemisis" CONFIG_NAME="playtest-vulkan" TARGET_NAME="nemisis_studio_dev"
+                 RUN_TARGET_PROJECT_NAME="Nemisis" RUN_TARGET_NAME="novacore_world_editor"
+                 WORKING_DIR="file://$PROJECT_DIR$" PROGRAM_PARAMS="--studio-ui --workspace world --project-root . --map configs/maps/aurelia-relief-study.world.json --asset-manifest configs/assets/nemisis_assets.json --studio-layout build/playtest-vulkan/NovaCore_Aurelia_Relief_Studio.ini">
+    <method v="2">
+      <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
+    </method>
+  </configuration>
+</component>

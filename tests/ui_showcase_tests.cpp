@@ -1,4 +1,5 @@
 #include "nemisis/ui/UiShowcase.hpp"
+#include "nemisis/ui/ShowcaseViewports.hpp"
 #include "nemisis/ui/InterfaceFont.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include <RmlUi/Core/Input.h>
@@ -9,6 +10,7 @@
 using namespace nemisis;
 void require(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
 void runUiShowcaseBenchmark();
+void testUiTga();
 int main(int argc, char** argv) {
     try {
         if (argc == 2 && std::string_view(argv[1]) == "--benchmark") {
@@ -16,6 +18,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         if (argc != 1) throw std::invalid_argument("Usage: nemisis_ui_showcase_tests [--benchmark]");
+        testUiTga();
         ui::InterfaceFont font("assets/ui/fonts/SpaceGrotesk-Bold.otf");
         novacore::render::RenderFrameInfo frame{};
         frame.debugTexts.push_back({20, 40, 2, {1, 0, 0, 0.5F}, "A B"});
@@ -31,19 +34,31 @@ int main(int argc, char** argv) {
         showcase.initialize();
         novacore::platform::InputSnapshot input;
         auto actions = input::createDefaultActionMap();
-        auto tick = [&](int w=1280,int h=720) {
-            actions.update(input); return showcase.update(1.0/60,input,actions,w,h);
+        auto currentViewport = ui::showcaseViewports.front();
+        auto tick = [&]() {
+            actions.update(input);
+            return showcase.update(1.0/60, input, actions, currentViewport.width, currentViewport.height);
         };
-        auto click = [&](const char* id) {
+        auto click = [&](const char* id, float horizontalPosition = .5F) {
             const auto r = showcase.bounds(id);
             require(r[2] > 0 && r[3] > 0,"click target has no layout bounds");
-            showcase.pointer(static_cast<int>(r[0]+r[2]/2),static_cast<int>(r[1]+r[3]/2),true);
-            showcase.pointer(static_cast<int>(r[0]+r[2]/2),static_cast<int>(r[1]+r[3]/2),false);
+            constexpr auto mouse = novacore::platform::InputDeviceKind::KeyboardMouse;
+            const novacore::platform::InputControl primary{
+                novacore::platform::InputControlKind::MouseButton, input::mouse_codes::Left};
+            input.beginFrame();
+            input.setPointerPosition({r[0] + r[2] * horizontalPosition, r[1] + r[3] / 2}, mouse);
+            input.setButton(primary, true, mouse);
             tick();
+            input.beginFrame();
+            input.setButton(primary, false, mouse);
+            tick();
+            input.beginFrame();
         };
         tick();
-        for (auto [w,h] : {std::pair{1280,720},std::pair{1920,1080},std::pair{2560,1440}}) {
-            tick(w,h);
+        for (const auto& viewport : ui::showcaseViewports) {
+            const int w = viewport.width, h = viewport.height;
+            currentViewport = viewport;
+            tick();
             novacore::render::UiDrawData draw;
             showcase.render(draw);
             require(draw.valid(),"invalid native draw geometry");
@@ -51,14 +66,24 @@ int main(int argc, char** argv) {
             require(showcase.stats().textureBytes>0,"FreeType font atlas missing");
             for (const char* id : {"launch-range","click-test","motion","intensity"}) {
                 auto r=showcase.bounds(id);
-                if (!(r[0]>=0 && r[1]>=0 && r[0]+r[2]<=w+1 && r[1]+r[3]<=h+1)) {
+                if (!(r[0]>=0 && r[1]>=0 && r[2]>0 && r[3]>0 && r[0]+r[2]<=w+1 && r[1]+r[3]<=h+1)) {
                     std::cerr << id << " bounds " << r[0] << ',' << r[1] << ',' << r[2] << ',' << r[3] << " at " << w << 'x' << h << '\n';
                     throw std::runtime_error("core control outside viewport");
                 }
             }
+            click("tab-input", .95F);
+            click("hitmarkers");
+            require(showcase.value("hitmarker-value") == "Off (preview)",
+                "rail navigation and pointer input must reach the input lab control");
+            showcase.render(draw);
+            require(draw.width == w && draw.height == h, "clicking a control changed the active viewport");
+            click("hitmarkers");
+            click("tab-components");
+            showcase.render(draw);
             std::cout << w << 'x' << h << ": " << draw.commands.size() << " draws, " << draw.vertices.size()
                 << " vertices, " << showcase.stats().textureBytes << " atlas bytes\n";
         }
+        currentViewport = ui::showcaseViewports.front();
         tick();
         click("click-test");
         require(showcase.value("click-count").find("1 confirmed")!=std::string::npos,"mouse click failed");
@@ -106,6 +131,31 @@ int main(int argc, char** argv) {
         const auto commands = steady.commands.size();
         for (int frame=0; frame<120; ++frame) { tick(); showcase.render(steady); }
         require(showcase.stats().textureBytes==atlas && steady.commands.size()==commands,"idle UI resources or commands keep growing");
+        auto portraitIn = [&]() -> std::shared_ptr<const novacore::render::UiTexture> {
+            for (const auto& command : steady.commands)
+                if (command.texture && command.texture->width == 320 && command.texture->height == 320)
+                    return command.texture;
+            return {};
+        };
+        require(!portraitIn() && showcase.stats().fileTextureBytes == 0, "Components loaded the operator image");
+        click("tab-input");
+        showcase.render(steady);
+        require(!portraitIn(), "operator preview opened without input");
+        require(showcase.stats().fileTextureBytes == 0, "Input lab loaded an unopened portrait");
+        std::shared_ptr<const novacore::render::UiTexture> firstPortrait;
+        for (int opening = 0; opening < 8; ++opening) {
+            click("toggle-portrait");
+            showcase.render(steady);
+            const auto portrait = portraitIn();
+            require(portrait && portrait->valid(), "operator image missing from the native draw packet");
+            require(showcase.stats().fileTextureBytes == 320 * 320 * 4, "unexpected file texture residency");
+            if (opening == 0) firstPortrait = portrait;
+            require(portrait == firstPortrait, "opening the preview decoded another texture");
+            click("toggle-portrait");
+            showcase.render(steady);
+            require(!portraitIn(), "closed operator portrait still submitted");
+        }
+        std::cout << "Portrait cycles=8 file bytes before=0 after=" << showcase.stats().fileTextureBytes << "\n";
         require(showcase.stats().warningCount==0,"RmlUi reported style/render/font warnings");
         std::cout << "PASS: native layout, atlas, pointer, disabled, toggle, slider, modal, dropdown, controller and bounded idle resources\n";
         return 0;

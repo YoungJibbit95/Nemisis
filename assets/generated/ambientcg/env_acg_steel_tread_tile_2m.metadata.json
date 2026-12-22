@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_steel_tread_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_steel_tread_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/DiamondPlate009"
+  ],
+  "sha256": "a2998e88f0cb43e06ccd0e0352846e18d52da2ecc296d84dd96fe2a2578a8af2",
+  "basecolor_sha256": "1490ae0cb26a13ef05d6dd52f04ad997b99da39576dc0124bc990635c2cbab16"
+}

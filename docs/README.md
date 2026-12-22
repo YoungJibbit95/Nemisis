@@ -16,6 +16,7 @@
 
 | Document | Purpose |
 | :--- | :--- |
+| [Architecture and development plan](development/nexus/README.md) | Match milestones, gameplay ownership, dependencies and acceptance tests |
 | 🚀 [IDE and toolchain](17_IDE_TOOLCHAIN_AND_BLENDER_RUNBOOK.md) | Configure and build the game with the correct engine checkout |
 | 🎮 [Developer sandbox](15_PLAYABLE_DEV_SANDBOX.md) | Explore the playable range, movement and telemetry |
 | 🖥️ [Match hosting](HOSTING.md) | Private matches, dedicated server and joining |

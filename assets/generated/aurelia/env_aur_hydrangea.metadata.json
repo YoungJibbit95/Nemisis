@@ -1,0 +1,56 @@
+{
+  "id": "env_aur_hydrangea",
+  "category": "environment",
+  "source": "tools/assets/aurelia/garden_canopy.py",
+  "export": "assets/generated/aurelia/env_aur_hydrangea.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.115109920501709,
+    1.090100884437561,
+    1.1169971227645874
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_hydrangea_lod0",
+    "env_aur_hydrangea_lod1",
+    "env_aur_hydrangea_lod2"
+  ],
+  "near_triangles": 18868,
+  "index_lod_triangles": [
+    18116,
+    15778
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/flowering-hydrangea-shrub"
+  ],
+  "sha256": "bf13194cfcbb4cd024e1b2a576a1414f50c33d100280f1ca377987e3f8ecbdce",
+  "generated_by": "tools/assets/aurelia/garden_canopy.py",
+  "derived_generator": "tools/assets/mint_scifi/cook.py",
+  "derived_from": "mint_green/prop_mint_hydrangea.glb",
+  "derived_source_sha256": "5e0e662162c33b4a5f211290de6b071d9739bed01b4f4ac7a1a1630a7aa15d4a",
+  "bytes": 1461104,
+  "texture_dimensions": {
+    "0": [
+      1024,
+      1024
+    ],
+    "1": [
+      512,
+      512
+    ],
+    "2": [
+      512,
+      512
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 8.0,
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": {
+    "Mint Modeler": "Model"
+  }
+}

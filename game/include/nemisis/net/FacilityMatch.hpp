@@ -47,6 +47,8 @@ public:
     void confirmMapReady();
     [[nodiscard]] bool isPrivateMatch() const { return static_cast<bool>(local_); }
     [[nodiscard]] unsigned slot() const;
+    // Bits identify admitted human slots during Waiting. Zero until a fresh roster is available.
+    [[nodiscard]] std::uint16_t lobbyMembers() const;
     [[nodiscard]] const MatchFrame& authoritative() const;
     [[nodiscard]] const Duelist& predicted() const;
     [[nodiscard]] const dev::GreyboxWorld* negotiatedWorld() const;

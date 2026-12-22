@@ -1,11 +1,17 @@
+#include "nemisis/dev/SurfaceWeather.hpp"
+#include "nemisis/world/SurfaceExposure.hpp"
 #include "nemisis/render/RenderTuning.hpp"
+#include "nemisis/render/ShowcaseAtmosphere.hpp"
+#include "novacore/world/WorldDocument.hpp"
 
+#include <array>
 #include <cstdlib>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -19,6 +25,319 @@ void expect(bool condition, std::string_view message) {
 
     ++failures;
     std::cerr << "[fail] " << message << '\n';
+}
+
+void testNysaWalkthrough() {
+    using namespace nemisis::render;
+    using novacore::render::RenderFrameInfo;
+    novacore::world::WorldObject tree{};
+    tree.id = "tradepost-arrival-tree";
+    tree.position = {7, 0, 3};
+    RenderFrameInfo day;
+    day.lighting.sunDirection = {0, 1, 0};
+    day.sky.horizonColor[2] = .73F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    day.worldMeshes.resize(3);
+    day.worldMeshes[0].assetId = "map_nysa_sky_night";
+    day.worldMeshes[1].assetId = "foliage";
+    day.worldMeshes[2].assetId = "map_nysa_sky";
+    day.worldMeshes[2].skyPanorama = true;
+#endif
+    applyNysaWalkthrough(day, {&tree, 1}, 2.5F, false, true);
+    expect(day.materialTexturesEnabled && day.skyEnvironmentReflectionsEnabled &&
+           day.directionalShadows.enabled && day.directionalShadows.resolution == 2048,
+           "Nysa inspection uses the detailed material and shadow paths");
+    expect(day.lighting.sunDirection.y == 1 && day.sky.horizonColor[2] == .73F,
+           "Nysa retains the authored sky and sun direction");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(day.worldMeshes.size() == 2 && day.worldMeshes.front().assetId == "foliage" &&
+           day.worldMeshes.back().skyPanorama, "a placed panorama cannot intersect the camera sky");
+#endif
+    RenderFrameInfo night, still, empty;
+    empty.worldMeshes.resize(1);
+    empty.worldMeshes.front().assetId = "map_nysa_sky";
+    applyNysaWalkthrough(night, {&tree, 1}, 2.5F, true, true);
+    applyNysaWalkthrough(still, {&tree, 1}, 2.5F, false, false);
+    applyNysaWalkthrough(empty, {}, -1.0F, false, true);
+    expect(empty.worldMeshes.size() == 1, "preserve placement if the native panorama is missing");
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    expect(day.sky.solarAtmosphere && day.sky.cloudSeconds == 2.5F && !night.sky.solarAtmosphere &&
+           still.sky.cloudSeconds == 0 && empty.sky.cloudSeconds == 0, "day and weather control solar animation");
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_FOG)
+    expect(day.lighting.heightFog.solarScattering && !night.lighting.heightFog.solarScattering,
+           "sun scattering only in daylight");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    expect(day.atmosphericEffects.size() == 1 && day.atmosphericEffects.front().position.z == 3 &&
+           day.atmosphericEffects.front().seconds == 2.5F && night.atmosphericEffects.empty() &&
+           still.atmosphericEffects.empty() && empty.atmosphericEffects.empty(),
+           "windblown pollen follows the editable tree, daylight and the effects switch");
+#endif
+    nemisis::settings::VideoSettings video{};
+    video.skyReflectionsEnabled = false;
+    video.shadowResolution = 512;
+    applyVideoSettings(day, video, true, true);
+    expect(!day.skyEnvironmentReflectionsEnabled && day.directionalShadows.resolution == 512,
+           "video overrides also apply to Nysa");
+}
+
+void testAureliaAfternoon() {
+    using namespace nemisis::render;
+    using novacore::render::RenderFrameInfo;
+    std::array<novacore::world::WorldObject, 2> anchors{};
+    anchors[0].id = "obj-0848";
+    anchors[0].position = {12, 0, 3};
+    anchors[1].id = "obj-0416";
+    anchors[1].position = {21, 0, 4};
+    RenderFrameInfo market, quiet, empty;
+    applyShowcaseAtmosphere(market, "aurelia-study", anchors, 8.0F, true);
+    applyShowcaseAtmosphere(quiet, "aurelia-study", anchors, 8.0F, false);
+    applyShowcaseAtmosphere(empty, "aurelia-study", {}, -1.0F, true);
+    expect(market.materialTexturesEnabled && market.sky.enabled && market.directionalShadows.enabled &&
+           market.skyEnvironmentReflectionsEnabled, "Aurelia has lit surfaces, sky reflections and sun shadows");
+    const auto& sun = market.directionalShadows;
+    const float span = 4.0F * sun.distance;
+    expect(sun.depthBias > 0 && sun.depthBias * span < 0.01F &&
+           sun.normalBias > 0 && (sun.depthBias + sun.normalBias) * span < 0.04F &&
+           sun.depthBias == quiet.directionalShadows.depthBias,
+           "Aurelia keeps sun contacts close to the receiver in both weather modes");
+#if defined(NOVACORE_RENDER_HAS_GTAO)
+    expect(market.gtaoStrength > 0 && market.gtaoStrength == quiet.gtaoStrength,
+           "Aurelia contact shading is independent of particle weather");
+#endif
+    expect(quiet.directionalShadows.enabled && quiet.lighting.sunDirection.y > 0.35F &&
+           quiet.lighting.sunDirection.y == market.lighting.sunDirection.y, "quiet mode preserves afternoon light");
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    expect(market.sky.solarAtmosphere && market.sky.cloudSeconds == 8.0F &&
+           quiet.sky.cloudSeconds == 0 && empty.sky.cloudSeconds == 0, "Aurelia uses a bounded presentation clock");
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(market.lighting.heightFog.density > 0 && market.lighting.pointLightCount == 1 &&
+           market.lighting.pointLights[0].position.x == 12 && quiet.lighting.pointLightCount == 0 &&
+           empty.lighting.pointLightCount == 0, "firelight follows the editable rubble and respects weather");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    expect(market.atmosphericEffects.size() == 2 && quiet.atmosphericEffects.empty() &&
+           empty.atmosphericEffects.empty(), "removing the rubble and paving also removes their emitters");
+#endif
+    nemisis::settings::VideoSettings video{};
+    video.skyReflectionsEnabled = false;
+    video.shadowMethod = nemisis::settings::ShadowMethod::Off;
+    applyVideoSettings(market, video, true, true);
+#if defined(NOVACORE_RENDER_HAS_GTAO)
+    expect(market.gtaoStrength == 0, "disabling shadows also disables screen-space contact shading");
+    video.shadowMethod = nemisis::settings::ShadowMethod::Sun;
+    applyVideoSettings(quiet, video, true, true);
+    expect(quiet.directionalShadows.enabled && quiet.gtaoStrength == 0, "sun only skips GTAO");
+    video.shadowMethod = nemisis::settings::ShadowMethod::Contact;
+    applyVideoSettings(empty, video, true, true);
+    expect(!empty.directionalShadows.enabled && empty.gtaoStrength > 0, "contact only keeps GTAO");
+#endif
+    expect(!market.skyEnvironmentReflectionsEnabled && !market.directionalShadows.enabled,
+           "Aurelia still honors user shadow and reflection overrides");
+}
+
+void testShowcaseAtmosphere() {
+    using namespace nemisis::render;
+    using novacore::render::RenderFrameInfo;
+    novacore::world::WorldObject log{};
+    log.id = "hearth-log-cross";
+    log.position = {8, 0, 7};
+    RenderFrameInfo pond;
+    pond.worldMeshes.resize(2);
+    pond.worldMeshes[0].assetId = "env_thd_pond_water";
+    pond.worldMeshes[1].assetId = "shore";
+    applyShowcaseAtmosphere(pond, pondWorld, {}, 2.5F, true);
+    expect(pond.skyEnvironmentReflectionsEnabled && pond.directionalShadows.enabled, "pond receives sunlight");
+#if defined(NOVACORE_RENDER_HAS_SURFACE_RIPPLES)
+    expect(pond.worldMeshes[0].surfaceRippleSeconds == 2.5F && pond.worldMeshes[1].surfaceRippleSeconds < 0,
+           "ripples only affect water placed in the pond study");
+    applyShowcaseAtmosphere(pond, pondWorld, {}, 7.0F, false);
+    expect(pond.worldMeshes[0].surfaceRippleSeconds == 0, "weather switch freezes pond ripples");
+    RenderFrameInfo park;
+    park.worldMeshes.resize(2);
+    park.worldMeshes[0].assetId = "env_aur_lago_acqua";
+    park.worldMeshes[1].assetId = "env_aur_giardino_bridge_deck";
+    applyShowcaseAtmosphere(park, "aurelia-study", {}, 4.25F, true);
+    expect(park.worldMeshes[0].surfaceRippleSeconds == 4.25F &&
+           park.worldMeshes[1].surfaceRippleSeconds < 0, "Aurelia animates the pond, never the bridge");
+    applyShowcaseAtmosphere(park, "aurelia-study", {}, 6.0F, false);
+    expect(park.worldMeshes[0].surfaceRippleSeconds == 0, "Aurelia freezes ripples with effects off");
+    applyShowcaseAtmosphere(park, "aurelia-study", {}, -1.0F, true);
+    expect(park.worldMeshes[0].surfaceRippleSeconds == 0, "negative pond time is clamped");
+#endif
+    RenderFrameInfo meadow;
+    applyShowcaseAtmosphere(meadow, meadowWorld, {}, 2.5F, false);
+    expect(meadow.materialTexturesEnabled && meadow.skyEnvironmentReflectionsEnabled &&
+           meadow.directionalShadows.enabled && meadow.directionalShadows.distance == 12.0F,
+           "blades use a tight shadow volume and sky reflection");
+    RenderFrameInfo frame;
+    const auto anchor = std::span{&log, 1U};
+    applyShowcaseAtmosphere(frame, "other", anchor, 8.0F, true);
+    expect(!frame.sky.enabled && !frame.directionalShadows.enabled, "other authored maps remain unchanged");
+    applyShowcaseAtmosphere(frame, sundownWorld, anchor, 8.0F, true);
+    expect(frame.materialTexturesEnabled && frame.sky.enabled && frame.directionalShadows.enabled &&
+               frame.skyEnvironmentReflectionsEnabled,
+           "the clearing shares one solar key with shadows and the sky reflection");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(frame.lighting.heightFog.density > 0 && frame.lighting.pointLightCount == 1 &&
+           frame.lighting.pointLights[0].position.x == 8, "visible light follows the edited log");
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    expect(frame.sky.solarAtmosphere && frame.sky.cloudSeconds == 8.0F, "clouds follow presentation time");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    expect(frame.atmosphericEffects.size() == 2 && frame.atmosphericEffects.back().position.z == 7,
+           "dust and anchored fire submitted");
+    RenderFrameInfo disabled;
+    applyShowcaseAtmosphere(disabled, sundownWorld, anchor, 1.0F, false);
+    expect(disabled.atmosphericEffects.empty() && disabled.lighting.pointLightCount == 0,
+           "effects disabled removes both the fire and its glow");
+    RenderFrameInfo missing;
+    applyShowcaseAtmosphere(missing, sundownWorld, {}, 3.0F, true);
+    expect(missing.atmosphericEffects.size() == 1 && missing.lighting.pointLightCount == 0,
+           "removing the log leaves only drifting dust");
+    log.id = "holo-projector";
+    RenderFrameInfo lab;
+    applyShowcaseAtmosphere(lab, "nysa-signal-lab", anchor, 1.5F, true);
+    expect(lab.atmosphericEffects.empty(), "pulse expires");
+    applyShowcaseAtmosphere(lab, "nysa-signal-lab", anchor, 6.125F, true);
+    expect(lab.atmosphericEffects.size() == 1 && lab.atmosphericEffects[0].seconds == 0.125F,
+           "projector starts another pulse in the next cycle");
+#endif
+}
+
+void testSurfaceWeather() {
+    novacore::core::ConfigDocument doc;
+    doc.set("weather.rain_film", "0.625");
+    doc.set("weather.snow_cover", "1.5");
+    const auto tuning = nemisis::render::devRenderTuningFromConfig(doc);
+    const auto reset = nemisis::render::devRenderTuningFromConfig({}, tuning);
+    expect(reset.rainFilm == 0.F && reset.snowCover == 0.F, "removing keys clears weather on reload");
+    expect(tuning.rainFilm == .625F && tuning.snowCover == 1.F, "weather levels are independent and bounded");
+    using namespace novacore::world;
+    const auto deck = WorldMeshInstance{"env_aur_giardino_bridge_deck"};
+    const std::vector<WorldObject> objects{
+        {"a","Outside",{7,0,0},deck,"stone"},
+        {"roof","Carport",{0,4,0},WorldBox{{2,.2F,3},false},"tile"},
+        {"marker","Ignored",{},WorldMarker{"spawn"}},
+        {"b","Inside",{0,0,0},deck},
+        {"c","Above",{0,5,0},deck},
+        {"d","Pond",{7,0,0},WorldMeshInstance{"env_aur_lago_acqua"}},
+        {"e","Interior",{7,0,0},WorldMeshInstance{"env_aur_galleria_libreria"}},
+        {"f","Character",{7,0,0},WorldMeshInstance{"operator"},"env_aur_prato_sentiero"},
+        {"g","Covered seat",{2,0,3},WorldMeshInstance{"env_aur_passeggio_panca"}}};
+    const std::map<std::string,novacore::assets::StaticMeshBounds> bounds{
+        {deck.assetId, {{0,0,0},{1,.1F,.5F}}},
+        {"env_aur_passeggio_panca", {{0,.5F,0},{.5F,.5F,.2F}}},
+        {"env_aur_canopy_red", {{1,0,0},{2,.2F,.5F}}}};
+    expect(nemisis::world::outdoorExposure(objects, bounds) == std::vector<std::uint8_t>{1,0,0,1,0,0,0,0},
+           "exposure follows instance order, texture overrides and shelter");
+    const std::vector<WorldObject> awning{
+        {"roof","Awning",{0,4,0},WorldMeshInstance{"env_aur_canopy_red",{0,90,0},{2,1,1}},"fabric"},
+        {"i","Beneath offset roof",{0,0,-5},deck},
+        {"j","Past short end",{0,0,3},deck},
+        {"k","Partial overlap",{1.25F,0,-5},deck},
+        {"l","Above awning",{0,6,-5},deck},
+        {"m","Under roof edge",{9.3F,0,10},deck},
+        {"box","Roof slab",{10,4,10},WorldBox{{.5F,.1F,2},false}}};
+    expect(nemisis::world::outdoorExposure(awning, bounds) == std::vector<std::uint8_t>{0,0,1,0,1,0},
+           "rotated off-centre roof and slab protect partial footprints without covering objects above");
+    expect(nemisis::world::outdoorExposure(awning, {}).empty(), "missing roof bounds fail closed");
+}
+
+void testWeatherControls() {
+    using namespace nemisis::dev;
+    constexpr auto rain = SurfaceLayer::Rain, snow = SurfaceLayer::Snow;
+    constexpr auto live = SurfaceStatus::Live;
+    SurfaceWeather weather;
+    const SurfaceLevels scene{.625F,.3F};
+    auto sample = weather.advance(0, scene, live);
+    expect(sample.rainFilm == scene.rainFilm && sample.snowCover == scene.snowCover,
+           "configured captures have no unwanted startup ramp");
+    weather.step(rain, 1);
+    expect(weather.target(rain) == .68F && !weather.overridden(snow), "one edit owns only one channel");
+    sample = weather.advance(1, {.25F,.9F}, live);
+    expect(sample.rainFilm == .68F && sample.snowCover == .9F, "reload updates unedited values");
+    weather.dry();
+    sample = weather.advance(.05, scene, live);
+    expect(sample.rainFilm > 0 && sample.rainFilm < .68F && sample.snowCover > 0 && sample.snowCover < .9F,
+           "dry reset eases both channels");
+    sample = weather.advance(.7, scene, live);
+    expect(sample.rainFilm == 0 && sample.snowCover == 0, "dry reset wins over wet configuration exactly");
+    weather.followConfig();
+    sample = weather.advance(1, scene, live);
+    expect(sample.rainFilm == .625F && sample.snowCover == .3F, "restore follows current configuration");
+    for (int i = 0; i != 30; ++i) {
+        weather.step(rain, -1);
+        weather.step(snow, 1);
+    }
+    expect(weather.target(rain) == 0 && weather.target(snow) == 1, "step inputs saturate without wrapping");
+    weather.followConfig();
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    sample = weather.advance(1, {nan,2}, live);
+    expect(sample.rainFilm == 0 && sample.snowCover == 1, "unsafe configuration is bounded");
+    weather.set(rain, 1);
+    weather.set(snow, nan);
+    sample = weather.advance(nan, {}, live);
+    sample = weather.advance(-1, {}, live);
+    expect(sample.rainFilm == 0 && sample.snowCover == 1 && weather.target(snow) == 0,
+           "invalid elapsed time cannot advance a transition");
+    expect(surfaceStatus(true,true,true,true) == SurfaceStatus::Match &&
+           surfaceStatus(false,false,true,true) == SurfaceStatus::LocalMapRequired &&
+           surfaceStatus(true,false,false,true) == SurfaceStatus::EffectsOff &&
+           surfaceStatus(true,false,true,false) == SurfaceStatus::NoReceivers &&
+           surfaceStatus(true,false,true,true) == live, "only enabled, local, exposed scenery is live");
+    for (auto status : {SurfaceStatus::Match, SurfaceStatus::EffectsOff, SurfaceStatus::LocalMapRequired,
+                        SurfaceStatus::NoReceivers, SurfaceStatus::MaterialsOff}) {
+        sample = weather.advance(0, scene, status);
+        expect(sample.rainFilm == 0 && sample.snowCover == 0, "disallowed scenes never inherit weather");
+        sample = weather.advance(.1, scene, live);
+        expect(sample.rainFilm > 0 && sample.rainFilm < 1 && sample.snowCover == 0,
+               "returning to local surfaces fades toward the retained overrides");
+    }
+}
+
+void testWeatherCadence() {
+    using namespace nemisis::dev;
+    // Split at identical wall-clock events, including interrupted fades and
+    // an edit while the other channel remains in motion.
+    const auto trace = [](int rate) {
+        constexpr std::array irregular{.043,.001,.031,.003,.008,.077,.006};
+        SurfaceWeather w;
+        std::size_t n = 0;
+        auto sample = w.advance(0, {}, SurfaceStatus::Live);
+        const auto run = [&](double remaining) {
+            while (remaining > 0) {
+                const double dt = std::min(remaining, rate ? 1. / rate : irregular[n++ % irregular.size()]);
+                sample = w.advance(dt, {}, SurfaceStatus::Live);
+                remaining -= dt;
+            }
+            return sample;
+        };
+        w.set(SurfaceLayer::Rain, 1);
+        w.set(SurfaceLayer::Snow, .8F);
+        const auto a = run(.125);
+        w.set(SurfaceLayer::Rain, .17F);
+        const auto b = w.advance(0, {}, SurfaceStatus::Live);
+        expect(a.rainFilm == b.rainFilm && a.snowCover == b.snowCover, "retarget stays continuous");
+        const auto c = run(.25);
+        expect(a.rainFilm > c.rainFilm && a.snowCover < c.snowCover, "retarget leaves snow progressing");
+        w.dry();
+        const auto d = run(.25);
+        const auto e = run(.5);
+        expect(e.rainFilm == 0 && e.snowCover == 0, "settled dry is exact at every cadence");
+        return std::array{a,c,d,e};
+    };
+    const auto reference = trace(0);
+    for (const int rate : {60,120,165,240}) {
+        const auto actual = trace(rate);
+        for (std::size_t i = 0; i < reference.size(); ++i)
+            expect(std::abs(reference[i].rainFilm - actual[i].rainFilm) < 1e-6F &&
+                   std::abs(reference[i].snowCover - actual[i].snowCover) < 1e-6F,
+                   "weather follows elapsed time across regular and irregular frames");
+    }
 }
 
 void testRenderTuningLoadsLightingAndCamera() {
@@ -171,6 +490,7 @@ void testDevRangeProfileSunIsVisibleAtLevelPitch() {
     novacore::core::ConfigDocument document;
     expect(novacore::core::parseJsonConfig(text, document).ok(), "actual Dev Range profile parses");
     const auto tuning = nemisis::render::devRenderTuningFromConfig(document);
+    expect(tuning.rainFilm == 0 && tuning.snowCover == 0, "shipped training profile stays dry");
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     expect(tuning.facilityHeightFog.density > 0.0F && tuning.facilityHeightFog.startDistance == 8.0F,
         "shipped Facility atmosphere leaves the first eight metres clear");
@@ -216,6 +536,135 @@ void testDirectionalShadowQualityBounds() {
         "invalid resolution/nonfinite bias falls back and finite values stay in engine limits");
 }
 
+void testVideoSettingsUseRenderedFrameContracts() {
+    using nemisis::settings::ShadowMethod;
+    nemisis::settings::VideoSettings video;
+    novacore::render::RenderFrameInfo authored;
+    authored.directionalShadows = {true, 256, 45, .001F, .002F};
+    authored.lighting.contactShadowsEnabled = true;
+    authored.skyEnvironmentReflectionsEnabled = true;
+    authored.worldMeshRangeCulling = false; // Explicit profiling override.
+    authored.bloomStrength = .16F;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    authored.lighting.heightFog.density = .01F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    authored.sky.solarAtmosphere = true;
+    authored.sky.cloudSeconds = 12.0F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    authored.atmosphericEffects.emplace_back();
+#endif
+    auto defaults = authored;
+    nemisis::render::applyVideoSettings(defaults, video, true, true);
+    expect(defaults.directionalShadows.enabled && defaults.directionalShadows.resolution == 256 &&
+        defaults.lighting.contactShadowsEnabled && defaults.skyEnvironmentReflectionsEnabled &&
+        !defaults.worldMeshRangeCulling && defaults.bloomStrength == .16F,
+        "defaults retain the scene's authored effects and explicit profiling overrides");
+
+    video.shadowResolution = 512;
+    video.bloomEnabled = false;
+    video.fxaaEnabled = true;
+    video.materialImageBudgetMiB = 1536;
+    video.frustumCullingEnabled = false;
+    video.meshRangeCullingEnabled = false;
+    video.skyReflectionsEnabled = false;
+    video.trainingFogEnabled = false;
+    video.atmosphericEffectsEnabled = false;
+    for (const auto method : {ShadowMethod::Off, ShadowMethod::Contact, ShadowMethod::Sun, ShadowMethod::SunAndContact}) {
+        video.shadowMethod = method;
+        auto frame = authored;
+        frame.worldMeshRangeCulling = true;
+        nemisis::render::applyVideoSettings(frame, video, true, true);
+        expect(frame.directionalShadows.enabled == (method == ShadowMethod::Sun || method == ShadowMethod::SunAndContact) &&
+            frame.lighting.contactShadowsEnabled == (method == ShadowMethod::Contact || method == ShadowMethod::SunAndContact),
+            "shadow methods select the correct independent render passes");
+        expect(frame.directionalShadows.resolution == 512 && frame.directionalShadows.distance == 45 &&
+            frame.directionalShadows.depthBias == .001F,
+            "resolution changes retain the authored projection and bias");
+        expect(!frame.worldMeshFrustumCulling && !frame.worldBoxFrustumCulling && !frame.worldMeshRangeCulling &&
+            !frame.skyEnvironmentReflectionsEnabled && frame.bloomStrength == 0,
+            "optimization and effect choices reach the real rendering controls");
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+        expect(frame.antiAliasing == novacore::render::RenderAntiAliasing::Fxaa, "FXAA selects the real world pass");
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+        expect(frame.lighting.heightFog.density == 0, "local sessions respect the training fog toggle");
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+        expect(frame.sky.solarAtmosphere && frame.sky.cloudSeconds == 0, "training weather can pause authored cloud motion");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+        expect(frame.atmosphericEffects.empty(), "training weather can suppress the optional effects pass");
+#endif
+    }
+    auto online = authored;
+    nemisis::render::applyVideoSettings(online, video, true, false);
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    expect(online.lighting.heightFog.density == .01F, "match visibility keeps the authored height fog");
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    expect(online.atmosphericEffects.size() == 1, "matches retain the map's atmospheric effects");
+#endif
+    novacore::render::RenderFrameInfo menu;
+    nemisis::render::applyVideoSettings(menu, video, false, false);
+    expect(!menu.directionalShadows.enabled, "the graphics menu does not start a world shadow pass");
+    for (const auto quality : nemisis::settings::kWorldQualityLevels) {
+        auto profile = video;
+        profile.worldQuality = quality;
+        profile.skyReflectionsEnabled = true;
+        profile.frustumCullingEnabled = true;
+        novacore::render::RendererCreateInfo info;
+        nemisis::render::applyVideoStartupSettings(info, profile);
+        const bool hdr = quality != nemisis::settings::WorldQuality::Standard;
+        expect(info.linearHdr == hdr && info.materialBlockCompression == hdr &&
+            info.materialStreamImagesPerFrame == (hdr ? 12U : 0U), "bounded material uploads follow the world profile");
+        expect(info.linearHdrScale == (quality == nemisis::settings::WorldQuality::Balanced ? 0.8F : 1.0F),
+            "only balanced mode scales the world target");
+        auto world = authored;
+        world.worldMeshFrustumCulling = true;
+        nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
+        expect(world.temporalResolve == hdr && world.gpuDrivenWorldBoxes == hdr && world.gpuDrivenMeshes == hdr &&
+            world.gpuMeshMultiDraw == hdr && world.gpuMeshCompaction == hdr &&
+            world.gpuMeshHiZ == hdr &&
+            (world.indirectLightingStrength > 0) == hdr && (world.screenReflectionStrength > 0) == hdr,
+            "both enhanced modes enable the opaque HDR effects");
+        profile.worldQuality = hdr ? nemisis::settings::WorldQuality::Standard : nemisis::settings::WorldQuality::Quality;
+        profile.frustumCullingEnabled = false;
+        nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
+        expect(world.temporalResolve == hdr && world.gpuDrivenWorldBoxes == hdr && world.gpuDrivenMeshes == hdr &&
+            world.gpuMeshMultiDraw == hdr && world.gpuMeshCompaction == hdr && !world.gpuMeshHiZ &&
+            (world.indirectLightingStrength > 0) == hdr && (world.screenReflectionStrength > 0) == hdr,
+            "pending profile edits do not change the running renderer");
+        profile.skyReflectionsEnabled = false;
+        nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
+        expect(world.screenReflectionStrength == 0, "reflection toggle also disables local reflections");
+        profile.skyReflectionsEnabled = true;
+        profile.gtaoEnabled = profile.temporalEnabled = profile.ssrEnabled = profile.indirectLightEnabled = false;
+        world.gtaoStrength = 1.0F;
+        world.lighting.contactShadowsEnabled = true;
+        nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
+        expect(!world.temporalResolve && world.screenReflectionStrength == 0 &&
+            world.indirectLightingStrength == 0 && world.gtaoStrength == 0 &&
+            world.gpuDrivenMeshes == hdr && world.lighting.contactShadowsEnabled,
+            "per-effect overrides leave mesh submission and contact shadows intact");
+    }
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
+    novacore::render::RendererCreateInfo startup;
+    nemisis::render::applyVideoStartupSettings(startup, video);
+    expect(startup.materialImageBudgetBytes == 1536ULL * 1024 * 1024, "material image budget is supplied in bytes at startup");
+#endif
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    for (const auto tier : {1U, 4U, 8U, 16U}) {
+        novacore::render::RendererCreateInfo info;
+        info.materialAnisotropy = 0;
+        video.materialAnisotropy = tier;
+        nemisis::render::applyVideoStartupSettings(info, video);
+        expect(info.materialAnisotropy == tier, "renderer startup receives the saved anisotropy cap");
+    }
+#endif
+}
+
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
 void testAtmosphereBounds() {
     novacore::core::ConfigDocument document;
@@ -247,10 +696,17 @@ int main() {
                "post-process controls stay within their shader domain");
         expect(nemisis::render::DevRenderTuning{}.bloomStrength == 0.0F, "default profile avoids the bloom pass");
     }
+    testNysaWalkthrough();
+    testAureliaAfternoon();
+    testShowcaseAtmosphere();
     testDirectionalShadowQualityBounds();
+    testVideoSettingsUseRenderedFrameContracts();
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     testAtmosphereBounds();
 #endif
+    testSurfaceWeather();
+    testWeatherControls();
+    testWeatherCadence();
     testRenderTuningLoadsLightingAndCamera();
     testRenderTuningClampsUnsafeValues();
     testRenderTuningPreservesFallbacksWhenMissing();

@@ -1,5 +1,6 @@
 #include "nemisis/weapons/WeaponSimulation.hpp"
 
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
@@ -184,6 +185,36 @@ void testMovementSpreadTelemetry() {
     expect(result.movementSpreadDegrees > 0.0F, "movement spread telemetry accounts for locomotion state");
 }
 
+void testPartialAdsUsesTraceSpread() {
+    using namespace nemisis::weapons;
+    auto definition = testWeapon();
+    definition.adsTimeSeconds = .2F;
+    definition.hipMovementSpreadPerMeter = .1F;
+    definition.adsMovementSpreadPerMeter = .02F;
+    definition.airborneSpreadPenaltyDegrees = .3F;
+    definition.sprintSpreadPenaltyDegrees = .2F;
+    WeaponRuntimeState state{};
+    state.ammoInMagazine = definition.magazineSize;
+    FireRequest request{};
+    request.movementSpeed = 5.F;
+    request.fixedDeltaSeconds = .05F;
+    request.adsHeld = true;
+    request.triggerHeld = true;
+    const auto entering = simulateWeaponTick(definition, state, request);
+    expect(entering.fired && entering.adsAlpha == .25F && std::abs(entering.movementSpreadDegrees - .4F) < .00001F,
+           "a short ADS hold starts with partial movement accuracy");
+    const auto held = simulateWeaponTick(definition, state, request);
+    expect(!held.fired && held.adsAlpha == .5F, "ADS continues during cooldown");
+    request.adsHeld = false;
+    request.airborne = request.sprinting = true;
+    const auto leaving = simulateWeaponTick(definition, state, request);
+    expect(leaving.fired && leaving.adsAlpha == .25F && std::abs(leaving.movementSpreadDegrees - .9F) < .00001F,
+           "release uses the residual ADS blend with air and sprint penalties");
+    request.movementSpeed = 100.F;
+    expect(simulateWeaponTick(definition, state, request).movementSpreadDegrees == 2.25F,
+           "movement feedback shares the trace cap");
+}
+
 } // namespace
 
 int main() {
@@ -194,6 +225,7 @@ int main() {
     testDryFireWhenEmpty();
     testAdsBlendAndRecoilRecovery();
     testMovementSpreadTelemetry();
+    testPartialAdsUsesTraceSpread();
 
     if (failures > 0) {
         std::cerr << failures << " weapon simulation test(s) failed\n";

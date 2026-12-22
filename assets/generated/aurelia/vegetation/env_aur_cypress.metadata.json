@@ -1,0 +1,38 @@
+{
+  "id": "env_aur_cypress",
+  "source": "tools/assets/aurelia/vegetation_lods.py",
+  "export": "assets/generated/aurelia/vegetation/env_aur_cypress.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.79839,
+    8.60817,
+    1.88756
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_cypress_lod0",
+    "env_aur_cypress_lod1",
+    "env_aur_cypress_lod2"
+  ],
+  "triangles": 11016,
+  "texture_sizes": [
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "cc2beee75490ff3ebc14a4080af86bb27383b85788a2af7e3f1f42ca30ea2175",
+  "near_export": "assets/generated/aurelia/env_aur_cypress.glb",
+  "near_sha256": "78750624afb1abf1de2932f2c4121c88ac5f5d5f901ce54ea7816e30db61f411",
+  "index_lod_triangles": [
+    11016,
+    7992,
+    7056
+  ]
+}

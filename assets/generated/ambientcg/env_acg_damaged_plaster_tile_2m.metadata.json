@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_damaged_plaster_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_damaged_plaster_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/PaintedPlaster018"
+  ],
+  "sha256": "eb5f085aaf9336996da4db2a4a26b4aac0b2d3877fe3548f73b6792363483714",
+  "basecolor_sha256": "bf99915f1f142149d08f646bc81acd905919589309c509cf98435b9990601c68"
+}

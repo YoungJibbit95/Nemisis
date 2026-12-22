@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_mossy_pavers_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_mossy_pavers_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/PavingStones036"
+  ],
+  "sha256": "70a692be7661ed073da17a063db88b4fe3074d05c2f2b0493652183e77ca7238",
+  "basecolor_sha256": "d9a9f6a1c454d961aeab49e5fa7c67eb2f7e922e82b70efcc2c8b25591631944"
+}

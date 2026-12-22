@@ -1,11 +1,16 @@
 #include "nemisis/GameApp.hpp"
+#include "nemisis/ui/LobbyParty.hpp"
 #include "nemisis/net/LoreProfile.hpp"
+#include "nemisis/net/MatchRules.hpp"
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
+#include "dev/TraversalCheck.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
+#include "nemisis/render/ShowcaseAtmosphere.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
 
 #include "nemisis/dev/DebugTarget.hpp"
+#include "nemisis/dev/ErbaDrawDistance.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/player/PlayerComponents.hpp"
@@ -15,7 +20,9 @@
 #include "nemisis/weapons/WeaponSimulation.hpp"
 #include "nemisis/weapons/WeaponMetrics.hpp"
 #include "nemisis/weapons/WeaponShot.hpp"
+#include "assets/PlayableMeshResidency.hpp"
 #include "player/HandPoseTrace.hpp"
+#include "player/locomotion/TraversalContacts.hpp"
 
 #include "novacore/core/Log.hpp"
 #include "novacore/ecs/Components.hpp"
@@ -89,6 +96,7 @@ struct DevRangeWeaponPickup final {
 
 [[nodiscard]] std::string loadedMapName(bool facility, const ui::GameMenu& menu) {
     if (!facility) return "firing_range";
+    if (menu.aureliaSelected()) return "aurelia-study";
     if (const auto* world = menu.prototypePreview()) return std::string(world->prototype->slug);
     return "outer_facility";
 }
@@ -129,11 +137,27 @@ struct DevRangeWeaponPickup final {
     return actions.stateOrDefault(action).pressed;
 }
 
+void appendWorldBadge(novacore::render::RenderFrameInfo& frame, std::string_view worldId, bool nysa, bool night) {
+    constexpr std::array<float, 4> lime{.76F, .98F, .12F, 1};
+    frame.debugRects.push_back({24, 23, 244, 47, {.038F,.048F,.052F,.83F}});
+    frame.debugRects.push_back({24, 23, 3, 47, lime});
+    frame.debugTexts.push_back({37, 31, 1.65F, lime, nysa ? (night ? "NYSA-3  /  NIGHT" : "NYSA-3  /  DAY")
+        : (worldId == "aurelia-study" ? "AURELIA  /  PARK" : "MAP PREVIEW")});
+    frame.debugTexts.push_back({37, 51, 1.12F, {.90F,.92F,.93F,1}, nysa
+        ? "T LIGHT    P RESPAWN    ESC PAUSE" : "P RESET    ESC PAUSE    F2 TOOLS"});
+    if (!nysa) {
+        frame.debugRects.push_back({636,360,9,1,{1,1,1,1}});
+        frame.debugRects.push_back({640,356,1,9,{1,1,1,1}});
+    }
+}
+
 [[nodiscard]] ui::MenuPointerState buildMenuPointerState(
     const novacore::platform::Window& window,
     const novacore::platform::InputActionMap& actions) {
     ui::MenuPointerState pointer{};
     const auto& snapshot = window.inputSnapshot();
+    if (!window.relativeMouseMode())
+        pointer.wheel = snapshot.axisValue({novacore::platform::InputControlKind::MouseAxis, 2});
     if (!snapshot.hasPointerPosition() || window.relativeMouseMode()) {
         return pointer;
     }
@@ -185,24 +209,26 @@ void GameApp::onStartup() {
     attachmentRegistry_.registerPrototypeAttachments();
     activeLoadout_ = weapons::defaultPrototypeLoadout(std::string(kDefaultWeaponId));
     if (!options_.authoredMap.empty()) {
-        loadAssetCatalog();
-        assetCatalogInitialized_ = true;
-        if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
-            throw std::runtime_error("Authored map: " + *error);
         targetRange_ = {{}, 0, false};
         menu_.showDevRange();
-        novacore::core::logInfo("game", "Authored world loaded: " + greyboxWorld_.id +
-            " spawn=" + greyboxWorld_.playerSpawnId + " boxes=" + std::to_string(greyboxWorld_.primitives.size()));
     } else if (options_.runDeploymentSmoke) {
         menu_.showLoadingScreen(ui::GameScreen::DevRange);
     } else if (options_.startInFacility) {
-        menu_.selectPrototype(options_.localMatchPort ? nullptr : options_.prototype);
+        if (!options_.prototypeLayout.empty()) {
+            auto layout = dev::loadPrototypeWorld(*options_.prototype, options_.prototypeLayout);
+            menu_.setMatchWorld(layout);
+        } else menu_.selectPrototype(options_.localMatchPort ? nullptr : options_.prototype);
         menu_.showOuterFacility();
         greyboxWorld_ = menu_.prototypePreview() ? *menu_.prototypePreview() : dev::createOuterFacilityWorld();
         greyboxWorld_.night = options_.prototypeNight;
         targetRange_ = greyboxWorld_.prototype ? dev::DevTargetRangeState{{}, 0, false} : dev::makeOuterFacilityTargets();
     } else if (options_.autoEnterDevRange) {
         menu_.showDevRange();
+    }
+
+    if (options_.fullGame && menu_.screen() == ui::GameScreen::MainMenu && !options_.runMenuFlowSmoke &&
+        !options_.runPrivateMatchSmoke && !options_.localMatchPort) {
+        menu_.selectAurelia();
     }
 
     const auto watchConfig = [this](std::string name, std::string path) {
@@ -218,6 +244,9 @@ void GameApp::onStartup() {
     watchConfig("modes", "configs/game_modes/tdm_control.json");
 
     applyLoadedConfigs();
+    if (options_.facilityProfileTicks == 0 && !options_.cameraSurvey()) {
+        configRegistry_.start();
+    }
     if (options_.facilityProfileTicks == 0 && !options_.scriptedReference() && !options_.profileMatch && !options_.matchCombatCheck) { loadUserSettings(); }
     if (options_.projectFPSPreview) {
         if (options_.firstPersonHandIK && !options_.projectRifleReady) {
@@ -237,7 +266,9 @@ void GameApp::onStartup() {
     novacore::render::RendererCreateInfo rendererInfo{};
     rendererInfo.preferVulkan = options_.preferVulkanRenderer;
     rendererInfo.requireVulkan = options_.requireVulkanRenderer;
+    render::applyVideoStartupSettings(rendererInfo, settings_.video);
     renderer_.create(window_, rendererInfo);
+    menu_.setVulkanGraphicsAvailable(renderer_.backendName() == "vulkan-world");
     if (options_.facilityProfileTicks != 0 || options_.profileMatch || options_.matchCombatCheck) {
         if (window_.isHeadless() || renderer_.backendName() != "vulkan-world") {
             throw std::runtime_error("Profiling requires an active Vulkan renderer");
@@ -253,8 +284,24 @@ void GameApp::onStartup() {
         }
     }
 #endif
-    if (greyboxWorld_.authored && (window_.isHeadless() || renderer_.backendName() != "vulkan-world"))
-        throw std::runtime_error("Authored playtest requires actual Vulkan; use --check-map for CPU validation");
+    if (!options_.authoredMap.empty()) {
+        if (window_.isHeadless() || renderer_.backendName() != "vulkan-world")
+            throw std::runtime_error("Authored playtest requires actual Vulkan; use --check-map for CPU validation");
+        novacore::render::RenderFrameInfo loading;
+        loading.debugTexts.push_back({24,24,2,{1,1,1,1},"Loading map..."});
+        renderer_.beginFrame(loading);
+        renderer_.endFrame();
+        loadAssetCatalog();
+        assetCatalogInitialized_ = true;
+        if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
+            throw std::runtime_error("Authored map: " + *error);
+        // A renamed study file can also reach this path from a general Studio profile.
+        if (greyboxWorld_.id == "aurelia-relief-study" && !options_.authoredVulkanSmoke)
+            throw std::runtime_error("Aurelia Relief is a Studio study without terrain collision. "
+                                     "Open aurelia-study for a playable map.");
+        novacore::core::logInfo("game", "Authored world loaded: " + greyboxWorld_.id +
+            " spawn=" + greyboxWorld_.playerSpawnId + " boxes=" + std::to_string(greyboxWorld_.primitives.size()));
+    }
     if (!options_.fullGame || menu_.gameplayActive()) {
         loadPlayableResources(menu_.screen());
         if (physicsProps_) { physicsProps_->reset(greyboxWorld_); }
@@ -310,6 +357,8 @@ void GameApp::onStartup() {
 }
 
 void GameApp::onShutdown() {
+    lobbyStage_.release(renderer_);
+    configRegistry_.stop();
     stopAssetImport();
     renderWorkCapture_.write(std::cout);
     if (options_.profileMatch) writeMatchProfile();
@@ -391,8 +440,12 @@ void GameApp::onShutdown() {
             " unreachable=" + std::to_string(stats.unreachableHandFrameCount));
     }
 #if NEMISIS_HAS_RMLUI
-    if (uiShowcase_) novacore::core::logInfo("ui", "Native UI Vulkan draws: " +
-        std::to_string(renderer_.backendFrameStats().lastUiGeometryDrawCount));
+    if (uiShowcase_) {
+        const auto stats = renderer_.backendFrameStats();
+        novacore::core::logInfo("ui", "Native UI Vulkan draws: " +
+            std::to_string(stats.lastUiGeometryDrawCount) + " at " +
+            std::to_string(stats.swapchainWidth) + "x" + std::to_string(stats.swapchainHeight));
+    }
     uiShowcase_.reset();
 #endif
     if (options_.directionalShadows || renderTuning_.directionalShadows.enabled ||
@@ -425,9 +478,11 @@ void GameApp::onShutdown() {
     renderer_.shutdown();
     audio_.close();
     window_.shutdown();
-    if (options_.authoredVulkanSmoke && !authoredVulkanSmokePassed_)
+    if ((options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke) && !authoredVulkanSmokePassed_)
         throw std::runtime_error("Authored Vulkan smoke ended without actual world frame submission");
-    if (options_.runPrivateMatchSmoke && privateSmokeStage_ != 3)
+    if (options_.runInteractionProbe && !interactionProbe_.complete)
+        throw std::runtime_error("Menu interaction test did not complete");
+    if (options_.runPrivateMatchSmoke && privateSmokeStage_ != 4)
         throw std::runtime_error("Private match smoke ended before returning to the menu");
     if (options_.matchCombatCheck && !matchCombat_.ended)
         throw std::runtime_error("Match combat check ended without complete visual and authoritative evidence");
@@ -443,8 +498,9 @@ void GameApp::onShutdown() {
 void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     auto context = frame;
     confirmedCameraTravel_ = {};
-    wallRunPanelId_.clear();
-    if (matchRequested() && menu_.gameplayActive()) {
+    supportWall_.reset();
+    // The local overlay owns input. A remote match still needs its simulation tick and acknowledgements.
+    if (matchRequested() && (menu_.gameplayActive() || menu_.trainingPaused())) {
         auto fixedTimer = measureMatchPhase(matchProfile_.cpu.fixedMs);
         if (options_.profileMatch) ++matchProfile_.cpu.fixedTicks;
         ensureLocalPlayer();
@@ -463,7 +519,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             } else {
                 command = net::loreProfileInput(match, slot);
             }
-        } else if (!uiConfirmReleasePending_ && !devConsole_.isOpen()) {
+        } else if (!menu_.trainingPaused() && !uiConfirmReleasePending_ && !devConsole_.isOpen()) {
             command = gameplayInputBuffer_.consumeTick(actions_, context.tickIndex);
         }
         try {
@@ -472,8 +528,13 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
         } catch (const std::runtime_error& error) {
             if (options_.profileMatch || options_.matchCombatCheck || options_.runPrivateMatchSmoke) throw;
             novacore::core::logWarning("match", error.what());
+            auto failure = ui::MatchError::DuelServer;
+            if (privateMap_) {
+                failure = dynamic_cast<const net::InvalidMatchSpawn*>(&error)
+                    ? ui::MatchError::PrivateSpawn : ui::MatchError::PrivateSession;
+            }
             leaveFacilityMatch();
-            menu_.showDuelConnectionError();
+            menu_.showMatchError(failure);
         }
         return;
     }
@@ -495,7 +556,11 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     auto command = devConsole_.isOpen() ? player::PlayerInputCommand{} :
         gameplayInputBuffer_.consumeTick(actions_, context.tickIndex);
     command.tick = context.tickIndex;
-    if (options_.a1HandlingCheck) {
+    if (options_.traversalCheck) {
+        command = dev::traversalCheckInput(context.tickIndex,
+            *world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_),
+            *world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_), cameraRig_, characterAnimation_);
+    } else if (options_.a1HandlingCheck) {
         command = {};
         command.tick = context.tickIndex;
         if (command.tick == 0) {
@@ -555,9 +620,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             collisionWorld, movementCommand, forward, static_cast<float>(context.fixedDeltaSeconds));
         confirmedCameraTravel_ = player::confirmedCameraTravel(
             collisionSample, previousFeet, *movementState, previousCrouchFraction);
-        if (movementState->mode == movement::MovementMode::WallRunning && collisionSample.nearWallRunSurface) {
-            wallRunPanelId_ = collisionSample.wallPrimitiveId;
-        }
+        supportWall_ = player::confirmedSupportWall(greyboxWorld_, collisionSample, *movementState);
         if (auto* transform = world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_);
             transform != nullptr) {
             transform->position = movementState->position;
@@ -583,6 +646,19 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     }
 
     tickRangeSession(static_cast<float>(context.fixedDeltaSeconds));
+    if (movementState && devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
+        const auto previousStage = devRangeSession_.drill.courseStage;
+        dev::advanceDevRangeCourse(devRangeSession_.drill, *movementState, movementCommand, collisionSample,
+            movement_.tuning().sprintSpeed, static_cast<float>(context.fixedDeltaSeconds));
+        if (previousStage != devRangeSession_.drill.courseStage) {
+            std::ostringstream result;
+            result << "tick=" << context.tickIndex << " course=" << dev::devRangeCourseInstruction(devRangeSession_.drill.courseStage)
+                   << " mode=" << static_cast<int>(movementState->mode) << " z=" << movementState->position.z
+                   << " speed=" << movementState->lastHorizontalSpeed << " slide=" << movementCommand.slidePressed
+                   << " jump=" << movementCommand.jumpPressed << " support=" << collisionSample.groundPrimitiveId;
+            novacore::core::logInfo("movement-lab", result.str());
+        }
+    }
 
     weapons::FireResult fireResult{};
     weapons::ShotTraceResult shotTrace{};
@@ -753,6 +829,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
                 static_cast<float>(context.fixedDeltaSeconds),
                 settings_.gameplay.screenShakeScale,
                 movementState->wallRunNormal,
+                movementState->landedThisTick ? movementState->lastLandingSpeed : 0.0F,
             });
         if (auto* cameraTransform = world_.getComponent<novacore::ecs::TransformComponent>(cameraEntity_);
             cameraTransform != nullptr) {
@@ -971,7 +1048,8 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
                 ? player::projectWeaponChestFollowWeight(armsAnimationFrame, cameraRig_.adsAlpha,
                       cameraRig_.view.pitchDegrees, !usesProjectRifleReady())
                 : 0.0F,
-            cameraRig_.view.pitchDegrees + armsAnimationFrame.thirdPersonBodyPitchDegrees,
+            cameraRig_.view.pitchDegrees +
+                player::projectRootWeight(armsAnimationFrame) * armsAnimationFrame.thirdPersonBodyPitchDegrees,
             view != nullptr ? cameraRig_.view.yawDegrees - view->yawDegrees : 0.0F,
         };
         const auto grip = presentedWeaponId() == "sidearm_01" ? player::PlayerGripPose::Sidearm :
@@ -1043,19 +1121,7 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
             *firstPersonPresentation_->rightGripWorld, *firstPersonPresentation_->leftGripWorld};
         handTargets->projectRifleGrip = projectRig && firstPersonPresentation_->weaponAssetId == dev::kProjectReadyWeaponAssetId;
         handTargets->projectSupportRelease = firstPersonPresentation_->projectSupportRelease;
-        const auto& player = presentationDesc.player;
-        if (a1Rifle && player.movementMode == movement::MovementMode::WallRunning && player.hasWallRunContact &&
-            player.weapon.adsAlpha <= .001F && player.adsAlpha <= .001F && !player.weapon.reloading &&
-            player.animation.reloadAlpha <= .001F && player.animation.fireAlpha <= .001F && !wallRunPanelId_.empty()) {
-            const auto normal = player.movementTech.wallRunNormal;
-            const auto right = player::viewVectors(player.view).horizontalRight;
-            const auto* panel = dev::findPrimitive(greyboxWorld_, wallRunPanelId_);
-            if (panel && panel->kind == dev::GreyboxPrimitiveKind::WallRunPanel && panel->blocksMovement &&
-                normal.x * right.x + normal.z * right.z > .7F) {
-                handTargets->supportWall = player::A1SupportWall{panel->center, panel->halfExtents, normal,
-                    player.animation.wallRunAlpha};
-            }
-        }
+        player::applyTraversalContacts(*handTargets, armsAnimationFrame, presentationDesc.player.weapon, supportWall_);
         if (presentationDesc.a1MatchPrimary || presentationDesc.projectRifleReady) {
             animator.fitElbowPolesToHands(*handTargets);
         } else if (a1Rifle) {
@@ -1141,16 +1207,25 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     if (options_.profileMatch) matchProfile_.previousFrame = frameStart;
     auto setupTimer = measureMatchPhase(matchProfile_.cpu.frameSetupMs);
     const auto previousScreen = menu_.screen();
+    const bool wasTrainingPaused = menu_.trainingPaused();
+    const bool canReturnToLobby = !options_.lockDevRange && options_.authoredMap.empty();
     const bool acceptingGameplayInput = menu_.gameplayActive() && !uiConfirmReleasePending_;
     window_.pollEvents(input_);
     if (!fixedFacilityProfile && !options_.scriptedReference()) { actions_.update(window_.inputSnapshot()); }
     auto menuPointer = buildMenuPointerState(window_, actions_);
     if (options_.runPrivateMatchSmoke) drivePrivateSmokeInput(menuPointer, context.frameIndex);
+    if (options_.runInteractionProbe) {
+        interactionProbe_.advance(context.frameIndex, actions_, menuPointer, menu_, devConsole_.isOpen());
+        if (context.frameIndex >= 2400) interactionProbe_.inRange(actions_, menuPointer, menu_);
+        if (interactionProbe_.complete) uiQuitRequested_ = true;
+    }
     const bool consoleInput = !options_.scriptedReference() &&
         devConsole_.update(actions_, menuPointer, previousScreen == ui::GameScreen::MainMenu);
     if (consoleInput && !devConsole_.isOpen()) uiConfirmReleasePending_ = true;
-    if (uiConfirmReleasePending_ && !actions_.stateOrDefault(input::actions::MenuConfirm).down &&
-        !actions_.stateOrDefault(input::actions::Fire).down) uiConfirmReleasePending_ = false;
+    const bool activationHeld = actions_.stateOrDefault(input::actions::MenuConfirm).down ||
+        actions_.stateOrDefault(input::actions::Fire).down;
+    const bool backHeld = actions_.stateOrDefault(input::actions::MenuBack).down;
+    if (uiConfirmReleasePending_ && !activationHeld && !backHeld) uiConfirmReleasePending_ = false;
 #if NEMISIS_HAS_RMLUI
     if (uiShowcase_) {
         const auto action = uiShowcase_->update(context.deltaSeconds, window_.inputSnapshot(), actions_, window_.width(), window_.height());
@@ -1166,9 +1241,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     } else
 #endif
     if (!consoleInput) {
-        if (greyboxWorld_.authored) {
-            if (actionPressed(actions_, input::actions::MenuBack)) uiQuitRequested_ = true;
-        } else menu_.update(actions_, settings_, activeLoadout_, attachmentRegistry_, menuPointer);
+        menu_.update(actions_, settings_, activeLoadout_, attachmentRegistry_, menuPointer, canReturnToLobby);
     }
     if (menu_.consumeLocalDuelRequest()) {
         options_.matchHost = "127.0.0.1";
@@ -1178,8 +1251,18 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     } else if (matchRequested() && menu_.screen() == ui::GameScreen::MainMenu) {
         leaveFacilityMatch();
     }
+    // Keep the park resident across a network join. Local play releases it before map streaming.
+    if (lobbyStageActive_ && menu_.screen() != ui::GameScreen::MainMenu &&
+        (!options_.localMatchPort || (facilityMatch_ && facilityMatch_->authoritative().phase != net::MatchPhase::Waiting))) {
+        lobbyStage_.release(renderer_);
+        lobbyStageActive_ = false;
+    }
     bool playableResourcesReady = true;
     if (options_.fullGame && !options_.runMenuFlowSmoke) {
+        if (greyboxWorld_.authored && !menu_.gameplayActive() && !menu_.trainingPaused()) {
+            releaseAurelia();
+            greyboxWorld_ = dev::createDevRangeGreyboxWorld();
+        }
         playableResourcesReady = updatePlayableResourceLoading();
     } else if (options_.fullGame && previousScreen == ui::GameScreen::Loading && menu_.loadingPlayableMap()) {
         // The fixed-stage diagnostic remains synchronous; ordinary deployments
@@ -1191,10 +1274,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     advanceMenuFlowSmoke(context);
     if (menu_.gameplayActive() && menu_.screen() != previousScreen) {
         enterPlayableMap();
-        uiConfirmReleasePending_ = actions_.stateOrDefault(input::actions::MenuConfirm).down ||
-            actions_.stateOrDefault(input::actions::Fire).down;
     }
-    if (acceptingGameplayInput && !consoleInput && menu_.screen() == previousScreen && !uiConfirmReleasePending_) {
+    if (menu_.gameplayActive() && (menu_.screen() != previousScreen || wasTrainingPaused)) {
+        uiConfirmReleasePending_ = activationHeld || (wasTrainingPaused && backHeld);
+    }
+    if (acceptingGameplayInput && menu_.gameplayActive() && !consoleInput && menu_.screen() == previousScreen && !uiConfirmReleasePending_) {
         const auto slots = matchRequested() ? input::WeaponSlots::PrimaryAndSidearm : input::WeaponSlots::All;
         gameplayInputBuffer_.captureFrame(actions_, settings_, slots);
     } else {
@@ -1202,28 +1286,40 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     }
     if (!matchRequested()) {
         syncRuntimeLoadout();
-        if (!fixedFacilityProfile && !options_.scriptedReference()) { persistUserSettingsIfChanged(); }
     }
-    if (!consoleInput && !matchRequested() && menu_.gameplayActive() && actionPressed(actions_, input::actions::ResetRange)) {
+    if (!fixedFacilityProfile && !options_.scriptedReference() && (!matchRequested() || wasTrainingPaused))
+        persistUserSettingsIfChanged();
+    if (!wasTrainingPaused && !consoleInput && !matchRequested() && menu_.gameplayActive() && actionPressed(actions_, input::actions::ResetRange)) {
         resetDevRangeState();
     }
     if (!consoleInput && greyboxWorld_.prototype && menu_.gameplayActive() && actionPressed(actions_, input::actions::TogglePrototypeTime)) {
         options_.prototypeNight = !options_.prototypeNight;
         greyboxWorld_.night = options_.prototypeNight;
     }
-    if (!greyboxWorld_.authored && !consoleInput && menu_.screen() == ui::GameScreen::DevRange && actionPressed(actions_, input::actions::CycleDrillVariant)) {
+    if (!wasTrainingPaused && !matchRequested() && !greyboxWorld_.authored && !consoleInput &&
+        menu_.gameplayActive() && menu_.screen() == ui::GameScreen::DevRange &&
+        actionPressed(actions_, input::actions::CycleDrillVariant)) {
+        const bool leavingCourse = devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab;
         dev::cycleDevRangeDrillVariant(devRangeSession_, devRangeTuning_);
-        dev::configureDevTargetRangeForDrillVariant(targetRange_, devRangeSession_.drill.variant);
+        if (leavingCourse || devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
+            resetDevRangeState();
+        } else {
+            dev::configureDevTargetRangeForDrillVariant(targetRange_, devRangeSession_.drill.variant);
+        }
     }
     syncRelativeMouseMode();
+    if (greyboxWorld_.authored) {
+        window_.setTitle("NEMISIS | " + greyboxWorld_.id + (menu_.trainingPaused() ? " / Pause" : ""));
 #if NEMISIS_HAS_RMLUI
-    window_.setTitle(greyboxWorld_.authored ? "NEMISIS | " + greyboxWorld_.id : (uiShowcase_ ? "NEMISIS | UI Showcase" : menu_.title()));
-#else
-    window_.setTitle(greyboxWorld_.authored ? "NEMISIS | " + greyboxWorld_.id : menu_.title());
+    } else if (uiShowcase_) {
+        window_.setTitle("NEMISIS | UI Showcase");
 #endif
+    } else {
+        window_.setTitle(menu_.title());
+    }
 
     if (!fixedFacilityProfile && !options_.cameraSurvey()) {
-        for (const auto& event : configRegistry_.pollReloadsIfDue(std::chrono::steady_clock::now())) {
+        for (const auto& event : configRegistry_.takeCompleted()) {
             if (event.loaded) {
                 applyConfig(event.name);
                 novacore::core::logInfo("game", "Reloaded config: " + event.name);
@@ -1231,6 +1327,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 novacore::core::logWarning("game", "Config reload failed: " + event.name);
             }
         }
+        // Finish reading every changed document before handing the registry back.
+        configRegistry_.requestIfDue(std::chrono::steady_clock::now());
     }
 
     if (menu_.gameplayActive()) {
@@ -1253,11 +1351,37 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     frameInfo.worldMeshRangeCulling = !options_.profileNoRanges;
     frameInfo.gpuTimingEnabled = fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
     frameInfo.cpuTimingEnabled = options_.profileMatch;
-    frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck;
-    frameInfo.bloomStrength = settings_.video.bloomEnabled ? renderTuning_.bloomStrength : 0.0F;
+    frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck ||
+        options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke;
+    frameInfo.bloomStrength = renderTuning_.bloomStrength;
     frameInfo.bloomThreshold = renderTuning_.bloomThreshold;
-    frameInfo.clearColor = menu_.gameplayActive() ? devSandbox_.clearColor() : menu_.clearColor();
-    if (menu_.gameplayActive()) {
+    // The map and its initial poses must reach the screen before the waiting room can replace them.
+    const bool waitingRoom = lobbyMapConfirmed_ && facilityMatch_ && !facilityMatch_->isPrivateMatch() &&
+        facilityMatch_->authoritative().phase == net::MatchPhase::Waiting && !options_.profileMatch &&
+        !options_.matchCombatCheck && facilityMatch_->negotiatedWorld();
+    bool lobbyVisible = false;
+    if ((menu_.screen() == ui::GameScreen::MainMenu || waitingRoom) &&
+        !window_.isHeadless() && renderer_.backendName() == "vulkan-world"
+#if NEMISIS_HAS_RMLUI
+        && !uiShowcase_
+#endif
+    ) {
+        ui::LobbyParty party{activeLoadout_.weaponId};
+        if (waitingRoom) party.seatPeers(facilityMatch_->authoritative(), facilityMatch_->slot(), facilityMatch_->lobbyMembers());
+        lobbyStageActive_ = true;
+        lobbyVisible = lobbyStage_.append(frameInfo, renderer_, party.members(), settings_.video,
+            static_cast<float>(context.deltaSeconds), settings_.video.reducedMotion, menu_.operatorPreviewYaw());
+    }
+    if (options_.runInteractionProbe && lobbyVisible) interactionProbe_.stageReady = true;
+    const bool showWorld = !lobbyVisible && (menu_.gameplayActive() || menu_.trainingPaused());
+    const auto weather = devConsole_.advanceWeather(context.deltaSeconds,
+        {renderTuning_.rainFilm, renderTuning_.snowCover},
+        dev::surfaceStatus(showWorld && greyboxWorld_.authored, matchRequested(),
+                           settings_.video.atmosphericEffectsEnabled, greyboxWorld_.authoredMeshes.hasOutdoorReceivers));
+    const bool nysaWalkthrough = !options_.prototypeLayout.empty() && greyboxWorld_.id == "nysa" &&
+        !matchRequested() && !options_.cameraSurvey();
+    if (!lobbyVisible) frameInfo.clearColor = showWorld ? devSandbox_.clearColor() : menu_.clearColor();
+    if (showWorld) {
         frameInfo.directionalShadows = renderTuning_.directionalShadows;
         frameInfo.directionalShadows.enabled |= options_.directionalShadows;
         frameInfo.materialTexturesEnabled = options_.materialTextures || renderTuning_.materialTexturesEnabled;
@@ -1266,6 +1390,15 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             frameInfo.skyEnvironmentReflectionsEnabled = frameInfo.materialTexturesEnabled && renderTuning_.facilitySkyReflections;
         }
         auto renderPlayer = currentPlayerRenderState();
+        if (nysaWalkthrough || (greyboxWorld_.authored && !matchRequested() && render::isLandscapeStudy(greyboxWorld_.id))) {
+            // Preserve the actual walk camera without attaching a preview rig to the lens.
+            if (renderPlayer.hasCameraRig) {
+                renderPlayer.view = renderPlayer.cameraView;
+                renderPlayer.position = renderPlayer.cameraPosition - novacore::math::Vec3{0, 1.65F, 0};
+            }
+            renderPlayer.hasCameraRig = false;
+            renderPlayer.hasMovementState = false;
+        }
         if (options_.cameraSurvey()) {
             const auto camera = options_.a1ShowcaseSurvey ? dev::a1ShowcaseCamera(context.tickIndex) : dev::loreSurveyCamera(
                 options_.prototype->slug, context.tickIndex, options_.prototypeColonySurvey).value();
@@ -1305,12 +1438,28 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 usesProjectRifleReady(),
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
                 cameraTravelOffset,
+                false,
+                weather.rainFilm,
+                weather.snowCover,
             });
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
         if (menu_.screen() == ui::GameScreen::OuterFacility && greyboxWorld_.prototype == nullptr) {
             frameInfo.lighting.heightFog = renderTuning_.facilityHeightFog;
         }
 #endif
+        // Share the Studio daylight and panorama treatment without taking
+        // over the play camera, character, HUD or network presentation.
+        const bool nysaLocalPlay = options_.fullGame && greyboxWorld_.id == "nysa" &&
+            !options_.localMatchPort && !options_.profileRange && !options_.cameraSurvey() && !options_.prototypeReferenceRun;
+        if (nysaWalkthrough || nysaLocalPlay) {
+            render::applyNysaWalkthrough(frameInfo, greyboxWorld_.studioObjects.objects,
+                static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
+                greyboxWorld_.night, settings_.video.atmosphericEffectsEnabled);
+        } else if (greyboxWorld_.authored && !matchRequested()) {
+            render::applyShowcaseAtmosphere(frameInfo, greyboxWorld_.id, greyboxWorld_.authoredMeshes.instances,
+                static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
+                settings_.video.atmosphericEffectsEnabled);
+        }
         projectFPSBodySubmitted_ |= latestDevRangeRenderStats_.projectFPSBodyActive;
         projectFPSArmsSubmitted_ |= latestDevRangeRenderStats_.projectFPSArmsActive;
         if (options_.projectFPSPreview) { ++projectFPSRenderFrames_; }
@@ -1332,17 +1481,20 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         combatFrame = drawFacilityMatch(frameInfo);
         auto hudTimer = measureMatchPhase(matchProfile_.cpu.hudMs);
         ui::fitInterfaceCanvas(frameInfo, backendStats, rectStart, lineStart, textStart, settings_.video.hudScale);
-    } else
+    }
+    const bool matchHud = facilityMatch_ && menu_.gameplayActive();
+    if ((!matchHud || menu_.debugOverlayEnabled())
 #if NEMISIS_HAS_RMLUI
-    if (!uiShowcase_)
+        && !uiShowcase_
 #endif
-    if (greyboxWorld_.authored) {
-        const auto w = static_cast<float>(std::max(1, window_.width()));
-        const auto h = static_cast<float>(std::max(1, window_.height()));
-        frameInfo.debugRects.push_back({w*0.5F-4,h*0.5F,9,1,{1,1,1,1}});
-        frameInfo.debugRects.push_back({w*0.5F,h*0.5F-4,1,9,{1,1,1,1}});
-        frameInfo.debugTexts.push_back({12,12,2,{1,1,1,1},"AUTHORED MAP | P RESET | ESC EXIT"});
-    } else if (!options_.cameraSurvey()) menu_.appendRenderCommands(
+    ) {
+    if ((nysaWalkthrough || !options_.authoredMap.empty()) && menu_.gameplayActive() &&
+        !menu_.debugOverlayEnabled() && !options_.cameraSurvey()) {
+        const auto firstRect = frameInfo.debugRects.size(), firstLine = frameInfo.debugLines.size();
+        const auto firstText = frameInfo.debugTexts.size();
+        appendWorldBadge(frameInfo, greyboxWorld_.id, nysaWalkthrough, greyboxWorld_.night);
+        ui::fitInterfaceCanvas(frameInfo, backendStats, firstRect, firstLine, firstText);
+    } else if (!options_.cameraSurvey() && !options_.traversalCheck) menu_.appendRenderCommands(
         frameInfo,
         devSandbox_.latestSample(),
         greyboxWorld_,
@@ -1360,10 +1512,18 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         accountStats_,
         (usesProjectRig() && options_.projectRifleReady)
             ? player::projectRifleAimWeight(cameraRig_.adsAlpha) : 0.0F,
-        !devConsole_.isOpen());
+        !devConsole_.isOpen(), matchHud);
+    }
     const bool practiceTargets = menu_.gameplayActive() && !matchRequested() && !greyboxWorld_.prototype && !greyboxWorld_.authored;
     const auto* privateFrame = facilityMatch_ && facilityMatch_->isPrivateMatch() ? &facilityMatch_->authoritative() : nullptr;
     const auto originalLineCount = frameInfo.worldLines.size();
+    render::applyVideoSettings(frameInfo, settings_.video, showWorld || lobbyVisible, !matchRequested(), backendStats.linearHdrActive);
+    if (greyboxWorld_.authored && !greyboxWorld_.authoredMeshes.instances.empty())
+        frameInfo.materialTexturesEnabled = true;
+    if (menu_.debugOverlayEnabled() && menu_.debugPage() == ui::DebugPage::Rendering) {
+        frameInfo.gpuTimingEnabled = true;
+        frameInfo.cpuTimingEnabled = true;
+    }
     devConsole_.apply(frameInfo, practiceTargets ? &targetRange_ : nullptr, privateFrame,
                       privateFrame ? facilityMatch_->slot() : 0);
     if (options_.runPrivateMatchSmoke && privateFrame && consoleSmokeStep_ == 8) {
@@ -1378,6 +1538,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             throw std::runtime_error("Private console shader selection did not reach the renderer");
 #endif
     }
+    if (devConsole_.isOpen()) {
+        // Flat overlay primitives render before text. Retire the obscured menu as a group
+        // so its labels cannot bleed through an opaque console panel.
+        frameInfo.debugRects.clear();
+        frameInfo.debugLines.clear();
+        frameInfo.debugTexts.clear();
+        frameInfo.menuBackdropBlur = 0;
+    }
     devConsole_.draw(frameInfo,backendStats,menu_.screen() == ui::GameScreen::MainMenu,practiceTargets || privateFrame);
 #if NEMISIS_HAS_RMLUI
     auto fontTimer = measureMatchPhase(matchProfile_.cpu.hudMs);
@@ -1385,55 +1553,83 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         uiShowcase_->render(frameInfo.ui);
     } else if (interfaceFont_ && backendStats.uiGeometryReady) {
         const bool frontEnd = menu_.screen() == ui::GameScreen::MainMenu || menu_.screen() == ui::GameScreen::Loading;
-        if (frontEnd) {
+        const bool loadingPark = menu_.loadingPlayableMap() &&
+            menu_.loadingTarget() == ui::GameScreen::OuterFacility && menu_.aureliaSelected();
+        if (!devConsole_.isOpen() && (loadingPark ||
+            (menu_.screen() == ui::GameScreen::MainMenu && menu_.tab() == ui::MenuTab::Loadout))) {
             if (!menuArtwork_) menuArtwork_ = std::make_unique<ui::MenuArtwork>("assets/ui");
-            const bool showPage = menu_.screen() == ui::GameScreen::MainMenu && !devConsole_.isOpen() &&
-                                      !menu_.debugOverlayEnabled();
             menuArtwork_->submit(frameInfo, static_cast<int>(backendStats.swapchainWidth),
-                static_cast<int>(backendStats.swapchainHeight), showPage ? std::optional(menu_.tab()) : std::nullopt,
-                activeLoadout_.weaponId);
+                static_cast<int>(backendStats.swapchainHeight), menu_.tab(), activeLoadout_.weaponId, loadingPark);
         }
         interfaceFont_->submit(frameInfo, static_cast<int>(backendStats.swapchainWidth),
-            static_cast<int>(backendStats.swapchainHeight), frontEnd);
+            static_cast<int>(backendStats.swapchainHeight), frontEnd || menu_.trainingPaused());
     }
     fontTimer.finish();
 #endif
-    if (greyboxWorld_.authored && !greyboxWorld_.authoredMeshes.instances.empty())
-        frameInfo.materialTexturesEnabled=true;
     const auto submitStart = options_.profileRange ? Clock::now() : Clock::time_point{};
     auto renderTimer = measureMatchPhase(matchProfile_.cpu.rendererWallMs);
     renderer_.beginFrame(frameInfo);
     renderer_.endFrame();
     if (greyboxWorld_.authored&&!greyboxWorld_.authoredMeshes.instances.empty()&&renderer_.meshResourceStats().failedResources)
         throw std::runtime_error("Authored map mesh GPU upload failed; inspect renderer diagnostics");
-    if (options_.authoredVulkanSmoke && !authoredVulkanSmokePassed_) {
+    if ((options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke) && !authoredVulkanSmokePassed_) {
         const auto stats=renderer_.backendFrameStats();
         if (stats.submittedFrames>=3 && stats.swapchainReady &&
-            (greyboxWorld_.authoredMeshes.instances.empty()||renderer_.meshResourceStats().pendingUploadResources==0)) {
+            ((!options_.prototypeLayoutSmoke && greyboxWorld_.authoredMeshes.instances.empty()) ||
+             renderer_.meshResourceStats().pendingUploadResources==0)) {
+            if (options_.prototypeLayoutSmoke) {
+                const auto draws = [&](std::string_view id) { return std::ranges::any_of(frameInfo.worldMeshes,
+                    [&](const auto& mesh) { return mesh.assetId == id; }); };
+                if (!greyboxWorld_.prototype || renderer_.meshResourceStats().failedResources ||
+                    !stats.worldMeshVisibility.indexedDraws || !stats.worldMeshVisibility.submittedIndices ||
+                    !draws(greyboxWorld_.prototype->core) || !draws(greyboxWorld_.prototype->detail) ||
+                    !draws(greyboxWorld_.prototype->sky))
+                    throw std::runtime_error("Nysa-3 prototype Vulkan smoke: missing full-map draws");
+            }
             if (renderer_.backendName()!="vulkan-world" || stats.pipelineCreateFailureCount ||
-                stats.lastWorldBoxCount!=frameInfo.worldBoxes.size() || stats.lastWorldBoxCount<greyboxWorld_.primitives.size())
+                stats.lastWorldBoxCount!=frameInfo.worldBoxes.size())
                 throw std::runtime_error("Authored Vulkan smoke: actual world draw submission failed");
             for (const auto& box:greyboxWorld_.primitives) {
+                if (options_.prototypeLayoutSmoke && !box.studioAddition) continue;
                 const auto visible=std::ranges::any_of(frameInfo.worldBoxes,[&](const auto& draw) {
                     return (draw.center-box.center).lengthSquared()<0.000001F &&
                            (draw.halfExtents-box.halfExtents).lengthSquared()<0.000001F;
                 });
                 const auto* collider=staticCollision_.findStaticCollider(box.id);
-                if (!visible || (collider!=nullptr)!=box.blocksMovement ||
+                if ((!box.rendersAsMesh && !visible) || (collider!=nullptr)!=box.blocksMovement ||
                     (collider && ((collider->center-box.center).lengthSquared()>0.000001F ||
                                    (collider->halfExtents-box.halfExtents).lengthSquared()>0.000001F)))
                     throw std::runtime_error("Authored Vulkan smoke: render/collider parity failed for "+box.id);
             }
+            const dev::ErbaDrawDistance erbaDetail{greyboxWorld_.id, frameInfo.camera3D};
             for (const auto& object:greyboxWorld_.authoredMeshes.instances) {
                 const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
                 const auto found=devMeshResources_.find(nemisis::world::authoredMeshResourceId(mesh.assetId));
+                const auto* box = dev::findPrimitive(greyboxWorld_, object.id);
                 if (found==devMeshResources_.end()||!found->second.isValid()||
-                    staticCollision_.findStaticCollider(object.id))
+                    ((!box || !box->rendersAsMesh) && staticCollision_.findStaticCollider(object.id)))
                     throw std::runtime_error("Authored static mesh resource/collision contract failed: "+object.id);
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+                if (nysaWalkthrough && render::isNysaPanorama(mesh.assetId)) {
+                    const auto background = [](const auto& draw) { return render::isNysaPanorama(draw.assetId); };
+                    const auto sky = std::ranges::find_if(frameInfo.worldMeshes, background);
+                    if (sky == frameInfo.worldMeshes.end() || !sky->skyPanorama ||
+                        std::ranges::count_if(frameInfo.worldMeshes, background) != 1)
+                        throw std::runtime_error("Nysa preview requires exactly one camera panorama");
+                    continue;
+                }
+#endif
+                const auto detail = erbaDetail(object, mesh);
+                // A manual placement can share this exact position and mesh.
+                // Check the resource above and the transform of every expected draw.
+                if (!detail.visible()) continue;
+                auto expectedScale = mesh.scale;
+                expectedScale.y *= detail.heightScale;
                 const auto visible=std::ranges::any_of(frameInfo.worldMeshes,[&](const auto& draw) {
                     return draw.mesh==found->second&&draw.assetId==mesh.assetId&&
                         (draw.position-object.position).lengthSquared()<0.000001F&&
-                        (draw.scale-mesh.scale).lengthSquared()<0.000001F&&
+                        (draw.scale-expectedScale).lengthSquared()<0.000001F&&
+                        (detail.castsShadow || !draw.castsShadow)&&
                         draw.pitchDegrees==mesh.rotationDegrees.x&&draw.yawDegrees==mesh.rotationDegrees.y&&
                         draw.rollDegrees==mesh.rotationDegrees.z;
                 });
@@ -1441,6 +1637,25 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             }
             if (stats.lastWorldMeshCount!=frameInfo.worldMeshes.size())
                 throw std::runtime_error("Authored mesh submission count mismatch");
+            novacore::core::logInfo("game", "Authored lighting: shadow_casters=" +
+                std::to_string(stats.lastDirectionalShadowCasterDrawCount) +
+                " shadow_indices=" + std::to_string(stats.lastDirectionalShadowMeshIndexCount) +
+                " environment_draws=" + std::to_string(stats.lastSkyEnvironmentDrawCount));
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+            // World edits may move every emitter outside the frustum.
+            novacore::core::logInfo("game", "Atmospheric particles recorded=" +
+                std::to_string(stats.lastAtmosphericParticleCount));
+#endif
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+            novacore::core::logInfo("game", "FXAA supported=" + std::to_string(stats.fxaaSupported) +
+                " requested=" + std::to_string(stats.fxaaRequested) + " active=" + std::to_string(stats.fxaaActive));
+#endif
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+            novacore::core::logInfo("game", "Material anisotropy supported=" +
+                std::to_string(stats.materialAnisotropySupported) + " enabled=" +
+                std::to_string(stats.materialAnisotropyEnabled) + " draws=" +
+                std::to_string(stats.lastMaterialAnisotropicDrawCount));
+#endif
             authoredVulkanSmokePassed_=true;
             novacore::core::logInfo("game","Authored Vulkan smoke passed: world="+greyboxWorld_.id+
                 " spawn="+greyboxWorld_.playerSpawnId+" frames="+std::to_string(stats.submittedFrames)+
@@ -1450,6 +1665,10 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 " mesh_assets="+std::to_string(greyboxWorld_.authoredMeshes.assets.size())+
                 " color_box_draws="+std::to_string(stats.lastWorldBoxDrawCount)+
                 " mesh_indices_saved_by_lod="+std::to_string(stats.worldMeshVisibility.lodReducedIndices));
+            if (options_.prototypeLayoutSmoke)
+                novacore::core::logInfo("game", "Nysa-3 prototype Vulkan smoke passed: core, detail, sky; indexed_draws="
+                    + std::to_string(stats.worldMeshVisibility.indexedDraws) + " indices=" + std::to_string(stats.worldMeshVisibility.submittedIndices)
+                    + " studio_objects=" + std::to_string(greyboxWorld_.studioObjects.objects.size()));
             uiQuitRequested_=true;
         }
     }
@@ -1479,6 +1698,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                       << camera.rollDegrees << ',' << camera.verticalFovDegrees << '\n';
         }
         novacore::animation::Mat4 right, left;
+        if (options_.traversalCheck) {
+            dev::traceTraversalCheck(traversalWitnesses_, latestCharacterAnimationFrame_,
+                                     skeletalArmsAnimator_.stats().handConstraints, frameInfo.camera3D.rollDegrees,
+                                     frameInfo.camera3D.verticalFovDegrees, context.tickIndex);
+        }
         const bool m4 = usesProjectRifleReady();
         if (!pose || !pose->rightGripWorld || !pose->leftGripWorld ||
             !skeletalArmsAnimator_.socketTransform(m4 ? "socket_palm_r" : "socket_hand_r", right) ||
@@ -1560,6 +1784,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             ? ui::GameScreen::DevRange : ui::GameScreen::OuterFacility) &&
         facilityMatch_->authoritative().phase == net::MatchPhase::Waiting && prepareMatchRoster()) {
         facilityMatch_->confirmMapReady();
+        lobbyMapConfirmed_ = true;
         if (options_.profileMatch) matchProfile_.readyTick = facilityMatch_->authoritative().tick;
     }
     if (options_.runDeploymentSmoke) {
@@ -1592,14 +1817,31 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 }
                 menu_.showLoadingScreen(ui::GameScreen::DevRange);
                 deploymentSmokeStage_ = 3;
-            } else if (deploymentSmokeStage_ == 3) {
+            } else if (deploymentSmokeStage_ == 3 || deploymentSmokeStage_ == 5) {
+                for (const auto id : assets::requiredDevSandboxRenderableAssetIds()) {
+                    if (!devMeshResources_.contains(std::string(id)))
+                        throw std::runtime_error("Missing mesh after entering Range: " + std::string(id));
+                }
                 menu_.showLoadingScreen(ui::GameScreen::OuterFacility);
-                deploymentSmokeStage_ = 4;
-            } else if (deploymentSmokeStage_ == 4) {
-                novacore::core::logInfo("game", "Deployment smoke complete: loading_frames=" +
-                    std::to_string(deploymentLoadingFrames_) + " worker_frames=" +
-                    std::to_string(deploymentWorkerFrames_) + " cancelled=1 range_only_deferred=1 switched=1 returned=1 map=" + greyboxWorld_.id);
-                uiQuitRequested_ = true;
+                ++deploymentSmokeStage_;
+            } else if (deploymentSmokeStage_ == 4 || deploymentSmokeStage_ == 6) {
+                const auto facility = assets::outerFacilityRenderableAssetIds();
+                for (const auto id : assets::requiredDevSandboxRenderableAssetIds()) {
+                    if (devMeshResources_.contains(std::string(id)) !=
+                        (std::ranges::find(facility, id) != facility.end())) {
+                        throw std::runtime_error("Incorrect mesh after returning to Facility: " + std::string(id));
+                    }
+                }
+                if (deploymentSmokeStage_ == 4) {
+                    menu_.showLoadingScreen(ui::GameScreen::DevRange);
+                    deploymentSmokeStage_ = 5;
+                } else {
+                    novacore::core::logInfo("game", "Deployment smoke complete: loading_frames=" +
+                        std::to_string(deploymentLoadingFrames_) + " worker_frames=" +
+                        std::to_string(deploymentWorkerFrames_) + " cancelled=1 range_only_deferred=1 switched=1 returned=1 map=" +
+                        greyboxWorld_.id + " cached_return=1");
+                    uiQuitRequested_ = true;
+                }
             }
         }
     }
@@ -1872,12 +2114,48 @@ bool GameApp::isHeadless() const {
     return window_.isHeadless();
 }
 
+// Own the authored handles only for this deployment. The renderer defers
+// retirement while submitted draws still reference the old world.
+void GameApp::releaseAurelia() {
+    pendingAurelia_.reset();
+    std::erase_if(devMeshResources_, [this](const auto& entry) {
+        if (!entry.first.starts_with(world::kAuthoredMeshPrefix)) return false;
+        renderer_.releaseMeshResource(entry.second);
+        return true;
+    });
+    rangeResourcesLoaded_ = playableResourcesLoaded_ = false;
+}
+
+bool GameApp::uploadAureliaBatch() {
+    // All GLB decoding has completed on the import worker. Submit a bounded
+    // batch between loading frames, with the same keys used by --map.
+    unsigned remaining = 4;
+    for (const auto& [id, mesh] : pendingAurelia_->authoredMeshes.assets) {
+        const auto key = world::authoredMeshResourceId(id);
+        if (devMeshResources_.contains(key)) continue;
+        const auto handle = renderer_.registerSharedStaticMesh(key, mesh);
+        if (!handle.isValid()) {
+            novacore::core::logWarning("game", "Aurelia mesh registration failed: " + id);
+            releaseAurelia();
+            menu_.showAureliaLoadError();
+            return false;
+        }
+        devMeshResources_.emplace(key, handle);
+        if (--remaining == 0) return false;
+    }
+    return true;
+}
+
 bool GameApp::updatePlayableResourceLoading() {
     const bool loading = menu_.loadingPlayableMap();
     const auto target = loading ? menu_.loadingTarget() : ui::GameScreen::MainMenu;
     const auto* prototype = target == ui::GameScreen::OuterFacility && menu_.prototypePreview()
         ? menu_.prototypePreview()->prototype : nullptr;
 
+    const bool aurelia = target == ui::GameScreen::OuterFacility && menu_.aureliaSelected();
+    if (pendingAurelia_ && !aurelia) releaseAurelia();
+    const bool sameImport = loading && target == importTarget_ && prototype == importPrototype_ &&
+                            aurelia == importingAurelia_;
     if (assetImportThread_.joinable() && importFinished_.load(std::memory_order_acquire)) {
         assetImportThread_.join();
         assetCatalogInitialized_ |= importResult_.catalogReady;
@@ -1889,48 +2167,81 @@ bool GameApp::updatePlayableResourceLoading() {
             }
         }
         const auto error = importResult_.error;
+        if (sameImport && !error && importResult_.aurelia)
+            pendingAurelia_ = std::move(importResult_.aurelia);
         importResult_ = {};
         if (error) {
-            if (loading && target == importTarget_ && prototype == importPrototype_) std::rethrow_exception(error);
+            if (sameImport && !aurelia) std::rethrow_exception(error);
+            if (sameImport) {
+                try { std::rethrow_exception(error); }
+                catch (const std::exception& e) { novacore::core::logWarning("game", e.what()); }
+                releaseAurelia();
+                menu_.showAureliaLoadError();
+                return false;
+            }
             try { std::rethrow_exception(error); }
             catch (const std::exception& e) { novacore::core::logWarning("game", std::string("Cancelled asset import: ") + e.what()); }
         }
     }
     if (assetImportThread_.joinable()) {
-        if (!loading || target != importTarget_ || prototype != importPrototype_) assetImportThread_.request_stop();
+        if (!sameImport) assetImportThread_.request_stop();
         return false;
     }
     if (!loading) return true;
 
     const bool facilityOnly = target == ui::GameScreen::OuterFacility;
     const auto requested = playableAssetIds(facilityOnly);
+    // The import worker has joined and this frame only draws the loading UI.
+    if (!greyboxWorld_.authored) {
+        const bool leavingGallery = rangeResourcesLoaded_ && (prototype || aurelia);
+        if (aurelia) physicsProps_.reset();
+        const PlayableMeshTransition transition{
+            .requested = requested,
+            .samePrototype = (aurelia && pendingAurelia_) || (prototype && greyboxWorld_.prototype == prototype),
+            .leavingGallery = leavingGallery,
+            .refreshPreview = leavingGallery && options_.projectFPSPreview,
+        };
+        if (const auto retired = transition.retireUnused(devMeshResources_, devAssetBindings_.meshCatalog(), renderer_)) {
+            if (transition.refreshPreview) previewResourcesRegistered_ = false;
+            rangeResourcesLoaded_ = playableResourcesLoaded_ = false;
+            novacore::core::logInfo("game", "Retired map mesh handles: " + std::to_string(retired));
+            return false;
+        }
+    }
     // Keep CPU work from an abandoned map cached, but upload only assets needed
     // by the current destination; unrelated pending meshes stay deferred.
     const auto next = std::ranges::find_if(pendingMeshRegistrations_, [&requested](std::string_view id) {
         return std::ranges::find(requested, id) != requested.end();
     });
-    if (next != pendingMeshRegistrations_.end()) {
-        const auto id = *next;
+    // Returning to a cached scene needs GPU registration, not a second
+    // import. Preserve the existing one-registration-per-frame pacing.
+    const auto cached = std::ranges::find_if(requested, [this](std::string_view id) {
+        return !devMeshResources_.contains(std::string(id)) && devAssetBindings_.meshCatalog().findByAssetId(id);
+    });
+    if (next != pendingMeshRegistrations_.end() || cached != requested.end()) {
+        const auto id = next != pendingMeshRegistrations_.end() ? *next : *cached;
         registerDevMeshResources(std::span<const std::string_view>{&id, 1}, false);
         if (!devMeshResources_.contains(std::string(id))) {
             throw std::runtime_error("Playable map mesh registration failed: " + std::string(id));
         }
-        pendingMeshRegistrations_.erase(next);
+        if (next != pendingMeshRegistrations_.end()) pendingMeshRegistrations_.erase(next);
         return false;
     }
-    if ((rangeResourcesLoaded_ || (facilityOnly && playableResourcesLoaded_)) &&
+    if (!aurelia && (rangeResourcesLoaded_ || (facilityOnly && playableResourcesLoaded_)) &&
         std::ranges::all_of(requested, [this](auto id) { return devMeshResources_.contains(std::string(id)); })) return true;
     std::vector<std::string_view> missing;
     for (const auto id : requested) {
         if (!devAssetBindings_.meshCatalog().findByAssetId(id)) missing.push_back(id);
     }
-    if (!assetCatalogInitialized_ || !missing.empty()) {
+    const bool readAurelia = aurelia && !pendingAurelia_;
+    if (!assetCatalogInitialized_ || !missing.empty() || readAurelia) {
+        importingAurelia_ = aurelia;
         importResult_ = {};
         importFinished_.store(false, std::memory_order_relaxed);
         importTarget_ = target;
         importPrototype_ = prototype;
         const bool needCatalog = !assetCatalogInitialized_;
-        assetImportThread_ = std::jthread([this, missing = std::move(missing), needCatalog](std::stop_token stop) {
+        assetImportThread_ = std::jthread([this, missing = std::move(missing), needCatalog, readAurelia](std::stop_token stop) {
             ImportResult result;
             try {
                 // Only the smoke holds its first worker long enough to prove
@@ -1944,6 +2255,14 @@ bool GameApp::updatePlayableResourceLoading() {
                     // here; neither the renderer nor the streamer is touched.
                     loadAssetCatalog();
                     result.catalogReady = true;
+                }
+                if (readAurelia && !stop.stop_requested()) {
+                    auto scene = std::make_unique<dev::GreyboxWorld>();
+                    if (auto error = world::loadAuthoredWorld("configs/maps/aurelia-study.world.json", assetCatalog_, *scene))
+                        throw std::runtime_error("Aurelia: " + *error);
+                    if (scene->id != "aurelia-study" || !scene->authored || scene->authoredMeshes.instances.empty())
+                        throw std::runtime_error("Aurelia: invalid playable world");
+                    if (!stop.stop_requested()) result.aurelia = std::move(scene);
                 }
                 for (const auto id : missing) {
                     if (stop.stop_requested()) break;
@@ -1972,6 +2291,7 @@ bool GameApp::updatePlayableResourceLoading() {
         registerDevMeshResources({}, true);
         return false;
     }
+    if (aurelia && !uploadAureliaBatch()) return false;
     finishPlayableResources(target);
     novacore::core::logInfo("game", "Map resources ready: " + loadedMapName(facilityOnly, menu_) +
         " total_meshes=" + std::to_string(devAssetSummary_.renderableAssetCount));
@@ -1979,6 +2299,17 @@ bool GameApp::updatePlayableResourceLoading() {
 }
 
 std::vector<std::string_view> GameApp::playableAssetIds(bool facilityOnly) const {
+    if (greyboxWorld_.authored || (facilityOnly && menu_.aureliaSelected())) {
+        // The document owns its scenery. Keep the selectable first-person
+        // loadouts and the player rig, without importing the training range.
+        std::vector<std::string_view> result;
+        for (const auto id : assets::outerFacilityRenderableAssetIds()) {
+            if (id.starts_with("wpn_") || (!options_.projectFPSPreview &&
+                (id == "chr_a1_fp_arms_01" || id == dev::kLocalPlayerBodyAssetId))) result.push_back(id);
+        }
+        if (options_.usesA1FieldKit()) result.push_back(dev::kVesperAssetId);
+        return result;
+    }
     const std::span<const std::string_view> base = facilityOnly ? assets::outerFacilityRenderableAssetIds()
         : std::span<const std::string_view>{assets::requiredDevSandboxRenderableAssetIds()};
     std::vector<std::string_view> result(base.begin(), base.end());
@@ -2020,6 +2351,21 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
         screen == ui::GameScreen::OuterFacility;
     const auto start = std::chrono::steady_clock::now();
     if (!assetCatalogInitialized_) { loadAssetCatalog(); assetCatalogInitialized_ = true; }
+    if (!greyboxWorld_.studioObjects.objects.empty() && greyboxWorld_.authoredMeshes.instances.empty()) {
+        if (auto error = world::loadStudioMeshInstances(greyboxWorld_.studioObjects, assetCatalog_, greyboxWorld_.authoredMeshes))
+            throw std::runtime_error(*error);
+    }
+    if (!greyboxWorld_.authoredMeshes.assets.empty()) {
+        // The CPU adapter imported and validated each distinct mesh once.
+        // Register these as static resources, independently of player rigs.
+        for (const auto& [id,mesh]:greyboxWorld_.authoredMeshes.assets) {
+            const auto key=nemisis::world::authoredMeshResourceId(id);
+            if (devMeshResources_.contains(key)) continue;
+            const auto handle=renderer_.registerSharedStaticMesh(key,mesh);
+            if (!handle.isValid()) throw std::runtime_error("Authored mesh registration failed: "+id);
+            devMeshResources_.emplace(key,handle);
+        }
+    }
     const auto requested = playableAssetIds(facilityOnly);
     if ((rangeResourcesLoaded_ || (facilityOnly && playableResourcesLoaded_)) &&
         std::ranges::all_of(requested, [this](auto id) { return devMeshResources_.contains(std::string(id)); })) return;
@@ -2071,18 +2417,7 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
     } else {
         registerDevMeshResources(missing);
     }
-    if (greyboxWorld_.authored) {
-        // The CPU adapter imported and validated each distinct mesh once.
-        // Register these as static resources, independently of player rigs.
-        for (const auto& [id,mesh]:greyboxWorld_.authoredMeshes.assets) {
-            const auto key=nemisis::world::authoredMeshResourceId(id);
-            if (devMeshResources_.contains(key)) continue;
-            const auto handle=renderer_.registerMeshResource(key,*mesh);
-            if (!handle.isValid()) throw std::runtime_error("Authored mesh registration failed: "+id);
-            devMeshResources_.emplace(key,handle);
-        }
-    }
-    novacore::core::logInfo("game", "Map resources ready: " + loadedMapName(facilityOnly, menu_) +
+    novacore::core::logInfo("game", "Map resources ready: " + (greyboxWorld_.authored?greyboxWorld_.id:loadedMapName(facilityOnly, menu_)) +
         " new_meshes=" + std::to_string(batch.renderableAssetCount) + " total_meshes=" + std::to_string(devAssetSummary_.renderableAssetCount) +
         " load_ms=" + std::to_string(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count()));
     finishPlayableResources(screen);
@@ -2090,7 +2425,7 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
 
 void GameApp::finishPlayableResources(ui::GameScreen screen) {
     const bool facilityOnly = (options_.fullGame || options_.localMatchPort) && screen == ui::GameScreen::OuterFacility;
-    if (options_.physicsProps && !physicsProps_) {
+    if (options_.physicsProps && !physicsProps_ && !(facilityOnly && menu_.aureliaSelected())) {
         physicsProps_ = std::make_unique<dev::DevRangeRigidBodies>();
         const auto* crate = devAssetBindings_.meshCatalog().findByAssetId("map_a2_cover_crate_01");
         const auto handle = devMeshResources_.find("map_a2_cover_crate_01");
@@ -2114,7 +2449,7 @@ void GameApp::loadAssetCatalog() {
         return;
     }
 
-    if (!options_.fullGame) { assetStreamer_.requestZone(assetCatalog_.devSandboxStreamingZone(), 0); }
+    if (!options_.fullGame && options_.authoredMap.empty()) { assetStreamer_.requestZone(assetCatalog_.devSandboxStreamingZone(), 0); }
     if (options_.projectFPSPreview) {
 #if defined(NEMISIS_PROJECT_FPS_PREVIEW)
         const auto manifest = std::filesystem::path("project-fps-candidate") /
@@ -2227,13 +2562,14 @@ void GameApp::loadUserSettings() {
 }
 
 void GameApp::persistUserSettingsIfChanged() {
-    if (greyboxWorld_.authored) return;
-    if (options_.projectFPSPreview && !options_.fullGame) { return; }
-    if (lastPersistedUserSettings_.settings == settings_ && lastPersistedUserSettings_.loadout == activeLoadout_) {
-        return;
-    }
-
-    settings::UserSettingsSnapshot snapshot{settings_, activeLoadout_};
+    // Match and map previews can equip a temporary kit. Never save it over the lobby selection.
+    if (options_.runInteractionProbe) return;
+    const bool transientKit = greyboxWorld_.authored || matchRequested() ||
+        (options_.projectFPSPreview && !options_.fullGame);
+    if (transientKit && !menu_.trainingPaused()) return;
+    const auto& savedKit = transientKit ? lastPersistedUserSettings_.loadout : activeLoadout_;
+    if (lastPersistedUserSettings_.settings == settings_ && lastPersistedUserSettings_.loadout == savedKit) return;
+    settings::UserSettingsSnapshot snapshot{settings_, savedKit};
     const auto result = settings::saveUserSettingsSnapshot(userSettingsPath_, snapshot);
     if (!result.ok()) {
         for (const auto& error : result.errors) {
@@ -2388,15 +2724,21 @@ void GameApp::syncMatchMap(net::MatchMap map) {
     else menu_.showDevRange();
     enterPlayableMap(world);
     displayedMatchWorld_ = world;
+    lobbyMapConfirmed_ = false;
 }
 
 void GameApp::enterPlayableMap(const dev::GreyboxWorld* matchWorld) {
-    loadPlayableResources(menu_.screen());
-    if (!greyboxWorld_.authored) {
+    if (pendingAurelia_ && !matchWorld && menu_.screen() == ui::GameScreen::OuterFacility && menu_.aureliaSelected()) {
+        greyboxWorld_ = std::move(*pendingAurelia_);
+        pendingAurelia_.reset();
+        novacore::core::logInfo("game", "Aurelia deployment: spawn=" + greyboxWorld_.playerSpawnId +
+            " authored_meshes=" + std::to_string(greyboxWorld_.authoredMeshes.instances.size()));
+    } else if (!greyboxWorld_.authored) {
         greyboxWorld_ = matchWorld ? *matchWorld : (menu_.screen() == ui::GameScreen::OuterFacility
             ? (menu_.prototypePreview() ? *menu_.prototypePreview() : dev::createOuterFacilityWorld()) : dev::createDevRangeGreyboxWorld());
         greyboxWorld_.night = options_.prototypeNight;
     }
+    loadPlayableResources(menu_.screen());
     if (!physicsProps_) { staticCollision_ = dev::buildGreyboxPhysicsWorld(greyboxWorld_); }
     dev::resetDevRangeSession(devRangeSession_);
     devSandbox_ = {};
@@ -2418,18 +2760,20 @@ void GameApp::resetDevRangeState() {
         dev::configureDevTargetRangeForDrillVariant(targetRange_, devRangeSession_.drill.variant);
     }
 
+    const auto spawnPosition = devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab
+        ? dev::kDevRangeCourseStart : greyboxWorld_.playerSpawn;
     if (auto* movementState = world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_);
         movementState != nullptr) {
         *movementState = {};
-        movementState->position = greyboxWorld_.playerSpawn;
+        movementState->position = spawnPosition;
     }
     if (auto* transform = world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_);
         transform != nullptr) {
-        transform->position = greyboxWorld_.playerSpawn;
+        transform->position = spawnPosition;
     }
     if (auto* cameraTransform = world_.getComponent<novacore::ecs::TransformComponent>(cameraEntity_);
         cameraTransform != nullptr) {
-        cameraTransform->position = greyboxWorld_.playerSpawn + novacore::math::Vec3{0.0F, 1.65F, 0.0F};
+        cameraTransform->position = spawnPosition + novacore::math::Vec3{0.0F, 1.65F, 0.0F};
     }
     if (auto* view = world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_);
         view != nullptr) {
@@ -2726,7 +3070,14 @@ dev::DevRangePlayerRenderState GameApp::currentPlayerRenderState() const {
     if (const auto* movementState = world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_);
         movementState != nullptr) {
         state.position = movementState->position;
-        if (movementState->crouched || movementState->mode == movement::MovementMode::Sliding) {
+        // The motor can shrink the capsule on the first slide tick.
+        // Follow the animated eye into a slide only where a standing capsule fits.
+        const bool enteringSlide = movementState->mode == movement::MovementMode::Sliding &&
+            latestCharacterAnimationFrame_.slideAlpha < 1.0F && usesProjectRig();
+        if ((movementState->crouched || movementState->mode == movement::MovementMode::Sliding) &&
+            !(enteringSlide && dev::canStandFromCrouch(
+                physicsProps_ ? physicsProps_->collisionWorld() : staticCollision_,
+                state.position, movementState->crouchFraction))) {
             stanceEyeCeiling = player::gameplayEyePosition(
                 state.position, movementState->mode, movementState->crouchFraction).y;
         }
@@ -2787,6 +3138,9 @@ dev::DevRangePlayerRenderState GameApp::currentPlayerRenderState() const {
             // Keep the head-excluded body and hands with the eye in low passages.
             state.projectStanceOffsetY = std::min(0.0F, stanceEyeCeiling - state.cameraPosition.y);
             state.cameraPosition.y += state.projectStanceOffsetY;
+            // Keep the eye on its animated socket with only the inertial
+            // residual. The skeletal gait already supplies the stride.
+            state.cameraPosition.y += cameraRig_.airEyeOffset - cameraRig_.landingEyeOffset;
         } else if (hasCharacterAnimationFrame_) {
             throw std::runtime_error("Project FPS animated eye attachment is unavailable");
         }

@@ -1,4 +1,6 @@
 #include "nemisis/GameApp.hpp"
+#include "MatchWeaponPresentation.hpp"
+#include "../player/locomotion/TraversalContacts.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/player/PlayerView.hpp"
 #include "nemisis/ui/UiCanvas.hpp"
@@ -97,6 +99,7 @@ void GameApp::leaveFacilityMatch() {
     privateMap_.reset();
     predictedMatchShot_.reset();
     displayedMatchWorld_ = nullptr;
+    lobbyMapConfirmed_ = false;
     releaseRemoteMatchResources();
     confirmedHitUntil_ = 0;
     confirmedEliminationUntil_ = 0;
@@ -137,7 +140,7 @@ void GameApp::drivePrivateSmokeInput(ui::MenuPointerState& pointer, std::uint64_
             throw std::runtime_error("Private console did not complete the input and restore sequence");
     }
     if (privateSmokeStage_ == 0 && frame >= 4 && menu_.screen() == ui::GameScreen::MainMenu) {
-        pointer = {470, 400, true, true, true, false};
+        pointer = {1034, 515, true, true, true, false};
         privateSmokeStage_ = 1;
         std::cout << "PRIVATE_MATCH_MENU submitted=" << renderer_.backendFrameStats().submittedFrames << '\n';
     } else if (privateSmokeStage_ == 1 && facilityMatch_ && facilityMatch_->isPrivateMatch() &&
@@ -157,21 +160,26 @@ void GameApp::drivePrivateSmokeInput(ui::MenuPointerState& pointer, std::uint64_
                          true, novacore::platform::InputDeviceKind::KeyboardMouse);
         actions_.update(escape);
         privateSmokeStage_ = 2;
-    } else if (privateSmokeStage_ == 2 && menu_.screen() == ui::GameScreen::MainMenu) {
+    } else if (privateSmokeStage_ == 2 && menu_.trainingPaused()) {
+        if (!facilityMatch_) throw std::runtime_error("Pause closed the private match");
+        pointer = {299, 505, true, true, true, false};
+        privateSmokeStage_ = 3;
+    } else if (privateSmokeStage_ == 3 && menu_.screen() == ui::GameScreen::MainMenu) {
         if (facilityMatch_ || privateMap_ || displayedMatchWorld_ || std::ranges::any_of(remoteMatchVisuals_,
                 [](const auto& visual) { return visual.mesh.isValid() || visual.animator || visual.resourcesPrepared; }))
             throw std::runtime_error("Private match retained operator or match state after Escape");
         std::cout << "PRIVATE_MATCH_EXIT menu=1 active_sessions=0 active_remote_meshes=0\n";
-        privateSmokeStage_ = 3;
+        privateSmokeStage_ = 4;
         uiQuitRequested_ = true;
     }
 }
 
 void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     if (!facilityMatch_) {
-        // Load the existing shared asset superset before admission.
-        // A slower disk must not stall network heartbeats after a map is announced.
-        loadPlayableResources(ui::GameScreen::DevRange);
+        // Only a network join has an unknown destination. Preload before the
+        // handshake so disk latency cannot interrupt its heartbeats. Private
+        // play has already loaded the selected map and player kit in the menu.
+        if (!privateMap_) loadPlayableResources(ui::GameScreen::DevRange);
         if (options_.a1MatchPresentation) {
             const std::array ids{dev::kA1ObserverAssetId, dev::kVesperAssetId};
             const auto binding = devAssetBindings_.bindMissingAssets(assetCatalog_, ids, ".");
@@ -204,7 +212,6 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     const auto oldTick = before.tick;
     const auto oldPhase = before.phase;
     const auto oldWeapon = facilityMatch_->predicted().weapon;
-    const auto oldHolstered = facilityMatch_->predicted().holstered;
     auto clientTimer = measureMatchPhase(matchProfile_.cpu.clientTickMs);
     const auto previousFeet = facilityMatch_->predicted().movement.position;
     const float previousCrouch = facilityMatch_->predicted().movement.crouchFraction;
@@ -234,24 +241,29 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     }
     const auto& actor = facilityMatch_->predicted();
     const auto& motion = actor.movement;
-    if (continuingLife && oldSlot == facilityMatch_->slot() && !oldState.health.eliminated) {
+    const bool sameLocalLife = continuingLife && oldSlot == facilityMatch_->slot() && !oldState.health.eliminated;
+    if (sameLocalLife) {
         confirmedCameraTravel_ = player::confirmedCameraTravel(predictedSweep, previousFeet, motion, previousCrouch);
-        if (motion.mode == movement::MovementMode::WallRunning && predictedSweep.nearWallRunSurface) {
-            wallRunPanelId_ = predictedSweep.wallPrimitiveId;
-        }
+        supportWall_ = player::confirmedSupportWall(greyboxWorld_, predictedSweep, motion);
     }
     *world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_) = motion;
     *world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_) = actor.view;
     *world_.getComponent<weapons::WeaponRuntimeState>(localPlayerEntity_) = actor.weapon;
     *world_.getComponent<player::PlayerHealthComponent>(localPlayerEntity_) = actor.health;
     world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_)->position = motion.position;
-    if (roundStarted || (oldState.health.eliminated && !actor.health.eliminated)) {
+    const bool resetPose = roundStarted || (oldState.health.eliminated && !actor.health.eliminated);
+    if (resetPose) {
         player::resetCameraRig(cameraRig_);
+    }
+    // Two accepted snapshots can straddle the entire eliminated interval.
+    // A new life must not inherit the previous weapon kick or reload blend.
+    if (resetPose || oldSlot != facilityMatch_->slot() || oldState.spawnTick != confirmed.spawnTick) {
         player::resetCharacterAnimation(characterAnimation_);
     }
     const auto camera = player::updateCameraRig(cameraRig_,{motion.position,motion.velocity,motion.mode,
         actor.view,actor.weapon,command.adsHeld,command.sprintHeld,command.tacticalSprintHeld,motion.crouchFraction,
-        1.0F/60.0F,settings_.gameplay.screenShakeScale,motion.wallRunNormal});
+        1.0F/60.0F,settings_.gameplay.screenShakeScale,motion.wallRunNormal,
+        predictedSweep.swept && motion.landedThisTick ? motion.lastLandingSpeed : 0.0F});
     const auto facing = player::viewVectors(actor.view);
     player::CharacterAnimationInput animation{motion.velocity,motion.mode,motion.tech,actor.weapon,
         camera.speed01,camera.rollDegrees,0.0F,1.0F/60.0F,motion.hasWallRunContact,command.adsHeld,
@@ -259,25 +271,24 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     animation.aimPitchDegrees = actor.view.pitchDegrees;
     animation.mantleProgress01 = std::clamp(
         motion.mantleProgressSeconds / std::max(.001F, movement_.tuning().mantleDurationSeconds), 0.0F, 1.0F);
-    const auto& previous = oldWeapon.weaponId == actor.weapon.weaponId ? oldWeapon : oldHolstered;
-    animation.weaponFired = actor.weapon.shotIndex > previous.shotIndex;
-    if (actor.health.eliminated || roundStarted || oldWeapon.weaponId != actor.weapon.weaponId)
-        predictedMatchShot_.reset();
-    if (snapshot.phase == net::MatchPhase::Playing && command.fireHeld && animation.weaponFired)
-        predictedMatchShot_ = std::pair{actor.weapon.weaponId, actor.weapon.shotIndex};
+    const auto fire = presentMatchWeapon(predictedMatchShot_, oldWeapon, actor.weapon, command, {
+        .simulated = predictedSweep.swept,
+        .sameLife = sameLocalLife,
+        .canShowFlash = snapshot.phase == net::MatchPhase::Playing && !actor.health.eliminated});
+    animation.weaponFired = fire.fired;
     latestCharacterAnimationFrame_ = player::updateCharacterAnimation(characterAnimation_,animation);
     hasCharacterAnimationFrame_ = true;
     pendingAnimationSeconds_ += 1.0F/60.0F;
-    weapons::FireResult fire{};
-    fire.fired = animation.weaponFired;
-    fire.startedReload = !oldWeapon.reloading && actor.weapon.reloading;
     const bool newHit = continuingLife && confirmed.hits > oldState.hits;
     const bool newElimination = continuingLife && confirmed.score > oldState.score;
     if (newHit) confirmedHitUntil_ = snapshot.tick + hitCueTicks;
     if (newElimination) confirmedEliminationUntil_ = snapshot.tick + eliminationCueTicks;
-    const auto queued = audio_.onTick({command.tick,fire,actor.weapon.weaponId == "ar_01" ? weapons::WeaponClass::AssaultRifle : weapons::WeaponClass::Sidearm,command.fireHeld,
-        newHit,newElimination,&motion,
-        std::span(latestCharacterAnimationFrame_.events).first(latestCharacterAnimationFrame_.eventCount)});
+    const auto weaponClass = actor.weapon.weaponId == "ar_01" ? weapons::WeaponClass::AssaultRifle
+                                                             : weapons::WeaponClass::Sidearm;
+    audio::TickAudio tickAudio{command.tick, fire, weaponClass, command.fireHeld, newHit, newElimination, &motion,
+        std::span(latestCharacterAnimationFrame_.events).first(latestCharacterAnimationFrame_.eventCount)};
+    filterMatchMotionAudio(tickAudio, predictedSweep.swept);
+    const auto queued = audio_.onTick(tickAudio);
     if (options_.matchCombatCheck && newHit) {
         const auto cue = newElimination ? audio::Cue::Elimination : audio::Cue::Hit;
         std::cout << "MATCH_FEEDBACK tick=" << snapshot.tick << " hits=" << confirmed.hits
@@ -371,7 +382,9 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
     std::optional<dev::FirstPersonPresentation> presentation;
     bool skinned = false;
     if (options_.a1MatchPresentation) {
-        if (!animator.samplePose(pose, elapsed)) return;
+        const auto root = remotePlayback_.sample(slot);
+        if (!animator.samplePose(pose, elapsed, {}, player::PlayerGripPose::Standard,
+                                 player::ObserverGaitRoot{root.position, root.yaw})) return;
         novacore::animation::Mat4 mount;
         if (!animator.socketTransform("socket_field_ready", mount)) throw std::runtime_error("Missing A1 spine equipment socket");
         dev::DevRangeRenderSceneDesc desc{};
@@ -385,8 +398,9 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
             desc.player.shotFeedback = dev::FirstPersonShotFeedback{input.weapon.weaponId, input.weapon.shotIndex};
         presentation = dev::evaluateA1ObserverEquipment(desc, mount, visual.sidearm);
         if (!presentation->rightGripWorld || !presentation->leftGripWorld) throw std::runtime_error("Missing A1 equipment grip sockets");
-        const player::PlayerHandTargets targets{player::firstPersonAttachmentMatrix(presentation->rig.arms),
+        player::PlayerHandTargets targets{player::firstPersonAttachmentMatrix(presentation->rig.arms),
             *presentation->rightGripWorld, *presentation->leftGripWorld};
+        player::applyTraversalContacts(targets, pose, input.weapon);
         poseTimer.finish();
         auto timer = measureMatchPhase(matchProfile_.cpu.remoteSkinMs);
         skinned = animator.skinPose(&targets, skinningOutput());
@@ -403,7 +417,7 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
         auto observerPose = pose;
         observerPose.upperBodyAlpha = 0.0F;
         const player::ProjectRifleAim aim{other.weapon.adsAlpha,
-            other.view.pitchDegrees + observerPose.thirdPersonBodyPitchDegrees, 0.0F};
+            other.view.pitchDegrees + player::projectRootWeight(observerPose) * observerPose.thirdPersonBodyPitchDegrees, 0.0F};
         const auto grip = visual.sidearm ? player::PlayerGripPose::Sidearm : player::PlayerGripPose::RifleSupport;
         if (!animator.samplePose(observerPose, elapsed, aim, grip)) return;
         novacore::animation::Mat4 eye, mount;
@@ -442,10 +456,11 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
 
         presentation = dev::evaluateFirstPersonPresentation(desc);
         if (!presentation->rightGripWorld || !presentation->leftGripWorld) return;
-        const player::PlayerHandTargets targets{
+        player::PlayerHandTargets targets{
             player::firstPersonAttachmentMatrix(presentation->rig.arms),
             *presentation->rightGripWorld, *presentation->leftGripWorld, {},
             presentation->weaponAssetId == dev::kProjectReadyWeaponAssetId, presentation->projectSupportRelease};
+        player::applyTraversalContacts(targets, pose, input.weapon);
         poseTimer.finish();
         auto timer = measureMatchPhase(matchProfile_.cpu.remoteSkinMs);
         skinned = animator.skinPose(&targets, skinningOutput());

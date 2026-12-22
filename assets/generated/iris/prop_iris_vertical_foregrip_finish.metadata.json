@@ -1,0 +1,38 @@
+{
+  "id": "prop_iris_vertical_foregrip",
+  "source": "assets/project_assets/iris/prop_iris_vertical_foregrip.glb",
+  "export": "assets/generated/iris/prop_iris_vertical_foregrip_finish.glb",
+  "category": "prop",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "dimensions_m": [
+    0.05,
+    0.1141,
+    0.0349
+  ],
+  "origin": "Original glTF node transform",
+  "collision": "none",
+  "sockets": [],
+  "lods": [],
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+    "vinish.dev"
+  ],
+  "attribution": "\"Vertical Foregrip\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+  "external_assets": [
+    "https://vinish.dev/free-3d-models/ammo-scopes-and-attachments",
+    "https://vinish-models.pages.dev/ammo-scopes-and-attachments/vertical-foregrip.glb"
+  ],
+  "sha256": "ca990c635ef30090b9fbb942f06384370ab7b8ba0aa20f09fce8a3e76fd55d0e",
+  "modifications": "Subdivided curved opaque edges, softened normals, and added UVs and procedural PBR textures for Nemisis. Optical geometry, node transforms, and overall bounds retained.",
+  "triangles": 16564,
+  "target_dimensions_m": [
+    0.05,
+    0.1141,
+    0.0349
+  ],
+  "source_sha256": "6ed050a810a6f346f782754f6c07db1c686fb21a628fb8aaf082fc6ea13ed2e0",
+  "generated_by": "tools/assets/iris_finish.py"
+}

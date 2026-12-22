@@ -1,0 +1,35 @@
+{
+  "id": "env_arch_roadside_fuel_stop",
+  "source": "tools/assets/architecture/cook.py",
+  "export": "assets/generated/architecture/env_arch_roadside_fuel_stop.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    11.0,
+    6.57946,
+    11.38034
+  ],
+  "target_dimensions_m": [
+    11.0,
+    6.57946,
+    11.38034
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 18779,
+  "texture_sizes": [
+    [
+      2048,
+      2048
+    ]
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/abandoned-gas-station"
+  ],
+  "sha256": "57c3c9f8018ff12e3e4cef583639834c1bfd9eb9101153aab3cbb0acaa44956a"
+}

@@ -1,0 +1,61 @@
+{
+  "id": "env_under_ph_dead_trunk_02",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/dead_tree_trunk_02",
+  "export": "assets/generated/undergrowth/env_under_ph_dead_trunk_02.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    4.05136,
+    1.05507,
+    1.05613
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Jenelle van Heerden": "Photography",
+    "Rico Cilliers": "Processing"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/dead_tree_trunk_02"
+  ],
+  "generated_by": "tools/assets/undergrowth/cook.py",
+  "sha256": "a0f5aafc9926cbecfdaa750e2f54e761fa94f33b6a885c64f03eadb05f5f2efd",
+  "bytes": 13849128,
+  "near_triangles": 83128,
+  "material_count": 1,
+  "textures_2k": 3,
+  "texture_dimensions": {
+    "textures/dead_tree_trunk_02_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/dead_tree_trunk_02_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/dead_tree_trunk_02_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 64.0,
+  "source_node": "dead_tree_trunk_02",
+  "cutout_checks": [
+    {
+      "source_triangles": 83128,
+      "cooked_triangles": 83128
+    }
+  ],
+  "source_class": "Photogrammetry scan",
+  "tags": [
+    "deadwood",
+    "log",
+    "trunk"
+  ]
+}

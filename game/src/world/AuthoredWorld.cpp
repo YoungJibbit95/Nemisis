@@ -1,4 +1,5 @@
 #include "nemisis/world/AuthoredWorld.hpp"
+#include "nemisis/world/SurfaceExposure.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "novacore/world/WorldJson.hpp"
 #include <algorithm>
@@ -31,16 +32,22 @@ std::optional<std::string> buildAuthoredWorld(
     const assets::GameAssetCatalog& catalog, GreyboxWorld& out,
     const std::filesystem::path& projectRoot) {
     if (auto error = validateWorldDocument(doc)) return error;
-    if (doc.objects.size() > kAuthoredPlaytestObjectLimit) return "Playtest object limit exceeded (4096)";
+    if (doc.objects.size() > kAuthoredPlaytestObjectLimit)
+        return "Playtest object limit exceeded (" + std::to_string(kAuthoredPlaytestObjectLimit) + ")";
     GreyboxWorld candidate;
     candidate.id = doc.id;
     candidate.authored = true;
+    std::map<std::string,novacore::assets::StaticMeshBounds> geometryBounds;
     candidate.boundsHalfExtents = {2, 2, 2};
     for (const auto& object : doc.objects) {
         if (const auto* box = std::get_if<WorldBox>(&object.data)) {
             // Existing Cover surface provides a solid box with walkable top.
             candidate.primitives.push_back({object.id, GreyboxPrimitiveKind::Cover,
                 object.position, box->halfExtents, {0.56F,0.62F,0.68F,1}, box->blocksMovement});
+            if (!object.textureAssetId.empty()) {
+                if (auto error = addAuthoredMesh(candidate.authoredMeshes, object, catalog, projectRoot)) return error;
+                candidate.primitives.back().rendersAsMesh = true;
+            }
             auto& bounds = candidate.boundsHalfExtents;
             bounds.x = std::max(bounds.x, std::abs(object.position.x) + box->halfExtents.x + 2);
             bounds.y = std::max(bounds.y, std::abs(object.position.y) + box->halfExtents.y + 2);
@@ -51,7 +58,8 @@ std::optional<std::string> buildAuthoredWorld(
             candidate.playerSpawnId = object.id;
             candidate.playerSpawn = object.position;
         } else if (std::holds_alternative<WorldMeshInstance>(object.data)) {
-            if (auto error=addAuthoredMesh(candidate.authoredMeshes,object,catalog,projectRoot)) return error;
+            if (auto error = addAuthoredMesh(candidate.authoredMeshes, object, catalog, projectRoot, &geometryBounds))
+                return error;
             // Decorative instances never insert an invisible collider.
             // Include their origins in the out-of-world respawn envelope.
             auto& bounds=candidate.boundsHalfExtents;
@@ -86,6 +94,11 @@ std::optional<std::string> buildAuthoredWorld(
     if (!resolved.grounded || resolved.groundColliderId.empty() ||
         novacore::math::length(resolved.position - spawn) > 0.002F)
         return "Spawn failed the actual character-controller support/clearance check";
+    candidate.authoredMeshes.outdoor = outdoorExposure(doc.objects, geometryBounds);
+    if (candidate.authoredMeshes.outdoor.size() != candidate.authoredMeshes.instances.size())
+        return "Invalid authored weather mask";
+    candidate.authoredMeshes.hasOutdoorReceivers =
+        std::ranges::any_of(candidate.authoredMeshes.outdoor, [](std::uint8_t flag) { return flag != 0; });
     out = std::move(candidate);
     return std::nullopt;
 }

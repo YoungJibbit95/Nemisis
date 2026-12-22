@@ -1,0 +1,58 @@
+{
+  "id": "env_under_mint_bristlecone_pine",
+  "category": "environment",
+  "source": "https://mint.gg/free-3d-models/bristlecone-pine-tree",
+  "export": "assets/generated/undergrowth/env_under_mint_bristlecone_pine.glb",
+  "generated_by": "tools/assets/undergrowth/cook.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    4.96381,
+    6.4,
+    5.4695
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/bristlecone-pine-tree"
+  ],
+  "source_class": "AI-generated Mint original",
+  "material_count": 1,
+  "sha256": "fa77409fb37c11edaa221d337f6780bfade3bf2841dada48b15fd3af75e51732",
+  "bytes": 3150656,
+  "near_triangles": 18808,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      2048,
+      2048
+    ],
+    "orm.jpg": [
+      2048,
+      2048
+    ],
+    "normal.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 64.0,
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 2,
+    "largest_component_fraction": 0.97565,
+    "components_with_at_least_30_triangles": 2,
+    "removed_isolated_triangles": 0
+  },
+  "tags": [
+    "tree",
+    "pine",
+    "conifer"
+  ]
+}

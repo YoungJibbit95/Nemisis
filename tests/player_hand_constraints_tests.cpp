@@ -2,6 +2,7 @@
 #include "nemisis/player/PlayerHandConstraints.hpp"
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "../game/src/player/locomotion/TraversalContacts.hpp"
 
 #include <algorithm>
 #include <array>
@@ -122,14 +123,25 @@ void testA1SupportPalmOnReachableWall(Fixture& f) {
     auto targets = f.targets(0);
     CharacterAnimationFrame frame{};
     PlayerSkeletalAnimator animator;
-    expect(animator.initialize(f.mesh), "the authored A1 arm rig initializes for a wall contact");
-    const auto sample = [&] {
-        expect(animator.update(frame, 0.0F, &targets), "the wall contact samples the equipped pose");
+    if (!animator.initialize(f.mesh)) {
+        expect(false, "the authored A1 arm rig initializes for a wall contact");
+        return;
+    }
+    const auto sample = [&](float dt = 0.F) {
+        const bool ok = animator.update(frame, dt, &targets) && animator.skinnedMesh();
+        expect(ok, "the wall contact samples the equipped pose");
+        return ok;
     };
-    sample();
+    if (!sample()) return;
     const auto original = *animator.skinnedMesh();
-    targets.supportWall = A1SupportWall{{3.60F, 1.5F, -2.0F}, {.18F, 1.5F, 3.4F}, {-1, 0, 0}, 1.0F};
-    sample();
+    targets.supportWall = SupportWall{{5.10F, 1.5F, -2.0F}, {.18F, 1.5F, 3.4F}, {-1, 0, 0}, 1.0F};
+    if (!sample()) return;
+    expect(meshDifference(original, *animator.skinnedMesh()) < 0.00001F,
+           "unreachable walls leave the ordinary two-hand pose intact");
+    targets.supportWall->center.x = 3.60F;
+    if (!sample()) return;
+    expect(animator.stats().handConstraints.brace && animator.stats().handConstraints.brace->side == 1,
+           "the finite panel receives only the support hand");
     const auto& mesh = *animator.skinnedMesh();
     float palmX = -std::numeric_limits<float>::infinity();
     float gloveX = palmX;
@@ -150,16 +162,31 @@ void testA1SupportPalmOnReachableWall(Fixture& f) {
     }
     std::cout << "A1 wall clearance (palm / whole left arm, m): " << 3.42F - palmX << " / " << 3.42F - gloveX << " at " << closestJoint << '\n';
     expect(std::abs(3.42F - palmX) < 0.003F, "deformed support palm reaches the face within three millimetres");
-    expect(gloveX < 3.423F, "the rendered left arm and fingers stay outside the wall");
+    expect(gloveX <= 3.42F, "the rendered left arm and fingers stay outside the wall");
     animation::Mat4 firing;
     expect(animator.socketTransform("socket_hand_r", firing) &&
         distance(animation::transformPoint(targets.armsWorld, animation::matrixTranslation(firing)),
                  animation::matrixTranslation(targets.rightGripWorld)) < 0.001F,
         "right hand retains its equipment grip while the left palm takes load");
     targets.supportWall->center.x += 1.50F;
-    sample();
-    expect(meshDifference(original, *animator.skinnedMesh()) < 0.00001F,
-           "unreachable walls leave the ordinary two-hand pose intact");
+    // Keep the new finite face in the input. It cannot renew the old brace,
+    // even while a short, shoulder-relative withdrawal is allowed to finish.
+    PlayerSkeletalAnimator baseline;
+    auto neutral = targets;
+    neutral.supportWall.reset();
+    if (!baseline.initialize(f.mesh) || !baseline.update(frame, 0.F, &neutral)) {
+        expect(false, "ordinary two-hand control initializes");
+        return;
+    }
+    for (int tick = 0; tick < 8; ++tick) {
+        if (!sample(1.F / 60.F) || !baseline.update(frame, 1.F / 60.F, &neutral)) {
+            expect(false, "wall release and control advance together");
+            return;
+        }
+        expect(!animator.stats().handConstraints.brace, "a distant panel cannot renew contact");
+    }
+    expect(meshDifference(*baseline.skinnedMesh(), *animator.skinnedMesh()) < 0.00001F,
+           "release from a lost face rejoins the current two-hand pose");
 }
 
 void testPhysicalOwnershipAcrossRifleSmgSwitch(Fixture& f) {
@@ -591,13 +618,336 @@ void testFieldObserver(const Fixture& fixture) {
         "Moving the equipped A1 leaves a second observer's global pose unchanged");
     std::cout << "A1 field observer maximum grip distance: " << maxGap << " m\n";
 }
+void checkWallClearance(const assets::GltfMeshData& mesh, const assets::GltfMeshData& skin,
+                        const PlayerHandTargets& grips, std::size_t side, float face) {
+    const float sign = side == 1 ? 1.F : -1.F;
+    float closest = -10.F;
+    for (std::size_t p = 0; p < mesh.primitives.size(); ++p) {
+        const auto& source = mesh.primitives[p];
+        if (source.skinIndex < 0) continue;
+        for (std::size_t v = 0; v < source.positions.size(); ++v) {
+            float weight = 0;
+            for (std::size_t j = 0; j < 4; ++j) {
+                const auto& joint = mesh.animationData->skins[source.skinIndex].joints[source.joints[v][j]];
+                if (joint.name.ends_with(side ? ".L" : ".R") || joint.name.ends_with(side ? ".L.001" : ".R.001"))
+                    weight += source.weights[v][j];
+            }
+            if (weight <= .5F) continue;
+            const auto point = animation::transformPoint(grips.armsWorld, skin.primitives[p].positions[v]);
+            closest = std::max(closest, sign * (point.x - face));
+        }
+    }
+    std::cout << (grips.projectRifleGrip ? "Iris" : "A1") << " wall " << side
+              << " closest surface m=" << closest << '\n';
+    expect(closest > -.012F && closest < .004F, "weighted arm touches the wall without pushing through it");
+}
+
+void testTraversalHands(const assets::GltfMeshData& mesh, const assets::GltfAnimationAsset& asset,
+                        const PlayerHandConstraintRig& rig, PlayerHandTargets grips) {
+    const auto& skeleton = asset.skeleton;
+    const auto base = animation::makeBindPose(skeleton);
+    animation::GlobalPose global, solved, neutral;
+    animation::LocalPose local;
+    expect(animation::evaluateGlobalPose(skeleton, base, global), "traversal bind pose evaluates");
+    auto solve = [&](const PlayerHandTargets& targets) {
+        const auto result = applyPlayerHandConstraints(rig, skeleton, base, global, targets, local, solved);
+        expect(result.applied(), "traversal pose remains valid");
+        return result;
+    };
+    solve(grips);
+    neutral = solved;
+    const auto hand = [&](std::size_t side) {
+        return animation::matrixTranslation(solved.joints[rig.arms[side].wrist]);
+    };
+    const auto shoulder = [&](std::size_t side) {
+        return animation::matrixTranslation(global.joints[rig.arms[side].shoulder]);
+    };
+    const auto origin = animation::matrixTranslation(grips.armsWorld);
+    for (std::size_t side = 0; side < 2; ++side) {
+        auto targets = grips;
+        const float sign = side == 1 ? 1.F : -1.F;
+        const float face = origin.x + sign * .41F;
+        targets.supportWall = SupportWall{{face + sign * .1F, origin.y + (grips.projectRifleGrip ? 1.5F : 0.F), origin.z},
+            {.1F, 1.F, 2.F}, {-sign, 0, 0}, 1.F};
+        const auto contact = solve(targets);
+        expect(contact.reached[side], "the bracing arm reaches its new socket");
+        expect(near(solved.joints[rig.arms[1-side].wrist], neutral.joints[rig.arms[1-side].wrist]),
+            "the other arm still carries the weapon");
+        assets::GltfMeshData skin;
+        if (!assets::skinGltfMesh(mesh, asset, solved, skin).ok()) {
+            expect(false, "traversal hands skin");
+            return;
+        }
+        checkWallClearance(mesh, skin, grips, side, face);
+        targets.supportWall->center.x += sign * 2.F;
+        solve(targets);
+        expect(sameGlobals(solved, neutral), "out of reach wall does not disturb the grip");
+        targets.supportWall->center.x -= sign * 2.F;
+        targets.supportWall->halfExtents.z = .03F;
+        solve(targets);
+        expect(sameGlobals(solved, neutral), "a finite face must fit the glove");
+    }
+    auto targets = grips;
+    targets.slideAlpha = 1.F;
+    expect(solve(targets).reached[1] && hand(1).x > shoulder(1).x && hand(1).y < shoulder(1).y -.12F,
+           "slide extends the support arm low and outside");
+    targets.slideAlpha = 0.F;
+    targets.platformThrowAlpha = 1.F;
+    targets.platformThrowPhase = .15F;
+    solve(targets);
+    const auto windup = hand(1);
+    targets.platformThrowPhase = .48F;
+    expect(solve(targets).reached[1] && hand(1).z > windup.z + .12F && hand(1).y < windup.y - .1F,
+           "platform cast drives the wrist forward and down");
+    expect(near(solved.joints[rig.arms[0].wrist], neutral.joints[rig.arms[0].wrist]),
+           "platform cast preserves the firing contact");
+    targets.platformThrowAlpha = 0.F;
+    solve(targets);
+    expect(sameGlobals(solved, neutral), "interrupting the gesture restores both contacts");
+}
+
+void testWallContactPolicy() {
+    using namespace nemisis;
+    const auto world = dev::createDevRangeGreyboxWorld();
+    movement::PlayerMovementState motion{};
+    motion.mode = movement::MovementMode::WallRunning;
+    motion.hasWallRunContact = true;
+    dev::GreyboxCollisionResult hit{};
+    hit.wallPrimitiveId = "wallrun_right_panel_a";
+    hit.wallNormal = {-1, 0, 0};
+    expect(!confirmedSupportWall(world, hit, motion), "motor grace cannot keep a stale panel");
+    hit.nearWallRunSurface = true;
+    const auto panel = confirmedSupportWall(world, hit, motion);
+    expect(panel && panel->normal.x == -1, "current solid wall supplies its outward normal");
+    motion.hasWallRunContact = false;
+    expect(!confirmedSupportWall(world, hit, motion), "losing motor contact releases the hand");
+    motion.hasWallRunContact = true;
+    hit.wallPrimitiveId = "cover_right_mid";
+    expect(!confirmedSupportWall(world, hit, motion), "ordinary cover cannot become a brace");
+    dev::GreyboxWorld street;
+    street.primitives.push_back({"house", dev::GreyboxPrimitiveKind::Cover, {0, 3, 0}, {.2F, 3, 4}, {}, true});
+    hit.wallPrimitiveId = "house";
+    expect(confirmedSupportWall(street, hit, motion).has_value(), "a fresh facade contact supplies hand support");
+    hit.wallNormal = {0, 0, 1};
+    expect(!confirmedSupportWall(street, hit, motion), "a thin end face cannot support a wallrun");
+    hit.wallNormal = {-1, 0, 0};
+    hit.wallPrimitiveId = "absent";
+    expect(!confirmedSupportWall(world, hit, motion), "missing panel cannot become a brace");
+
+    PlayerHandTargets targets{};
+    CharacterAnimationFrame pose{};
+    pose.wallRunAlpha = 1.F;
+    weapons::WeaponRuntimeState state{};
+    applyTraversalContacts(targets, pose, state, panel);
+    expect(targets.supportWall && targets.supportWall->weight == 1.F && targets.allowWallWithdrawal,
+           "free hand can follow and leave the panel");
+    state.reloading = true;
+    applyTraversalContacts(targets, pose, state, panel);
+    expect(targets.supportWall && targets.supportWall->weight == 0.F && !targets.allowWallWithdrawal,
+           "a reload immediately owns the hand even before the pose catches up");
+    state.reloading = false;
+    state.adsAlpha = 1.F;
+    applyTraversalContacts(targets, pose, state);
+    expect(!targets.supportWall && !targets.allowWallWithdrawal,
+           "aiming on detach cancels residual hand travel");
+}
+
+void testWallWithdrawal(Fixture& fixture) {
+    PlayerSkeletalAnimator animator;
+    if (!animator.initialize(fixture.mesh)) {
+        expect(false, "wall release arm fixture initializes");
+        return;
+    }
+    CharacterAnimationFrame frame;
+    auto targets = fixture.targets(0);
+    const auto origin = animation::matrixTranslation(targets.armsWorld);
+    SupportWall panel{origin + math::Vec3{.51F, 0, 0}, {.1F, 1.F, 2.F}, {-1.F, 0, 0}, 1.F};
+    const auto sampleGap = [&] {
+        animation::Mat4 palm;
+        if (!animator.update(frame, 1.F / 60.F, &targets) || !animator.socketTransform("socket_hand_l", palm)) {
+            expect(false, "wall withdrawal evaluates the real left socket");
+            return -1.F;
+        }
+        return distance(animation::matrixTranslation(animation::multiply(targets.armsWorld, palm)),
+                        animation::matrixTranslation(targets.leftGripWorld));
+    };
+    targets.supportWall = panel;
+    float previous = sampleGap();
+    expect(previous > .15F && animator.stats().handConstraints.brace.has_value(), "a reached wall starts the brace");
+    targets.supportWall.reset();
+    // A render-root displacement must not drag the hand toward the old panel.
+    for (auto* matrix : {&targets.armsWorld, &targets.rightGripWorld, &targets.leftGripWorld})
+        matrix->at(0, 3) += 2.F;
+    for (int tick = 0; tick < 8; ++tick) {
+        const float gap = sampleGap();
+        expect(gap >= 0.F && gap < previous && previous - gap < .15F,
+               "lost wall releases smoothly toward the moving grip");
+        expect(!animator.stats().handConstraints.brace, "withdrawal never reports a fresh wall hit");
+        previous = gap;
+    }
+    expect(previous < .001F, "return to grip completes within 8 frames at 60 Hz");
+    panel.center.x += 2.F;
+    targets.supportWall = panel;
+    expect(sampleGap() > .15F, "fresh contact can rebrace");
+    targets.supportWall.reset();
+    frame.adsAlpha = 1.F;
+    expect(sampleGap() < .001F, "aim interrupts withdrawal immediately");
+    frame.adsAlpha = 0.F;
+    panel.halfExtents.z = .02F;
+    targets.supportWall = panel;
+    expect(sampleGap() < .001F, "rejected panel never activates a brace");
+    targets.supportWall.reset();
+    expect(sampleGap() < .001F, "no withdrawal without a solved contact");
+}
+
+#ifdef NEMISIS_PROJECT_FPS_CANDIDATE_ROOT
+void testIrisTraversal() {
+    namespace dev = nemisis::dev;
+    const std::filesystem::path root{NEMISIS_PROJECT_FPS_CANDIDATE_ROOT};
+    assets::GltfMeshData arms, iris, body;
+    if (!assets::loadGltfMeshData(root / "body_ready.glb", body).ok() ||
+        !assets::loadGltfMeshData(root / "arms_ready.glb", arms).ok() ||
+        !assets::loadGltfMeshData(root / "iris_ready.glb", iris).ok()) {
+        expect(false, "actual Iris arms and weapon import");
+        return;
+    }
+    render::MeshCatalog catalog;
+    assets::AssetRecord record;
+    record.id = dev::kProjectReadyWeaponAssetId;
+    record.kind = assets::AssetKind::Mesh;
+    record.cookedPath = root / "iris_ready.glb";
+    assets::GltfAssetMetadata metadata;
+    metadata.id = record.id;
+    metadata.exportPath = record.cookedPath;
+    metadata.scaleMeters = true;
+    metadata.runtimeUpAxis = "Y";
+    metadata.gameplayForwardAxis = "+Z";
+    metadata.license = "original_project_asset";
+    expect(catalog.registerImportedGltfAsset(record, metadata, std::move(iris)).isValid(), "Iris markers registered");
+    dev::DevRangeRenderSceneDesc desc;
+    desc.meshCatalog = &catalog;
+    desc.projectFPSPreview = desc.projectRifleReady = desc.useHandConstraints = true;
+    desc.player.hasCameraRig = desc.player.hasMovementState = desc.player.hasAnimationFrame = true;
+    desc.player.activeWeaponId = desc.player.weapon.weaponId = "ar_01";
+    desc.player.activeWeaponClass = nemisis::weapons::WeaponClass::AssaultRifle;
+    using Clip = CharacterAnimationClip;
+    struct Sample { Clip clip; float panelX; float phase; };
+    math::Vec3 windup{};
+    for (const auto& sample : std::array{
+        Sample{Clip::WallRun, -.54F, .3F}, Sample{Clip::WallRun, -.54F, .7F}, Sample{Clip::WallRun, -.54F, 1.F},
+        Sample{Clip::WallRun, .54F, .3F}, Sample{Clip::WallRun, .54F, .7F}, Sample{Clip::WallRun, .54F, 1.F},
+        Sample{Clip::WallRun, -.425F, 0}, Sample{Clip::WallRun, -.64F, 0},
+        Sample{Clip::WallRun, .425F, 0}, Sample{Clip::WallRun, .64F, 0},
+        Sample{Clip::Slide, 0, .50F}, Sample{Clip::Slide, 0, 1.F},
+        Sample{Clip::Jump, 0, .15F}, Sample{Clip::Jump, 0, .48F}}) {
+        PlayerSkeletalAnimator animator;
+        auto& frame = desc.player.animation;
+        frame = {};
+        frame.locomotionClip = sample.clip;
+        const float sign = sample.panelX < 0.F ? -1.F : 1.F;
+        if (sample.clip == Clip::WallRun) {
+            frame.airborneAlpha = 1.F;
+            frame.wallRunAlpha = sample.phase > 0.F ? sample.phase : 1.F;
+            frame.wallRunLean = -sign * frame.wallRunAlpha;
+        } else if (sample.clip == Clip::Slide) {
+            frame.slideAlpha = sample.phase;
+            frame.airborneAlpha = 1.F - frame.slideAlpha;
+        } else {
+            frame.airborneAlpha = frame.platformThrowAlpha = 1.F;
+            frame.platformThrowPhase = sample.phase;
+        }
+        animation::Mat4 eye, mount;
+        if (!animator.initialize(arms, &body) ||
+            !animator.samplePose(frame, 1.F/60.F, {}, PlayerGripPose::RifleSupport) ||
+            !animator.socketTransform("socket_fps_eye", eye) || !animator.socketTransform("socket_rifle_ready", mount)) {
+            expect(false, "Iris first person sockets evaluate");
+            return;
+        }
+        const auto rootMatrix = firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(desc.player));
+        desc.player.cameraPosition = animation::transformPoint(rootMatrix, animation::matrixTranslation(eye));
+        desc.player.rifleReadyMount = mount;
+        desc.player.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
+        const auto active = dev::evaluateFirstPersonPresentation(desc);
+        if (!active.rightGripWorld || !active.leftGripWorld) {
+            expect(false, "Iris produces both contacts");
+            return;
+        }
+        PlayerHandTargets targets{rootMatrix, *active.rightGripWorld, *active.leftGripWorld, {}, true};
+        animator.fitElbowPolesToHands(targets);
+        targets.slideAlpha = frame.slideAlpha;
+        targets.platformThrowAlpha = frame.platformThrowAlpha;
+        targets.platformThrowPhase = frame.platformThrowPhase;
+        if (sample.clip == Clip::WallRun) {
+            // At the apex of the Dev Range wall run the top of the panel
+            // is only 1.60 m above the moving character root.
+            const float centerY = sample.phase > 0.F ? .15F : 1.5F;
+            targets.supportWall = SupportWall{{sample.panelX + sign * .1F, centerY, 0}, {.1F, 1.45F, 2.F},
+                                              {-sign, 0, 0}, frame.wallRunAlpha};
+        }
+        if (!animator.skinPose(&targets) || !animator.skinnedMesh() || !animator.globalPose()) {
+            expect(false, "real Project traversal pose skins");
+            return;
+        }
+        const std::size_t side = sign > 0.F ? 1U : 0U;
+        const auto& skeleton = animator.skeleton();
+        const auto shoulder = animation::findJoint(skeleton, side ? "DEF-upper_arm.L" : "DEF-upper_arm.R").value();
+        const auto wrist = animation::findJoint(skeleton, side ? "DEF-hand.L" : "DEF-hand.R").value();
+        const auto position = [&](auto joint) {
+            return animation::transformPoint(rootMatrix, animation::matrixTranslation(animator.globalPose()->joints[joint]));
+        };
+        const auto& status = animator.stats().handConstraints;
+        const auto elbow = animation::findJoint(skeleton, side ? "DEF-forearm.L" : "DEF-forearm.R").value();
+        const auto knuckle = animation::findJoint(skeleton, side ? "DEF-f_middle.01.L" : "DEF-f_middle.01.R").value();
+        const auto forearm = unit(position(wrist) - position(elbow));
+        const auto hand = unit(position(knuckle) - position(wrist));
+        const auto alignment = forearm.x * hand.x + forearm.y * hand.y + forearm.z * hand.z;
+        std::cout << "Iris panel=" << sample.panelX << " shoulder=" << position(shoulder).x
+                  << " wrist=" << position(wrist).x << " residual=" << status.residualMeters[side]
+                  << " retained=" << status.residualMeters[1-side] << " alignment=" << alignment << '\n';
+        expect(alignment > .25F, "Iris hand direction stays within 76 degrees of the forearm");
+        expect(status.reached[side] && status.reached[1-side], "released Iris palm reaches and other hand retains grip");
+        const auto reach = position(wrist) - position(shoulder);
+        if (sample.clip == Clip::WallRun || sample.clip == Clip::Slide) {
+            for (const auto suffix : {".R", ".L"}) {
+                const auto sleeveAxis = [&](std::string jointName) {
+                    const auto joint = animation::findJoint(skeleton, jointName).value();
+                    return unit(animation::transformDirection(animator.globalPose()->joints[joint], {1, 0, 0}));
+                };
+                const auto name = std::string("DEF-forearm") + suffix;
+                const auto proximal = sleeveAxis(name);
+                const auto distal = sleeveAxis(name + ".001");
+                const float cosine = proximal.x * distal.x + proximal.y * distal.y + proximal.z * distal.z;
+                expect(cosine > -.25F, "neither cuff folds over its sleeve on the wall or leaving the slide");
+            }
+        }
+        if (sample.clip == Clip::WallRun) {
+            if (frame.wallRunAlpha < 1.F) continue;
+            expect(std::abs(position(wrist).x - sample.panelX) < .045F, "Iris wrist reaches the panel at full lean");
+            checkWallClearance(arms, *animator.skinnedMesh(), targets, side, sample.panelX);
+        } else if (sample.clip == Clip::Slide) {
+            if (frame.slideAlpha == 1.F)
+                expect(reach.x > 0 && reach.y < -.12F && reach.z > .35F, "Iris slide reaches low and wide");
+        } else if (sample.phase < .2F) {
+            windup = reach;
+        } else {
+            expect(reach.y < windup.y - .1F && reach.z > windup.z + .12F, "Iris double jump casts the hand down");
+        }
+    }
+}
+#endif
 } // namespace
 int main() {
+    testWallContactPolicy();
     Fixture fixture;
     const bool ready = fixture.initialize(); expect(ready, "actual M4 and filtered weighted arms import into one NovaCore rig");
     if (ready) { testFieldObserver(fixture); testActualWeaponConstraints(fixture); testBoundsAndInvalidInputs(fixture); testAnimatorUsesOneFinalPose(fixture);
         testA1SupportPalmOnReachableWall(fixture);
         testForearmRollAtFixedContacts(fixture);
+        testTraversalHands(fixture.mesh, fixture.asset, fixture.rig, fixture.targets(0));
+        testWallWithdrawal(fixture);
+#ifdef NEMISIS_PROJECT_FPS_CANDIDATE_ROOT
+        testIrisTraversal();
+#endif
         testPhysicalOwnershipAcrossRifleSmgSwitch(fixture);
         testAlternateWeaponFirstPersonActions(fixture, "smg_01", nemisis::weapons::WeaponClass::Smg,
                                                "wpn_project_smg_fr17", 99);

@@ -1,0 +1,57 @@
+{
+  "id": "env_botany_celandine_01_e",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/celandine_01",
+  "export": "assets/generated/botany/env_botany_celandine_01_e.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.1864,
+    0.12292,
+    0.21347
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "Modeling",
+    "Rob Tuytel": "Photography"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/celandine_01"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "9f2c20fa38bd1b850f2cd70977ae7e482438eb15b123eafbd7b91495c94f8e46",
+  "bytes": 4311672,
+  "near_triangles": 1691,
+  "material_count": 1,
+  "textures_2k": 3,
+  "texture_dimensions": {
+    "textures/celandine_01_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/celandine_01_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/celandine_01_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 64.0,
+  "source_node": "celandine_01_e_LOD0",
+  "cutout_checks": [
+    {
+      "source_triangles": 442,
+      "mask_coverage": 0.435774,
+      "retained_triangle_centroid_coverage": 0.998817,
+      "cooked_triangles": 1691
+    }
+  ]
+}

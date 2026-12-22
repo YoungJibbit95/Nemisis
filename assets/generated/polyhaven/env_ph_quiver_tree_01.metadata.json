@@ -1,0 +1,36 @@
+{
+  "id": "env_ph_quiver_tree_01",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_quiver_tree_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of cooked bounds",
+  "dimensions_m": [
+    1.18219,
+    2.71425,
+    0.97074
+  ],
+  "target_dimensions_m": [
+    1.18219,
+    2.71425,
+    0.97074
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "James Ray Cock": "Photography",
+    "Dario Barresi": "Photography",
+    "Rico Cilliers": "modeling"
+  },
+  "source_url": "https://polyhaven.com/a/quiver_tree_01",
+  "sockets": [],
+  "lods": [],
+  "external_assets": true,
+  "sha256": "63f237273147707bc39c31b76e8475c9950842fd834b219694728483258d71b9",
+  "near_triangles": 12500
+}

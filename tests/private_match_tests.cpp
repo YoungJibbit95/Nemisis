@@ -1,6 +1,7 @@
 #include "nemisis/net/FacilityMatch.hpp"
 #include "nemisis/dev/DevTargetRange.hpp"
 #include "nemisis/player/PlayerCameraRig.hpp"
+#include "MatchWeaponPresentationReplay.hpp"
 
 #include <algorithm>
 #include <array>
@@ -123,6 +124,7 @@ void playerCanScore() {
 } // namespace
 int main() {
     try {
+        nemisis::presentation_tests::checkWeaponPresentationReplay();
         play(MatchMap::Nysa);
         play(MatchMap::Helion);
         playerCanScore();
@@ -131,6 +133,7 @@ int main() {
         require(fresh.authoritative().tick == 0 && fresh.authoritative().teamScores[1] == 0 &&
                     fresh.authoritative().players[0].spawnTick == 0,
                 "new match starts clean");
+        nemisis::presentation_tests::checkPrivateWeaponPresentation(fresh);
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

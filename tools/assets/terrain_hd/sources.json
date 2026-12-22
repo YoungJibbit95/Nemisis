@@ -1,0 +1,600 @@
+{
+  "task": "AST-SURFACE-14",
+  "retrieved": "2026-12-13",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sources": [
+    {
+      "asset": "forest_leaves_02",
+      "slug": "forest_moss",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.035,
+      "tags": [
+        "forest",
+        "moss",
+        "leaf_litter"
+      ],
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/forest_leaves_02",
+      "license_source": "https://polyhaven.com/license",
+      "credits": {
+        "Rob Tuytel": "All"
+      },
+      "release": "2021-06-23",
+      "api": "https://api.polyhaven.com/files/forest_leaves_02",
+      "source_dimensions_m": [
+        3.001,
+        3.001
+      ],
+      "pixels": [
+        2048,
+        2048
+      ],
+      "maps": {
+        "basecolor": {
+          "file": "forest_leaves_02_diffuse_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_02/forest_leaves_02_diffuse_2k.jpg",
+          "bytes": 1668009,
+          "sha256": "9c38b2b151a0415457a6914966422cfca5a546c94674442e5395e0b1e908a196"
+        },
+        "normal": {
+          "file": "forest_leaves_02_nor_gl_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_leaves_02/forest_leaves_02_nor_gl_2k.png",
+          "bytes": 10708761,
+          "sha256": "b352e89611239796aa307afd3d34a83aca77b8e2a98244e3458ec3fa5b635af2"
+        },
+        "roughness": {
+          "file": "forest_leaves_02_rough_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_leaves_02/forest_leaves_02_rough_2k.png",
+          "bytes": 2523903,
+          "sha256": "88d0ae62b0ee124a183fcefece544f021125da709ead233717326bcb0d4baebd"
+        },
+        "occlusion": {
+          "file": "forest_leaves_02_ao_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_leaves_02/forest_leaves_02_ao_2k.png",
+          "bytes": 4797971,
+          "sha256": "1b315b5df09e0dad9cf5c5767cb694679009279de0c84786a4ed48f7fb2f9ebe"
+        },
+        "height": {
+          "file": "forest_leaves_02_disp_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_leaves_02/forest_leaves_02_disp_2k.png",
+          "bytes": 6503840,
+          "sha256": "97a110abde191c2cf1dd30cf93c169c9e4395792568a4a7dd3757571f5a704bd"
+        }
+      }
+    },
+    {
+      "asset": "Grass003",
+      "slug": "meadow_grass",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.022,
+      "tags": [
+        "grass",
+        "meadow",
+        "green"
+      ],
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Grass003",
+      "license_source": "https://docs.ambientcg.com/license/",
+      "credits": {
+        "Lennart Demes": "ambientCG"
+      },
+      "release": "2021-03-28",
+      "technique": "surface-fully-procedural",
+      "api": "https://ambientcg.com/api/v3/assets?id=Grass003&include=dimensions,maps,technique,downloads",
+      "source_dimensions_m": [
+        1.4,
+        1.4
+      ],
+      "pixels": [
+        2048,
+        2048
+      ],
+      "archive": {
+        "file": "Grass003_2K-JPG.zip",
+        "url": "https://ambientcg.com/get?file=Grass003_2K-JPG.zip",
+        "bytes": 38990849,
+        "sha256": "7ccb05e97a433f99e31a183a74eeec8a50bf9e13297c6716a3a6a237c7930a59"
+      },
+      "maps": {
+        "basecolor": "Grass003_2K-JPG_Color.jpg",
+        "normal": "Grass003_2K-JPG_NormalGL.jpg",
+        "roughness": "Grass003_2K-JPG_Roughness.jpg",
+        "occlusion": "Grass003_2K-JPG_AmbientOcclusion.jpg",
+        "height": "Grass003_2K-JPG_Displacement.jpg"
+      },
+      "member_sha256": {
+        "basecolor": "8e0af561323475c31b645c57c8d15e97be7c3b1eaa56af1deeba95ca861767cf",
+        "normal": "3702ee3ac420515fd42ae31d3c24e92172a6783cfa6e55d672a524cb8c39b3ad",
+        "roughness": "27fb018a3940583284bb616d44e72126bf23d29baf07166a7f9087ce192b8e83",
+        "occlusion": "f6b11b5ec2f975434d2f669f3a77699b0f13384ba013c633ed0c18d48c601434",
+        "height": "47a245f516efa05e174b7f09f90fd12d4d2990e9f9372124b3bf1acd1bcf3c27"
+      }
+    },
+    {
+      "asset": "Ground086",
+      "slug": "woodland_path",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.04,
+      "tags": [
+        "forest",
+        "path",
+        "earth",
+        "rock"
+      ],
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Ground086",
+      "license_source": "https://docs.ambientcg.com/license/",
+      "credits": {
+        "Lennart Demes": "ambientCG"
+      },
+      "release": "2025-06-14",
+      "technique": "surface-photogrammetry",
+      "api": "https://ambientcg.com/api/v3/assets?id=Ground086&include=dimensions,maps,technique,downloads",
+      "source_dimensions_m": null,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "archive": {
+        "file": "Ground086_2K-JPG.zip",
+        "url": "https://ambientcg.com/get?file=Ground086_2K-JPG.zip",
+        "bytes": 32584582,
+        "sha256": "c02712a5397da76f23c2a7acf0f9da2036302244cd02f0355e619fe92ff2dfb1"
+      },
+      "maps": {
+        "basecolor": "Ground086_2K-JPG_Color.jpg",
+        "normal": "Ground086_2K-JPG_NormalGL.jpg",
+        "roughness": "Ground086_2K-JPG_Roughness.jpg",
+        "occlusion": "Ground086_2K-JPG_AmbientOcclusion.jpg",
+        "height": "Ground086_2K-JPG_Displacement.jpg"
+      },
+      "member_sha256": {
+        "basecolor": "40222e77a507d94c37be62f2ca7d7314a0f4fdd472ab7d22b1758bd990f340d5",
+        "normal": "5211293e3d80509e8b5ba13242a9c3479b449ac543c1ada0734b4f4ceee42405",
+        "roughness": "9e3369369b94b025a89f48a7d87dbc20aa33d6ebbf2c07e5944b64abb2e1dd7d",
+        "occlusion": "c49b7db98f66fd28cd59ffdc4c96f3fb8856de74eaeea49aada6069a22c3e936",
+        "height": "fa95cd3dba20dc2981e18b572a92fcbb2c1a8394bf43401062ce802142a3ff84"
+      }
+    },
+    {
+      "asset": "Ground106",
+      "slug": "riverbank_soil",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.028,
+      "tags": [
+        "riverbank",
+        "soil",
+        "mud"
+      ],
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Ground106",
+      "license_source": "https://docs.ambientcg.com/license/",
+      "credits": {
+        "Lennart Demes": "ambientCG"
+      },
+      "release": "2026-07-28",
+      "technique": "surface-photogrammetry",
+      "api": "https://ambientcg.com/api/v3/assets?id=Ground106&include=dimensions,maps,technique,downloads",
+      "source_dimensions_m": [
+        2.5,
+        2.5
+      ],
+      "pixels": [
+        2048,
+        2048
+      ],
+      "archive": {
+        "file": "Ground106_2K-JPG.zip",
+        "url": "https://ambientcg.com/get?file=Ground106_2K-JPG.zip",
+        "bytes": 34247201,
+        "sha256": "97c4b62b7595516a5f1972ab7ea1bd814deb8aa76fa7f319e7fe52c9329e81e5"
+      },
+      "maps": {
+        "basecolor": "Ground106_2K-JPG_Color.jpg",
+        "normal": "Ground106_2K-JPG_NormalGL.jpg",
+        "roughness": "Ground106_2K-JPG_Roughness.jpg",
+        "occlusion": "Ground106_2K-JPG_AmbientOcclusion.jpg",
+        "height": "Ground106_2K-JPG_Displacement.jpg"
+      },
+      "member_sha256": {
+        "basecolor": "a107b1683c79552049b0fd9bccef163e313192bef7d46e03f4539440ed15e1b6",
+        "normal": "6d0d31fdd6c0f7941740da51e6479005adc1dd46bc91a8e9ff144ac621ccc1fd",
+        "roughness": "435f549cf116e84f40db784b0efd306acbb8d74c848ef04801117412f427e751",
+        "occlusion": "22ec13bc642e0a6905cf87085b8721460e48c78d0ebe265e243a7838cea24c35",
+        "height": "be9ec48c3e7ec5cbf089d9bfb6563fa8713f03d5b01c309abf63da694c27c471"
+      }
+    },
+    {
+      "asset": "PavingStones149",
+      "slug": "broken_flagstones",
+      "dimensions_m": [
+        2,
+        1
+      ],
+      "grid": [
+        64,
+        32
+      ],
+      "relief_m": 0.03,
+      "tags": [
+        "paving",
+        "flagstone",
+        "broken"
+      ],
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=PavingStones149",
+      "license_source": "https://docs.ambientcg.com/license/",
+      "credits": {
+        "Lennart Demes": "ambientCG"
+      },
+      "release": "2025-10-28",
+      "technique": "surface-photogrammetry",
+      "api": "https://ambientcg.com/api/v3/assets?id=PavingStones149&include=dimensions,maps,technique,downloads",
+      "source_dimensions_m": null,
+      "pixels": [
+        2048,
+        1024
+      ],
+      "archive": {
+        "file": "PavingStones149_2K-JPG.zip",
+        "url": "https://ambientcg.com/get?file=PavingStones149_2K-JPG.zip",
+        "bytes": 16903788,
+        "sha256": "2722ef33d32cc2ffe498962cb9ea023754cbe03f203264f1e7ca27684fcb14b3"
+      },
+      "maps": {
+        "basecolor": "PavingStones149_2K-JPG_Color.jpg",
+        "normal": "PavingStones149_2K-JPG_NormalGL.jpg",
+        "roughness": "PavingStones149_2K-JPG_Roughness.jpg",
+        "occlusion": "PavingStones149_2K-JPG_AmbientOcclusion.jpg",
+        "height": "PavingStones149_2K-JPG_Displacement.jpg"
+      },
+      "member_sha256": {
+        "basecolor": "bb93773681dbbce458447578e31521c2174975b3b2593a64915953920f913fd4",
+        "normal": "9769271b7f595e860ecc272d82b781a69de619b96aef6db5040ca76a196f8e7e",
+        "roughness": "e27dc81356273fab96186a6bfa957de59b1a903e9dccb02afc426f6f6cda53ac",
+        "occlusion": "2fcafeaf46cfa99461cb9669097d8bf04eab6a1480973babf4e8eb7e788e4bbc",
+        "height": "a2693f69c0a5e50b3fb6a78dfc936df4612fd941285ea2846c947b25e0471a28"
+      }
+    },
+    {
+      "asset": "PavingStones070",
+      "slug": "stone_setts",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.028,
+      "tags": [
+        "paving",
+        "cobblestone",
+        "stone"
+      ],
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=PavingStones070",
+      "license_source": "https://docs.ambientcg.com/license/",
+      "credits": {
+        "Lennart Demes": "ambientCG"
+      },
+      "release": "2020-07-19",
+      "technique": "surface-photogrammetry",
+      "api": "https://ambientcg.com/api/v3/assets?id=PavingStones070&include=dimensions,maps,technique,downloads",
+      "source_dimensions_m": [
+        1.15,
+        1.15
+      ],
+      "pixels": [
+        2048,
+        2048
+      ],
+      "archive": {
+        "file": "PavingStones070_2K-JPG.zip",
+        "url": "https://ambientcg.com/get?file=PavingStones070_2K-JPG.zip",
+        "bytes": 31217984,
+        "sha256": "0fb428c7d92b166185a3a2b2223f9dd0f26629146342416bcb823e94350f17e7"
+      },
+      "maps": {
+        "basecolor": "PavingStones070_2K-JPG_Color.jpg",
+        "normal": "PavingStones070_2K-JPG_NormalGL.jpg",
+        "roughness": "PavingStones070_2K-JPG_Roughness.jpg",
+        "occlusion": "PavingStones070_2K-JPG_AmbientOcclusion.jpg",
+        "height": "PavingStones070_2K-JPG_Displacement.jpg"
+      },
+      "member_sha256": {
+        "basecolor": "88eb9ff046729f424a524b72f72d1c6b3f8d40dce63f1dcef657682d6a4d7742",
+        "normal": "1dc40836265285b9e6ee936f16a9d1f68b5989d5debce2c005ad36542fe8d1df",
+        "roughness": "b48d5b9cf75115e74aba0b309a97bf70f25ce99d4d4672ae8dd3f1688fcc05ea",
+        "occlusion": "0d6c5a92a7ef3ac6f38ca67bf46ab284241e6a034ae9280f89ea66f5135ecc9a",
+        "height": "f37eb9461062bc48c45b5e4c290257c3047b8ef1f4fa1a22b7fe7ca5c91d1cff"
+      }
+    },
+    {
+      "asset": "slab_tiles",
+      "slug": "slate_slabs",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.017,
+      "tags": [
+        "paving",
+        "slab",
+        "slate",
+        "architecture"
+      ],
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/slab_tiles",
+      "license_source": "https://polyhaven.com/license",
+      "credits": {
+        "Dario Barresi": "Processing",
+        "Dimitrios Savva": "Photography"
+      },
+      "release": "2022-10-18",
+      "api": "https://api.polyhaven.com/files/slab_tiles",
+      "source_dimensions_m": [
+        2.37,
+        2.37
+      ],
+      "pixels": [
+        2048,
+        2048
+      ],
+      "maps": {
+        "basecolor": {
+          "file": "slab_tiles_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/slab_tiles/slab_tiles_diff_2k.jpg",
+          "bytes": 1982779,
+          "sha256": "4d783b04cbe612f292871cd98514e9d13db1892cb0378e65aeefddff47524d1e"
+        },
+        "normal": {
+          "file": "slab_tiles_nor_gl_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/slab_tiles/slab_tiles_nor_gl_2k.png",
+          "bytes": 20696790,
+          "sha256": "1e2eb0ba72c9883622cc71be3e971a5cbb94785a60d52d66563a65c6211af66f"
+        },
+        "roughness": {
+          "file": "slab_tiles_rough_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/slab_tiles/slab_tiles_rough_2k.png",
+          "bytes": 10231491,
+          "sha256": "6725f8c97a877a0da2fe1d95516cd26dec8094b17467b7c9b18709d8d192e008"
+        },
+        "occlusion": {
+          "file": "slab_tiles_ao_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/slab_tiles/slab_tiles_ao_2k.png",
+          "bytes": 7472579,
+          "sha256": "205cb9f07779177922d2d5cdc227b7cc433546ca50f795e8447e8cece935c0ef"
+        },
+        "height": {
+          "file": "slab_tiles_disp_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/slab_tiles/slab_tiles_disp_2k.png",
+          "bytes": 5919702,
+          "sha256": "d27a1d7b517d890475c3dfbf2c175e02c1ccb814bc429653e45bb8c7e7087de9"
+        }
+      }
+    },
+    {
+      "asset": "hacked_concrete",
+      "slug": "weathered_concrete",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.02,
+      "tags": [
+        "concrete",
+        "patina",
+        "weathered"
+      ],
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/hacked_concrete",
+      "license_source": "https://polyhaven.com/license",
+      "credits": {
+        "Dimitrios Savva": "All"
+      },
+      "release": "2026-08-14",
+      "api": "https://api.polyhaven.com/files/hacked_concrete",
+      "source_dimensions_m": [
+        1.5,
+        1.5
+      ],
+      "pixels": [
+        2048,
+        2048
+      ],
+      "maps": {
+        "basecolor": {
+          "file": "hacked_concrete_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/hacked_concrete/hacked_concrete_diff_2k.jpg",
+          "bytes": 2673462,
+          "sha256": "c3dbca937ceb9fef55fb98b3622046b3cc4d028cdb360453ef75a1fac67ded47"
+        },
+        "normal": {
+          "file": "hacked_concrete_nor_gl_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/hacked_concrete/hacked_concrete_nor_gl_2k.png",
+          "bytes": 21334801,
+          "sha256": "000042e5656f373ccaacbae15f38f73e6a9edd88580ae3d1f705a999c59094e3"
+        },
+        "roughness": {
+          "file": "hacked_concrete_rough_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/hacked_concrete/hacked_concrete_rough_2k.png",
+          "bytes": 7200179,
+          "sha256": "8ca39fa4488d0fa04ec6a554eb6db4598efd3d59a4a283b691b65ab1804ea790"
+        },
+        "occlusion": {
+          "file": "hacked_concrete_ao_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/hacked_concrete/hacked_concrete_ao_2k.png",
+          "bytes": 6715718,
+          "sha256": "8d1ec98cf4609dc0cf3eba341e8047e0f7b9b1c187f9bbeca970d72c3f3ba784"
+        },
+        "height": {
+          "file": "hacked_concrete_disp_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/hacked_concrete/hacked_concrete_disp_2k.png",
+          "bytes": 4698491,
+          "sha256": "b88f6f0ad38499f452f41fdaee70b87163d54d6dca6ab724e6c263f4ef16861c"
+        }
+      }
+    },
+    {
+      "asset": "leafy_grass",
+      "slug": "leafy_grass",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.027,
+      "tags": [
+        "grass",
+        "forest",
+        "understory",
+        "green"
+      ],
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/leafy_grass",
+      "license_source": "https://polyhaven.com/license",
+      "credits": {
+        "Charlotte Baglioni": "All"
+      },
+      "release": "2023-05-27",
+      "api": "https://api.polyhaven.com/files/leafy_grass",
+      "source_dimensions_m": [
+        2.0,
+        2.0
+      ],
+      "pixels": [
+        2048,
+        2048
+      ],
+      "maps": {
+        "basecolor": {
+          "file": "leafy_grass_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leafy_grass/leafy_grass_diff_2k.jpg",
+          "bytes": 4766204,
+          "sha256": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113"
+        },
+        "normal": {
+          "file": "leafy_grass_nor_gl_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/leafy_grass/leafy_grass_nor_gl_2k.png",
+          "bytes": 24430051,
+          "sha256": "476a34f2f60186f51644c3b9560d7659531a033f993b01f274f939e447f3de25"
+        },
+        "roughness": {
+          "file": "leafy_grass_rough_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/leafy_grass/leafy_grass_rough_2k.png",
+          "bytes": 9963345,
+          "sha256": "71d2c187fd8cb7182c8877710431af23257904fb167c38218ed0abf21c2e73b6"
+        },
+        "occlusion": {
+          "file": "leafy_grass_ao_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/leafy_grass/leafy_grass_ao_2k.png",
+          "bytes": 8021143,
+          "sha256": "747b1ebcb1d8a75ebcb5df1dd4fbdcd9e5cb283fe67a924200db5525f75a10ca"
+        },
+        "height": {
+          "file": "leafy_grass_disp_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/leafy_grass/leafy_grass_disp_2k.png",
+          "bytes": 7311977,
+          "sha256": "506ed7d425d9a73f6881e17f03e2a0d2fa57893bb0555a4b86ad905d2cabe510"
+        }
+      }
+    },
+    {
+      "asset": "Grass005",
+      "slug": "damp_grass_mat",
+      "dimensions_m": [
+        2,
+        2
+      ],
+      "grid": [
+        32,
+        32
+      ],
+      "relief_m": 0.023,
+      "tags": [
+        "grass",
+        "meadow",
+        "dense",
+        "damp",
+        "green"
+      ],
+      "provider": "ambientCG",
+      "page": "https://ambientcg.com/view?id=Grass005",
+      "license_source": "https://docs.ambientcg.com/license/",
+      "credits": {
+        "Lennart Demes": "ambientCG"
+      },
+      "release": "2025-02-02",
+      "technique": "surface-procedural-bitmap-elements",
+      "api": "https://ambientcg.com/api/v3/assets?id=Grass005&include=dimensions,maps,technique,downloads",
+      "source_dimensions_m": null,
+      "pixels": [
+        2048,
+        2048
+      ],
+      "archive": {
+        "file": "Grass005_2K-JPG.zip",
+        "url": "https://ambientcg.com/get?file=Grass005_2K-JPG.zip",
+        "bytes": 39523019,
+        "sha256": "89183d8dceabc3c23a26978f426e1662143dd2f84f1dc3586a1592d101e5234b"
+      },
+      "maps": {
+        "basecolor": "Grass005_2K-JPG_Color.jpg",
+        "normal": "Grass005_2K-JPG_NormalGL.jpg",
+        "roughness": "Grass005_2K-JPG_Roughness.jpg",
+        "occlusion": "Grass005_2K-JPG_AmbientOcclusion.jpg",
+        "height": "Grass005_2K-JPG_Displacement.jpg"
+      },
+      "member_sha256": {
+        "basecolor": "2acdf15d09e790a114743f21bc0332a86e386cb77c54507323d626f67f0f2e10",
+        "normal": "c8406e8b784fbcd22d706fbe0c24175c327bca7e19ad8d09457fad8a05089548",
+        "roughness": "20c302c4cf059d6676d83528ae7cbf62ca35944e691dc6377a164ce9c31c8e67",
+        "occlusion": "cfb633134b164b376c9cbbd06774c6465570e3f156caa8ece080104ac00c7d09",
+        "height": "b58d794d468457cc0e57539fde2bb55905e85d1af3fd692afc0fb064d870937e"
+      },
+      "roughness_factor": 0.76
+    }
+  ]
+}

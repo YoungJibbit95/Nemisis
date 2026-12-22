@@ -19,9 +19,9 @@ struct CameraRigTuning final {
     float baseVerticalFovDegrees = 74.0F;
     float sprintFovKickDegrees = 5.0F;
     float tacticalSprintFovKickDegrees = 7.0F;
-    float slideFovKickDegrees = 3.5F;
+    float slideFovKickDegrees = 6.5F;
     float dashFovKickDegrees = 4.0F;
-    float wallRunFovKickDegrees = 3.0F;
+    float wallRunFovKickDegrees = 8.0F;
     float airborneFovKickDegrees = 1.25F;
     float recoilPitchVisualScale = 0.72F;
     float recoilYawVisualScale = 0.55F;
@@ -37,7 +37,8 @@ struct CameraRigTuning final {
     float bobSprintAmplitude = 0.060F;
     float slideRollDegrees = -4.5F;
     float dashRollDegrees = 2.5F;
-    float wallRunRollDegrees = 8.0F;
+    float wallRunRollDegrees = 16.0F;
+    float airTravelMeters = 0.016F;
     float maxVisualPitchDegrees = 89.0F;
 };
 
@@ -54,6 +55,8 @@ struct CameraRigInput final {
     float fixedDeltaSeconds = 1.0F / 60.0F;
     float visualMotionScale = 1.0F;
     novacore::math::Vec3 wallRunNormal{};
+    // Negative only for previews without a motor. Zero means no landing.
+    float landingSpeed = -1.0F;
 };
 
 struct CameraRigFrame final {
@@ -81,6 +84,9 @@ struct CameraRigState final {
     float lookYawVelocity = 0.0F;
     float lookPitchVelocity = 0.0F;
     float landingKick = 0.0F;
+    float landingKickVelocity = 0.0F;
+    float landingEyeOffset = 0.0F;
+    float airEyeOffset = 0.0F;
     float previousVerticalVelocity = 0.0F;
     movement::MovementMode previousMovementMode = movement::MovementMode::Grounded;
     PlayerViewComponent previousAuthoredView{};

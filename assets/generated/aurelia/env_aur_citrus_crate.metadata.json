@@ -1,0 +1,20 @@
+{
+  "id": "env_aur_citrus_crate",
+  "name": "Piazza | Timber crate with oranges",
+  "export": "assets/generated/aurelia/env_aur_citrus_crate.glb",
+  "source": "tools/assets/aurelia/citrus.py",
+  "category": "environment",
+  "scale_meters": true,
+  "origin": "base center, Y up",
+  "license": "Original Nemisis artwork",
+  "triangles": 3012,
+  "vertices": 3008,
+  "dimensions_m": [
+    0.599,
+    0.271265,
+    0.48849
+  ],
+  "sha256": "e82aca34a9b554998ee84491ade63280d2b2fb80b3a3d5f4824ac1aafef88265",
+  "material": "1024px embedded base color (sRGB), normal and roughness (linear)",
+  "collision": "decoration; place on the existing authored counter collision"
+}

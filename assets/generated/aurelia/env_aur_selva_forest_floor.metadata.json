@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_selva_forest_floor",
+  "source": "tools/assets/aurelia/selva.py",
+  "export": "assets/generated/aurelia/env_aur_selva_forest_floor.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    4.24118,
+    0.06016,
+    3.10927
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 2592,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "CC0-1.0",
+  "attribution": {
+    "key": "forest_floor",
+    "title": "Autumn soil",
+    "author": "eye-candy.xyz",
+    "source": "https://polyhaven.com/a/forest_floor",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "channels": {
+      "diff": {
+        "file": "forest_floor_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_floor/forest_floor_diff_2k.jpg",
+        "sha256": "308bc5f916dcc113bf276cbfdc411bed48b6a9ce5e3bc0c228faa3d54acf125d"
+      },
+      "arm": {
+        "file": "forest_floor_arm_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_floor/forest_floor_arm_2k.jpg",
+        "sha256": "c5d7ae6d2f6a5b801235b0592e62e67c05f25d41d3f5abd8a68565fdec52fbe9"
+      },
+      "nor_gl": {
+        "file": "forest_floor_nor_gl_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_floor/forest_floor_nor_gl_2k.jpg",
+        "sha256": "27ea9cf7778fd3f5eacc24159d2cfc040878125c2289c3bccc49be5806e87bd1"
+      },
+      "disp": {
+        "file": "forest_floor_disp_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_floor/forest_floor_disp_2k.jpg",
+        "sha256": "8f28f7e6ca4f409429c2d6d079543471a48f0d5c9504ef9d0ffa69df0c788e7e"
+      }
+    }
+  },
+  "sha256": "57a4aa496cb3d33620e34f01149d442948e2bbd4cdcc631e1dc178724f0971b9"
+}

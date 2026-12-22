@@ -1,0 +1,32 @@
+{
+  "id": "prop_mint_blueberry",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_green/prop_mint_blueberry.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.3512674570083618,
+    1.2836790084838867,
+    1.3799999952316284
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "prop_mint_blueberry_lod0",
+    "prop_mint_blueberry_lod1",
+    "prop_mint_blueberry_lod2"
+  ],
+  "near_triangles": 19582,
+  "index_lod_triangles": [
+    17018,
+    10562
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/blueberry-bush"
+  ],
+  "sha256": "b8f46e5d914b176707a8360aa244444175d75bbeafe940f477606ff20b2f5e6f"
+}

@@ -1,0 +1,58 @@
+{
+  "id": "env_under_mint_porcini",
+  "category": "environment",
+  "source": "https://mint.gg/free-3d-models/brown-porcini-mushroom",
+  "export": "assets/generated/undergrowth/env_under_mint_porcini.glb",
+  "generated_by": "tools/assets/undergrowth/cook.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.13245,
+    0.16,
+    0.1324
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/brown-porcini-mushroom"
+  ],
+  "source_class": "AI-generated Mint original",
+  "material_count": 1,
+  "sha256": "24206d5bc11a5ceaaf215d61a92f401334a5e432515c9395aa84e965a8ac9663",
+  "bytes": 761812,
+  "near_triangles": 19818,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      512,
+      512
+    ],
+    "orm.jpg": [
+      512,
+      512
+    ],
+    "normal.jpg": [
+      512,
+      512
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 4.0,
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 1,
+    "largest_component_fraction": 1.0,
+    "components_with_at_least_30_triangles": 1,
+    "removed_isolated_triangles": 0
+  },
+  "tags": [
+    "fungus",
+    "mushroom",
+    "forest-floor"
+  ]
+}

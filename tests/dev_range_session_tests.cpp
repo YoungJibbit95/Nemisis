@@ -1,4 +1,6 @@
 #include "nemisis/dev/DevRangeSession.hpp"
+#include "nemisis/movement/FacilityMotor.hpp"
+#include "novacore/core/FixedStep.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -280,6 +282,87 @@ void testVariantMultiplierBreakdownIsDeterministic() {
     expect(nemisis::dev::devRangeRecoilControl01(session.drill) == session.drill.recoilHud.control01, "recoil HUD exposes normalized control value");
 }
 
+void testMovementCourseSelection() {
+    using namespace nemisis::dev;
+    DevRangeSessionState session{};
+    resetDevRangeSession(session);
+    for (int i = 0; i < 3; ++i) cycleDevRangeDrillVariant(session);
+    expect(devRangeDrillVariantName(session.drill.variant) == "MOVEMENT LAB",
+        "the fourth Dev Range drill opens the movement course");
+    recordRangeReset(session);
+    expect(devRangeDrillVariantName(session.drill.variant) == "MOVEMENT LAB",
+        "a manual reset restarts the selected course");
+    cycleDevRangeDrillVariant(session);
+    expect(session.drill.variant == DevRangeDrillVariant::Precision,
+        "cycling out of the course returns to the first shooting drill");
+}
+
+void testMovementCourseReplay() {
+    using namespace nemisis;
+    using enum dev::DevRangeCourseStage;
+    const auto world = dev::createDevRangeGreyboxWorld();
+    const auto collision = dev::buildGreyboxPhysicsWorld(world);
+    const movement::MovementSystem motor;
+    int referenceFinishTick = 0;
+    for (const int hz : {30, 60, 144}) {
+        dev::DevRangeSessionState session;
+        dev::setDevRangeDrillVariant(session, dev::DevRangeDrillVariant::MovementLab);
+        for (const bool onCourse : {false, true}) {
+            dev::recordRangeReset(session);
+            expect(session.drill.courseStage == Sprint, "retry clears all course checkpoints");
+            movement::PlayerMovementState motion;
+            motion.position = dev::kDevRangeCourseStart;
+            if (!onCourse) motion.position.x = 0; // Same commands, running beside the ledge.
+            dev::tickDevRangeDrill(session, 5.0F);
+            dev::advanceDevRangeCourse(session.drill, motion, {}, {}, motor.tuning().sprintSpeed, 1.0F / 60.0F);
+            expect(session.drill.elapsedSeconds == 0.0F, "reading the course instructions leaves the clock at zero");
+            novacore::core::FixedStepAccumulator clock({60.0, 0.25});
+            int finishTick = 0;
+            while (clock.consumedSteps() < 100) {
+                clock.advance(1.0 / hz);
+                while (clock.shouldStep() && clock.consumedSteps() < 100) {
+                    player::PlayerInputCommand command;
+                    command.tick = clock.consumedSteps() + 1U;
+                    command.move.y = session.drill.courseStage == Land || finishTick ? 0.0F : 1.0F;
+                    command.sprintHeld = true;
+                    command.tacticalSprintHeld = true; // Left Shift is bound to both sprint actions.
+                    command.slidePressed = command.tick == 20;
+                    command.slideHeld = command.tick >= 20 && command.tick < 30;
+                    command.crouchHeld = command.slideHeld;
+                    command.jumpPressed = command.tick == 30;
+                    command.jumpHeld = command.tick >= 30 && !finishTick;
+                    command.doubleJumpPressed = command.jumpPressed;
+                    command.mantlePressed = command.jumpPressed;
+                    command.mantleHeld = command.jumpHeld;
+                    const auto contact = movement::stepFacilityMotor(motion, motor, world, collision, command,
+                        {0, 0, 1}, 1.0F / 60.0F);
+                    dev::tickDevRangeDrill(session, 1.0F / 60.0F);
+                    dev::advanceDevRangeCourse(session.drill, motion, command, contact, motor.tuning().sprintSpeed, 1.0F / 60.0F);
+                    if (onCourse && command.tick == 20) expect(session.drill.courseStage == Jump, "sprint converts to a real slide");
+                    if (onCourse && command.tick == 30) expect(session.drill.courseStage == Mantle, "slide jump clears the floor");
+                    if (!finishTick && session.drill.courseStage == Finished) {
+                        finishTick = static_cast<int>(command.tick);
+                        expect(contact.grounded && contact.groundPrimitiveId == "ledge_training_mid",
+                            "course completion requires support on the training ledge");
+                    }
+                    clock.consumeStep();
+                }
+            }
+            expect(session.drill.status == dev::DevRangeDrillStatus::Complete, "the attempted run reaches a result");
+            if (onCourse) {
+                expect(finishTick > 0, "the route completes on the training ledge");
+                if (hz == 30) referenceFinishTick = finishTick;
+                expect(finishTick == referenceFinishTick, "render grouping preserves the finish tick");
+                expect(std::abs(session.drill.elapsedSeconds - finishTick / 60.0F) < 0.0001F,
+                    "the timer stops on the successful landing tick");
+                std::cout << "LEDGE_RUN hz=" << hz << " finish_tick=" << finishTick << '\n';
+            } else {
+                expect(session.drill.courseStage == Missed, "a run past the ledge cannot finish the course");
+            }
+        }
+    }
+}
+
 } // namespace
 
 int main() {
@@ -291,6 +374,8 @@ int main() {
     testDrillTimerCompletesAndResetRestarts();
     testDrillVariantsChangeRulesAndPreserveBestScores();
     testVariantMultiplierBreakdownIsDeterministic();
+    testMovementCourseSelection();
+    testMovementCourseReplay();
 
     if (failures > 0) {
         std::cerr << failures << " dev range session test(s) failed\n";

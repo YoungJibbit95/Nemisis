@@ -1,5 +1,7 @@
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/player/VesperCellPose.hpp"
+#include "PlayerPoseMath.hpp"
+#include "locomotion/TraversalMotion.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -23,18 +25,9 @@ namespace {
     return lowercase(name).find(lowercase(hint)) != std::string::npos;
 }
 
-[[nodiscard]] float dot(novacore::math::Vec3 a, novacore::math::Vec3 b) {
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-[[nodiscard]] novacore::math::Vec3 cross(novacore::math::Vec3 a, novacore::math::Vec3 b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
-}
-
-[[nodiscard]] novacore::math::Vec3 unit(novacore::math::Vec3 v) {
-    const auto length = std::sqrt(v.lengthSquared());
-    return length > 1e-6F ? v * (1.0F / length) : novacore::math::Vec3{};
-}
+using pose_detail::cross;
+using pose_detail::dot;
+using pose_detail::unit;
 
 [[nodiscard]] bool applyProjectRifleAim(
     const novacore::animation::Skeleton& skeleton,
@@ -284,6 +277,15 @@ bool PlayerSkeletalAnimator::initializeShared(std::shared_ptr<const novacore::as
         return false;
     }
 
+    if (!bindObserverGait()) {
+        errors_.push_back("A1 observer gait requires the authored pelvis, spine and leg hierarchy");
+        return false;
+    }
+    if (!bindTraversalRig()) {
+        errors_.push_back("Traversal poses require the authored pelvis, torso and leg chains");
+        return false;
+    }
+
     const auto upperRoot =
         std::ranges::find_if(animationAsset_.skeleton.joints, [](const novacore::animation::Joint& joint) {
             const auto name = lowercase(joint.name);
@@ -353,9 +355,22 @@ void PlayerSkeletalAnimator::reset() {
     samplePending_ = false;
     runtime_ = {};
     handRig_ = {};
+    lastBrace_.reset();
+    withdrawalAge_ = 0.0F;
     constrainedLocal_ = {};
     constrainedGlobal_ = {};
     constrainedPoseReady_ = false;
+    observerLegs_ = {};
+    observerPelvis_.reset();
+    observerSpine_ = {};
+    previousObserverOrigin_.reset();
+    observerTravel_ = {};
+    observerGaitPhase_ = 0.0F;
+    observerGaitWeight_ = 0.0F;
+    traversalRig_ = {};
+    traversalRise_ = 0.0F;
+    traversalFall_ = 0.0F;
+    traversalStrafe_ = 0.0F;
     activeClip_ = nullptr;
     landClip_ = nullptr;
     gloveCarryClip_ = nullptr;
@@ -406,7 +421,8 @@ bool PlayerSkeletalAnimator::applyVesperCup(const novacore::assets::GltfMeshData
 }
 
 bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
-                                       ProjectRifleAim aim, PlayerGripPose grip) {
+                                       ProjectRifleAim aim, PlayerGripPose grip,
+                                       std::optional<ObserverGaitRoot> observerRoot) {
     if (!stats_.initialized || samplePending_) {
         return false;
     }
@@ -464,6 +480,12 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         stats_.upperBodyWeight = 0.0F;
     }
     const float dt = std::max(0.0F, deltaSeconds);
+    if (lastBrace_) {
+        withdrawalAge_ = advanceWallWithdrawal(withdrawalAge_, dt, frame, lastBrace_->side == 0);
+        if (withdrawalAge_ >= kWallWithdrawalSeconds) {
+            lastBrace_.reset();
+        }
+    }
     const float playbackDelta = activeClip_ == landClip_ ? dt : dt * playbackScale;
     if (!runtime_.update(playbackDelta)) {
         errors_.push_back("Animation runtime update failed: " + std::string(runtime_.lastError()));
@@ -490,9 +512,15 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
 
     ++stats_.sampledFrameCount;
     constrainedPoseReady_ = false;
+    if (!sampleObserverGait(frame, dt, observerRoot)) {
+        errors_.push_back("A1 observer gait pose could not be evaluated");
+        ++stats_.failedFrameCount;
+        stats_.poseReady = false;
+        return false;
+    }
     if (readyClip_ != nullptr && activeClip_ != readyClip_ && activeClip_ != armedIdleClip_ &&
         activeClip_ != readyWalkClip_ && activeClip_ != readyRunClip_) {
-        constrainedLocal_ = runtime_.localPose();
+        if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
         // Offline-authored rotation mask, including the actual arm helper
         // ancestors. Keep every base translation and animated scale intact.
         for (const auto& track : readyClip_->tracks) {
@@ -569,6 +597,12 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
             constrainedPoseReady_ = true;
         }
     }
+    if (!sampleTraversalPose(frame, dt)) {
+        errors_.push_back("Traversal skeletal pose could not be evaluated");
+        ++stats_.failedFrameCount;
+        stats_.poseReady = false;
+        return false;
+    }
     aim.weight = projectRifleAimWeight(aim.weight);
     if (readyClip_ != nullptr && aim.weight > 0.0F) {
         const auto& sampled = constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose();
@@ -596,12 +630,36 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
     }
     samplePending_ = false;
     stats_.handConstraints = {};
+    if (!handTargets) lastBrace_.reset();
     if (handTargets != nullptr) {
 #if defined(NEMISIS_ENABLE_HAND_IK)
+        // Ease the last real brace into the current grip, even if a jump or
+        // panel edge removes contact in one tick. Solve afresh in the moving
+        // shoulder frame so the arm cannot stay pinned to a vanished wall.
+        if (!handTargets->allowWallWithdrawal ||
+            (handTargets->projectRifleGrip && lastBrace_ && lastBrace_->side == 0) ||
+            handTargets->projectSupportRelease > .001F || handTargets->slideAlpha > 0.F ||
+            handTargets->platformThrowAlpha > 0.F) {
+            lastBrace_.reset();
+        }
+        std::optional<PlayerHandTargets> returning;
+        if (lastBrace_) {
+            returning = *handTargets;
+            returning->withdrawal = *lastBrace_;
+            returning->withdrawal->weight *= remainingWallBraceWeight(withdrawalAge_);
+            handTargets = &*returning;
+        }
         stats_.handConstraints = applyPlayerHandConstraints(
             handRig_, animationAsset_.skeleton, constrainedPoseReady_ ? constrainedLocal_ : runtime_.localPose(),
             constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose(), *handTargets, constrainedLocal_,
             constrainedGlobal_, runtime_.globalPoseEvaluator());
+        const auto& contacts = stats_.handConstraints;
+        if (contacts.brace && contacts.reached[contacts.brace->side] && handTargets->allowWallWithdrawal) {
+            lastBrace_ = contacts.brace;
+            withdrawalAge_ = 0.F;
+        } else if (!contacts.applied()) {
+            lastBrace_.reset();
+        }
         constrainedPoseReady_ = constrainedPoseReady_ || stats_.handConstraints.applied();
 #else
         stats_.handConstraints.status = HandConstraintStatus::Invalid;
@@ -771,13 +829,17 @@ const novacore::animation::AnimationClip* PlayerSkeletalAnimator::selectClip(Cha
     case CharacterAnimationClip::Walk:
         if (readyWalkClip_ != nullptr) { return readyWalkClip_; }
         return findClipByHints({"walk"});
-    case CharacterAnimationClip::Sprint:
     case CharacterAnimationClip::Slide:
     case CharacterAnimationClip::Airborne:
     case CharacterAnimationClip::WallRun:
-    case CharacterAnimationClip::Mantle:
     case CharacterAnimationClip::Jump:
     case CharacterAnimationClip::Fall:
+        // The procedural body poses supply their own legs and torso. Start
+        // from the stable carry so the pelvis does not borrow a run stride.
+        if (traversalRig_.legLength > 0.0F) return selectClip(CharacterAnimationClip::Idle);
+        [[fallthrough]];
+    case CharacterAnimationClip::Sprint:
+    case CharacterAnimationClip::Mantle:
         if (readyRunClip_ != nullptr) { return readyRunClip_; }
         if (const auto* run = findClipByHints({"run", "sprint"}); run != nullptr) {
             return run;

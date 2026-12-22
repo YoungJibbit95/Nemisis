@@ -1,0 +1,43 @@
+{
+  "id": "env_ph_concrete_road_barrier_02",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_concrete_road_barrier_02.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    1.56545,
+    1.11118,
+    0.44214
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Amal Kumar": "All"
+  },
+  "source_url": "https://polyhaven.com/a/concrete_road_barrier_02",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "613133ab7405de333023e095e4b4cd4c929144de498c47d33b3f631344faa858",
+  "near_triangles": 12498,
+  "near_sha256": "7e2eec22ff42cd87d7a1a54f8dc043ee89f3e0d7470284a07438d5c3d44ab504",
+  "index_lods": {
+    "near_triangles": 12498,
+    "medium_triangles": 8442,
+    "far_triangles": 4998,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_concrete_road_barrier_02.indices.zlib",
+    "recipe_sha256": "ddc9fa2e68b07fa69f23b5d88202869e08d8aa201bb1232463789ed2c3c85b8f",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.997314,
+      0.994949
+    ]
+  }
+}

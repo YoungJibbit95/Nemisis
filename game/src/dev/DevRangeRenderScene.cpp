@@ -1,4 +1,5 @@
 #include "nemisis/dev/DevRangeRenderScene.hpp"
+#include "nemisis/dev/ErbaDrawDistance.hpp"
 #include "novacore/render/WorldMeshDraw.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
 #include "nemisis/dev/PrototypeAtmosphere.hpp"
@@ -1336,13 +1337,16 @@ std::optional<DetachableEquipmentGeometry> splitEquipmentAttachment(
 
 player::FirstPersonRigAttachment projectFPSPlayerAttachment(const DevRangePlayerRenderState& state) {
     player::FirstPersonRigAttachment attachment{};
-    attachment.position = state.position + (state.hasAnimationFrame ? state.animation.thirdPersonBodyOffset : novacore::math::Vec3{});
+    // Traversal already rotates the pelvis and spine in the sampled rig.
+    // Fade out the old whole-mesh approximation as that pose takes over.
+    const auto& pose = state.animation;
+    const float rootWeight = state.hasAnimationFrame ? player::projectRootWeight(pose) : 0.0F;
+    attachment.position = state.position + pose.thirdPersonBodyOffset * rootWeight;
     attachment.position.y += state.projectStanceOffsetY;
     attachment.scale = {1, 1, 1};
     attachment.yawDegrees = state.view.yawDegrees;
-    attachment.pitchDegrees = state.hasAnimationFrame ? state.animation.thirdPersonBodyPitchDegrees : 0.0F;
-    attachment.rollDegrees = -state.cameraRollDegrees * 0.18F +
-        (state.hasAnimationFrame ? state.animation.thirdPersonBodyRollDegrees : 0.0F);
+    attachment.pitchDegrees = pose.thirdPersonBodyPitchDegrees * rootWeight;
+    attachment.rollDegrees = (pose.thirdPersonBodyRollDegrees - state.cameraRollDegrees * 0.18F) * rootWeight;
     attachment.alpha = 1.0F;
     return attachment;
 }
@@ -1728,7 +1732,8 @@ DevRangeRenderSceneStats DevRangeRenderSceneBuilder::append(
 
     const auto targetLaneCount = desc.targetRange == nullptr ? 0U : desc.targetRange->lanes.size();
     frame.worldBoxes.reserve(frame.worldBoxes.size() + desc.greyboxWorld->primitives.size() + (targetLaneCount * 3U) + 29U);
-    frame.worldMeshes.reserve(frame.worldMeshes.size() + 13U + (targetLaneCount * 2U));
+    frame.worldMeshes.reserve(frame.worldMeshes.size() + desc.greyboxWorld->authoredMeshes.instances.size()
+                              + 13U + (targetLaneCount * 2U));
     frame.contactShadows.reserve(frame.contactShadows.size() + 12U + targetLaneCount);
 
     appendWorldGeometry(frame, desc, stats);
@@ -1846,6 +1851,7 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
         return;
     }
 
+    bool hasCookedGeometry = false;
     if (const auto* map = desc.greyboxWorld->prototype) {
         const bool coreReady = appendMesh(frame, desc, map->core, {}, {1,1,1}, 0, {1,1,1,1}, stats,
             0, 0, novacore::render::RenderMeshLayer::World, false);
@@ -1923,14 +1929,17 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
             if (inside)
                 (void)appendMesh(frame, desc, map->detail, {}, {1,1,1}, 0, {1,1,1,1}, stats,
                     0, 0, novacore::render::RenderMeshLayer::World, false);
-            return;
+            if (desc.greyboxWorld->studioObjects.objects.empty()) return;
+            hasCookedGeometry = true;
         }
     }
     for (const auto& primitive : desc.greyboxWorld->primitives) {
+        if (hasCookedGeometry && !primitive.studioAddition) continue;
         if (!desc.greyboxWorld->authored && desc.greyboxWorld->id == kOuterFacilityWorldId && primitive.id.starts_with("grove_trunk_") &&
             findMesh(desc, "map_facility_grove_01").isValid()) {
             continue; // Matching visible trunks are bundled into the grove resource.
         }
+        if (primitive.rendersAsMesh) continue;
         if (primitive.kind == GreyboxPrimitiveKind::Target && hasTargetRange(desc)) {
             continue;
         }
@@ -1940,11 +1949,33 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
         }
         appendBox(frame, primitive.center, primitive.halfExtents, color, stats);
     }
+    // Reuse key capacity across instances. Handles and transforms are resolved afresh each frame.
+    std::string key{world::kAuthoredMeshPrefix};
+    const ErbaDrawDistance erbaDetail{desc.greyboxWorld->id, frame.camera3D};
     // Schema 2 uses exactly the same authored TRS conversion as Studio.
-    for (const auto& object:desc.greyboxWorld->authoredMeshes.instances) {
+    const auto& authored = desc.greyboxWorld->authoredMeshes;
+    for (std::size_t index = 0; index < authored.instances.size(); ++index) {
+        const auto& object = authored.instances[index];
         const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
-        const auto handle=findMesh(desc,nemisis::world::authoredMeshResourceId(mesh.assetId));
+        const auto detail = erbaDetail(object, mesh);
+        if (!detail.visible()) continue;
+        key.resize(world::kAuthoredMeshPrefix.size());
+        key.append(mesh.assetId);
+        novacore::render::MeshResourceHandle handle{};
+        if (desc.meshResources) {
+            const auto resource = desc.meshResources->find(key);
+            if (resource != desc.meshResources->end()) handle = resource->second;
+        }
         if (auto draw=novacore::render::worldMeshDraw(object,handle)) {
+#if defined(NOVACORE_RENDER_HAS_SURFACE_WEATHER)
+            if ((desc.rainFilm > 0.F || desc.snowCover > 0.F) &&
+                index < authored.outdoor.size() && authored.outdoor[index]) {
+                draw->surfaceWetness = desc.rainFilm;
+                draw->surfaceSnow = desc.snowCover;
+            }
+#endif
+            draw->scale.y *= detail.heightScale;
+            draw->castsShadow &= detail.castsShadow;
             frame.worldMeshes.push_back(std::move(*draw));
             ++stats.meshInstanceCount;
         } else ++stats.skippedMeshInstanceCount;

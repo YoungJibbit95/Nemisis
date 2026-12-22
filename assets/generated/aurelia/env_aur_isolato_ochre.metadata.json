@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_isolato_ochre",
+  "source": "tools/assets/aurelia/isolato.py",
+  "export": "assets/generated/aurelia/env_aur_isolato_ochre.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    10.86,
+    15.262,
+    10.58
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 8802,
+  "texture_sizes": [
+    [
+      512,
+      512
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "5f2f76c939dd3bd8a0d0f9277cdcd8903cb49677fa718375c85b262e02c2c584"
+}

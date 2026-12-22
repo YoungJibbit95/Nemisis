@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_holo_projector",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_holo_projector.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.7183355689048767,
+    0.29313284158706665,
+    0.7200000286102295
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 18904,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-hologram-projector"
+  ],
+  "sha256": "b418d3cbfd68b45ed447d625051d0369b45385e00d47be011a0ccffb91da1c26"
+}

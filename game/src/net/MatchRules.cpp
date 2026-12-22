@@ -14,6 +14,7 @@
 #include <cmath>
 #include <numbers>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace nemisis::net {
@@ -99,12 +100,14 @@ MatchArena::MatchArena(MatchMap map)
       collision_(dev::buildGreyboxPhysicsWorld(world_)) {
     if (world_.prototype) {
         loreLayout_ = loadLoreMatchLayout(*world_.prototype);
-        for (const auto& spawn : loreLayout_->spawns) {
+        for (std::size_t slot = 0; slot < loreLayout_->spawns.size(); ++slot) {
+            const auto& spawn = loreLayout_->spawns[slot];
             dev::GreyboxCollisionQuery query;
             query.position = query.previousPosition = spawn.position;
             const auto contact = dev::resolveGreyboxPlayerCollision(world_, collision_, query);
             if (!contact.grounded || contact.ceilingHit || (contact.position - spawn.position).lengthSquared() > 0.0001F)
-                throw std::runtime_error("Invalid team spawn in map collision: " + world_.id);
+                throw InvalidMatchSpawn("Invalid team spawn in map collision: " + world_.id +
+                    " team=" + std::to_string(slot % 2 + 1) + " slot=" + std::to_string(slot / 2 + 1));
         }
         layoutFingerprint_ = fingerprint(world_, *loreLayout_);
     }
@@ -157,8 +160,10 @@ std::optional<weapons::ShotTraceResult> MatchArena::simulate(Duelist& actor, con
     const auto speed = std::hypot(motion.velocity.x, motion.velocity.z);
     const bool airborne = motion.mode == movement::MovementMode::Airborne;
     const bool sprint = input.sprintHeld || input.tacticalSprintHeld;
-    const bool switchToPrimary = input.switchWeaponPrimaryPressed && actor.weapon.weaponId != rifle_.id;
-    const bool switchToSidearm = input.switchWeaponSidearmPressed && actor.weapon.weaponId != sidearm_.id;
+    const auto slot = player::requestedWeaponSlot(input.switchWeaponPrimaryPressed, false,
+        input.switchWeaponSidearmPressed);
+    const bool switchToPrimary = slot == player::WeaponSelection::Primary && actor.weapon.weaponId != rifle_.id;
+    const bool switchToSidearm = slot == player::WeaponSelection::Sidearm && actor.weapon.weaponId != sidearm_.id;
     if (switchToPrimary || switchToSidearm) {
         std::swap(actor.weapon, actor.holstered);
         actor.weapon.adsAlpha = 0.0F;

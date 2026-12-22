@@ -1,0 +1,42 @@
+{
+  "id": "env_aur_bistro_table",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/env_aur_bistro_table.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.69168,
+    0.72592,
+    0.69185
+  ],
+  "target_dimensions_m": [
+    0.69168,
+    0.72592,
+    0.69185
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 2324,
+  "texture_sizes": [
+    [
+      2048,
+      2048
+    ]
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://polyhaven.com/a/outdoor_table_chair_set_01"
+  ],
+  "source_nodes": [
+    "outdoor_table_chair_set_01_table"
+  ],
+  "sha256": "a31e928a7d5c6723e0c15df5741b64bd96ec89c69acd69b917a90aba92e874b3",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "James Ray Cock": "All"
+  }
+}

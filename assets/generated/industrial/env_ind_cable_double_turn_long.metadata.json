@@ -1,0 +1,58 @@
+{
+  "id": "env_ind_cable_double_turn_long",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/modular_electric_cables",
+  "export": "assets/generated/industrial/env_ind_cable_double_turn_long.glb",
+  "generated_by": "tools/assets/industrial/cook.py",
+  "source_nodes": [
+    "cable_double_turn_long"
+  ],
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "lower back center, front +Z",
+  "dimensions_m": [
+    0.212033,
+    0.217815,
+    0.025937
+  ],
+  "bounds_m": [
+    [
+      -0.106017,
+      0.0,
+      0.0
+    ],
+    [
+      0.106017,
+      0.217815,
+      0.025937
+    ]
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "author": "Kuutti Siitonen",
+  "external_assets": [
+    "https://polyhaven.com/a/modular_electric_cables"
+  ],
+  "sha256": "25e379c13d626401eaf75328b538a86e655b05524005357f108e99a81dcbe846",
+  "bytes": 1836428,
+  "triangles": 1256,
+  "material_count": 1,
+  "texture_dimensions": {
+    "textures/modular_electric_cables_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/modular_electric_cables_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/modular_electric_cables_arm_2k.jpg": [
+      1024,
+      1024
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "id": "env_thd_leafy_grass",
+  "source": "tools/assets/terrain_hd/cook.py",
+  "export": "assets/generated/terrain_hd/env_thd_leafy_grass.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://polyhaven.com/a/leafy_grass"
+  ],
+  "surface_pixels": [
+    2048,
+    2048
+  ],
+  "triangles": 2306,
+  "relief_m": 0.027,
+  "sha256": "3878959e66e33cab22344fbe0812fb43cd41fc3f6519df2b46076b9ad039a79d",
+  "basecolor_sha256": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113"
+}

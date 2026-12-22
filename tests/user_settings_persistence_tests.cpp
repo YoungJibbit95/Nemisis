@@ -1,11 +1,14 @@
+#include "nemisis/settings/ConfigHotReload.hpp"
 #include "nemisis/settings/UserSettingsPersistence.hpp"
 
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <thread>
 
 namespace {
 
@@ -31,7 +34,24 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.gameplay.showHitMarkers = false;
     snapshot.settings.gameplay.screenShakeScale = 0.25F;
     snapshot.settings.video.hudScale = 1.15F;
+    snapshot.settings.video.menuSafeArea = .84F;
     snapshot.settings.video.bloomEnabled = false;
+    snapshot.settings.video.shadowMethod = nemisis::settings::ShadowMethod::Sun;
+    snapshot.settings.video.shadowResolution = 2048;
+    snapshot.settings.video.fxaaEnabled = true;
+    snapshot.settings.video.gtaoEnabled = false;
+    snapshot.settings.video.temporalEnabled = false;
+    snapshot.settings.video.ssrEnabled = false;
+    snapshot.settings.video.indirectLightEnabled = false;
+    snapshot.settings.video.reducedMotion = true;
+    snapshot.settings.video.materialImageBudgetMiB = 1536;
+    snapshot.settings.video.materialAnisotropy = 16;
+    snapshot.settings.video.worldQuality = nemisis::settings::WorldQuality::Balanced;
+    snapshot.settings.video.frustumCullingEnabled = false;
+    snapshot.settings.video.meshRangeCullingEnabled = false;
+    snapshot.settings.video.skyReflectionsEnabled = false;
+    snapshot.settings.video.trainingFogEnabled = false;
+    snapshot.settings.video.atmosphericEffectsEnabled = false;
     snapshot.loadout = nemisis::weapons::defaultPrototypeLoadout("smg_01");
     nemisis::weapons::setAttachment(snapshot.loadout, nemisis::weapons::AttachmentSlot::Magazine, "mag_ext_45_01");
     return snapshot;
@@ -53,6 +73,8 @@ void testSerializeSaveAndLoadUserSettings() {
     expect(std::filesystem::exists(path), "user settings file exists after save");
 
     const auto loaded = nemisis::settings::loadUserSettingsSnapshot(path, {}, attachments);
+    expect(loaded.snapshot.settings.video == snapshot.settings.video,
+        "all video preferences survive the profile save and load");
     expect(loaded.ok() && loaded.loaded, "user settings load succeeds");
     expect(loaded.snapshot.settings.mouse.sensitivityX > 1.74F, "loaded mouse sensitivity survives round trip");
     expect(!loaded.snapshot.settings.controller.aimAssistEnabled, "loaded aim assist toggle survives round trip");
@@ -65,9 +87,12 @@ void testSerializeSaveAndLoadUserSettings() {
     expect(nemisis::weapons::selectedAttachmentId(loaded.snapshot.loadout, nemisis::weapons::AttachmentSlot::Magazine) == "mag_ext_45_01", "loaded magazine attachment survives round trip");
 
     auto edited = snapshot;
+    edited.settings.video.materialAnisotropy = 1;
+    edited.settings.controller.aimAssistEnabled = true;
     edited.settings.gameplay.showHitMarkers = true;
     expect(nemisis::settings::saveUserSettingsSnapshot(path, edited).saved, "editing replaces the existing profile");
-    const auto reload = nemisis::settings::loadUserSettingsSnapshot(path, {}, attachments);
+    const auto reload = nemisis::settings::loadUserSettingsSnapshot(path, snapshot, attachments);
+    expect(reload.snapshot.settings.controller.aimAssistEnabled, "profile retains an enabled aim-assist preference");
     expect(reload.loaded && reload.snapshot.settings == edited.settings, "reopening sees the complete edited settings");
 
     const auto directoryTarget = path.parent_path() / "directory";
@@ -104,9 +129,81 @@ void testMissingAndInvalidFilesUseFallback() {
     std::filesystem::remove_all(missingPath.parent_path());
 }
 
+void testConfigHotReload() {
+    using namespace std::chrono_literals;
+    using Watch = nemisis::settings::ConfigHotReload;
+    const auto now = Watch::Clock::now();
+    const auto dir = std::filesystem::temp_directory_path() /
+        ("nemisis_config_reload_" + std::to_string(now.time_since_epoch().count()));
+    if (!std::filesystem::create_directory(dir)) {
+        expect(false, "create private reload fixture");
+        return;
+    }
+    const auto input = dir / "input.json";
+    const auto render = dir / "render.json";
+    const auto exercise = [&] {
+        Watch watch;
+        std::ofstream(input) << R"({"value":1})";
+        std::ofstream(render) << R"({"value":2})";
+        expect(watch.watchJson("input", input).loaded && watch.watchJson("render", render).loaded,
+               "initial config load is synchronous");
+        expect(!watch.requestIfDue(now), "disabled watcher never schedules work");
+        watch.start();
+        // Different lengths also exercise filesystems with coarse timestamps.
+        std::ofstream(input) << R"({"value":123})";
+        std::ofstream(render) << "{ invalid";
+        expect(watch.requestIfDue(now), "first eligible frame schedules a poll");
+        expect(!watch.requestIfDue(now + 1s), "an outstanding batch cannot be overwritten");
+        const auto collect = [&watch] {
+            const auto deadline = Watch::Clock::now() + 5s;
+            do {
+                auto events = watch.takeCompleted();
+                if (!events.empty()) return events;
+                std::this_thread::sleep_for(1ms);
+            } while (Watch::Clock::now() < deadline);
+            return Watch::Events{};
+        };
+        const auto batch = collect();
+        if (batch.empty()) {
+            expect(false, "timeout waiting for batch config events");
+            return;
+        }
+        bool inputLoaded = false;
+        bool renderFailed = false;
+        for (const auto& event : batch) {
+            inputLoaded |= event.name == "input" && event.loaded;
+            renderFailed |= event.name == "render" && !event.loaded && !event.errors.empty();
+        }
+        expect(batch.size() == 2 && inputLoaded && renderFailed, "deliver valid and malformed edits together");
+        expect(watch.takeCompleted().empty(), "deliver each batch once");
+        const auto* doc = watch.find("input");
+        expect(doc && doc->intOr("value", 0) == 123 && !watch.find("render"),
+               "owner sees updated documents after collecting the batch");
+        std::ofstream(render) << R"({"value":4567})";
+        expect(!watch.requestIfDue(now + 249ms) && watch.requestIfDue(now + 250ms),
+               "only request another scan once its interval expires");
+        const auto repaired = collect();
+        if (repaired.empty()) {
+            expect(false, "timeout waiting for repaired config events");
+            return;
+        }
+        const auto* fixed = watch.find("render");
+        expect(repaired.size() == 1 && repaired.front().name == "render" && repaired.front().loaded &&
+               fixed && fixed->intOr("value", 0) == 4567, "a repaired file reloads without replaying old events");
+        expect(watch.requestIfDue(now + 500ms), "schedule a final scan before shutdown");
+        watch.stop();
+        expect(!watch.requestIfDue(now + 1s), "normal shutdown joins the watcher");
+    };
+    exercise();
+    std::filesystem::remove(input);
+    std::filesystem::remove(render);
+    std::filesystem::remove(dir);
+}
+
 } // namespace
 
 int main() {
+    testConfigHotReload();
     testSerializeSaveAndLoadUserSettings();
     testMissingAndInvalidFilesUseFallback();
 

@@ -1,0 +1,42 @@
+{
+  "id": "env_aur_marble_bust_01",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/env_aur_marble_bust_01.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.27175,
+    0.51494,
+    0.29971
+  ],
+  "target_dimensions_m": [
+    0.27175,
+    0.51494,
+    0.29971
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 17456,
+  "texture_sizes": [
+    [
+      2048,
+      2048
+    ]
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://polyhaven.com/a/marble_bust_01"
+  ],
+  "source_nodes": [
+    "marble_bust_01"
+  ],
+  "sha256": "e6f97a843abb46f27c63566d0861c8dac021ee5d9de5868b5ed2e6bf1d70c6b5",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  }
+}

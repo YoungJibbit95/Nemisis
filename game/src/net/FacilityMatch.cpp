@@ -1,6 +1,8 @@
 #include "MatchSimulation.hpp"
 #include "nemisis/net/FacilityMatch.hpp"
 #include "FacilityMatchCodec.hpp"
+#include "MatchCommandQueue.hpp"
+#include "LobbyPresence.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -29,7 +31,6 @@ using Endpoint = novacore::net::DatagramEndpoint;
 using Socket = novacore::net::DatagramSocket;
 using namespace std::chrono_literals;
 constexpr auto stepTime = std::chrono::nanoseconds(1'000'000'000 / 60);
-constexpr unsigned inputWindow = 120;
 
 const char* modeName(MatchMode mode) { return mode == MatchMode::Duel ? "duel" : "tdm"; }
 
@@ -43,7 +44,7 @@ struct Peer {
     Endpoint endpoint{};
     std::uint64_t token = 0;
     Clock::time_point lastSeen{};
-    std::map<std::uint64_t, MatchInput> inputs;
+    MatchCommandQueue inputs;
     unsigned firstAckSamples = 0;
     unsigned shotsFired = 0;
     unsigned profileShots = 0, profileHits = 0;
@@ -167,12 +168,7 @@ private:
         if (!packet || packet->slot != slot || packet->token != peer->token) return;
         peer->lastSeen = now;
         const auto ack = frame_.players[slot].acknowledged;
-        for (auto input : packet->inputs) {
-            const auto tick = input.command.tick;
-            if (tick <= ack || tick - ack > inputWindow) continue;
-            sanitizeMatchCommand(input.command);
-            peer->inputs.try_emplace(tick, input);
-        }
+        peer->inputs.receive(ack, packet->inputs);
     }
 
     void handshake(Endpoint source, const std::vector<std::uint8_t>& bytes, Clock::time_point now) {
@@ -200,11 +196,7 @@ private:
     void simulate() {
         std::array<MatchInput, maxMatchPlayers> inputs{};
         for (unsigned i = 0; i < peers_.size(); ++i) {
-            auto& queue = peers_[i].inputs;
-            if (!queue.empty() && queue.begin()->first == frame_.players[i].acknowledged + 1) {
-                inputs[i] = queue.begin()->second;
-                queue.erase(queue.begin());
-            }
+            inputs[i] = peers_[i].inputs.takeNext(frame_.players[i].acknowledged);
         }
         const auto events = advanceMatch(arena_, frame_, std::span(inputs).first(peers_.size()));
         if (!diagnostic_) return;
@@ -228,10 +220,19 @@ private:
     }
 
     void broadcast(bool measure) {
+        std::uint16_t admitted = 0;
+        if (frame_.phase == MatchPhase::Waiting) {
+            static_assert(maxMatchPlayers <= 16);
+            ++presenceSequence_;
+            for (unsigned i = 0; i < peers_.size(); ++i)
+                if (peers_[i].token) admitted |= static_cast<std::uint16_t>(1U << i);
+        }
         for (unsigned i = 0; i < peers_.size(); ++i) {
             if (!peers_[i].token) continue;
             const auto bytes = encodeMatch(frame_, i, peers_[i].token);
             socket_.send(peers_[i].endpoint, bytes);
+            if (admitted)
+                socket_.send(peers_[i].endpoint, encodeLobbyPresence({peers_[i].token, presenceSequence_, admitted}));
             if (measure) {
                 stats_.snapshotBytes += bytes.size();
                 ++stats_.datagrams;
@@ -246,6 +247,7 @@ private:
     MatchFrame frame_;
     std::array<Challenge, 64> challenges_{};
     std::random_device entropy_;
+    std::uint64_t presenceSequence_ = 0;
     RoundStats stats_;
     bool diagnostic_;
 };
@@ -274,7 +276,8 @@ int runFacilityMatchProbe(Endpoint remote) {
     FacilityMatchClient client(remote);
     auto next = Clock::now();
     const auto deadline = next + 45s;
-    bool tracedPrediction = false, tracedAck = false, sawElimination = false, sawRespawn = false;
+    bool tracedPrediction = false, tracedAck = false, wasEliminated = false, sawRespawn = false;
+    std::uint16_t observedMembers = 0;
     while (Clock::now() < deadline) {
         player::PlayerInputCommand command{};
         if (!tracedPrediction) command.move.y = 1;
@@ -296,7 +299,14 @@ int runFacilityMatchProbe(Endpoint remote) {
         // Hold additional inputs until the first acknowledgement is applied.
         client.tick(tracedPrediction && !tracedAck ? std::nullopt : std::optional{command});
         const auto& frame = client.authoritative();
-        if (frame.phase == MatchPhase::Waiting) client.confirmMapReady();
+        if (frame.phase == MatchPhase::Waiting) {
+            const auto admitted = client.lobbyMembers();
+            if (admitted != observedMembers) {
+                observedMembers = admitted;
+                std::cout << "MATCH_LOBBY slot=" << client.slot() << " members=" << admitted << std::endl;
+            }
+            client.confirmMapReady();
+        }
         if (frame.phase != MatchPhase::Waiting && !tracedPrediction) {
             std::cout << "MATCH_RULES " << matchMapName(frame.rules.map) << ' ' << modeName(frame.rules.mode)
                 << ' ' << frame.rules.teamSize << "\nMATCH_SLOT " << client.slot()
@@ -304,10 +314,21 @@ int runFacilityMatchProbe(Endpoint remote) {
             tracedPrediction = true;
         }
         const auto& self = frame.players[client.slot()];
-        if (frame.players[1].health.eliminated) sawElimination = true;
-        if (sawElimination && !sawRespawn && !frame.players[1].health.eliminated) {
-            sawRespawn = true;
-            std::cout << "MATCH_RESPAWN slot=1" << std::endl;
+        // A probe can skip snapshots. Record the observed tick and the host's
+        // spawn tick separately so both clients can identify the same life.
+        const auto& target = frame.players[1];
+        if (wasEliminated != target.health.eliminated) {
+            wasEliminated = target.health.eliminated;
+            if (frame.rules.mode == MatchMode::Duel) {
+                std::cout << "MATCH_OBSERVED_LIFE actor=1 tick=" << frame.tick
+                          << " spawn_tick=" << target.spawnTick << " dead=" << target.health.eliminated
+                          << " hp=" << target.health.health << " score=" << frame.players[0].score
+                          << " remaining=" << frame.remaining << '\n';
+            }
+            if (!wasEliminated && !sawRespawn) {
+                sawRespawn = true;
+                std::cout << "MATCH_RESPAWN slot=1" << std::endl;
+            }
         }
         if (self.acknowledged && !tracedAck) {
             std::cout << "MATCH_RECONCILE slot=" << client.slot() << " ack=" << self.acknowledged << " z=" << self.movement.position.z << " server=" << frame.tick << std::endl;

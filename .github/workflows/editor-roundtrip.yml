@@ -86,7 +86,7 @@ jobs:
         run: |
           test "$(git -C ../Novacore-Engine rev-parse HEAD)" = "$(tr -d '\r\n' < cmake/novacore-revision.txt)"
           sudo apt-get update
-          sudo apt-get install -y libvulkan-dev glslc mesa-vulkan-drivers vulkan-validationlayers xvfb xauth xdotool imagemagick libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libudev-dev libasound2-dev
+          sudo apt-get install -y libvulkan-dev glslc mesa-vulkan-drivers vulkan-validationlayers xvfb xauth xdotool x11-utils imagemagick libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxkbcommon-dev libudev-dev libasound2-dev
       - name: Build both executables against identical NovaCore revision
         run: |
           cmake --preset linux-clang-debug -DNOVACORE_BUILD_WORLD_EDITOR=ON -DNOVACORE_REQUIRE_EDITOR_NATIVE=ON -DNOVACORE_EDITOR_IMGUI=ON -DNEMISIS_COPY_RUNTIME_DATA=OFF

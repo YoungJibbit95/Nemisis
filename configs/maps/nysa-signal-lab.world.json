@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 3,
+  "id": "nysa-signal-lab",
+  "objects": [
+    {"id": "entry", "name": "Arrival", "kind": "marker", "markerType": "spawn", "position": [0, 0, -5.75]},
+    {"id": "apron", "name": "Apron", "kind": "box", "textureAssetId": "tex_acg_rusted_plates_basecolor", "textureTiling": 8, "position": [0, -0.15, 0], "halfExtents": [9, 0.15, 9], "blocksMovement": true},
+    {"id": "sky", "name": "Sky", "kind": "mesh", "assetId": "sky_ph_dusk", "position": [0, 0, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "exhibit", "name": "Exhibit", "kind": "box", "textureAssetId": "tex_acg_pale_concrete_basecolor", "textureTiling": 2, "position": [-2, 0.4, -1.6], "halfExtents": [1.18, 0.4, 0.48], "blocksMovement": true},
+    {"id": "backboard", "name": "Backboard", "kind": "box", "textureAssetId": "tex_acg_black_brick_basecolor", "textureTiling": 3, "position": [-2, 1.25, -1], "halfExtents": [1.18, 1.25, 0.12], "blocksMovement": true},
+    {"id": "command-table", "name": "Command table", "kind": "mesh", "assetId": "prop_mint_command_table", "position": [0, 0, 1.9], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "server-rack", "name": "Server rack", "kind": "mesh", "assetId": "prop_mint_server_rack", "position": [-3.55, 0, 3.2], "rotationDegrees": [0, 180, 0], "scale": [1, 1, 1]},
+    {"id": "computer-terminal", "name": "Computer terminal", "kind": "mesh", "assetId": "prop_mint_computer_terminal", "position": [-2.26, 0, 3.2], "rotationDegrees": [0, 165, 0], "scale": [1, 1, 1]},
+    {"id": "antenna-dish", "name": "Antenna dish", "kind": "mesh", "assetId": "prop_mint_antenna_dish", "position": [2.7, 0, 4.3], "rotationDegrees": [0, -45, 0], "scale": [1, 1, 1]},
+    {"id": "teleporter-pad", "name": "Teleporter pad", "kind": "mesh", "assetId": "prop_mint_teleporter_pad", "position": [2.81, 0, 0.4], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "storage-locker", "name": "Storage locker", "kind": "mesh", "assetId": "prop_mint_storage_locker", "position": [-4.9, 0, 3.2], "rotationDegrees": [0, 180, 0], "scale": [1, 1, 1]},
+    {"id": "cargo-crate", "name": "Cargo crate", "kind": "mesh", "assetId": "prop_mint_cargo_crate", "position": [2.95, 0, -1.72], "rotationDegrees": [0, -12, 0], "scale": [1, 1, 1]},
+    {"id": "holo-projector", "name": "Holo projector", "kind": "mesh", "assetId": "prop_mint_holo_projector", "position": [2.96, 0.79, -1.72], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "phase-shield", "name": "Phase shield", "kind": "mesh", "assetId": "prop_mint_phase_shield", "position": [-2.64, 0.8, -1.54], "rotationDegrees": [0, 180, 0], "scale": [1, 1, 1]},
+    {"id": "ion-sword", "name": "Ion sword", "kind": "mesh", "assetId": "prop_mint_ion_sword", "position": [-2.02, 0.8, -1.48], "rotationDegrees": [0, 90, 0], "scale": [1, 1, 1]},
+    {"id": "ray-pop", "name": "Ray pop", "kind": "mesh", "assetId": "prop_mint_ray_pop", "position": [-1.38, 0.8, -1.71], "rotationDegrees": [0, 80, 0], "scale": [1, 1, 1]},
+    {"id": "flux-blaster", "name": "Flux blaster", "kind": "mesh", "assetId": "prop_mint_flux_blaster", "position": [-1.36, 1.54, -1.22], "rotationDegrees": [0, 90, 0], "scale": [1, 1, 1]}
+  ]
+}

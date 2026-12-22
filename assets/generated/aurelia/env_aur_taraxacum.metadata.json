@@ -1,0 +1,69 @@
+{
+  "id": "env_aur_taraxacum",
+  "category": "environment",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/env_aur_taraxacum.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.21225,
+    0.04599,
+    0.20387
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_taraxacum_lod0",
+    "env_aur_taraxacum_lod1",
+    "env_aur_taraxacum_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "Photography",
+    "Rico Cilliers": "Modeling"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/dandelion_01"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "ed93fb59c4308ed64f62082b0030ad216d8247e537b84dfc9b0f78f08288268b",
+  "bytes": 1402604,
+  "near_triangles": 4805,
+  "material_count": 1,
+  "textures_2k": 0,
+  "texture_dimensions": {
+    "textures/dandelion_01_arm_2k.jpg": [
+      512,
+      512
+    ],
+    "textures/dandelion_01_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/dandelion_01_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 12.0,
+  "source_node": "dandelion_01_e_LOD0",
+  "cutout_checks": [
+    {
+      "source_triangles": 2080,
+      "mask_coverage": 0.489415,
+      "retained_triangle_centroid_coverage": 0.997711,
+      "cooked_triangles": 4805
+    }
+  ],
+  "near_sha256": "cf3205f0ad0555ec006af38eb2fcbcd9cce7f23111606b4b66b35b16a16ac6f6",
+  "index_lod_triangles": [
+    4805,
+    3475,
+    2966
+  ],
+  "index_lod_recipe": "tools/assets/aurelia/parco_recipes/env_aur_taraxacum.indices.zlib",
+  "index_lod_recipe_sha256": "32b100d2745396b2970e415d2db44ddb7b9f330c3e1daf42deef768084144c8a"
+}

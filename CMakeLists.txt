@@ -58,8 +58,18 @@ else()
     find_package(Novacore CONFIG REQUIRED)
 endif()
 
+if(TARGET novacore_world_editor)
+    target_sources(novacore_world_editor PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/game/src/world/NysaEditorMap.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/game/src/net/LoreMatchLayout.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/game/src/dev/GreyboxWorld.cpp")
+    target_include_directories(novacore_world_editor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/game/include")
+    target_compile_definitions(novacore_world_editor PRIVATE NOVACORE_EDITOR_PROJECT_MAP=1)
+endif()
+
 add_executable(nemisis_game
     game/src/GameApp.cpp
+    game/src/ui/LobbyStage.cpp
     game/src/dev/DevConsole.cpp
     game/src/audio/GameAudio.cpp
     game/src/assets/DevAssetBindings.cpp
@@ -75,16 +85,20 @@ add_executable(nemisis_game
     game/src/movement/MovementConfig.cpp
     game/src/net/LoopbackCommandBridge.cpp
     game/src/net/SnapshotInterpolation.cpp
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerCommandQueue.cpp
     game/src/player/PlayerFirstPersonRig.cpp
     game/src/player/PlayerProfile.cpp
+    game/src/player/locomotion/TraversalPose.cpp
     game/src/player/PlayerSkeletalAnimator.cpp
     game/src/player/PlayerSpawn.cpp
     game/src/render/RenderTuning.cpp
+    game/src/render/ShowcaseAtmosphere.cpp
     game/src/settings/GameSettings.cpp
     game/src/settings/UserSettingsPersistence.cpp
     game/src/ui/GameMenu.cpp
+    game/src/ui/TrainingPause.cpp
     game/src/ui/UiCanvas.cpp
     game/src/weapons/WeaponAttachments.cpp
 )
@@ -104,6 +118,10 @@ target_link_libraries(nemisis_game PRIVATE Novacore::Engine Threads::Threads)
 option(NEMISIS_LATEST_DEV_PROFILE "Expose the Latest Dev playtest target to the IDE" OFF)
 if(NEMISIS_LATEST_DEV_PROFILE)
     add_custom_target(nemisis_latest_dev DEPENDS nemisis_game)
+    if(TARGET novacore_world_editor)
+        # Play Map must launch the game built against the same engine as the editor.
+        add_custom_target(nemisis_studio_dev DEPENDS novacore_world_editor nemisis_game)
+    endif()
 endif()
 set_target_properties(nemisis_game PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
@@ -159,6 +177,7 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
     add_custom_command(
         OUTPUT "${project_fps_candidate_dir}/ready_assets.json"
                "${project_fps_candidate_dir}/arms_ready.glb" "${project_fps_candidate_dir}/body_ready.glb"
+               "${project_fps_candidate_dir}/iris_ready.glb" "${project_fps_candidate_dir}/iris_ready.metadata.json"
                "${project_fps_candidate_dir}/rifle_ready.glb" "${project_fps_candidate_dir}/observer_ready.glb"
                "${project_fps_candidate_dir}/arms_ready.metadata.json" "${project_fps_candidate_dir}/body_ready.metadata.json"
                "${project_fps_candidate_dir}/rifle_ready.metadata.json" "${project_fps_candidate_dir}/observer_ready.metadata.json"
@@ -166,6 +185,7 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
                 --candidate-dir "${project_fps_candidate_dir}"
         DEPENDS nemisis_project_fps_candidate "${project_fps_candidate_dir}/arms_runtime.glb"
                 "${project_fps_candidate_dir}/body_runtime.glb" "${project_fps_candidate_dir}/preview_assets.json"
+                tools/assets/project_iris.py assets/generated/iris/prop_iris_holographic_sight_finish.glb assets/project_assets/iris/CREDITS.md
                 assets/metadata/project_rifle_ready_pose.json tools/assets/cook_project_rifle_ready.py tools/assets/cook_project_fps_candidate.py
                 tools/assets/cook_operator_lods.py assets/metadata/project_observer_index_lods.json
                 assets/metadata/project_observer_index_lods.bin.zlib
@@ -229,6 +249,9 @@ nemisis_add_runtime_smoke(nemisis_game_smoke --smoke-test OFF)
 nemisis_add_runtime_smoke(nemisis_game_vulkan_smoke --vulkan-smoke-test ON)
 nemisis_add_runtime_smoke(nemisis_game_vulkan_dev_range_smoke --vulkan-dev-range-smoke-test ON)
 nemisis_add_runtime_smoke(nemisis_game_menu_flow_smoke "--game;--menu-flow-smoke-test" ON)
+nemisis_add_runtime_smoke(nemisis_game_private_match_smoke "--game;--private-match-smoke" ON)
+set_tests_properties(nemisis_game_private_match_smoke PROPERTIES
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 150 LABELS "gpu")
 
 # These exercise real cooked assets/configs without copying the authoring tree.
 set_tests_properties(
@@ -256,6 +279,7 @@ add_executable(nemisis_movement_replay_tests
     game/src/input/InputBindings.cpp
     game/src/input/InputCommandBuilder.cpp
     game/src/movement/MovementConfig.cpp
+    game/src/movement/abilities/HoloStep.cpp
     game/src/movement/MovementSystem.cpp
     game/src/player/PlayerView.cpp
     game/src/settings/GameSettings.cpp
@@ -288,6 +312,7 @@ add_test(NAME nemisis_input_command_tests COMMAND nemisis_input_command_tests)
 
 add_executable(nemisis_game_menu_tests
     game/src/dev/DebugTarget.cpp
+    game/src/dev/DevConsole.cpp
     game/src/dev/OuterFacility.cpp
     game/src/dev/GreyboxWorld.cpp
     game/src/dev/DevRangeSession.cpp
@@ -297,6 +322,7 @@ add_executable(nemisis_game_menu_tests
     game/src/player/PlayerProfile.cpp
     game/src/settings/GameSettings.cpp
     game/src/ui/GameMenu.cpp
+    game/src/ui/TrainingPause.cpp
     game/src/ui/UiCanvas.cpp
     game/src/weapons/WeaponAttachments.cpp
     tests/game_menu_tests.cpp
@@ -342,6 +368,7 @@ add_executable(nemisis_dev_range_render_scene_tests
     game/src/dev/DevRangeRenderScene.cpp
     game/src/dev/DevTargetRange.cpp
     game/src/dev/GreyboxWorld.cpp
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerFirstPersonRig.cpp
     game/src/player/PlayerView.cpp
@@ -357,7 +384,9 @@ target_link_libraries(nemisis_dev_range_render_scene_tests PRIVATE Novacore::Eng
 target_compile_definitions(nemisis_dev_range_render_scene_tests PRIVATE NEMISIS_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME nemisis_dev_range_render_scene_tests COMMAND nemisis_dev_range_render_scene_tests)
 if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
-    target_sources(nemisis_dev_range_render_scene_tests PRIVATE game/src/player/PlayerSkeletalAnimator.cpp)
+    target_sources(nemisis_dev_range_render_scene_tests PRIVATE
+        game/src/player/locomotion/TraversalPose.cpp
+        game/src/player/PlayerSkeletalAnimator.cpp)
     target_compile_definitions(nemisis_dev_range_render_scene_tests PRIVATE
         NEMISIS_PROJECT_FPS_CANDIDATE_ROOT="${project_fps_candidate_dir}")
     add_dependencies(nemisis_dev_range_render_scene_tests nemisis_project_fps_candidate)
@@ -370,6 +399,7 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
 endif()
 
 add_executable(nemisis_player_animation_tests
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     tests/player_animation_tests.cpp
 )
@@ -383,8 +413,10 @@ target_link_libraries(nemisis_player_animation_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_player_animation_tests COMMAND nemisis_player_animation_tests)
 
 add_executable(nemisis_player_skeletal_animator_tests
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     tests/player_skeletal_animator_tests.cpp
+    game/src/player/locomotion/TraversalPose.cpp
     game/src/player/PlayerSkeletalAnimator.cpp
 )
 
@@ -403,6 +435,7 @@ nemisis_copy_mingw_runtime(nemisis_player_skeletal_animator_tests)
 add_test(NAME nemisis_player_skeletal_animator_tests COMMAND nemisis_player_skeletal_animator_tests)
 
 add_executable(nemisis_player_first_person_rig_tests
+    game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
     game/src/player/PlayerFirstPersonRig.cpp
     tests/player_first_person_rig_tests.cpp
@@ -418,6 +451,7 @@ add_test(NAME nemisis_player_first_person_rig_tests COMMAND nemisis_player_first
 
 add_executable(nemisis_render_tuning_tests
     game/src/render/RenderTuning.cpp
+    game/src/render/ShowcaseAtmosphere.cpp
     tests/render_tuning_tests.cpp
 )
 
@@ -585,6 +619,19 @@ target_include_directories(nemisis_dev_sandbox_tests
 target_link_libraries(nemisis_dev_sandbox_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_dev_sandbox_tests COMMAND nemisis_dev_sandbox_tests)
 
+if(TARGET novacore_world_editor)
+    add_executable(nemisis_nysa_editor_map_tests
+        tests/nysa_editor_map_tests.cpp
+        game/src/world/NysaEditorMap.cpp
+        game/src/net/LoreMatchLayout.cpp
+        game/src/dev/GreyboxWorld.cpp)
+    target_include_directories(nemisis_nysa_editor_map_tests PRIVATE game/include)
+    target_link_libraries(nemisis_nysa_editor_map_tests PRIVATE Novacore::Engine)
+    nemisis_copy_mingw_runtime(nemisis_nysa_editor_map_tests)
+    add_test(NAME nemisis_nysa_editor_map_tests COMMAND nemisis_nysa_editor_map_tests)
+    set_tests_properties(nemisis_nysa_editor_map_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+
 add_executable(nemisis_greybox_world_tests
     game/src/dev/GreyboxWorld.cpp
     tests/greybox_world_tests.cpp
@@ -600,6 +647,7 @@ add_test(NAME nemisis_greybox_world_tests COMMAND nemisis_greybox_world_tests)
 set_tests_properties(nemisis_greybox_world_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 add_executable(nemisis_greybox_collision_tests
+    game/src/movement/abilities/HoloStep.cpp
     game/src/movement/MovementSystem.cpp
     game/src/dev/GreyboxCollision.cpp
     game/src/dev/GreyboxWorld.cpp
@@ -707,12 +755,11 @@ target_include_directories(nemisis_user_settings_persistence_tests
         ${CMAKE_CURRENT_SOURCE_DIR}/game/include
 )
 
-target_link_libraries(nemisis_user_settings_persistence_tests PRIVATE Novacore::Engine)
+target_link_libraries(nemisis_user_settings_persistence_tests PRIVATE Novacore::Engine Threads::Threads)
 add_test(NAME nemisis_user_settings_persistence_tests COMMAND nemisis_user_settings_persistence_tests)
 
 add_executable(nemisis_dev_range_session_tests
     game/src/dev/DevRangeSession.cpp
-    game/src/player/PlayerHealth.cpp
     tests/dev_range_session_tests.cpp
 )
 
@@ -721,7 +768,7 @@ target_include_directories(nemisis_dev_range_session_tests
         ${CMAKE_CURRENT_SOURCE_DIR}/game/include
 )
 
-target_link_libraries(nemisis_dev_range_session_tests PRIVATE Novacore::Engine)
+target_link_libraries(nemisis_dev_range_session_tests PRIVATE nemisis_match)
 add_test(NAME nemisis_dev_range_session_tests COMMAND nemisis_dev_range_session_tests)
 
 add_executable(nemisis_dev_target_range_tests
@@ -871,6 +918,11 @@ if(NEMISIS_ENABLE_HAND_IK)
                 -DREQUIRE_HAND_IK=ON -DREQUIRE_VULKAN=OFF -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/RunGameSmoke.cmake")
         set_tests_properties(nemisis_project_rifle_ready_smoke PROPERTIES
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 120)
+        add_test(NAME nemisis_iris_finish_tests
+            COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/iris_finish_tests.py")
+        add_test(NAME nemisis_project_iris_cook_tests
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/project_iris_cook_tests.py"
+                "${project_fps_candidate_dir}")
         add_test(NAME nemisis_project_rifle_ready_cook_tests
             COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/project_rifle_ready_cook_tests.py"
                 "${project_fps_candidate_dir}")
@@ -878,11 +930,13 @@ if(NEMISIS_ENABLE_HAND_IK)
 
     add_executable(nemisis_player_hand_constraints_tests
         tests/player_hand_constraints_tests.cpp
+        game/src/player/locomotion/TraversalPose.cpp
         game/src/player/PlayerSkeletalAnimator.cpp
         game/src/dev/DevRangeRenderScene.cpp
         game/src/dev/DebugTarget.cpp
         game/src/dev/DevTargetRange.cpp
         game/src/dev/GreyboxWorld.cpp
+        game/src/player/locomotion/EquipmentMotion.cpp
         game/src/player/PlayerAnimation.cpp
         game/src/player/PlayerFirstPersonRig.cpp
         game/src/player/PlayerView.cpp)
@@ -892,6 +946,9 @@ if(NEMISIS_ENABLE_HAND_IK)
     nemisis_copy_ozz_notice(nemisis_player_hand_constraints_tests)
     add_test(NAME nemisis_player_hand_constraints_tests COMMAND nemisis_player_hand_constraints_tests)
     if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
+        add_dependencies(nemisis_player_hand_constraints_tests nemisis_project_rifle_ready)
+        target_compile_definitions(nemisis_player_hand_constraints_tests PRIVATE
+            NEMISIS_PROJECT_FPS_CANDIDATE_ROOT="${project_fps_candidate_dir}")
         add_executable(nemisis_project_hand_constraints_tests tests/project_hand_constraints_tests.cpp)
         target_link_libraries(nemisis_project_hand_constraints_tests PRIVATE nemisis_hand_ik)
         target_compile_definitions(nemisis_project_hand_constraints_tests PRIVATE
@@ -913,3 +970,8 @@ endif()
 
 include(cmake/RmlUi.cmake)
 include(cmake/FacilityMatch.cmake)
+
+if(Python3_Interpreter_FOUND)
+    add_test(NAME nemisis_route_report_tests
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/route_report_tests.py")
+endif()

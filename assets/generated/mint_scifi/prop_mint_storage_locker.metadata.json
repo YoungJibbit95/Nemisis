@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_storage_locker",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_storage_locker.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.886638343334198,
+    1.9299999475479126,
+    0.9111551642417908
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 19496,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-storage-locker"
+  ],
+  "sha256": "c158971a956a5e0f5ef7147401fb4014e980aa7cca5686da9987c25e6af5a028"
+}

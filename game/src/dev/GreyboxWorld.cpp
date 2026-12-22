@@ -1,5 +1,6 @@
 #include "nemisis/dev/GreyboxWorld.hpp"
 
+#include "novacore/world/WorldJson.hpp"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -38,19 +39,29 @@ void addPrimitive(
 
 } // namespace
 
-GreyboxWorld loadPrototypeWorld(const PrototypeMap& map) {
+const PrototypeMap& nysaPrototype() {
+    return *std::ranges::find(kPrototypeMaps, std::string_view{"nysa"}, &PrototypeMap::slug);
+}
+
+GreyboxWorld loadPrototypeWorld(const PrototypeMap& map, const std::filesystem::path& layout) {
+    const auto path = layout.empty() ? std::filesystem::path("assets/maps/prototypes") / (std::string(map.slug) + ".map") : layout;
+    std::ifstream file(path);
+    if (!file) throw std::runtime_error("Missing prototype layout: " + path.string());
+    return readPrototypeWorld(map, file, path.string(), !layout.empty());
+}
+
+GreyboxWorld readPrototypeWorld(const PrototypeMap& map, std::istream& file, const std::string& path, bool requireIdentity) {
     GreyboxWorld world{};
     world.id = map.slug;
     world.prototype = &map;
-    const auto path = "assets/maps/prototypes/" + world.id + ".map";
-    std::ifstream file(path);
-    if (!file) throw std::runtime_error("Missing prototype layout: " + path);
+    bool identity = false;
     bool hasSpawn = false, hasBounds = false;
     std::unordered_set<std::string> ids;
     std::string line;
     std::size_t number = 0;
     while (std::getline(file, line)) {
         ++number;
+        if (line == "# nemisis-prototype nysa" || line == "# nemisis-prototype nysa\r") identity = map.slug == "nysa";
         if (const auto comment = line.find('#'); comment != std::string::npos) line.resize(comment);
         std::istringstream row(line);
         std::string key;
@@ -65,7 +76,26 @@ GreyboxWorld loadPrototypeWorld(const PrototypeMap& map) {
             if (std::min({v.x,v.y,v.z}) < 0 || std::max({v.x,v.y,v.z}) > 1) invalid();
             c = {v.x,v.y,v.z,1};
         };
-        if (key == "spawn") {
+        if (key == "studio-world") {
+            if (row >> key || map.slug != "nysa") invalid();
+            std::string json;
+            while (std::getline(file, line)) {
+                if (line.size() + 1 > novacore::world::kWorldJsonByteLimit - json.size()) invalid();
+                json += line + '\n';
+            }
+            if (auto error = novacore::world::deserializeWorldJson(json, world.studioObjects))
+                throw std::runtime_error(path + ": " + *error);
+            for (const auto& obj : world.studioObjects.objects) {
+                if (ids.contains(obj.id) || obj.id.starts_with("nysa.") || obj.id.starts_with("collision.")) invalid();
+                if (const auto* box = std::get_if<novacore::world::WorldBox>(&obj.data)) {
+                    world.primitives.push_back({obj.id, GreyboxPrimitiveKind::Cover, obj.position, box->halfExtents,
+                        {0.56F,0.62F,0.68F,1}, box->blocksMovement});
+                    world.primitives.back().rendersAsMesh = !obj.textureAssetId.empty();
+                    world.primitives.back().studioAddition = true;
+                } else if (!std::holds_alternative<novacore::world::WorldMeshInstance>(obj.data)) invalid();
+            }
+            break;
+        } else if (key == "spawn") {
             if (hasSpawn) invalid();
             vec(world.playerSpawn);
             hasSpawn = true;
@@ -103,6 +133,7 @@ GreyboxWorld loadPrototypeWorld(const PrototypeMap& map) {
             if (!(row >> std::ws).eof() && (!(row >> model.yawDegrees) || !std::isfinite(model.yawDegrees))) {
                 invalid();
             }
+            if (map.slug == "nysa" && kind == kNysaSampleVaultAsset) identity = true;
             world.models.push_back(model);
         } else if (key == "light") {
             PrototypeLight light;
@@ -139,6 +170,8 @@ GreyboxWorld loadPrototypeWorld(const PrototypeMap& map) {
         } else invalid();
         if (row >> key) invalid();
     }
+    if (file.bad()) throw std::runtime_error("Error reading prototype layout: " + path);
+    if (requireIdentity && !identity) throw std::runtime_error("Expected a Nysa-3 prototype layout: " + path);
     if (!hasSpawn || !hasBounds || world.primitives.empty()) throw std::runtime_error("Incomplete prototype layout: " + path);
     return world;
 }

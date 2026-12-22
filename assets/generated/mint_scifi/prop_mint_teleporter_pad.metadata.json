@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_teleporter_pad",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_teleporter_pad.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    2.2987189292907715,
+    0.23607762157917023,
+    2.299999952316284
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 19058,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-teleporter-pad"
+  ],
+  "sha256": "6ba9aadd2bd8b51fd9e35e6e489a9c8e599cd09aaaa69189cb107e892c6feb1f"
+}

@@ -13,6 +13,7 @@
 
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -36,10 +37,13 @@ enum class MenuTab {
     Account
 };
 
+enum class MatchError { DuelServer, PrivateSession, PrivateSpawn, AureliaLoad };
+
 enum class DebugPage {
     Gameplay,
     Network,
-    Assets
+    Assets,
+    Rendering
 };
 
 struct MenuPointerState final {
@@ -49,6 +53,7 @@ struct MenuPointerState final {
     bool primaryDown = false;
     bool primaryPressed = false;
     bool primaryReleased = false;
+    float wheel = 0.0F;
 };
 
 // Fit only the newly appended 1280x720 canvas primitives into the swapchain.
@@ -70,13 +75,16 @@ public:
         settings::GameSettings& settings,
         weapons::WeaponLoadout& loadout,
         const weapons::AttachmentRegistry& attachments,
-        MenuPointerState pointer);
+        MenuPointerState pointer, bool allowTrainingPause = true);
     void updateFrame(double deltaSeconds, bool playableResourcesReady = true);
     void showMainMenu(MenuTab tab = MenuTab::Play);
+    void setVulkanGraphicsAvailable(bool available) { vulkanGraphicsAvailable_ = available; }
     void showLoadingScreen(GameScreen target, float progress = 0.0F);
     void showDevRange();
     void showOuterFacility();
     void selectPrototype(const dev::PrototypeMap* map);
+    void selectAurelia();
+    [[nodiscard]] bool aureliaSelected() const { return aureliaSelected_; }
     void setMatchWorld(const dev::GreyboxWorld& world);
     [[nodiscard]] const dev::GreyboxWorld* prototypePreview() const {
         return prototypePreview_.prototype ? &prototypePreview_ : nullptr;
@@ -86,6 +94,8 @@ public:
     bool consumeLocalDuelRequest();
     bool consumePrivateMatchRequest();
     void showDuelConnectionError();
+    void showAureliaLoadError();
+    void showMatchError(MatchError error);
     void appendRenderCommands(
         novacore::render::RenderFrameInfo& frame,
         const nemisis::dev::DevSandboxSample& sample,
@@ -103,11 +113,12 @@ public:
         const weapons::AttachmentBuildSummary& attachmentSummary,
         const player::AccountStats& accountStats,
         float physicalSightWeight = 0.0F,
-        bool navigationVisible = true) const;
+        bool navigationVisible = true, bool debugOnly = false) const;
 
     [[nodiscard]] GameScreen screen() const;
     [[nodiscard]] MenuTab tab() const;
     [[nodiscard]] bool gameplayActive() const;
+    [[nodiscard]] bool trainingPaused() const { return pausePage_ != PausePage::Closed; }
     [[nodiscard]] bool quitRequested() const { return quitRequested_; }
     [[nodiscard]] bool loadingPlayableMap() const;
     [[nodiscard]] GameScreen loadingTarget() const { return loadingTarget_; }
@@ -115,6 +126,7 @@ public:
     [[nodiscard]] DebugPage debugPage() const;
     [[nodiscard]] float loadingProgress() const;
     [[nodiscard]] std::size_t selectedIndex() const;
+    [[nodiscard]] float operatorPreviewYaw() const;
     [[nodiscard]] weapons::AttachmentSlot selectedAttachmentSlot() const;
     [[nodiscard]] std::string title() const;
     [[nodiscard]] std::string_view screenName() const;
@@ -123,6 +135,13 @@ public:
     [[nodiscard]] std::array<float, 4> clearColor() const;
 
 private:
+    enum class PausePage { Closed, Actions, Settings };
+    void updateTrainingPause(const novacore::platform::InputActionMap& actions,
+        settings::GameSettings& settings, weapons::WeaponLoadout& loadout,
+        const weapons::AttachmentRegistry& attachments, MenuPointerState pointer, bool pointerMoved);
+    void appendTrainingPause(novacore::render::RenderFrameInfo& frame) const;
+    PausePage pausePage_ = PausePage::Closed;
+    bool pauseReturnToLobby_ = false;
     void activateSelection(
         settings::GameSettings& settings,
         weapons::WeaponLoadout& loadout,
@@ -130,6 +149,7 @@ private:
     void setScreen(GameScreen screen);
     void startLoading(GameScreen target);
     void setTab(MenuTab tab);
+    void showGraphicsSettings(bool show);
     void adjustSelection(int delta);
     void adjustCurrentValue(
         int direction,
@@ -150,14 +170,23 @@ private:
     DebugPage debugPage_ = DebugPage::Gameplay;
     std::size_t selectedIndex_ = 0;
     float loadingProgress_ = 0.0F;
+    float uiClock_ = 0.0F;
+    float tabPosition_ = 0.0F;
+    float focusAge_ = 1.0F;
+    std::size_t previousFocus_ = 0;
+    MenuTab previousTab_ = MenuTab::Play;
+    PausePage previousPause_ = PausePage::Closed;
     MenuPointerState previousPointer_{};
     int activeSlider_ = -1;
+    bool graphicsSettingsOpen_ = false;
+    bool vulkanGraphicsAvailable_ = false;
     bool quitRequested_ = false;
     bool localDuelRequested_ = false;
     bool privateMatchRequested_ = false;
     dev::GreyboxWorld prototypePreview_;
+    bool aureliaSelected_ = false;
     void cyclePrototype(int direction);
-    bool duelConnectionError_ = false;
+    std::optional<MatchError> matchError_;
     bool debugOverlayEnabled_ = true;
 };
 

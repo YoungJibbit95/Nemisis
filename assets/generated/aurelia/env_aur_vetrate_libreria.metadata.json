@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_vetrate_libreria",
+  "source": "tools/assets/aurelia/vetrate.py",
+  "export": "assets/generated/aurelia/env_aur_vetrate_libreria.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 15122,
+  "dimensions_m": [
+    6.72,
+    4.94,
+    0.56
+  ],
+  "texture_sizes": [
+    [
+      384,
+      384
+    ],
+    [
+      768,
+      768
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "265780afde81cbdb60e461f623c0db4adc154fd602e2c5076642c7930582c94c"
+}

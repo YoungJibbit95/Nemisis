@@ -1,0 +1,82 @@
+{
+  "id": "env_ind_pole_02",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/modular_electricity_poles",
+  "export": "assets/generated/industrial/env_ind_pole_02.glb",
+  "generated_by": "tools/assets/industrial/cook.py",
+  "source_nodes": [
+    "preset_02_cap",
+    "preset_02_connection_large_01",
+    "preset_02_connection_single_01",
+    "preset_02_connection_single_01_02",
+    "preset_02_connection_small_01",
+    "preset_02_pole",
+    "preset_02_ring_large",
+    "preset_02_ring_large_02",
+    "preset_02_ring_small_01",
+    "preset_02_ring_small_02",
+    "preset_02_ring_small_03",
+    "preset_02_ring_small_04",
+    "preset_02_ring_small_05"
+  ],
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "mast base",
+  "dimensions_m": [
+    1.2,
+    6.130001,
+    0.852242
+  ],
+  "bounds_m": [
+    [
+      -0.6,
+      -0.0,
+      -0.426121
+    ],
+    [
+      0.6,
+      6.13,
+      0.426121
+    ]
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "author": "James Ray Cock",
+  "external_assets": [
+    "https://polyhaven.com/a/modular_electricity_poles"
+  ],
+  "sha256": "d665dbbb250bebbc51c3190dc8061294304b74544b7b96987784f62a5e3da3ea",
+  "bytes": 20039504,
+  "triangles": 26466,
+  "material_count": 2,
+  "texture_dimensions": {
+    "textures/modular_electricity_poles_pieces_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_pieces_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_pieces_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/modular_electricity_poles_arm_2k.jpg": [
+      2048,
+      2048
+    ]
+  }
+}

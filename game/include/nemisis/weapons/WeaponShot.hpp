@@ -5,6 +5,7 @@
 #include "novacore/math/Types.hpp"
 
 #include <cstdint>
+#include <optional>
 
 namespace nemisis::weapons {
 
@@ -15,8 +16,10 @@ struct ShotTraceRequest final {
     std::uint32_t shotIndex = 0;
     float movementSpeed = 0.0F;
     float adsAlpha = 0.0F;
-    float recoilPitchDegrees = 0.0F;
-    float recoilYawDegrees = 0.0F;
+    // Missing offsets request legacy index-based recoil. Zero is a valid
+    // simulated offset, including on just one axis of a later shot.
+    std::optional<float> recoilPitchDegrees{};
+    std::optional<float> recoilYawDegrees{};
     bool ads = false;
     bool airborne = false;
     bool sprinting = false;

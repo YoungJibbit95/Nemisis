@@ -79,7 +79,7 @@ Current runtime screens:
 - Gamemodes tab with TDM and Control placeholders.
 - Loadout tab with base weapon and six attachment slots.
 - Character tab with operator/helmet/armor/rig placeholder rows.
-- Settings tab with live mouse sensitivity, controller sensitivity, HUD scale, aim assist, and damage-number toggles.
+- Settings tab with live mouse and controller sensitivity, HUD scale and safe area, damage numbers, hit markers, camera motion and bloom.
 - Account tab with K/D, win rate, best weapon, best operator, damage per match, and accuracy.
 - Loading screen for Firing Range and placeholder modes.
 - Dev Shooting Range HUD/debug screen.
@@ -148,11 +148,13 @@ Current implemented settings:
 - Controller look sensitivity X/Y.
 - Controller deadzones as parsed config values.
 - Controller response curve string placeholder.
-- Aim assist enable/slowdown/rotation values.
+- Stored aim-assist preference, slowdown and rotation values. Controller aiming is manual in this build. The Settings row shows its availability and keeps the saved preference intact.
 - Damage number visibility.
 - HUD scale.
 - Debug world-line visibility.
 - Runtime persistence for the above player-facing settings plus the active loadout snapshot.
+
+To inspect aim-assist availability, launch `nemisis_game --game`, open Settings and focus Aim assist with the mouse, arrow keys or D-pad. The selected-setting panel explains the current targeting behavior. Escape or B returns to Play. [Native Vulkan capture at 1280×720](ui/evidence/aim-assist-unavailable.png).
 
 Current gap:
 

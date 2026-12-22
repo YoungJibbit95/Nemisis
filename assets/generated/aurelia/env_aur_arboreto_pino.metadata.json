@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_arboreto_pino",
+  "category": "environment",
+  "source": "tools/assets/aurelia/arboreto.py",
+  "export": "assets/generated/aurelia/env_aur_arboreto_pino.glb",
+  "generated_by": "tools/assets/aurelia/arboreto.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    7.46683,
+    8.0,
+    7.39157
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_arboreto_pino_lod0",
+    "env_aur_arboreto_pino_lod1",
+    "env_aur_arboreto_pino_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "external_assets": [
+    "https://mint.gg/free-3d-models/italian-stone-pine-tree"
+  ],
+  "source_sha256": "fd8218ae2ddccd9bba672dea6d61ab84b225d62f1919089b704f5350b6001d83",
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 1,
+    "largest_component_fraction": 1.0,
+    "components_with_at_least_30_triangles": 1,
+    "removed_isolated_triangles": 198
+  },
+  "added_leaf_count": 9310,
+  "sha256": "dcdef5d3cbbfcd49ef12ebbb790893e63109f4e4a818ce191edb1bc0537cf2be",
+  "near_sha256": "89693110a126ba9e2145a2458d89d329803757548662fd1798965e3aae2e06bc",
+  "bytes": 2123660,
+  "near_triangles": 22834,
+  "index_lod_triangles": [
+    22834,
+    17228,
+    13408
+  ],
+  "minimum_silhouette_iou": 0.9973023,
+  "material_count": 1,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      768,
+      768
+    ],
+    "orm.jpg": [
+      256,
+      256
+    ],
+    "normal.jpg": [
+      256,
+      256
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 3.66667
+}

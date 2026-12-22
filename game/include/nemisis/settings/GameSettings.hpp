@@ -2,7 +2,10 @@
 
 #include "novacore/core/ConfigDocument.hpp"
 
+#include <array>
+#include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace nemisis::settings {
 
@@ -35,11 +38,42 @@ struct GameplaySettings final {
     bool operator==(const GameplaySettings&) const = default;
 };
 
+enum class ShadowMethod { SceneDefault, Off, Contact, Sun, SunAndContact };
+enum class WorldQuality { Standard, Balanced, Quality };
+inline constexpr std::array kWorldQualityLevels{
+    WorldQuality::Standard, WorldQuality::Balanced, WorldQuality::Quality};
+[[nodiscard]] std::string_view worldQualityId(WorldQuality quality);
+
+inline constexpr std::array kShadowMethods{
+    ShadowMethod::SceneDefault, ShadowMethod::Off, ShadowMethod::Contact,
+    ShadowMethod::Sun, ShadowMethod::SunAndContact};
+inline constexpr std::array<std::uint32_t, 4> kShadowResolutions{0, 512, 1024, 2048};
+inline constexpr std::array<std::uint32_t, 6> kMaterialImageBudgetsMiB{0, 512, 768, 1024, 1536, 2048};
+inline constexpr std::array<std::uint32_t, 4> kMaterialAnisotropyLevels{1, 4, 8, 16};
+
+[[nodiscard]] std::string_view shadowMethodId(ShadowMethod method);
+
 struct VideoSettings final {
     float hudScale = 1.0F;
     float menuSafeArea = 0.96F;
     bool showDebugWorldLines = false;
     bool bloomEnabled = true;
+    ShadowMethod shadowMethod = ShadowMethod::SceneDefault;
+    std::uint32_t shadowResolution = 0; // 0 keeps the map's authored resolution.
+    bool fxaaEnabled = false;
+    std::uint32_t materialImageBudgetMiB = 0; // 0 requests the renderer's automatic budget.
+    bool frustumCullingEnabled = true;
+    bool meshRangeCullingEnabled = true;
+    bool skyReflectionsEnabled = true;
+    bool trainingFogEnabled = true;
+    bool atmosphericEffectsEnabled = true;
+    std::uint32_t materialAnisotropy = 4; // Startup cap for trilinear material maps. 1 keeps ordinary filtering.
+    WorldQuality worldQuality = WorldQuality::Standard;
+    bool gtaoEnabled = true;
+    bool temporalEnabled = true;
+    bool ssrEnabled = true;
+    bool indirectLightEnabled = true;
+    bool reducedMotion = false;
     bool operator==(const VideoSettings&) const = default;
 };
 

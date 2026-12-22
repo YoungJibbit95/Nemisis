@@ -78,6 +78,14 @@ bool boolOr(const novacore::core::ConfigDocument& document, const char* key, boo
 DevRenderTuning devRenderTuningFromConfig(
     const novacore::core::ConfigDocument& document,
     DevRenderTuning fallback) {
+    // Reloading a configuration after removing a weather key clears that
+    // layer. Never inherit accumulation from the previously loaded file.
+    const auto load = [&](const char* key) {
+        const float amount = numberOr(document, key, 0.F);
+        return std::isfinite(amount) ? std::clamp(amount, 0.F, 1.F) : 0.F;
+    };
+    fallback.rainFilm = load("weather.rain_film");
+    fallback.snowCover = load("weather.snow_cover");
     fallback.sky.enabled = boolOr(document, "sky.enabled", fallback.sky.enabled);
     fallback.sky.zenithColor = colorOr(document, "sky.zenith_color", fallback.sky.zenithColor);
     fallback.sky.horizonColor = colorOr(document, "sky.horizon_color", fallback.sky.horizonColor);
@@ -194,6 +202,69 @@ DevRenderTuning devRenderTuningFromConfig(
     fallback.facilityHeightFog = heightFogOr(document, "facility.height_fog", fallback.facilityHeightFog);
 #endif
     return fallback;
+}
+
+void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video) {
+    renderer.linearHdr = video.worldQuality != settings::WorldQuality::Standard;
+    renderer.linearHdrScale = video.worldQuality == settings::WorldQuality::Balanced ? 0.80F : 1.0F;
+    renderer.materialBlockCompression = renderer.linearHdr;
+    renderer.materialStreamImagesPerFrame = renderer.linearHdr ? 12U : 0U;
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
+    renderer.materialImageBudgetBytes = std::uint64_t{video.materialImageBudgetMiB} * 1024 * 1024;
+#endif
+#if defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    renderer.materialAnisotropy = video.materialAnisotropy;
+#endif
+#if !defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET) && !defined(NOVACORE_RENDER_HAS_MATERIAL_ANISOTROPY)
+    (void)renderer;
+    (void)video;
+#endif
+}
+
+void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
+    bool showWorld, bool localSession, bool activeHdr) {
+    if (!video.bloomEnabled) frame.bloomStrength = 0.0F;
+    if (!showWorld) return;
+
+    using settings::ShadowMethod;
+    if (video.shadowMethod != ShadowMethod::SceneDefault) {
+        frame.directionalShadows.enabled = video.shadowMethod == ShadowMethod::Sun ||
+            video.shadowMethod == ShadowMethod::SunAndContact;
+        frame.lighting.contactShadowsEnabled = video.shadowMethod == ShadowMethod::Contact ||
+            video.shadowMethod == ShadowMethod::SunAndContact;
+    }
+#if defined(NOVACORE_RENDER_HAS_GTAO)
+    if (!frame.lighting.contactShadowsEnabled || !video.gtaoEnabled) frame.gtaoStrength = 0.0F;
+#endif
+    if (video.shadowResolution) frame.directionalShadows.resolution = video.shadowResolution;
+    frame.worldMeshFrustumCulling &= video.frustumCullingEnabled;
+    frame.worldBoxFrustumCulling &= video.frustumCullingEnabled;
+    frame.worldMeshRangeCulling &= video.meshRangeCullingEnabled;
+    frame.skyEnvironmentReflectionsEnabled &= video.skyReflectionsEnabled;
+    // The target belongs to the running renderer. A pending menu change
+    // takes effect together with scale and compression on the next launch.
+    frame.gpuDrivenWorldBoxes = activeHdr;
+    frame.gpuDrivenMeshes = activeHdr;
+    frame.gpuMeshMultiDraw = activeHdr;
+    frame.gpuMeshCompaction = activeHdr;
+    frame.gpuMeshHiZ = activeHdr && frame.worldMeshFrustumCulling;
+    frame.temporalResolve = activeHdr && video.temporalEnabled;
+    frame.screenReflectionStrength = activeHdr && video.skyReflectionsEnabled && video.ssrEnabled ? 0.85F : 0.0F;
+    frame.indirectLightingStrength = activeHdr && video.indirectLightEnabled ? 0.7F : 0.0F;
+
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+    frame.antiAliasing = video.fxaaEnabled ? novacore::render::RenderAntiAliasing::Fxaa
+                                          : novacore::render::RenderAntiAliasing::Off;
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
+    if (localSession && !video.trainingFogEnabled) frame.lighting.heightFog.density = 0.0F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
+    if (localSession && !video.atmosphericEffectsEnabled) frame.sky.cloudSeconds = 0.0F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
+    if (localSession && !video.atmosphericEffectsEnabled) frame.atmosphericEffects.clear();
+#endif
 }
 
 } // namespace nemisis::render

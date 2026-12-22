@@ -1,5 +1,9 @@
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "LandingImpact.hpp"
+#include "abilities/HoloStep.hpp"
+#include "surfaces/SlideDynamics.hpp"
+
+#include <cmath>
 
 namespace nemisis::movement {
 namespace {
@@ -94,7 +98,7 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         !dev::canStandFromCrouch(collisionWorld, previousMovementPosition, state.crouchFraction)) {
         movementCommand.crouchHeld = true;
     }
-    state = motor.simulate(state, movementCommand,
+    state = motor.simulateForSweep(state, movementCommand,
         dt, viewForward, !world.authored);
     dev::GreyboxCollisionQuery collisionQuery{};
     collisionQuery.position = state.position;
@@ -166,8 +170,14 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
             dt);
     }
     const bool wallRunning = state.mode == movement::MovementMode::WallRunning;
+    if (stableGroundContact && collisionSample.onRamp && state.mode == MovementMode::Sliding) {
+        applySlideGravity(state.velocity, collisionSample.groundNormal, motor.tuning(), dt);
+    }
     if (!activeMantleInterpolation) {
         state.velocity = dev::clipGreyboxVelocity(state.velocity, collisionSample, wallRunning);
+        if (state.mode == MovementMode::Sliding && collisionSample.onRamp) {
+            state.lastHorizontalSpeed = std::hypot(state.velocity.x, state.velocity.z);
+        }
     }
     if (stableGroundContact && state.velocity.y < 0.0F && !activeMantleInterpolation) {
         state.velocity.y = 0.0F;
@@ -183,6 +193,9 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
             state.mode = movement::MovementMode::Grounded;
             state.wallRunTimeRemaining = 0.0F;
             state.hasWallRunContact = false;
+            if (state.landedThisTick) {
+                motor.tryBeginBufferedSlide(state, movementCommand);
+            }
         }
     } else if (!wallRunning &&
         (state.mode == movement::MovementMode::Grounded ||
@@ -190,6 +203,19 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
             state.mode == movement::MovementMode::Dashing)) {
         state.mode = movement::MovementMode::Airborne;
         state.groundedTimeSeconds = 0.0F;
+    }
+    if (state.holoStep.active) {
+        // A slide or recovery can bend the path. Only interpolate a confirmed
+        // straight segment, never the chord across an obstruction.
+        const bool clearFlight = state.mode == MovementMode::Airborne && collisionSample.swept &&
+            !collisionSample.sweepHit && !collisionSample.blocked && !collisionSample.ceilingHit &&
+            !collisionSample.grounded && !collisionSample.stepped &&
+            (collisionSample.sweepStartPosition - previousMovementPosition).lengthSquared() == 0.0F;
+        if (clearFlight) {
+            resolveHoloStep(state, collisionSample.sweepStartPosition, motor.tuning());
+        } else {
+            cancelHoloStep(state);
+        }
     }
     return collisionSample;
 }

@@ -1,5 +1,622 @@
 # Recovery progress
 
+## Movement · HoloStep support · 16 December 2026
+
+MOV27-STEP uses [NovaCore #165](https://github.com/YoungJibbit95/Novacore-Engine/pull/165)
+at 35b8d2add48cbe2bad191e481a364e456bc1cf99 for runtime and Studio.
+The motor integrates flight and reserves the charge. The Facility adapter
+now confirms a straight swept segment before the ability can give lift.
+A wall, roof, landing, mantle or transfer to a wall run interrupts flight.
+The standalone simulation retains its analytic floor and launch timing.
+No projectile collider or sub-tick reintegration was added.
+
+Run nemisis_movement_replay_tests, nemisis_match_rules_tests and
+nemisis_greybox_collision_tests. The new crossing tests include the
+0.500/0.501 m footprint boundary, expiry and interrupted traversal.
+On 21e6be1 with this step and the identical engine candidate, the
+Windows headless MinGW suite passed 73/73. Repeat on the integrated
+graphics base before delivery, then inspect the first-person gesture.
+
+## Iris · Rounded game art · 16 December 2026
+
+FP09 follows [Aurelia #183](https://github.com/YoungJibbit95/Nemisis/pull/183)
+with the existing NovaCore pin 577a7c8fc665923858d297922f2ab2e4a51bce7e.
+The [before and after views](visual/iris-finish.jpg) share one offline
+camera and lighting setup. The [in-game views](visual/iris-aurelia.jpg)
+show the actual Vulkan first-person pass. The source models by vinish.dev
+retain their original bytes. See [credits and changes](../../assets/project_assets/iris/CREDITS.md)
+for attribution and the CC BY 4.0 licence.
+
+Three catalog entries now point to game-specific GLBs with smoother curved
+surfaces, rounded silhouettes and authored UVs for the new surface detail.
+The first-person cook reuses the refined model and its embedded textures.
+The two other models remain selectable Studio props. There is no new
+loadout or simulation behaviour. Keep the existing two project FPS build
+options enabled for the integrated preview.
+
+Regenerate the derivatives in a scratch directory with
+`py -3 -B tools/assets/iris_finish.py --source-dir assets/project_assets/iris --output-dir build/iris-recheck`.
+The five finish checks, seven first-person cook checks, CPU import of the
+three GLBs and independent review passed. In three settled 1920 × 1080
+captures the largest reticle offset was 0.06009 pixels, within
+the one-pixel limit. Ready GLB SHA-256 on Windows was
+`12e6cb0e6d9cbce25056092fdbf8363671ddfad63457fb5f644139d0f501c2c5`.
+Rebuild the candidate and run the Studio and game launchers together
+with the next engine pin.
+
+## Aurelia · Loggia and Passeggio · 16 December 2026
+
+AUR08 uses Nemisis 1cbab126 and NovaCore 577a7c8fc665923858d297922f2ab2e4a51bce7e
+as its baseline. Rebuild the game before opening this revision. The authored
+playtest limit is now 6,144 objects. The map contains 5,436, including 2,089
+solids and 96 distinct asset references. See [the editing notes](../../tools/assets/aurelia/README.md).
+
+Five florists have three upper storeys each and five osterias have two.
+Their stairs, returns, rails, open windows and upper rooms are part of the
+house meshes. Move the collision primitives with their building. Other
+closed façades stay closed. Passeggio adds 228 editable placements in the
+lanes and park, including lamps, awnings, flowering vines, planted pots,
+benches, reed beds and lily pads. Lanterns are decorative. No new dynamic
+lights are required.
+
+The standing controller ascended and descended all 25 connections with
+horizontal input alone. The Windows headless suite passed 84/84 during
+development. After the placement corrections the controller test passed
+again. Independent checks retained 26 ground routes, 20 street approaches
+and 20 door-to-stair paths. Final stair trim preserves the swept volumes.
+A clean recook matched both houses and all seven new props. The offline
+verifier checks all 579 grass placements and their nominal cell coverage.
+
+World SHA-256 `67f1bacd23fbb248d408f8cce97b4887e3c8f2bb09226634dbcbdcc31460e641`.
+The [Vulkan views](visual/aurelia-loggia.jpg) show the final map in the
+instrumented 1080p Release with an FP09 art preview. See [Iris credits](../../assets/project_assets/iris/CREDITS.md)
+for the adapted vinish.dev models under CC BY 4.0. Across 7,040 sampled
+frames there were no material fallback frames or final budget rejections.
+These are visual checks on a shared GPU. Measure the park separately against
+6.06 ms before accepting 165 FPS.
+
+## Iris · First-person game art · 15 December 2026
+
+FP08 uses the metadata contract from [NovaCore #162](https://github.com/YoungJibbit95/Novacore-Engine/pull/162)
+at 577a7c8fc665923858d297922f2ab2e4a51bce7e. Rebuild consumers after
+this change. Both NOVACORE pins refer to that revision.
+
+With NEMISIS_BUILD_PROJECT_FPS_CANDIDATE and NEMISIS_ENABLE_HAND_IK on,
+the Ready manifest selects iris_ready.glb in Aurelia. The cook retains
+rifle_ready.glb as a reference and leaves the normalized source intact.
+The new variant defaults to the folded pose. Iris_Fold and Iris_Unfold
+are reversible 0.32 s glTF clips for model inspection. There is no live
+switch, loadout change or new match rule. The three original props are
+available under Equipment / First person. Retain the [credits](../../assets/project_assets/iris/CREDITS.md)
+when redistributing. The derivative carries the credit and change note.
+
+[Local Vulkan views](visual/iris-ready.jpg) show the same optic on the
+market and the shop approach. The posed camera measured less than
+0.05 pixel reticle error at both fully blended views, 1920 × 1080.
+Zero texture budget rejects and zero material fallback frames in the
+4,800-frame capture. The CLion playtest and Studio startup probes passed
+with 4,027 map objects and 405 catalog records. The MSVC Debug consumer
+suite passed 83/83 against the engine candidate with the same tree.
+Next, evaluate viewmodel motion during turns and transitions separately.
+
+## Aurelia · Rione · 15 December 2026
+
+AUR07 builds on [#177](https://github.com/YoungJibbit95/Nemisis/pull/177)
+at 1e20841 with the #160 engine pin 368e0a4. The 4,027 editable objects
+include ten ground-floor through-routes, fourteen closed street shells,
+six new balustrades, fifteen additional hedge runs and 579 grass patches
+over 8,908 eligible grid cells. Two winding paved park connections lead
+from the bridge and the pavilion. See the [authoring guide](../../tools/assets/aurelia/README.md#rione-the-two-open-storefronts-and-park)
+and the [Vulkan views](visual/aurelia-rione.jpg). No match spawns changed.
+The views include the local presentation test with an adapted Holographic
+Sight game model by [vinish.dev](https://vinish.dev/free-3d-models/ammo-scopes-and-attachments),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Independent route audit and the standard-library verifier cover the
+existing walks, local collision recipes, transformed passages, painted
+ground and blade exclusions. The offline checks do not prove frame pacing.
+A paired local Release Vulkan run at 1920 × 1080 Standard, 1,024 MiB,
+11,009 frames on the same camera route gave 3.26 / 5.46 ms median / p99
+on #177 and 4.05 / 7.01 ms here. Zero final budget rejects and zero
+fallback frames on both runs. The 6.06 ms budget was exceeded on 12.77%
+of Rione frames. The diagnostic camera links local CLion objects and
+shaders. This is a local content comparison, not a clean release benchmark.
+
+Next, profile recording and world draws along the park approach. Recheck
+the same route after batching or LOD changes. There are 69 object slots
+left before the 4,096 limit. Keep the two shop turns and the paving clear.
+
+## Graphics · Linear world profiles · 15 December 2026
+
+RND17 moves the runtime and Studio pins together to [NovaCore #160](https://github.com/YoungJibbit95/Novacore-Engine/pull/160)
+at 368e0a4a6e9d57cbd5ebec0fc93c19f865e57100. Select Graphics → World rendering → Balanced or Quality
+and restart. The current render dimensions and active effects are
+reported on that row. Standard stays the default. The video.world_quality
+setting accepts standard, balanced and quality.
+
+Both enhanced modes request linear world color, temporal AA, a diffuse
+screen-space bounce and local screen reflections. The Reflections row
+also controls the environment. FXAA is a separate optional post filter.
+Balanced uses 80% of each output dimension and a spatial resolve. Quality
+uses native dimensions. The interface stays at the output resolution.
+Presentation is SDR. An unsupported world target falls back to Standard
+rendering. Shader features require the corresponding Vulkan capabilities.
+
+Camera motion is reconstructed from depth. Dynamic vertices skip history
+reuse and screen-space receiver effects. Animated rigid transforms have
+no object velocities. SSR and diffuse bounce see only the current screen.
+Eligible linear images use BC4/BC5 after a quality check. Uploads can
+resume across frames with a quota of twelve new images. A single upload
+can still stall. GPU box visibility only applies to eligible batches.
+
+The following is an early instrumented Aurelia replay on an RTX 3070 Ti.
+It uses the 2,109 object map before #174 and the pre-integration
+renderer. There was concurrent build activity. Treat the results
+as a functional check and a first timing sample. Each pass covers
+493.66 m at 1920 × 1080 with a 1,024 MiB material budget, FXAA, GTAO,
+16x anisotropy and 2048 sun shadows. Measure 11,009 frame intervals
+after 720 warm-up frames. Percentages count individual frames inside
+each time budget, including presentation.
+
+| Profile | Median ms | P99 ms | 165 FPS | 300 FPS | Peak material MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standard | 3.158 | 5.881 | 99.08% | 53.93% | 970.07 |
+| Balanced | 2.990 | 5.165 | 99.63% | 60.12% | 958.06 |
+| Quality | 3.517 | 7.429 | 98.06% | 45.00% | 958.06 |
+
+All three passes used twelve reduced images and had zero budget
+rejections or material fallback frames. The enhanced passes compressed
+19 images. Quality missed the 165 FPS budget in the slowest percentile.
+The longest Standard frame took 180 ms. No profile sustained 300 FPS.
+
+Compare the fountain in [Standard](visual/rnd17/standard-fountain.jpg),
+[Balanced](visual/rnd17/balanced-fountain.jpg) and
+[Quality](visual/rnd17/quality-fountain.jpg). The arcade isolates
+[HDR without SSR and bounce](visual/rnd17/hdr-column.jpg) and
+[the complete Quality profile](visual/rnd17/quality-column.jpg).
+The [Vulkan walk comparison](visual/rnd17/walk-vulkan.png) shows
+the A1 fixture described in [the animation checks](RND17_A1.md).
+
+Check the standard and enhanced profiles from the same spawn. Compare
+the cobbles near the market fountain and the park arcade, pan past a
+foreground edge and return to the menu. Switching profiles must leave
+the active renderer unchanged until restart. Check the game and Studio
+on the same Aurelia map after each pin change.
+
+## Aurelia · Stone, brick, wood and plaster · 15 December 2026
+
+RND16 pins both the game and Studio to [NovaCore #157](https://github.com/YoungJibbit95/Novacore-Engine/pull/157)
+at f2eb36e. Ten existing CC0 texture entries opt into surface-pbr.
+On the #172 map, 1,279 of 2,109 objects reference these materials.
+The cook records provenance, hashes and channel conventions. Studio
+and the player use the same maps for authored box geometry. Collision,
+sizing, mesh silhouettes and imported mesh materials stay unchanged.
+
+Compare the fountain [before](visual/rnd16/base-fountain.jpg) and
+[after](visual/rnd16/pbr-fountain.jpg), and the market bricks
+[before](visual/rnd16/base-brick.jpg) and [after](visual/rnd16/pbr-brick.jpg).
+The screenshots use the same poses with a 1,536 MiB material image
+budget. Capture and timed runs are separate.
+
+Aurelia Release replay on RTX 3070 Ti at 1920 × 1080, 16× anisotropy,
+2048 sun shadows, environment, GTAO and FXAA. One pass per setting,
+720 warm-up frames then 11,009 samples along the same 493.66 m path.
+Compare the existing catalog with only the ten material tags changed.
+Frame intervals include submission. They do not measure display latency.
+
+| Catalog | Budget MiB | Median ms | P99 ms | Within 165 FPS | Within 300 FPS | Peak MiB | Reduced |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Original | 1024 | 3.124 | 5.378 | 99.61% | 59.14% | 960.03 | 9 |
+| PBR | 1024 | 3.175 | 5.833 | 99.25% | 55.62% | 970.07 | 12 |
+| PBR | 1536 | 2.989 | 4.734 | 99.94% | 63.07% | 1138.07 | 0 |
+
+No rejected images or fallback frames. Median GPU world time rose
+from 1.303 to 1.447 ms at 1024 MiB. The route averaged 2.05 million
+submitted mesh triangles. The peak covers tracked material images only.
+Enabling lossless RG packing saved 17.33 MiB at full texture resolution.
+Run-to-run scheduling can affect the wall clock. These results do not
+guarantee sustained 300 FPS, cold load speed or multiplayer performance.
+For a visual repeat, open aurelia-study in the Vulkan player with 1536 MiB,
+compare the fountain and brick curb, then remove only surface-pbr from
+the ten catalog rows in an isolated copy and relaunch at the same poses.
+
+## Studio and player · Directional shadow pin · 15 December 2026
+
+RND06 moves both public consumer pins together from ccbf8d8 to
+[e885600](https://github.com/YoungJibbit95/Novacore-Engine/pull/156).
+The only runtime change between these two engine merges is a
+pass-local optimization of directional caster pipeline bindings.
+The engine's independent headless, native and matched Vulkan replay
+checks passed. The game still owns its lighting choices and all assets.
+
+The MSVC consumer passed all 70 non-GPU checks on the exact new pin.
+The local MinGW Vulkan player and World Studio exercised the 2,017-object
+city. The separate relief study also passed the real gameplay refusal
+and bounded smoke checks. The local development tree contains additional
+first-person and editor work, so it is distinct from the clean CI pair.
+
+The first post-merge Studio run of #167 timed out while waiting for the
+saved file after the aspen preview. A mouse release alone does not confirm
+that Studio has submitted the map toolbar again. The native regression now
+requires a widget snapshot with Save present and Return to Map absent
+before issuing Ctrl+S. Five cases using recorded widget rows covered an
+empty log, an unrelated row, a preview, a completed return and a reopened
+preview. The on-disk equality check and real X11 input remain mandatory.
+Monitor the native workflow for a recurrence.
+
+## Aurelia · Authoring relief · 15 December 2026
+
+AUR-R04 / STU06 adds two [editable terrain tiles](visual/aurelia-relief.jpg)
+in a separate World Studio example on top of [the park](https://github.com/YoungJibbit95/Nemisis/pull/168).
+Use the CLion **NovaCore World Studio - Aurelia Relief Study** profile.
+The [offline recipe](../../tools/assets/aurelia/README.md#circular-relief-study)
+uses the NovaCore #153 CLI. The runtime reads ordinary GLBs. Neither the
+format nor the match rotation changes.
+
+The two isolated recooks matched their shipped hashes. 70 non-GPU MSVC
+Debug checks passed with the existing 4957f2d engine. MinGW Vulkan with
+the engine tree from e885600 loaded both surfaces and 357 catalog records.
+Review caught an unsafe Play Map path. The profile now omits the game
+argument, and interactive launch checks the world ID even in a renamed
+copy. The real renamed file returned the authoring-only diagnostic with
+exit 1 and passed the bounded Vulkan smoke with exit 0. Both are covered
+by nemisis_aurelia_relief_launch on a graphics desktop. The five ground
+boxes meet the tile edges. Do not treat either surface as walkable until
+terrain collision, movement and server parity are verified.
+
+## Aurelia · Park, Piazza and Palazzo · 15 December 2026
+
+AUR04 / AST04 builds on f69cefa and keeps the existing public NovaCore
+pin 4957f2d. The [park](visual/aurelia-parco.jpg) adds six CC0 species
+from Poly Haven, three smaller Mint derivatives, cypresses and flowering
+myrtle. [Eight fluted columns](visual/aurelia-colonne.jpg) surround the
+existing pavilion supports. [Twenty-four timber fronts](visual/aurelia-mercato.jpg)
+fit under the market awnings. [Thirty-four surrounds](visual/aurelia-finestre.jpg)
+give the south Palazzo recessed glazing against a closed backing wall.
+These are editable meshes. See [the recipes](../../tools/assets/aurelia/README.md)
+for authorship, recooking and detail levels.
+
+The study has 2,017 objects and the catalog has 355 entries. All 522
+collision objects match the previous study. The same 26 sampled paths
+connect in a 0.5 m grid. The MSVC Debug consumer passed 68 non-GPU tests.
+Native private desktop probes loaded the study in game and Studio. The
+images above use temporary first-person camera poses and local Vulkan
+objects with the RND-SH04B optimization. The saved start is unchanged.
+
+Two separate runs with the earlier e6ae7c4 local Release test harness
+and first-person rig sampled 11,009 intervals each at 1920 × 1080 with
+FXAA, sky, bloom, reflections, 4× anisotropy and 2,048 shadows. The park
+route used the new map (SHA-256 4cb21e42abca33f6dfe0150aa136dc943100e2752c1bb388ffe9a18a4df98fc2).
+Tracked material images peaked at 1,001,051,136 bytes within 1 GiB with
+zero budget rejections or fallback frames. P99 was 5.224 / 4.431 ms.
+34 / 11 intervals exceeded 6.06 ms and the slowest took 54.934 ms.
+This camera test cannot certify stable 165 FPS or a multiplayer match.
+Profile the spikes and the single-level cypress and myrtle meshes next.
+
+## Aurelia · South market facades · 15 December 2026
+
+AUR03 follows the [afternoon market](https://github.com/YoungJibbit95/Nemisis/pull/163).
+The [native view](visual/aurelia-palazzo.png) uses a temporary camera
+at (−3, 0, 17) behind the fountain. The playable start remains (0, 0, −13).
+The [three authored modules](../../tools/assets/aurelia/README.md)
+replace decorative boxes on the houses, trattoria and workshop. Windows
+that used to mask the workshop and trattoria doorways now sit on masonry.
+Buildings with solid cores remain closed. Balconies are visual details.
+
+The 522 movement boxes match the previous world, including IDs, order
+and transforms. The 26 sampled routes remain connected in the 0.5 m
+occupancy grid. The clean consumer passed 68 non-GPU MSVC Debug tests on
+the engine pin. Two cooks matched and the two canopies were unchanged.
+
+The local MinGW build with NovaCore e6ae7c4 opened 1,686 objects and
+341 catalog entries in World Studio. At the original market spawn a
+1280 × 720 game probe with the local first person rig recorded 628 shadow
+casters, 634 textured draws, 956,596,224 bytes of resident material images
+in a 1 GiB budget and no rejected textures or fallback draws. This short
+probe checks residency and placement. It does not measure frame pacing.
+
+## Player movement and camera · 15 December 2026
+
+MOV165, FP165 and ANM165 follow the [market study](https://github.com/YoungJibbit95/Nemisis/pull/163).
+A neutral dash follows momentum or projected facing. Limit horizontal speed
+before the step travels. Prediction and authority share the motor. Deploy
+matching client and server builds together. Grounded sprint cues now follow
+the actual stance under a low ceiling. Leaving a landing releases its hold.
+
+All 68 non-GPU MSVC Debug tests passed on the public engine pin, including
+prediction, replay, hosted and private matches. A separate instrumented
+MinGW Vulkan comparison ran 231 fixed ticks on the local pair with the
+afternoon market and 522 solid boxes. For ticks 65–89 the peak absolute
+vertical bob fell from 13.11 to 4.21 mm, with the held crouch FOV settling
+at 74 degrees. Dash travel at tick 138 fell from 0.2933 to 0.2167 m at
+the reported 13 m/s. After touchdown on tick 189 and takeoff on tick 192,
+landing weight reached zero on tick 194 instead of holding at one.
+This trace covers a scripted local route. Live network feel still needs
+a multiplayer playtest.
+
+## Aurelia · Afternoon market · 15 December 2026
+
+AUR02 builds on [#162](https://github.com/YoungJibbit95/Nemisis/pull/162)
+at e324f70. See the [native game view](visual/aurelia-afternoon.png) and
+[market kit](../../tools/assets/aurelia/README.md). Each of the 24 fabric
+roofs is a single selectable mesh. Consolidation retires 400 decorative
+pieces. Eight more produce props bring the world to 1,729 objects with the
+same 522 blocking boxes. All 26 sampled routes remain connected. World
+Studio opened all 338 catalog entries, including 17 tagged for Aurelia.
+
+The MSVC Debug non-GPU suite on 4957f2de14a10a8a49c74bc18d77e3904e5375bf
+passed 68/68. The four market GLBs and metadata recooked byte for byte
+on Windows. The local walkthrough uses an afternoon sky and shadows.
+Moving clouds, scattering, fire and dust require corresponding engine
+capabilities. The local Release Vulkan check on 2ee1066d9a2beefdb6968680ed78a970b3818b5b
+recorded 647 shadow draws, 677 environment draws and 115 particles at
+1280 × 720. The Studio viewport retains independent presentation controls.
+
+An instrumented MinGW build with local development edits followed a fixed
+camera path from the market to the park and gallery. After 720 warmup frames
+two 11,009-frame runs at 1080p on RTX 3070 Ti used FXAA, 4x anisotropy, 2048
+sun shadows, reflections, bloom and a 1 GiB image limit. Application p99 was
+3.898 and 3.946 ms. One interval in each run exceeded 6.06 ms. Peaks were
+6.089 and 6.445 ms with no image rejections or material fallback frames.
+Retest with populated streets and a live match. Sparse tree silhouettes
+and the provisional building shells still need an art pass.
+
+## Aurelia · Market clearance and repeatable stone cook · 15 December 2026
+
+AUR01-F follows [#161](https://github.com/YoungJibbit95/Nemisis/pull/161) at
+c3003ed. Move the café set clear of the planter and shorten two herb beds.
+All 2,121 authored IDs and the lengths of 26 sampled routes are preserved.
+The [offline checks](../../tools/assets/aurelia/README.md) exercise placement,
+import and a separate output root. All three original GLBs and metadata files
+recooked byte for byte on Windows. The four CLion launch checks passed. The
+public engine pin stays at 4957f2de14a10a8a49c74bc18d77e3904e5375bf.
+Next, inspect the market sightlines and upgrade its provisional shells.
+
+## Aurelia · Studio layout study · 15 December 2026
+
+AUR01 uses the [existing Studio authoring path](../development/nexus/tasks/BASE.md#nem-49af50ae).
+Open **NovaCore World Studio - Aurelia Study** or **Nemisis - Aurelia Study
+Playtest** on playtest-vulkan. Search for aurelia in Content Browser for the
+[13 new assets](../../tools/assets/aurelia/README.md). The [editable world](../../configs/maps/aurelia-study.world.json)
+covers 300 × 228 m with one solo start at the market. The west garden and
+east gallery test movement, sightlines and interior scale. The pond and
+crater are surface studies on continuous ground. Roof beams, awnings and
+building shells still need a detail pass. The layout has no multiplayer
+binding or bot routes. Nysa stays the development reference.
+
+A Windows Debug build passed 68 non-GPU tests with the unchanged NovaCore
+pin 4957f2de14a10a8a49c74bc18d77e3904e5375bf. The local Release on sibling
+371cfa2ac92b79afb1b05867a2cb41c635c6183c opened [World Studio](visual/aurelia-study.png)
+with 2,121 objects and 334 catalog entries. Three-frame Vulkan playtests on
+a GeForce RTX 3070 Ti at 1280 × 720, including temporary park and arcade
+start positions, showed 957,570,048 resident image bytes with a 1 GiB limit,
+zero rejected material requests and zero fallback draws. These short probes
+do not establish sustained frame time. Next check both gallery approaches
+in motion and compare the dry pond routes before deciding team starts.
+
+## Repeated training and Nysa loads · 14 December 2026
+
+GAME14C follows [the shared training and match baseline](../development/nexus/tasks/GPL.md#nem-50be4ffe).
+From Play enter the range, leave via the pause menu, start a private Nysa
+match, wait for three remote models, then return to Play. Repeat in the same
+process. On #159 with the local development scene, two cycles accumulated
+177 rejected material requests at 1024 MiB and 117 at 512 MiB. Both counts
+fell to zero after retiring unused mesh handles between maps and restoring
+cached meshes through the existing upload path. The deployment smoke now
+checks the exact range and facility sets on both return trips.
+
+The measurements used MinGW Release and sibling NovaCore
+`371cfa2ac92b79afb1b05867a2cb41c635c6183c` on a GeForce RTX 3070 Ti.
+The production pins are unchanged. This is a loading-screen policy.
+It retains CPU data and does not evict visible textures during play.
+Next, measure load time and system memory over longer mixed-map rotations.
+
+## Nysa private match and local duel · 14 December 2026
+
+[NET14](../development/nexus/tasks/BASE.md#nem-7893fa02) separates the
+[two launch paths](../HOSTING.md). #156 corrected a blocked start, #157
+added 26 visual placements in the west and #158 removed the extra training
+load when entering the private match. The public scene has 214 Studio
+placements. Both engine pins remain at `4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+
+On game `9f3a422060351079297946f4e38b405ac5b85a48` with the local development
+overlay and sibling engine `371cfa2ac92b79afb1b05867a2cb41c635c6183c`, the
+Vulkan private match reached tick 960 with three bots in Debug and Release.
+Both returned to Play with no active sessions or remote meshes. A loopback
+server and two Release clients entered Nysa and displayed the opposite
+player slot. The launch tests check the preset, paths, roles and flags.
+Next, repeat the two-window check from the IDE after a clean profile reload.
+
+## Material budgets · 14 December 2026
+
+GAME-VIS14 follows [the editable Nysa test](../development/nexus/tasks/BASE.md#nem-49af50ae).
+[Nemisis #154](https://github.com/YoungJibbit95/Nemisis/pull/154) added 22
+placements behind the eastern wreck. In the Nysa-3 playtest, approach the
+wreck from the east to find the cart, stacked crates and understory.
+The public map contains 188 Studio placements on schema 3. Both engine pins
+remain at `4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+
+In Settings / Graphics, select Material image budget. The status shows current
+residency and cumulative rejections. A requested limit takes effect at the
+next start on capable engines. With a NovaCore checkout advertising
+`NOVACORE_RENDER_HAS_MATERIAL_MIP_REDUCTION`, the menu also counts resident
+images using one coarser mip. A small budget can still exhaust available space.
+The pinned renderer keeps automatic budgeting and shows the supported counters.
+
+MSVC passed the pin-compatible menu, game settings, persistence, tuning and
+CLion tests. Native menu probes exercised a pending 768 MiB selection and a
+separate active cap at 1280×720 and 960×540. Next, measure retention over
+repeated map changes before considering any lifecycle change.
+
+## Cedarwatch clearing · 13 December 2026
+
+AST-GREEN-03 extends [nem-49af50ae](../development/nexus/tasks/BASE.md#nem-49af50ae)
+on the unchanged game and UI pin `4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+Open `configs/maps/cedarwatch-clearing.world.json` or search for `vegetation`.
+The original cabin example and the playable rotation are unchanged.
+Five opaque [Mint models](../../tools/assets/mint_green/sources.json) add a fir,
+aspen, two shrubs and lemongrass. These AI-generated CC0 props are best at
+medium distance. The meshes are visual. The clearing has separate editable
+trunk boxes, a path and an open approach facing the cabin.
+
+Run `python tools/assets/mint_scifi/cook.py --kit green --download --output-root build/green`
+once. Subsequent runs use the cache without `--download`. The unmodified
+default selection rebuilds the sci-fi kit. The green cook places 28 detached
+leaf clusters against their branches using source-specific rigid translations.
+It preserves the trunk, axes and UVs. The included recipes bind two index
+levels to the SHA-256 of each corrected near mesh. The validator writes eight
+silhouette comparisons per level to `build/mint-lod-evidence`. The minimum
+intersection over union measured across all five models was 0.990365.
+
+The pinned Studio and game ran the 55-instance clearing on an RTX 3070 Ti
+in MSVC Debug. The game reported 51,948 indices saved, 696,539,136 resident
+material bytes and zero budget rejections. Six fallback draws remained when
+the cabin mesh alone was removed. Adding just the cabin to the same boxes
+raised that count to nine, matching the complete clearing. Its window and
+two foliage materials use factors without maps. The plants alone introduced
+no additional fallbacks. This smoke does not establish traversal or frame time.
+
+## Studio environment library · 13 December 2026
+
+The second owner-requested content set adds 55 records to the 194-entry
+catalog from [#140](https://github.com/YoungJibbit95/Nemisis/pull/140). The
+[Nysa authoring task](../development/nexus/tasks/BASE.md#nem-49af50ae)
+continues on game/UI pin `4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+Open Content Browser with `tools/Launch-NovaCoreStudio.ps1 -Workspace content`.
+Use an example under `configs/maps` to see the pieces in context.
+
+| Editable example | Browser search | What to expect |
+| --- | --- | --- |
+| nysa-field-depot.world.json | `polyhaven` | Trees, roots, stones and industrial props. Eleven meshes have two additional index levels. |
+| nysa-signal-lab.world.json | `mint` | Twelve stylized sci-fi props. These are AI-generated decorative models without gameplay behavior. |
+| nysa-finish-gallery.world.json | `ambientcg` | Eight more pairs of 2 m PBR panels and base-color textures. |
+| cedarwatch-cabin.world.json and sunward-outpost.world.json | `building` | Two furnished buildings with separate visible box colliders. The standalone GLBs are visual only. |
+
+Search `panorama` for the six 2K backgrounds and their matching JPEGs.
+Center one sky mesh around the scene. The radius is 64 m at unit scale.
+The emissive surface stays fixed in the world. The native sun, reflections
+and environment lighting are independent of this visual backdrop.
+
+Source URLs, credits, checksums and CC0 scope accompany each offline cook.
+See [Poly Haven](../../tools/assets/polyhaven/README.md),
+[ambientCG](../../tools/assets/ambientcg_sources.json),
+[SceneCrate](../../tools/assets/scenecrate_sources.json),
+[Mint](../../tools/assets/mint_scifi/sources.json) and
+[sky sources](../../tools/assets/skies.json). SceneCrate archive viewers
+and third-party libraries are excluded. Downloading is never part of boot.
+
+The five examples in #142 passed Studio and game smoke on RTX 3070 Ti in MSVC
+Debug. The field depot saved 158,007 indices versus zero before LODs in
+the same build at 699,343,872 resident material bytes in both runs. The
+five games reported zero material budget rejections and the same six
+fallback draws as the Sample Bay control. Studio reported no unsupported
+material. Six isolated sky tests checked both the sphere and flat texture.
+Run CTest with `-R nemisis_map_` to repeat the example imports.
+Manual traversal, distant transitions and lighting review remain open.
+
+**Building entry correction · nem-49af50ae.** Frame captures showed that
+the default +Z view faced away from the cabin and the outpost. The offline
+cook now turns each building and its box centres by 180 degrees and starts
+the player at Z = -9.4 m. Both GLBs and all collider sizes remain unchanged.
+Run `ctest -R nemisis_scenecrate_approach` with Python 3.10+ detected to
+check the orientation and the clear standing corridor for both entrances.
+After the correction, private Vulkan captures show both entrances at spawn.
+The cabin and outpost now have 49 and 46 textured draws respectively.
+Their 9 and 11 fallback draws include the three and five factor-only
+materials on the now visible buildings. Neither map exceeded the texture
+budget. The existing first-person arms obscure part of the lower frame.
+
+## Nysa material yard · 13 December 2026
+
+AST-PBR-01 and AST-MESH-01 are owner-requested content work for
+[Nysa authoring](../development/nexus/tasks/BASE.md#nem-49af50ae).
+The shared loader migration remains open. Production engine and UI stay at
+`4957f2de14a10a8a49c74bc18d77e3904e5375bf`.
+
+Open `configs/maps/nysa-material-yard.world.json` in Studio. Search
+`polyhaven` for five props and `ambientcg` for nine 2 m surface modules
+and their nine matching base colors. Place GLBs to retain normal and ORM
+maps. Apply a texture to change base color only. Each prop and tile is
+visual. The yard uses explicit solid boxes for the floor and sample wall.
+The playable rotation is unchanged.
+
+The [model sources and cook](../../tools/assets/polyhaven/README.md) and
+[surface sources](../../tools/assets/ambientcg_sources.json) are CC0.
+Rebuild surfaces with `python tools/assets/cook_ambientcg.py --download --output-root build/ambientcg`
+using curl, Pillow and NumPy. Downloads are opt-in and size/hash checked.
+Use `python tools/assets/bake_studio_thumbnails.py --check` for the binary
+catalog sidecar. Run CTest `nemisis_material_yard_check` for CPU import.
+
+In Windows MSVC Debug on RTX 3070 Ti, Studio drew 26 instances from 25
+resources with 194 catalog records. A masked fern triggered the opaque
+fallback on its own and was excluded. The replacement plant uses opaque
+geometry. The game smoke on the yard used 702,128,640 material bytes,
+versus 520,315,392 on Nysa Sample Bay in the same build. Both runs had
+six fallback draws and zero budget rejections. These are whole-scene
+figures with different geometry, not an isolated per-asset memory cost.
+No automatic LOD switching or human visual approval is implied.
+
+## Studio native display lifetime · 13 December 2026
+
+[stu-a1b082a7](https://github.com/YoungJibbit95/Novacore-Engine/blob/main/docs/development/nexus/studio/tasks/STU.md#stu-a1b082a7)
+reproduced before SDL window creation in
+[Asset Preview](https://github.com/YoungJibbit95/Nemisis/actions/runs/49104099883)
+after four successful steps. Construction was the earlier failure point.
+The failing run did not capture an X server reset. A short-lived X client
+can disconnect before SDL opens its display. Each suite now keeps its own
+Xvfb generation alive across that gap and proves it with a root property
+across separate connections before executing the original command once.
+
+Run the native tier with x11-utils installed. Inspect each suite log for
+the display, PID, authority-file presence, requested SDL driver, validation
+layer, ICD and readiness. Xvfb stderr is separate. The report exit code
+belongs to the wrapped command, not the server. Check all eight steps
+including construction and workspaces at the unchanged pin below.
+Per-phase editor startup timing and hardware acceptance remain separate.
+
+## Outer Facility life replication · 13 December 2026
+
+[nem-7893fa02](../development/nexus/tasks/BASE.md#nem-7893fa02) extends the
+local duel and adds the dedicated host with two independent game processes.
+The old probes reported the final result and one respawn marker. They could
+not establish which life each client saw. The probe now reports authoritative
+transitions, preserving the existing result, prediction and ACK checks.
+
+Run CTest with `-R "nemisis_(local|dedicated)_facility_duel" -V`. Both runs
+require one terminal record per process and the same respawn tick on both
+clients. Observed snapshot ticks may lag the host. A timed-out round cannot
+satisfy the score-limit check. Production engine and UI stay at
+`4957f2de14a10a8a49c74bc18d77e3904e5375bf`. The two-client graphical
+playthrough, HUD/audio comparison and replay profiling remain open.
+
+## Architecture planning · 13 December 2026
+
+The [game development plan](../development/nexus/README.md) connects 155
+game tasks to the shared engineering backlog. The source baseline is
+`2abcee7e51987c221c7bb60c9b6f2874d54ce116` with both NovaCore pins set to
+`4957f2de14a10a8a49c74bc18d77e3904e5375bf`. The [native run](https://github.com/YoungJibbit95/Nemisis/actions/runs/47352905858)
+stopped at X11 startup before construction. Repeat that workflow separately
+from the complete Facility match test and manual two-client playthrough.
+
+## Movement and animation checkpoint · 4 December 2026
+
+The [capability audit](movement/Movement-Faehigkeiten.md) records the source
+and runtime evidence for physics, presentation, animation and networking.
+The [lab measurements](movement/Movement-Labor/README.md) include six 60 Hz
+routes and a one-parameter friction comparison. The production movement
+configuration retains its existing values. [Implementation roadmap](movement/Movement-Roadmap.md)
+and [skill provenance](movement/Movement-Skills.md) accompany the measurements.
+
+The swept landing buffer, A1 camera and developer trace are in [#118](https://github.com/YoungJibbit95/Nemisis/pull/118),
+[#122](https://github.com/YoungJibbit95/Nemisis/pull/122) and [#121](https://github.com/YoungJibbit95/Nemisis/pull/121).
+The game and Studio pinned the published motor replay fix together in
+[#123](https://github.com/YoungJibbit95/Nemisis/pull/123). Follow the package
+records for the [playable ledge course](https://github.com/YoungJibbit95/Nemisis/pull/127),
+[observer landing](https://github.com/YoungJibbit95/Nemisis/pull/129),
+[first-person contact prototype](https://github.com/YoungJibbit95/Nemisis/pull/130)
+and [ramp physics](https://github.com/YoungJibbit95/Nemisis/pull/131) for their
+individual acceptance evidence and merge status.
+
 ## Native Studio reference workspaces
 
 [Engine #108](https://github.com/YoungJibbit95/Novacore-Engine/pull/108)
@@ -1466,3 +2083,55 @@ Merged the current public main history into foundation/latest-dev, retaining the
 ## 2026-12-02 · External technology consumer
 
 The game and Studio reference pins both select NovaCore '09321128f39a7cb185065a10a141e6b2453587a0'. The Windows MSVC Release consumer passed all 46 non-GPU tests against this reachable revision, including hosted-match coverage. The existing game defaults retain the native sampler, KCC and rendering behavior. Optional Ozz/Rigify, offline asset cooks, Jolt comparison and bounded VMA staging are available through the engine contracts. First-person presentation, runtime material binding, further device families and matched long-running competitive sessions have separate adoption gates. See [physics probes](https://github.com/YoungJibbit95/Novacore-Engine/pull/110), [asset cooks](https://github.com/YoungJibbit95/Novacore-Engine/pull/111), [animation](https://github.com/YoungJibbit95/Novacore-Engine/pull/112), [VMA staging](https://github.com/YoungJibbit95/Novacore-Engine/pull/113) and the [registry](https://github.com/YoungJibbit95/Novacore-Engine/pull/115).
+
+## Aurelia · Four districts and twelve pedestrian links · 15 December 2026
+
+AUR05 and AST06 bring three [new house shells](visual/aurelia-seta.jpg)
+into the existing market study. The [florist](visual/aurelia-fioraio.jpg)
+is at the west entrance to the square. Edit the collision core with its
+matching shell. The kit is closed, with no change to the interiors of
+the earlier open buildings. The only modified old object is a movable
+crate at the east exit. See the [recipe](../../tools/assets/aurelia/README.md#courtyard-houses).
+
+The 46 new solid cores join the 522 previous boxes. Twelve authored
+polylines clear all standing-height boxes with a conservative 0.68 m
+horizontal margin. At 1.6 m above ground all twelve direct start-to-end
+segments cross a solid screen. The previous map exposed five of those
+segments. All 26 previous half-metre routing probes connected as well.
+These tests do not model free movement on roofs or network play.
+
+The 2,109-object study passed 70 non-GPU MSVC tests on the public e885600
+engine. The local Vulkan capture with the e885600 runtime and isolated
+STU07 editor changes showed no fallback draws or material budget refusals
+at 1 GiB. Separate timing runs are required to assess the 165 FPS goal.
+The first native run rejected a Unicode escape in a GLB name. The final
+cooker uses ASCII names and the offline verifier checks this constraint.
+
+## Aurelia · Gardens, shopfronts and the book arcade · 15 December 2026
+
+AUR06, ART08–11 and AST08–11 use the material consumer from
+[#173](https://github.com/YoungJibbit95/Nemisis/pull/173). Open the
+[garden bridge](visual/aurelia-ponte.jpg), [book arcade](visual/aurelia-libri.jpg),
+[Florist passage](visual/aurelia-vicolo.jpg) or [shopfront](visual/aurelia-bottega.jpg).
+Editing and reproduction notes are in the [kit guide](../../tools/assets/aurelia/README.md).
+The project now has 2,531 authored objects with 73 distinct asset references
+in this study. The combined kit adds 27 registry entries. The old market
+blocks use recessed windows and balconies and the upper café has seating.
+The game animates the new pond. The Studio preview is static.
+
+All 72 MSVC consumer tests passed. The independent layout review checked all 26 destinations on a 0.5 m
+grid, the bridge, the 36 laundry mounts and the mesh supports. There are
+568 solid boxes. For each of the 12 tested routes, average the horizontal
+clearances across 180 directions at each segment midpoint at 1.6 m eye
+height. The mean across routes went from 35.53 m before #172 to 17.39 m.
+The share of directions open for 40 m went from 33.68% to 11.53%.
+These box tests leave visual mesh details out of the calculation.
+
+The private 1920 × 1080 Release replay used the #173 source with this
+patch and NovaCore #159, a pixel-checked lighting optimization over the
+f2eb36e pin. On an RTX 3070 Ti, FXAA and a 1 GiB texture budget, all
+11,244 measured frames used the authored materials with zero budget
+rejections. Peak tracked images were 1,033,450,496 bytes. Median interval
+was 3.2791 ms, p99 5.9313 ms and maximum 9.5252 ms. 72 frames exceeded
+6.06 ms. A CPU test suite was running during the measurement. Stable
+165 FPS remains open. This package leaves the engine revisions unchanged.

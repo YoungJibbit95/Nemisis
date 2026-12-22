@@ -1,0 +1,61 @@
+{
+  "id": "env_aur_birch",
+  "category": "environment",
+  "source": "tools/assets/aurelia/garden_canopy.py",
+  "export": "assets/generated/aurelia/env_aur_birch.glb",
+  "generated_by": "tools/assets/aurelia/garden_canopy.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    6.75199,
+    9.2,
+    6.58206
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/autumn-yellow-birch-tree"
+  ],
+  "source_class": "AI-generated Mint original",
+  "material_count": 1,
+  "sha256": "a42f4ed629b68511a859a3d2d09f1eeaeffeedb40322ff8985c74cfbfd6581be",
+  "bytes": 1713220,
+  "near_triangles": 19776,
+  "texture_dimensions": {
+    "0": [
+      1024,
+      1024
+    ],
+    "1": [
+      512,
+      512
+    ],
+    "2": [
+      512,
+      512
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 8.0,
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 19,
+    "largest_component_fraction": 0.39138,
+    "components_with_at_least_30_triangles": 19,
+    "removed_isolated_triangles": 0
+  },
+  "tags": [
+    "tree",
+    "birch",
+    "autumn"
+  ],
+  "derived_generator": "tools/assets/undergrowth/cook.py",
+  "derived_from": "undergrowth/env_under_mint_autumn_birch.glb",
+  "derived_source_sha256": "a9682fd39b98ac458142cc402d330fbf4e88d7c8477dfb82890e247826eda18b"
+}

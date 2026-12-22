@@ -3,6 +3,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import shutil
@@ -51,8 +52,12 @@ def main():
             entry["exit_code"] = result.returncode
             if result.returncode:
                 raise RuntimeError(f"{name} exited {result.returncode}")
-            if expected_line is not None and expected_line not in log.read_text(encoding="utf-8", errors="replace").splitlines():
-                raise RuntimeError(f"{name} did not report the loaded project: {expected_line}")
+            if expected_line is not None:
+                lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+                matched = (any(expected_line.fullmatch(line) for line in lines)
+                           if isinstance(expected_line, re.Pattern) else expected_line in lines)
+                if not matched:
+                    raise RuntimeError(f"{name} did not report the loaded project: {expected_line}")
             entry["status"] = "passed"
         except Exception as exc:
             entry["status"] = "failed"
@@ -70,19 +75,26 @@ def main():
     report["editor_sha256"], report["game_sha256"] = before
     try:
         source_hashes = (digest(map_path), digest(catalog))
-        document = json.loads(map_path.read_text(encoding="utf-8-sig"))
         records = json.loads(catalog.read_text(encoding="utf-8-sig"))["assets"]
-        meshes = [obj["assetId"] for obj in document["objects"] if obj["kind"] == "mesh"]
-        project = dict(world=document["id"], objects=len(document["objects"]), catalog_records=len(records),
-                       mesh_instances=len(meshes), mesh_resources=len(set(meshes)))
+        if map_path.suffix == ".map":
+            project = dict(format="prototype", catalog_records=len(records))
+            expected = re.compile(r"NOVACORE_STUDIO_PROJECT world=\S+ objects=[1-9]\d* catalog_records="
+                                  + str(len(records)) + r" mesh_instances=[1-9]\d* mesh_resources=[1-9]\d*")
+        else:
+            document = json.loads(map_path.read_text(encoding="utf-8-sig"))
+            meshes = [(obj.get("assetId", ""), obj.get("textureAssetId", ""), obj.get("textureTiling", 1))
+                      for obj in document["objects"] if obj["kind"] == "mesh" or obj.get("textureAssetId")]
+            project = dict(world=document["id"], objects=len(document["objects"]), catalog_records=len(records),
+                           mesh_instances=len(meshes), mesh_resources=len(set(meshes)))
+            expected = "NOVACORE_STUDIO_PROJECT " + " ".join(f"{key}={value}" for key, value in project.items())
         report["project"] = dict(project, map_sha256=source_hashes[0], catalog_sha256=source_hashes[1])
-        expected = "NOVACORE_STUDIO_PROJECT " + " ".join(f"{key}={value}" for key, value in project.items())
         smoke = [editor, "--studio-smoke", "--map", map_path, "--project-root", root,
                  "--asset-manifest", catalog, "--game", game]
         if a.tier == "native":
             if not sys.platform.startswith("linux"):
                 raise RuntimeError("native tier requires Linux X11/Xvfb")
-            for tool in ("xvfb-run", "xdotool", "import", "timeout"):
+            from studio_x11 import suite_command
+            for tool in ("xvfb-run", "xprop", "xdotool", "import", "timeout"):
                 if not shutil.which(tool):
                     raise RuntimeError("Missing native dependency: " + tool)
             icds = sorted(Path("/usr/share/vulkan/icd.d").glob("lvp_icd*.json"))
@@ -90,8 +102,12 @@ def main():
                 raise RuntimeError("Software Vulkan ICD unavailable")
             env = dict(os.environ, VK_ICD_FILENAMES=str(icds[0]),
                        VK_INSTANCE_LAYERS="VK_LAYER_KHRONOS_validation", SDL_VIDEODRIVER="x11")
-            run("studio-project-smoke", ["xvfb-run", "-a", "-s", "-screen 0 1280x800x24", *smoke],
-                env=env, expected_line=expected)
+            def native(name, command, seconds, expected_line=None):
+                wrapped = suite_command(command, out / (name + "-xvfb.log"), seconds)
+                run(name, wrapped, seconds + 15, env, expected_line)
+
+            report["backend"] = "Linux X11/Xvfb software Vulkan (lavapipe)"
+            native("studio-project-smoke", smoke, 120, expected)
             suites = [
                 ("editor-roundtrip", "tests/editor_native_roundtrip.py", True, 420),
                 ("studio-roundtrip", "tests/world/studio_native_roundtrip.py", True, 420),
@@ -100,18 +116,15 @@ def main():
                 ("studio-construction", "tests/world/studio_wall_construction.py", True, 240),
                 ("studio-workspaces", "tests/world/studio_workspace_roundtrip.py", True, 240),
             ]
-            report["backend"] = "Linux X11/Xvfb software Vulkan (lavapipe)"
-            run("studio-project-roundtrip", ["timeout", "--kill-after=5s", "240", "xvfb-run", "-a", "-s",
-                "-screen 0 1280x800x24", sys.executable, root / "tests/world/studio_project_roundtrip.py",
+            native("studio-project-roundtrip", [sys.executable, root / "tests/world/studio_project_roundtrip.py",
                 "--editor", editor, "--game", game, "--map", map_path, "--output", out / "studio-project-roundtrip"],
-                255, env)
+                240)
             for name, script, needs_game, seconds in suites:
-                cmd = ["timeout", "--kill-after=5s", str(seconds), "xvfb-run", "-a", "-s",
-                       "-screen 0 1280x800x24", sys.executable, str(root / script),
+                cmd = [sys.executable, str(root / script),
                        "--editor", str(editor), "--output", str(out / name)]
                 if needs_game:
                     cmd += ["--game", str(game)]
-                run(name, cmd, seconds + 15, env)
+                native(name, cmd, seconds)
             report["skipped"].append("Windows desktop, physical GPU and human visual/walking acceptance")
         else:
             report["backend"] = "local native Vulkan (device identity in logs)"

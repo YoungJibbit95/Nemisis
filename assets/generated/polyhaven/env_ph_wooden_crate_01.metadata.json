@@ -1,0 +1,43 @@
+{
+  "id": "env_ph_wooden_crate_01",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_wooden_crate_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    0.82527,
+    0.34962,
+    0.40895
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "James Ray Cock": "All"
+  },
+  "source_url": "https://polyhaven.com/a/wooden_crate_01",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "164a2125049e4ba5076024c884ddc55a8b4b2e0ae0149d13ef75e170b5579b7b",
+  "near_triangles": 6576,
+  "near_sha256": "b4b938247f01f9f7e69515e9fba6fbd6965c56f369046ef2ad67bb3dca6a410d",
+  "index_lods": {
+    "near_triangles": 6576,
+    "medium_triangles": 4608,
+    "far_triangles": 3316,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_wooden_crate_01.indices.zlib",
+    "recipe_sha256": "5ca2e72a5c29c728b764aa6f69bb2088c2f8ae3459c32144c7666772b12ed698",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.999339,
+      0.996726
+    ]
+  }
+}

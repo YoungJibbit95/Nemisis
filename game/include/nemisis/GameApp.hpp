@@ -26,9 +26,12 @@
 #include "nemisis/player/PlayerProfile.hpp"
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/render/RenderTuning.hpp"
+#include "nemisis/settings/ConfigHotReload.hpp"
 #include "nemisis/settings/GameSettings.hpp"
 #include "nemisis/settings/UserSettingsPersistence.hpp"
 #include "nemisis/ui/GameMenu.hpp"
+#include "nemisis/ui/LobbyStage.hpp"
+#include "nemisis/ui/MenuInteractionProbe.hpp"
 #if NEMISIS_HAS_RMLUI
 #include "nemisis/ui/UiShowcase.hpp"
 #include "nemisis/ui/InterfaceFont.hpp"
@@ -38,7 +41,6 @@
 #include "nemisis/weapons/WeaponSystem.hpp"
 
 #include "novacore/core/Application.hpp"
-#include "novacore/core/ConfigRegistry.hpp"
 #include "novacore/ecs/World.hpp"
 #include "novacore/assets/AssetStreamer.hpp"
 #include "novacore/platform/InputAction.hpp"
@@ -70,6 +72,8 @@ struct GameAppOptions final {
     bool fullGame = false;
     bool startInFacility = false;
     const dev::PrototypeMap* prototype = nullptr;
+    std::filesystem::path prototypeLayout;
+    bool prototypeLayoutSmoke = false;
     bool prototypeNight = false;
     bool prototypeReferenceRun = false;
     bool prototypeCameraSurvey = false;
@@ -90,8 +94,10 @@ struct GameAppOptions final {
     bool autoEnterDevRange = false;
     bool lockDevRange = false;
     bool runMenuFlowSmoke = false;
+    bool runInteractionProbe = false;
     bool runDeploymentSmoke = false;
     bool runPrivateMatchSmoke = false;
+    bool traversalCheck = false;
     bool a1LandingCheck = false;
     bool a1HandlingCheck = false;
     unsigned cellInterruptTick = 0;
@@ -99,7 +105,7 @@ struct GameAppOptions final {
     bool a1MatchPresentation = false;
     [[nodiscard]] bool usesA1FieldKit() const { return (a1HandlingCheck && !projectFPSPreview) || a1MatchPresentation; }
     [[nodiscard]] bool cameraSurvey() const { return prototypeCameraSurvey || a1ShowcaseSurvey; }
-    [[nodiscard]] bool a1ArmsCheck() const { return a1LandingCheck || a1HandlingCheck; }
+    [[nodiscard]] bool a1ArmsCheck() const { return traversalCheck || a1LandingCheck || a1HandlingCheck; }
     [[nodiscard]] bool scriptedReference() const { return prototypeReferenceRun || a1ArmsCheck() || a1ShowcaseSurvey; }
     bool uiShowcase = false;
     int uiPreviewWidth = 1280;
@@ -301,7 +307,7 @@ private:
     novacore::platform::InputSystem input_;
     novacore::platform::InputActionMap actions_;
     input::GameplayInputBuffer gameplayInputBuffer_;
-    novacore::core::ConfigRegistry configRegistry_;
+    settings::ConfigHotReload configRegistry_;
     novacore::platform::Window window_;
     audio::GameAudio audio_;
     novacore::render::Renderer renderer_;
@@ -324,6 +330,10 @@ private:
     bool rangeResourcesLoaded_ = false;
     dev::DevRangeRenderSceneStats latestDevRangeRenderStats_;
     ui::GameMenu menu_;
+    ui::LobbyStage lobbyStage_;
+    bool lobbyStageActive_ = false;
+    ui::MenuInteractionProbe interactionProbe_;
+    bool lobbyMapConfirmed_ = false;
     dev::DevConsole devConsole_;
 #if NEMISIS_HAS_RMLUI
     std::unique_ptr<ui::UiShowcase> uiShowcase_;
@@ -358,7 +368,8 @@ private:
     bool projectFPSArmsSubmitted_ = false;
     player::CameraRigState cameraRig_;
     novacore::math::Vec3 confirmedCameraTravel_{};
-    std::string wallRunPanelId_;
+    std::optional<player::SupportWall> supportWall_;
+    unsigned traversalWitnesses_ = 0;
     player::AccountStats accountStats_ = player::prototypeAccountStats();
     novacore::ecs::EntityId localPlayerEntity_;
     weapons::WeaponSystem weapons_;
@@ -376,8 +387,13 @@ private:
         std::vector<std::string_view> imported;
         std::exception_ptr error;
         bool catalogReady = false;
+        std::unique_ptr<dev::GreyboxWorld> aurelia;
     };
     ImportResult importResult_;
+    bool importingAurelia_ = false;
+    std::unique_ptr<dev::GreyboxWorld> pendingAurelia_;
+    void releaseAurelia();
+    bool uploadAureliaBatch();
     std::atomic_bool importFinished_{false};
     // The barrier is enabled only by the deterministic deployment smoke.
     std::atomic_bool deploymentSmokeAllowImport_{false};
