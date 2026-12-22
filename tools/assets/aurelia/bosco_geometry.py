@@ -114,11 +114,17 @@ class Plant:
         across = unit(np.cross(end - start, random.standard_normal((count, 3))))
         shading = unit(direction + 0.83 * UP + 0.23 * across)
         swatch = (random.integers(0, 5, count) + (direction[:, 1] > 0)).clip(0, 5)
+        widths = size * wide * random.uniform(0.54, 1.15, count)
+        if self.species in ("lauro", "biancospino"):
+            from bosco_hedge import hedge_leaves
+
+            hedge_leaves(self, start, end, across, widths, shading, swatch)
+            return
         self.blades(
             start,
             end,
             across,
-            size * wide * random.uniform(0.54, 1.15, count),
+            widths,
             shading,
             swatch,
         )

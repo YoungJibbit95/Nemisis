@@ -104,6 +104,10 @@ def material(plant, files, encoder):
                     strip[row * h : (row + 1) * h] = tone[..., None] * (
                         (1 - ramp) * colors[0] + ramp * colors[1]
                     )
+        if plant["species"] in ("lauro", "biancospino"):
+            from bosco_hedge import leaf_detail
+
+            leaf_detail(strip, i, plant["species"])
         data = np.hstack((tree, strip))
         if i == 1:
             data = (unit(data / 127.5 - 1) + 1) * 127.5
