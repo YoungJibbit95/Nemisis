@@ -940,7 +940,7 @@ if(NEMISIS_ENABLE_HAND_IK)
         game/src/player/PlayerAnimation.cpp
         game/src/player/PlayerFirstPersonRig.cpp
         game/src/player/PlayerView.cpp)
-    target_link_libraries(nemisis_player_hand_constraints_tests PRIVATE nemisis_hand_ik)
+    target_link_libraries(nemisis_player_hand_constraints_tests PRIVATE nemisis_hand_ik nemisis_match)
     target_compile_definitions(nemisis_player_hand_constraints_tests PRIVATE NEMISIS_SOURCE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
     nemisis_copy_mingw_runtime(nemisis_player_hand_constraints_tests)
     nemisis_copy_ozz_notice(nemisis_player_hand_constraints_tests)

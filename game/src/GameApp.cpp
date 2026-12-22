@@ -1698,11 +1698,6 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                       << camera.rollDegrees << ',' << camera.verticalFovDegrees << '\n';
         }
         novacore::animation::Mat4 right, left;
-        if (options_.traversalCheck) {
-            dev::traceTraversalCheck(traversalWitnesses_, latestCharacterAnimationFrame_,
-                                     skeletalArmsAnimator_.stats().handConstraints, frameInfo.camera3D.rollDegrees,
-                                     frameInfo.camera3D.verticalFovDegrees, context.tickIndex);
-        }
         const bool m4 = usesProjectRifleReady();
         if (!pose || !pose->rightGripWorld || !pose->leftGripWorld ||
             !skeletalArmsAnimator_.socketTransform(m4 ? "socket_palm_r" : "socket_hand_r", right) ||
@@ -1716,6 +1711,16 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             const auto wrist = novacore::animation::transformPoint(arms, novacore::animation::matrixTranslation(hand));
             return std::sqrt((wrist - novacore::animation::matrixTranslation(target)).lengthSquared());
         };
+        if (options_.traversalCheck) {
+            if (m4 != options_.projectFPSPreview ||
+                pose->weaponAssetId != (m4 ? dev::kProjectReadyWeaponAssetId : dev::kVesperAssetId)) {
+                throw std::runtime_error("Traversal capture requires the selected rifle and rig");
+            }
+            dev::traceTraversalCheck(traversalWitnesses_, latestCharacterAnimationFrame_,
+                                     skeletalArmsAnimator_.stats().handConstraints, frameInfo.camera3D.rollDegrees,
+                                     frameInfo.camera3D.verticalFovDegrees, context.tickIndex, supportWall_,
+                                     m4 ? std::optional{gap(right, *pose->rightGripWorld)} : std::nullopt);
+        }
         std::cout << "a1_landing," << context.frameIndex << ',' << context.tickIndex << ',' << pose->weaponAssetId
                   << ',' << skeletalArmsAnimator_.stats().currentClip << ',' << frameInfo.camera3D.verticalFovDegrees
                   << ',' << latestCharacterAnimationFrame_.landAlpha << ',' << cameraRig_.adsAlpha

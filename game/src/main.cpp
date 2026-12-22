@@ -278,12 +278,13 @@ int main(int argc, char** argv) {
         } else if (argument == "--menu") {
             gameOptions.autoEnterDevRange = false;
             gameOptions.lockDevRange = false;
-        } else if (argument == "--traversal-check") {
+        } else if (argument == "--traversal-check" || argument == "--project-traversal-check") {
 #if defined(NEMISIS_PROJECT_FPS_PREVIEW) && defined(NEMISIS_ENABLE_HAND_IK)
             if (argc != 2) return 2;
             gameOptions.traversalCheck = true;
-            gameOptions.projectRifleReady = true;
-            gameOptions.projectFPSPreview = true;
+            // A1 can brace on both sides. The ready Project rifle owns its trigger hand.
+            gameOptions.projectFPSPreview = argument == "--project-traversal-check";
+            gameOptions.projectRifleReady = gameOptions.projectFPSPreview;
             gameOptions.firstPersonHandIK = true;
             gameOptions.materialTextures = true;
             gameOptions.requireVulkanRenderer = true;

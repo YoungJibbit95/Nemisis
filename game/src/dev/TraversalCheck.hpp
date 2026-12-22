@@ -5,6 +5,7 @@
 #include "nemisis/player/PlayerCameraRig.hpp"
 
 #include <iostream>
+#include <optional>
 #include <stdexcept>
 
 namespace nemisis::dev {
@@ -45,20 +46,37 @@ inline player::PlayerInputCommand traversalCheckInput(
     return input;
 }
 
-inline void traceTraversalCheck(unsigned& seen, const player::CharacterAnimationFrame& pose,
-                                const player::PlayerHandConstraintResult& contacts,
-                                float roll, float fov, std::uint64_t tick) {
-    enum : unsigned { Slide = 1, Jump = 2, Cast = 4, Landing = 8, Left = 16, Right = 32 };
+inline void recordTraversalCheck(unsigned& seen, const player::CharacterAnimationFrame& pose,
+                                 const player::PlayerHandConstraintResult& contacts, float roll, std::uint64_t tick,
+                                 const std::optional<player::SupportWall>& wall, std::optional<float> projectTriggerGap) {
+    enum : unsigned { Slide = 1, Jump = 2, Cast = 4, Landing = 8, Left = 16, Right = 32, Retained = 64 };
     if (pose.slideAlpha > .95F) seen |= Slide;
     if (pose.jumpAlpha > .95F) seen |= Jump;
     if (pose.platformThrowAlpha > .90F) seen |= Cast;
     if (pose.landAlpha > .7F) seen |= Landing;
-    if (contacts.brace && contacts.brace->weight > .95F && contacts.reached[0] && contacts.reached[1]) {
-        if (pose.wallRunLean < -.95F && roll < -14.0F && contacts.brace->side == 1) seen |= Left;
-        if (pose.wallRunLean > .95F && roll > 14.0F && contacts.brace->side == 0) seen |= Right;
+    if (wall && contacts.brace && contacts.brace->weight > .95F && contacts.reached[0] && contacts.reached[1]) {
+        if (wall->normal.x < -.95F && pose.wallRunLean < -.95F && roll < -14.0F && contacts.brace->side == 1) seen |= Left;
+        if (wall->normal.x > .95F && pose.wallRunLean > .95F && roll > 14.0F && contacts.brace->side == 0) seen |= Right;
     }
-    if (tick == 299 && seen != (Slide | Jump | Cast | Landing | Left | Right))
+    // A Project trigger grip cannot certify the bilateral A1 capture. Require
+    // fresh right-panel contact, two solved hands and a measured socket gap.
+    if (projectTriggerGap && wall && wall->normal.x > .95F) {
+        if (contacts.brace || !contacts.reached[0] || !contacts.reached[1] ||
+            !(*projectTriggerGap >= 0.F && *projectTriggerGap < .001F))
+            throw std::runtime_error("Project traversal lost the trigger grip");
+        if (pose.wallRunLean > .95F && roll > 14.F) seen |= Retained;
+    }
+    const unsigned required = Slide | Jump | Cast | Landing | Left | (projectTriggerGap ? Retained : Right);
+    if (tick == 299 && seen != required)
         throw std::runtime_error("Incomplete traversal capture, observed mask " + std::to_string(seen));
+}
+
+inline void traceTraversalCheck(unsigned& seen, const player::CharacterAnimationFrame& pose,
+                                const player::PlayerHandConstraintResult& contacts, float roll, float fov,
+                                std::uint64_t tick, const std::optional<player::SupportWall>& wall,
+                                std::optional<float> projectTriggerGap) {
+    recordTraversalCheck(seen, pose, contacts, roll, tick, wall, projectTriggerGap);
+    if (tick == 299) std::cout << "traversal_mask," << (projectTriggerGap ? "project" : "a1") << ',' << seen << '\n';
     std::cout << "traversal," << tick << ',' << player::characterAnimationClipName(pose.locomotionClip)
               << ',' << pose.slideAlpha << ',' << pose.wallRunLean << ',' << pose.platformThrowAlpha
               << ',' << pose.landAlpha << ',' << roll << ',' << fov << ','

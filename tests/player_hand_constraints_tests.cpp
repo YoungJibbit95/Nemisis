@@ -2,6 +2,10 @@
 #include "nemisis/player/PlayerHandConstraints.hpp"
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "nemisis/movement/FacilityMotor.hpp"
+#include "nemisis/weapons/WeaponSimulation.hpp"
+#include "nemisis/weapons/WeaponSystem.hpp"
+#include "../game/src/dev/TraversalCheck.hpp"
 #include "../game/src/player/locomotion/TraversalContacts.hpp"
 
 #include <algorithm>
@@ -825,6 +829,136 @@ void testWallWithdrawal(Fixture& fixture) {
     expect(sampleGap() < .001F, "no withdrawal without a solved contact");
 }
 
+void testTraversalCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets::GltfMeshData& arms,
+                          const assets::GltfMeshData* body = nullptr) {
+    using namespace nemisis;
+    constexpr float dt = 1.F / 60.F;
+    const auto world = dev::createDevRangeGreyboxWorld();
+    const auto collision = dev::buildGreyboxPhysicsWorld(world);
+    movement::MovementSystem motor;
+    movement::PlayerMovementState motion{};
+    CameraRigState camera{};
+    CharacterAnimationState state{};
+    PlayerSkeletalAnimator animator;
+    weapons::WeaponSystem loadout;
+    loadout.registerPrototypeLoadout();
+    const auto* rifle = loadout.findWeapon("ar_01");
+    if (!rifle || !animator.initialize(arms, body)) {
+        expect(false, "traversal rig and rifle initialize");
+        return;
+    }
+    auto& p = scene.player;
+    p.activeWeaponId = p.weapon.weaponId = rifle->id;
+    p.weapon.ammoInMagazine = 30;
+    p.hasCameraRig = p.hasAnimationFrame = p.hasMovementState = true;
+    unsigned seen = 0;
+    unsigned withoutRightWall = 0;
+    for (unsigned tick = 0; tick < 300; ++tick) {
+        const auto cmd = dev::traversalCheckInput(tick, motion, p.view, camera, state);
+        applyLook(p.view, cmd.look);
+        const auto view = viewVectors(p.view);
+        const auto hit = movement::stepFacilityMotor(motion, motor, world, collision,
+            commandRelativeToView(cmd, p.view), view.forward, dt);
+        const auto wall = confirmedSupportWall(world, hit, motion);
+        p.position = motion.position;
+        p.movementMode = motion.mode;
+        p.movementTech = motion.tech;
+        p.wallRunTimeRemaining = motion.wallRunTimeRemaining;
+        p.hasWallRunContact = motion.hasWallRunContact;
+        weapons::FireRequest request{};
+        request.adsHeld = cmd.adsHeld;
+        request.sprinting = cmd.sprintHeld;
+        request.fixedDeltaSeconds = dt;
+        (void)weapons::simulateWeaponTick(*rifle, p.weapon, request);
+        const auto cam = updateCameraRig(camera, {motion.position, motion.velocity, motion.mode, p.view,
+            p.weapon, cmd.adsHeld, cmd.sprintHeld, false, motion.crouchFraction, dt, .65F, motion.wallRunNormal,
+            motion.landedThisTick ? motion.lastLandingSpeed : 0.F});
+        p.cameraPosition = cam.position;
+        p.cameraView = cam.view;
+        p.cameraRollDegrees = cam.rollDegrees;
+        p.headBobOffset = cam.headBobOffset;
+        p.weaponSwayOffset = cam.weaponSwayOffset;
+        p.speed01 = cam.speed01;
+        p.adsAlpha = cam.adsAlpha;
+        p.verticalFovDegrees = cam.verticalFovDegrees;
+        p.animation = updateCharacterAnimation(state, {.velocity = motion.velocity, .movementMode = motion.mode,
+            .movementTech = motion.tech, .weapon = p.weapon, .speed01 = cam.speed01, .cameraRollDegrees = cam.rollDegrees,
+            .fixedDeltaSeconds = dt, .hasWallRunContact = motion.hasWallRunContact, .adsHeld = cmd.adsHeld,
+            .sprintHeld = cmd.sprintHeld, .crouchHeld = motion.crouched, .facingForward = view.horizontalForward,
+            .facingRight = view.horizontalRight});
+        auto pose = p.animation;
+        if (body) {
+            pose.upperBodyAlpha = 0.F;
+            const ProjectRifleAim aim{projectWeaponChestFollowWeight(pose, cam.adsAlpha, cam.view.pitchDegrees),
+                cam.view.pitchDegrees + projectRootWeight(pose) * pose.thirdPersonBodyPitchDegrees,
+                cam.view.yawDegrees - p.view.yawDegrees};
+            animation::Mat4 eye, mount;
+            if (!animator.samplePose(pose, dt, aim, PlayerGripPose::RifleSupport) ||
+                !animator.socketTransform("socket_fps_eye", eye) || !animator.socketTransform("socket_rifle_ready", mount)) {
+                expect(false, "Project samples the animated eye and rifle mount");
+                return;
+            }
+            const auto root = firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(p));
+            p.cameraPosition = animation::transformPoint(root, animation::matrixTranslation(eye));
+            p.cameraPosition.y += camera.airEyeOffset - camera.landingEyeOffset;
+            p.rifleReadyMount = mount;
+            p.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
+        } else {
+            using Clip = CharacterAnimationClip;
+            if (pose.upperBodyClip != Clip::Idle) pose.locomotionClip = Clip::Ads;
+            else if (pose.locomotionClip != Clip::Land && pose.locomotionClip != Clip::Sprint) pose.locomotionClip = Clip::Idle;
+            if (!animator.samplePose(pose, dt, {}, PlayerGripPose::Vesper)) {
+                expect(false, "A1 samples the traversal pose");
+                return;
+            }
+        }
+        const auto active = dev::evaluateFirstPersonPresentation(scene);
+        if (active.weaponAssetId != (body ? dev::kProjectReadyWeaponAssetId : dev::kVesperAssetId) ||
+            !active.rightGripWorld || !active.leftGripWorld) {
+            expect(false, "traversal has the selected rifle and both weapon grips");
+            return;
+        }
+        PlayerHandTargets targets{firstPersonAttachmentMatrix(active.rig.arms), *active.rightGripWorld,
+                                   *active.leftGripWorld, {}, body != nullptr};
+        targets.projectSupportRelease = active.projectSupportRelease;
+        applyTraversalContacts(targets, pose, p.weapon, wall);
+        animator.fitElbowPolesToHands(targets);
+        if (!animator.skinPose(&targets, SkinningOutput::JointPalettes)) {
+            expect(false, "the route solves both hand targets");
+            return;
+        }
+        const auto& contacts = animator.stats().handConstraints;
+        std::optional<float> triggerGap;
+        if (body) {
+            animation::Mat4 palm;
+            if (!animator.socketTransform("socket_palm_r", palm)) {
+                expect(false, "Project exposes the right palm");
+                return;
+            }
+            triggerGap = distance(animation::transformPoint(targets.armsWorld, animation::matrixTranslation(palm)),
+                                  animation::matrixTranslation(targets.rightGripWorld));
+        }
+        const unsigned prior = seen;
+        dev::recordTraversalCheck(seen, p.animation, contacts, cam.rollDegrees, tick, wall, triggerGap);
+        if (seen != prior && tick >= 150) {
+            std::cout << "traversal witness tick=" << tick << " roll=" << cam.rollDegrees
+                      << " pressure=" << (contacts.brace ? contacts.brace->weight : 0.F);
+            if (triggerGap) std::cout << " trigger_gap_m=" << *triggerGap;
+            std::cout << '\n';
+        }
+        // The lean, camera and even a solved hand from a discarded sample
+        // cannot stand in for the live right-hand panel.
+        if (tick < 299) {
+            dev::recordTraversalCheck(withoutRightWall, p.animation, contacts, cam.rollDegrees, tick,
+                                      tick < 225 ? wall : std::nullopt, triggerGap);
+        }
+    }
+    expect(withoutRightWall == 31U, "losing the second panel leaves the capture incomplete");
+    expect(seen == (body ? 95U : 63U), "each capture must satisfy its own complete traversal contract");
+    std::cout << "traversal_mask " << (body ? "Project" : "A1") << ' ' << seen << '\n';
+}
+
+
 // The panel remains valid throughout the yaw sweep. Measure in the arm rig so
 // camera travel cannot mask a discontinuity in either the glove or the elbow.
 void testVesperWallTurn(Fixture& f, int hz, float direction, bool left) {
@@ -959,6 +1093,7 @@ void testIrisTraversal() {
     desc.player.hasCameraRig = desc.player.hasMovementState = desc.player.hasAnimationFrame = true;
     desc.player.activeWeaponId = desc.player.weapon.weaponId = "ar_01";
     desc.player.activeWeaponClass = nemisis::weapons::WeaponClass::AssaultRifle;
+    testTraversalCapture(desc, arms, &body);
     using Clip = CharacterAnimationClip;
     struct Sample { Clip clip; float panelX; float phase; };
     math::Vec3 windup{};
@@ -1070,6 +1205,11 @@ int main() {
     Fixture fixture;
     const bool ready = fixture.initialize(); expect(ready, "actual M4 and filtered weighted arms import into one NovaCore rig");
     if (ready) { testFieldObserver(fixture); testActualWeaponConstraints(fixture); testBoundsAndInvalidInputs(fixture); testAnimatorUsesOneFinalPose(fixture);
+        nemisis::dev::DevRangeRenderSceneDesc scene{};
+        scene.meshCatalog = &fixture.catalog;
+        scene.meshResources = &fixture.lookup;
+        scene.a1MatchPrimary = scene.useHandConstraints = true;
+        testTraversalCapture(scene, fixture.mesh);
         testA1SupportPalmOnReachableWall(fixture);
         testForearmRollAtFixedContacts(fixture);
         testTraversalHands(fixture.mesh, fixture.asset, fixture.rig, fixture.targets(0));
