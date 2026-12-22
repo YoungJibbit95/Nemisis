@@ -4418,7 +4418,7 @@
       "cooked": "assets/generated/aurelia/env_aur_bosco_oleandro.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 1384284,
+      "estimated_bytes": 1208476,
       "tags": [
         "environment",
         "aurelia",
@@ -4442,7 +4442,7 @@
       "cooked": "assets/generated/aurelia/env_aur_bosco_ginestra.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 1077704,
+      "estimated_bytes": 942896,
       "tags": [
         "environment",
         "aurelia",
