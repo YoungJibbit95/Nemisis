@@ -19,7 +19,7 @@
     "env_aur_myrtle_lod1",
     "env_aur_myrtle_lod2"
   ],
-  "triangles": 13800,
+  "triangles": 7320,
   "texture_sizes": [
     [
       512,
@@ -27,12 +27,12 @@
     ]
   ],
   "license": "Original Nemisis artwork",
-  "sha256": "8112c8d89c4e3b97d9065168f882184460bcedeb6ae20b6b6c62ff21f06e6469",
+  "sha256": "82a0895b7e30434a01a14cdd351afd6c7d95972ab067bdd620549340b7b18783",
   "near_export": "assets/generated/aurelia/env_aur_myrtle.glb",
-  "near_sha256": "059475fca6f0e0b7b83e35430e6d9d21e53b7aa188318fa7080ef7bc0efb74a8",
+  "near_sha256": "6f480be08ad1a90858285e53f98fc331c7114619f7332d2c57540da028425ff5",
   "index_lod_triangles": [
-    13800,
-    10008,
-    8640
+    7320,
+    5424,
+    4740
   ]
 }

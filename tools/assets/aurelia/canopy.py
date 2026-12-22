@@ -147,7 +147,8 @@ def canopy_geometry():
 
 
 def pack(
-    architecture, name, images, vertices, triangles, *, material_name="Woven canvas on timber", metallic_factor=0
+    architecture, name, images, vertices, triangles, *, material_name="Woven canvas on timber", metallic_factor=0,
+    double_sided=False,
 ):
     """Pass an in-memory glTF through the same tangent and GLB path as the furniture."""
     binary = bytearray()
@@ -190,6 +191,8 @@ def pack(
             }
         ],
     }
+    if double_sided:
+        doc["materials"][0]["doubleSided"] = True
     return architecture.pack({"id": name, "nodes": [name]}, doc, binary, images)
 
 

@@ -11,7 +11,7 @@ import zlib
 KIT = Path("assets/generated/aurelia")
 SCRIPT = "tools/assets/aurelia/vegetation_lods.py"
 PLANTS = {
-    "myrtle": ("059475fca6f0e0b7b83e35430e6d9d21e53b7aa188318fa7080ef7bc0efb74a8", 13800, (32, 14)),
+    "myrtle": ("6f480be08ad1a90858285e53f98fc331c7114619f7332d2c57540da028425ff5", 7320, (32, 14)),
     "cypress": ("78750624afb1abf1de2932f2c4121c88ac5f5d5f901ce54ea7816e30db61f411", 11016, (48, 30)),
 }
 
@@ -32,9 +32,9 @@ def triangle_groups(plant, count, np):
     cursor = 0
     for branch in range(90):
         cursor += 6  # twig
-        # Eight faces cover both windings of each curved leaf.
-        groups[cursor : cursor + 144] = np.repeat(1 + 18 * branch + np.arange(18), 8)
-        cursor += 144 + (10 if branch % 3 == 0 else 0)  # paired flower faces
+        # The four triangles on each double-sided leaf stay together.
+        groups[cursor : cursor + 72] = np.repeat(1 + 18 * branch + np.arange(18), 4)
+        cursor += 72 + (10 if branch % 3 == 0 else 0)  # paired flower faces
     return groups
 
 
@@ -155,6 +155,11 @@ def verify_variant(plant, near_file, cooked_file):
     near, original = unpack(near_file)
     doc, data = unpack(cooked_file)
     (primitive,) = doc["meshes"][0]["primitives"]
+    if plant == "myrtle":
+        material = doc["materials"][primitive["material"]]
+        count = doc["accessors"][primitive["attributes"]["POSITION"]]["count"]
+        if material.get("doubleSided") is not True or count != 12240:
+            raise ValueError("myrtle: expected double-sided leaves with six shared vertices")
     levels = primitive["extras"].pop("novacoreIndexLods")
     if not primitive["extras"]:
         del primitive["extras"]
