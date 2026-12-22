@@ -27,19 +27,30 @@ def atlas():
             c[:, :, k][mask] = np.clip(
                 col[k] + n[mask] + 4 * np.sin(y[mask] / 41), 0, 255
             )
-    # The paired atlas tiles map leaf length vertically and width horizontally.
+    # The two top tiles represent mature foliage and pale new growth. Use
+    # the same midrib and secondary veins for pigment, wax and microrelief.
     leaf = y < 256
-    vein = np.exp(-(((x % 256 - 128) / 3.2) ** 2)) * leaf
-    lateral = (
-        np.exp(-(((np.abs(x % 256 - 128) - (y % 256) * 0.24) % 34 / 2.5) ** 2)) * leaf
-    )
-    c = np.clip(c + (vein * 9 + lateral * 2)[:, :, None], 0, 255)
+    v = (y + 0.5) / 256
+    u = (x % 256 + 0.5) / 128 - 1
+    radius = np.abs(u)
+    spine = np.exp(-((u / 0.029) ** 2))
+    phase = (v - 0.27 * radius - 0.044 * u) * 7
+    lateral = np.exp(-((np.sin(np.pi * phase) / 0.19) ** 2)) * (1 - radius)
+    veins = spine * 15 + lateral * 6
+    pigment = veins + 5 * np.sin(v * np.pi) - 6 * radius + 1.8 * np.cos(14 * u + 11 * v)
+    c[leaf] += pigment[leaf, None] * [0.83, 1, 0.38]
+    c = np.clip(c, 0, 255)
     rough = np.zeros((512, 512, 3), dtype="uint8")
     rough[:, :, 0] = 220
     rough[:, :, 1] = 190
-    rough[:, :, 2] = 0
-    normal = np.zeros((512, 512, 3), dtype="uint8")
+    rough[:, :, 1][leaf] = np.rint(160 + 24 * radius[leaf] + 1.4 * veins[leaf])
+    # Small tangent slopes keep glints broad enough to survive mip filtering.
+    dy, dx = np.gradient(0.27 * spine + 0.08 * lateral)
+    slopes = np.stack((0.08 * u - dx, -dy, np.ones_like(u)), axis=2)
+    slopes /= np.linalg.norm(slopes, axis=2, keepdims=True)
+    normal = np.empty((512, 512, 3), dtype="uint8")
     normal[:] = [128, 128, 255]
+    normal[leaf] = np.rint(127.5 * (1 + slopes[leaf]))
     result = {}
     for name, arr, fmt in [
         ("color.jpg", c.astype("uint8"), "JPEG"),
@@ -83,17 +94,26 @@ def geometry():
         tip = center + d * length
         u = 0.02 if region == 0 else 0.52
         uv = [
-            (u + 0.02, 0.03),
+            (u + 0.23, 0.03),
             (u + 0.03, 0.17),
-            (u + 0.46, 0.17),
+            (u + 0.43, 0.17),
             (u + 0.03, 0.34),
-            (u + 0.46, 0.34),
-            (u + 0.25, 0.47),
+            (u + 0.43, 0.34),
+            (u + 0.23, 0.47),
         ]
         points = [base, l1, r1, l2, r2, tip]
-        for a, b, c in [(0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4)]:
-            tri(points[a], points[b], points[c], [uv[a], uv[b], uv[c]])
-            tri(points[c], points[b], points[a], [uv[c], uv[b], uv[a]])
+        # One double-sided sheet per leaf. Share its six vertices, never
+        # share a normal across different leaves or with the supporting twig.
+        sheet = [(2, 1, 0), (2, 3, 1), (4, 3, 2), (4, 5, 3)]
+        first = len(verts)
+        normals = np.zeros((6, 3))
+        for a, b, c in sheet:
+            area = np.cross(points[b] - points[a], points[c] - points[a])
+            normals[[a, b, c]] += area
+            faces.append([first + a, first + b, first + c])
+        normals /= np.linalg.norm(normals, axis=1, keepdims=True)
+        for point, normal, tex in zip(points, normals, uv, strict=True):
+            verts.append([*point, *normal, *tex])
 
     for branch in range(90):
         angle = rng.uniform(0, math.tau)
@@ -171,6 +191,7 @@ def main():
         v,
         f,
         material_name="Garden myrtle foliage",
+        double_sided=True,
     )
     rel = Path("assets/generated/aurelia") / (NAME + ".glb")
     out = a.output_root / rel
