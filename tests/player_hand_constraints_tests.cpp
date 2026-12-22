@@ -730,6 +730,110 @@ void testWallWithdrawal(Fixture& fixture) {
     expect(sampleGap() < .001F, "no withdrawal without a solved contact");
 }
 
+// The panel remains valid throughout the yaw sweep. Measure in the arm rig so
+// camera travel cannot mask a discontinuity in either the glove or the elbow.
+void testVesperWallTurn(Fixture& f, int hz, float direction, bool left) {
+    namespace dev = nemisis::dev;
+    PlayerSkeletalAnimator animator;
+    if (!animator.initialize(f.mesh)) {
+        expect(false, "Vesper turn rig initializes");
+        return;
+    }
+    dev::DevRangeRenderSceneDesc scene{};
+    scene.a1MatchPrimary = scene.useHandConstraints = true;
+    scene.meshCatalog = &f.catalog;
+    scene.meshResources = &f.lookup;
+    auto& p = scene.player;
+    p.activeWeaponId = p.weapon.weaponId = "ar_01";
+    p.activeWeaponClass = nemisis::weapons::WeaponClass::AssaultRifle;
+    p.hasAnimationFrame = p.hasCameraRig = p.hasWallRunContact = true;
+    p.movementMode = nemisis::movement::MovementMode::WallRunning;
+    p.cameraPosition = {3.F, 1.65F, -2.F};
+    p.animation.wallRunAlpha = 1.F;
+    // On the right, pitch and bank put the near shoulder across the plane
+    // before the view reaches the side-facing limit.
+    p.cameraView.pitchDegrees = left ? 0.F : 25.F;
+    p.cameraRollDegrees = left ? 0.F : 12.F;
+    const float sign = left ? 1.F : -1.F;
+    const std::size_t side = left ? 1 : 0;
+    const SupportWall wall{{3.F + sign * .60F, 1.5F, -2.F}, {.18F, 1.5F, 3.4F}, {-sign, 0, 0}, 1.F};
+    float maxStep = 0, palmSpeed = 0, elbowSpeed = 0, axisSpeed = 0, retained = 0;
+    math::Vec3 previous{}, previousAxis{}, previousElbow{};
+    constexpr std::array irregular{.008, .015, .004, .012, .007, .011};
+    double time = 0;
+    bool returned = false;
+    bool interrupt = false;
+    for (unsigned i = 0; ; ++i) {
+        const double step = hz ? 1. / hz : irregular[i % irregular.size()];
+        const double next = time + step >= 1. - 1e-8 ? 1. : time + step;
+        const float dt = interrupt ? 1.F / 60.F : i ? static_cast<float>(next - time) : 0.F;
+        if (i) time = next;
+        // 180 degrees/s out to 60 degrees, hold, then reverse to the panel.
+        const float yaw = std::min(60.F, static_cast<float>(.5 - std::abs(time - .5)) * 180.F);
+        p.cameraView.yawDegrees = direction * yaw;
+        if (interrupt) {
+            if (direction > 0) p.adsAlpha = p.weapon.adsAlpha = p.animation.adsAlpha = 1.F;
+            else p.animation.fireAlpha = 1.F;
+        }
+        if (!animator.samplePose(p.animation, dt, {}, PlayerGripPose::Vesper)) {
+            expect(false, "Vesper turning pose samples");
+            return;
+        }
+        const auto active = dev::evaluateFirstPersonPresentation(scene);
+        if (!active.rightGripWorld || !active.leftGripWorld) {
+            expect(false, "Vesper turn retains both authored grips");
+            return;
+        }
+        PlayerHandTargets targets{firstPersonAttachmentMatrix(active.rig.arms),
+                                  *active.rightGripWorld, *active.leftGripWorld};
+        applyTraversalContacts(targets, p.animation, p.weapon, wall);
+        animator.fitElbowPolesToHands(targets);
+        animation::Mat4 palm, other;
+        if (!animator.skinPose(&targets, SkinningOutput::JointPalettes) ||
+            !animator.socketTransform(left ? "socket_hand_l" : "socket_hand_r", palm) ||
+            !animator.socketTransform(left ? "socket_hand_r" : "socket_hand_l", other)) {
+            expect(false, "Vesper wall turn solves both actual hands");
+            return;
+        }
+        const auto residual = [&](const animation::Mat4& socket, const animation::Mat4& grip) {
+            return distance(animation::transformPoint(targets.armsWorld, animation::matrixTranslation(socket)),
+                            animation::matrixTranslation(grip));
+        };
+        const auto at = animation::matrixTranslation(palm);
+        const auto axis = unit(animation::transformDirection(palm, {0, 0, 1}));
+        const auto elbow = animation::matrixTranslation(animator.globalPose()->joints[f.rig.arms[side].elbow]);
+        const auto gap = residual(palm, left ? targets.leftGripWorld : targets.rightGripWorld);
+        const auto& brace = animator.stats().handConstraints.brace;
+        retained = std::max(retained, residual(other, left ? targets.rightGripWorld : targets.leftGripWorld));
+        if (interrupt) {
+            expect(!brace && gap < .001F, "full ADS or firing reclaims the brace hand in the same tick");
+            break;
+        }
+        if (!i || time == 1.)
+            expect(brace && brace->side == side && gap > .25F, "turn begins and ends with a solved brace");
+        if (time > .45 && time < .55) {
+            expect(!brace && gap < .001F, "looking off the panel returns to the moving weapon");
+            returned = true;
+        }
+        if (i) {
+            maxStep = std::max(maxStep, distance(previous, at));
+            palmSpeed = std::max(palmSpeed, distance(previous, at) / dt);
+            elbowSpeed = std::max(elbowSpeed, distance(previousElbow, elbow) / dt);
+            axisSpeed = std::max(axisSpeed, distance(previousAxis, axis) / dt);
+        }
+        previous = at;
+        previousAxis = axis;
+        previousElbow = elbow;
+        interrupt = time == 1.;
+    }
+    expect(returned && retained < .001F, "the opposite hand stays on its actual grip");
+    expect(palmSpeed < 7.F && elbowSpeed < 7.F && axisSpeed < 14.F,
+           "palm, elbow and glove axis travel continuously on both sides of the turn");
+    std::cout << "Vesper turn hz=" << hz << " direction=" << direction << " left=" << left
+              << " peak_m=" << maxStep << " palm_mps=" << palmSpeed << " elbow_mps=" << elbowSpeed
+              << " axis_per_s=" << axisSpeed << " retained_m=" << retained << '\n';
+}
+
 #ifdef NEMISIS_PROJECT_FPS_CANDIDATE_ROOT
 void testIrisTraversal() {
     namespace dev = nemisis::dev;
@@ -874,6 +978,12 @@ int main() {
         testForearmRollAtFixedContacts(fixture);
         testTraversalHands(fixture.mesh, fixture.asset, fixture.rig, fixture.targets(0));
         testWallWithdrawal(fixture);
+        for (int hz : {60, 120, 165, 240, 0}) {
+            for (float direction : {-1.F, 1.F}) {
+                testVesperWallTurn(fixture, hz, direction, true);
+                testVesperWallTurn(fixture, hz, direction, false);
+            }
+        }
 #ifdef NEMISIS_PROJECT_FPS_CANDIDATE_ROOT
         testIrisTraversal();
 #endif
