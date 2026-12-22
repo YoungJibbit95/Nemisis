@@ -15,7 +15,24 @@ using namespace novacore;
 using ui::UiRect;
 constexpr UiRect panel{836, 66, 412, 535};
 constexpr UiRect launcher{1080, 668, 150, 38};
+#ifdef NOVACORE_RENDER_HAS_SURFACE_WEATHER
+constexpr bool weatherAvailable = true;
+constexpr UiRect sceneTab{850, 121, 102, 28}, renderTab{956, 121, 160, 28};
+#else
+constexpr bool weatherAvailable = false;
 constexpr UiRect sceneTab{850, 121, 190, 28}, renderTab{1044, 121, 190, 28};
+#endif
+constexpr UiRect weatherTab{1120, 121, 114, 28};
+constexpr UiRect rainRow{850, 161, 384, 88}, snowRow{850, 257, 384, 88};
+constexpr UiRect dryRow{850, 361, 384, 40}, configRow{850, 407, 384, 40};
+constexpr float trackLeft = 910, trackWidth = 264;
+constexpr ui::UiColor surface{.043F,.055F,.057F,.965F};
+constexpr ui::UiColor recessed{.12F,.14F,.14F,.96F};
+constexpr ui::UiColor border{.285F,.318F,.31F,.88F};
+constexpr ui::UiColor active{.186F,.235F,.093F,.99F};
+constexpr ui::UiColor iris{.76F,.98F,.125F,1.F};
+constexpr ui::UiColor ink{.97F,.98F,.956F,1.F};
+constexpr ui::UiColor muted{.76F,.79F,.79F,1.F};
 constexpr UiRect closeButton{1185, 80, 45, 28};
 constexpr float rowTop = 155, rowHeight = 40, rowStep = 44;
 constexpr std::array names{"Hit volumes", "Mesh shader", "Material textures", "Shadow map", "Local lights",
@@ -78,12 +95,25 @@ void targetLines(render::RenderFrameInfo& frame, const DebugTargetState& target)
 }
 
 void DevConsole::switchPage() {
-    selected_ = (selected_ + pageSize) % Count;
+    drag_.reset();
+    if (selected_ < Occlusion) selected_ += pageSize;
+    else if (selected_ < Rain) selected_ = weatherAvailable ? Rain : selected_ - pageSize;
+    else selected_ = HitZones;
 }
 
 void DevConsole::change(int direction) {
     static_assert(Count == 2 * pageSize && Count == counts.size() && Count == names.size());
-    if (selected_ == Reset || selected_ == ResetRender) { values_.fill(0); return; }
+    if (selected_ == Reset || selected_ == ResetRender) {
+        values_.fill(0);
+        weather_.followConfig();
+        return;
+    }
+    if (selected_ >= Rain) {
+        if (selected_ == Dry) weather_.dry();
+        else if (selected_ == Follow) weather_.followConfig();
+        else weather_.step(selected_ == Rain ? SurfaceLayer::Rain : SurfaceLayer::Snow, direction);
+        return;
+    }
 #ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
     if (selected_ == Shader) return;
 #endif
@@ -91,28 +121,71 @@ void DevConsole::change(int direction) {
     values_[selected_] = (values_[selected_] + count + direction) % count;
 }
 
+SurfaceLevels DevConsole::advanceWeather(double seconds, SurfaceLevels config, SurfaceStatus status) {
+    if (!weatherAvailable || (status == SurfaceStatus::Live && values_[Textures] == 2))
+        status = SurfaceStatus::MaterialsOff;
+    return weather_.advance(seconds, config, status);
+}
+
+bool DevConsole::updateWeatherPointer(ui::MenuPointerState p) {
+    if (!p.available || !std::isfinite(p.x) || !std::isfinite(p.y) ||
+        (!p.primaryDown && !p.primaryPressed && !p.primaryReleased)) {
+        drag_.reset();
+        return false;
+    }
+    if (p.primaryPressed) {
+        drag_.reset();
+        if (inside(p, dryRow) || inside(p, configRow)) {
+            selected_ = inside(p, dryRow) ? Dry : Follow;
+            change(1);
+            return true;
+        }
+        if (inside(p, rainRow) || inside(p, snowRow)) {
+            const bool rain = inside(p, rainRow);
+            selected_ = rain ? Rain : Snow;
+            const auto row = rain ? rainRow : snowRow;
+            if (p.y < row.y + 35) return true;
+            if (p.x < trackLeft - 12) change(-1);
+            else if (p.x > trackLeft + trackWidth + 12) change(1);
+            else drag_ = rain ? SurfaceLayer::Rain : SurfaceLayer::Snow;
+            if (!drag_) return true;
+        }
+    }
+    if (!drag_) return false;
+    const float fraction = std::clamp((p.x - trackLeft) / trackWidth, 0.F, 1.F);
+    weather_.set(*drag_, std::round(fraction * 100.F) / 100.F);
+    if (!p.primaryDown) drag_.reset();
+    return true;
+}
+
 bool DevConsole::update(const novacore::platform::InputActionMap& actions, ui::MenuPointerState pointer, bool mainMenu) {
     const auto pressed = [&](std::string_view id) { return actions.stateOrDefault(id).pressed; };
     using namespace input::actions;
     if (pressed(input::actions::DevConsole) || (!open_ && mainMenu && inside(pointer,launcher) && pointer.primaryPressed)) {
         open_ = !open_;
+        drag_.reset();
         return true;
     }
     if (!open_) return false;
     if (pressed(MenuBack) || (inside(pointer,closeButton) && pointer.primaryPressed)) {
         open_ = false;
+        drag_.reset();
         return true;
     }
     if (pressed(DebugNextPage)) switchPage();
-    if (pointer.primaryPressed && (inside(pointer, sceneTab) || inside(pointer, renderTab))) {
-        selected_ = inside(pointer, sceneTab) ? HitZones : Occlusion;
+    if (pointer.primaryPressed && (inside(pointer, sceneTab) || inside(pointer, renderTab) ||
+                                   (weatherAvailable && inside(pointer, weatherTab)))) {
+        drag_.reset();
+        selected_ = inside(pointer, sceneTab) ? HitZones : inside(pointer, renderTab) ? Occlusion : Rain;
         return true;
     }
-    if (pressed(MenuUp)) selected_ = (selected_ + Count - 1) % Count;
-    if (pressed(MenuDown)) selected_ = (selected_ + 1) % Count;
+    if (selected_ >= Rain && updateWeatherPointer(pointer)) return true;
+    constexpr int rowCount = weatherAvailable ? End : Count;
+    if (pressed(MenuUp)) selected_ = (selected_ + rowCount - 1) % rowCount;
+    if (pressed(MenuDown)) selected_ = (selected_ + 1) % rowCount;
     if (pressed(MenuLeft)) change(-1);
     else if (pressed(MenuRight) || pressed(MenuConfirm)) change(1);
-    if (pointer.primaryPressed) {
+    if (pointer.primaryPressed && selected_ < Rain) {
         const int from = selected_ / pageSize * pageSize;
         for (int row = from; row < from + pageSize; ++row) {
             if (inside(pointer,rowBounds(row))) {
@@ -173,19 +246,64 @@ void DevConsole::apply(novacore::render::RenderFrameInfo& frame, const DevTarget
     }
 }
 
+void DevConsole::drawWeather(ui::UiCanvas& canvas) const {
+    const auto slider = [&](UiRect r, SurfaceLayer layer, int index, const char* label, ui::UiColor tint) {
+        const bool focused = selected_ == index;
+        const float target = weather_.target(layer), current = weather_.current(layer);
+        canvas.roundedRect(r, 3, focused ? active : recessed);
+        if (focused) canvas.rect({r.x, r.y + 4, 2, r.height - 8}, iris);
+        canvas.text(r.x + 14, r.y + 12, 1.55F, ink, label);
+        canvas.text(r.x + 151, r.y + 15, 1.12F, muted, weather_.overridden(layer) ? "MANUAL" : "CONFIG");
+        char readout[32];
+        std::snprintf(readout, sizeof(readout), "SET %3ld%%", std::lround(100.F * target));
+        canvas.text(r.x + 270, r.y + 12, 1.55F, focused ? iris : ink, readout);
+        const float cy = r.y + 56;
+        for (const float cx : {r.x + 27, r.x + r.width - 27}) {
+            canvas.roundedRect({cx - 17, cy - 15, 34, 30}, 3, surface);
+            canvas.rect({cx - 6, cy - 1, 12, 2}, ink);
+        }
+        canvas.rect({r.x + r.width - 28, cy - 6, 2, 12}, ink);
+        canvas.rect({trackLeft, cy - 4, trackWidth, 8}, surface);
+        if (current > 0) canvas.rect({trackLeft, cy - 4, trackWidth * current, 8}, tint);
+        canvas.rect({trackLeft + trackWidth * target - 2, cy - 9, 4, 18}, focused ? iris : ink);
+        std::snprintf(readout, sizeof(readout), "LIVE %3ld%%", std::lround(100.F * current));
+        canvas.text(trackLeft, r.y + 70, 1.08F, tint, readout);
+    };
+    slider(rainRow, SurfaceLayer::Rain, Rain, "Rain film", {.44F,.86F,1.F,1.F});
+    slider(snowRow, SurfaceLayer::Snow, Snow, "Snow cover", ink);
+    const auto button = [&](UiRect r, int index, const char* label, const char* hint) {
+        const bool focused = selected_ == index;
+        canvas.roundedRect(r, 3, focused ? active : recessed);
+        if (focused) canvas.rect({r.x, r.y + 4, 2, r.height - 8}, iris);
+        canvas.text(r.x + 14, r.y + 13, 1.42F, ink, label);
+        canvas.text(r.x + 260, r.y + 15, 1.15F, focused ? iris : muted, hint);
+    };
+    button(dryRow, Dry, "Reset to dry", "BOTH 0%");
+    button(configRow, Follow, "Follow render config", "BOTH AUTO");
+    const char* status = "";
+    switch (weather_.status()) {
+    case SurfaceStatus::Live: status = "Outdoor surfaces active"; break;
+    case SurfaceStatus::LocalMapRequired: status = "Load a local authored map"; break;
+    case SurfaceStatus::Match: status = "Unavailable in matches"; break;
+    case SurfaceStatus::EffectsOff: status = "Training weather disabled"; break;
+    case SurfaceStatus::MaterialsOff: status = "Material textures disabled"; break;
+    case SurfaceStatus::NoReceivers: status = "No exposed surfaces on this map"; break;
+    }
+    const bool live = weather_.status() == SurfaceStatus::Live;
+    canvas.rect({856, 472, 6, 12}, live ? iris : ui::UiColor{1.F,.64F,.24F,1.F});
+    canvas.text(872, 471, 1.38F, ink, status);
+    canvas.text(856, 504, 1.15F, muted, "Drag the marker or use Left / Right");
+    canvas.text(856, 524, 1.15F, muted, "Bars show the current surface levels");
+    canvas.rect({851, 554, 382, 1}, border);
+    canvas.text(856, 568, 1.16F, muted, "Session only    /    Tab changes page");
+}
+
 void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::render::RenderBackendFrameStats& stats,
                       bool mainMenu, bool canInspectActors) const {
     if (!open_ && !mainMenu) return;
     const auto firstRect = frame.debugRects.size(), firstLine = frame.debugLines.size(), firstText = frame.debugTexts.size();
     ui::UiCanvas canvas;
     canvas.beginFrame();
-    constexpr ui::UiColor surface{.043F,.055F,.057F,.965F};
-    constexpr ui::UiColor recessed{.12F,.14F,.14F,.96F};
-    constexpr ui::UiColor border{.285F,.318F,.31F,.88F};
-    constexpr ui::UiColor active{.186F,.235F,.093F,.99F};
-    constexpr ui::UiColor iris{.76F,.98F,.125F,1.F};
-    constexpr ui::UiColor ink{.97F,.98F,.956F,1.F};
-    constexpr ui::UiColor muted{.76F,.79F,.79F,1.F};
     if (!open_) {
         const float x = launcher.x + launcher.width - 137.F, y = launcher.y + 8.F;
         canvas.roundedRect({x, y, 137, 23}, 3, surface);
@@ -203,11 +321,22 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
         canvas.roundedRect(closeButton,3,recessed);
         canvas.text(closeButton.x+9,closeButton.y+8,1.22F,muted,"Esc");
         canvas.line(panel.x+15,panel.y+50,panel.x+panel.width-15,panel.y+50,border);
-        const bool second = selected_ >= Occlusion;
-        canvas.rect(sceneTab, second ? recessed : active);
+        const bool weather = selected_ >= Rain;
+        const bool second = selected_ >= Occlusion && !weather;
+        canvas.rect(sceneTab, second || weather ? recessed : active);
         canvas.rect(renderTab, second ? active : recessed);
-        canvas.text(sceneTab.x+15, sceneTab.y+8, 1.28F, second ? muted : iris, "SCENE");
+        canvas.text(sceneTab.x+15, sceneTab.y+8, 1.28F, second || weather ? muted : iris, "SCENE");
         canvas.text(renderTab.x+15, renderTab.y+8, 1.28F, second ? iris : muted, "RENDER PIPELINE");
+        if (weatherAvailable) {
+            canvas.rect(weatherTab, weather ? active : recessed);
+            canvas.text(weatherTab.x+15, weatherTab.y+8, 1.28F, weather ? iris : muted, "WEATHER");
+        }
+        if (weather) {
+            drawWeather(canvas);
+            canvas.appendToRenderFrame(frame);
+            ui::fitInterfaceCanvas(frame,stats,firstRect,firstLine,firstText);
+            return;
+        }
         const int from = second ? Occlusion : HitZones;
         for (int row = from; row < from + pageSize; ++row) {
             const char* value = values[row][values_[row]];

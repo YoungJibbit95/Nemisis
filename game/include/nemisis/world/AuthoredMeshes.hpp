@@ -1,5 +1,6 @@
 #pragma once
 
+#include "novacore/assets/StaticWorldMesh.hpp"
 #include "novacore/world/WorldDocument.hpp"
 #include <cstdint>
 #include <filesystem>
@@ -24,6 +25,7 @@ struct AuthoredMeshes {
     std::size_t surfaceImageBytes = 0;
     std::size_t vertices=0,indices=0;
     std::vector<std::uint8_t> outdoor;
+    bool hasOutdoorReceivers = false;
 };
 inline constexpr std::string_view kAuthoredMeshPrefix = "authored:";
 inline std::string authoredMeshResourceId(std::string_view id) {
@@ -33,7 +35,8 @@ inline std::string authoredMeshResourceId(std::string_view id) {
 }
 [[nodiscard]] std::optional<std::string> addAuthoredMesh(
     AuthoredMeshes& set,const novacore::world::WorldObject& object,
-    const assets::GameAssetCatalog& catalog,const std::filesystem::path& projectRoot);
+    const assets::GameAssetCatalog& catalog,const std::filesystem::path& projectRoot,
+    std::map<std::string,novacore::assets::StaticMeshBounds>* geometryBounds = nullptr);
 
 [[nodiscard]] std::optional<std::string> loadStudioMeshInstances(const novacore::world::WorldDocument& doc,
     const assets::GameAssetCatalog& catalog, AuthoredMeshes& out);

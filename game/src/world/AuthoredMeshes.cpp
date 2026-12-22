@@ -33,7 +33,8 @@ std::optional<std::string> applySurface(AuthoredMeshes& set, novacore::assets::G
 
 std::optional<std::string> addAuthoredMesh(AuthoredMeshes& set,
     const novacore::world::WorldObject& object,const assets::GameAssetCatalog& catalog,
-    const std::filesystem::path& projectRoot) {
+    const std::filesystem::path& projectRoot,
+    std::map<std::string,novacore::assets::StaticMeshBounds>* geometryBounds) {
     const auto* instance = std::get_if<novacore::world::WorldMeshInstance>(&object.data);
     const auto* box = std::get_if<novacore::world::WorldBox>(&object.data);
     if (!instance && !(box && !object.textureAssetId.empty())) return "Expected static mesh or textured box: " + object.id;
@@ -49,6 +50,7 @@ std::optional<std::string> addAuthoredMesh(AuthoredMeshes& set,
             novacore::assets::StaticMeshBounds bounds;
             if (auto error = novacore::assets::loadStaticWorldMesh(*record, projectRoot, mesh, bounds))
                 return object.id + ": " + *error;
+            if (geometryBounds) geometryBounds->try_emplace(geometryId, bounds);
         }
         if (!object.textureAssetId.empty()) {
             if (auto error = applySurface(set, mesh, object, catalog, projectRoot)) return object.id + ": " + *error;

@@ -37,6 +37,7 @@ std::optional<std::string> buildAuthoredWorld(
     GreyboxWorld candidate;
     candidate.id = doc.id;
     candidate.authored = true;
+    std::map<std::string,novacore::assets::StaticMeshBounds> geometryBounds;
     candidate.boundsHalfExtents = {2, 2, 2};
     for (const auto& object : doc.objects) {
         if (const auto* box = std::get_if<WorldBox>(&object.data)) {
@@ -57,7 +58,8 @@ std::optional<std::string> buildAuthoredWorld(
             candidate.playerSpawnId = object.id;
             candidate.playerSpawn = object.position;
         } else if (std::holds_alternative<WorldMeshInstance>(object.data)) {
-            if (auto error=addAuthoredMesh(candidate.authoredMeshes,object,catalog,projectRoot)) return error;
+            if (auto error = addAuthoredMesh(candidate.authoredMeshes, object, catalog, projectRoot, &geometryBounds))
+                return error;
             // Decorative instances never insert an invisible collider.
             // Include their origins in the out-of-world respawn envelope.
             auto& bounds=candidate.boundsHalfExtents;
@@ -92,9 +94,11 @@ std::optional<std::string> buildAuthoredWorld(
     if (!resolved.grounded || resolved.groundColliderId.empty() ||
         novacore::math::length(resolved.position - spawn) > 0.002F)
         return "Spawn failed the actual character-controller support/clearance check";
-    candidate.authoredMeshes.outdoor = outdoorExposure(doc.objects);
+    candidate.authoredMeshes.outdoor = outdoorExposure(doc.objects, geometryBounds);
     if (candidate.authoredMeshes.outdoor.size() != candidate.authoredMeshes.instances.size())
         return "Invalid authored weather mask";
+    candidate.authoredMeshes.hasOutdoorReceivers =
+        std::ranges::any_of(candidate.authoredMeshes.outdoor, [](std::uint8_t flag) { return flag != 0; });
     out = std::move(candidate);
     return std::nullopt;
 }
