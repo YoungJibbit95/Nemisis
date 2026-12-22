@@ -78,6 +78,14 @@ bool boolOr(const novacore::core::ConfigDocument& document, const char* key, boo
 DevRenderTuning devRenderTuningFromConfig(
     const novacore::core::ConfigDocument& document,
     DevRenderTuning fallback) {
+    // Reloading a configuration after removing a weather key clears that
+    // layer. Never inherit accumulation from the previously loaded file.
+    const auto load = [&](const char* key) {
+        const float amount = numberOr(document, key, 0.F);
+        return std::isfinite(amount) ? std::clamp(amount, 0.F, 1.F) : 0.F;
+    };
+    fallback.rainFilm = load("weather.rain_film");
+    fallback.snowCover = load("weather.snow_cover");
     fallback.sky.enabled = boolOr(document, "sky.enabled", fallback.sky.enabled);
     fallback.sky.zenithColor = colorOr(document, "sky.zenith_color", fallback.sky.zenithColor);
     fallback.sky.horizonColor = colorOr(document, "sky.horizon_color", fallback.sky.horizonColor);

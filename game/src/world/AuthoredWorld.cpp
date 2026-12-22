@@ -1,4 +1,5 @@
 #include "nemisis/world/AuthoredWorld.hpp"
+#include "nemisis/world/SurfaceExposure.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "novacore/world/WorldJson.hpp"
 #include <algorithm>
@@ -91,6 +92,9 @@ std::optional<std::string> buildAuthoredWorld(
     if (!resolved.grounded || resolved.groundColliderId.empty() ||
         novacore::math::length(resolved.position - spawn) > 0.002F)
         return "Spawn failed the actual character-controller support/clearance check";
+    candidate.authoredMeshes.outdoor = outdoorExposure(doc.objects);
+    if (candidate.authoredMeshes.outdoor.size() != candidate.authoredMeshes.instances.size())
+        return "Invalid authored weather mask";
     out = std::move(candidate);
     return std::nullopt;
 }
