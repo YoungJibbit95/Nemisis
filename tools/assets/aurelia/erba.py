@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import prato
+from erba_meadow import meadow_finish
 from cook import KIT, load_cooker, write_json
 from prato_blades import curves, geometry
 from verify_erba import WORLD, box_masks, safe_cell
@@ -75,6 +76,8 @@ def main():
             None,
             geometry_data=square_mesh(size, clumps),
         )
+        if size == 4:
+            data = meadow_finish(data, art, prato.lod.encode)
         (out / rel).write_bytes(data)
         meta = {
             "id": name,
