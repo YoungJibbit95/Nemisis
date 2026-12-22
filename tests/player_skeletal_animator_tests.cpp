@@ -682,6 +682,14 @@ void testObserverLanding(int hz) {
         expect(false, "observer exposes pelvis and both ankle joints");
         return;
     }
+    const auto validPose = [&] {
+        const auto* pose = animator.globalPose();
+        return pose && pose->joints.size() > std::max({*pelvis, *left, *right});
+    };
+    if (!validPose()) {
+        expect(false, "observer has a complete initial pose");
+        return;
+    }
     auto position = [&](animation::JointIndex joint) {
         return animation::transformPoint(animator.globalPose()->joints[joint], {});
     };
@@ -707,18 +715,27 @@ void testObserverLanding(int hz) {
         input.velocity = remote.movement.velocity;
         input.weapon = remote.weapon;
         const auto frame = player::updateCharacterAnimation(semantic, input);
-        return animator.samplePose(frame, dt) && animator.skinPose(nullptr, player::SkinningOutput::JointPalettes);
+        return animator.samplePose(frame, dt) && animator.skinPose(nullptr, player::SkinningOutput::JointPalettes)
+            && validPose();
     };
     motion.mode = movement::MovementMode::Airborne;
     motion.velocity.y = -7.0F;
-    for (int tick = 0; tick < hz * 3 / 10; ++tick) expect(sample(), "observer samples falling snapshot");
+    for (int tick = 0; tick < hz * 3 / 10; ++tick) {
+        if (!sample()) {
+            expect(false, "observer samples falling snapshot");
+            return;
+        }
+    }
     motion.mode = movement::MovementMode::Grounded;
     motion.velocity = {};
     float drop = 0, footDrift = 0;
     bool playedLanding = false;
     int planted = 0;
     for (int tick = 0; tick < hz / 2; ++tick) {
-        expect(sample(), "observer samples grounded snapshot");
+        if (!sample()) {
+            expect(false, "observer samples grounded snapshot");
+            return;
+        }
         if (animator.stats().currentClip == "chr_a1_field_observer_01_land") {
             playedLanding = true;
             drop = std::max(drop, restPelvis.y - position(*pelvis).y);
