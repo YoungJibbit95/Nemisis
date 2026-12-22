@@ -322,7 +322,7 @@
         "evergreen",
         "category:Nature/Shrubs"
       ],
-      "cooked_sha256": "714456226a46995fa73e83d08cc9f3e0f6517188135d7d19cb8ba23f2aeea682"
+      "cooked_sha256": "fdf12c1c187312ca90908347066917b8ed7acf572aa385cf77177620d1d7e8d3"
     },
     {
       "id": "env_aur_bosco_biancospino",
@@ -382,7 +382,7 @@
         "flowering",
         "category:Nature/Shrubs"
       ],
-      "cooked_sha256": "f776cc0bdf1ee243710169c5af3516def1d3c48d456336bd8fbd94ce2076a703"
+      "cooked_sha256": "5b225f9f7ed4b61739e32e90d4648179a3e7092d022f533660ff75c00292ac77"
     }
   ]
 }
