@@ -49,7 +49,7 @@ class DevelopmentLaunch(unittest.TestCase):
                 ("Playtest", "Nemisis_Aurelia_Playtest", False, "--vulkan-smoke"),
                 ("Main Menu", "Nemisis_Main_Menu_Release", False, "--menu-flow-smoke-test"),
                 ("World Studio", "NovaCore_Aurelia_World_Studio", True, "--studio-probe --studio-smoke"),
-                ("Content Browser", "NovaCore_Aurelia_Content_Browser", True, "--studio-probe")]:
+                ("Content Browser", "NovaCore_Aurelia_Content_Browser", True, "--studio-probe --studio-smoke")]:
             with self.subTest(label=label):
                 binary = "novacore_world_editor" if editor else "nemisis_game"
                 target = "nemisis_studio_dev" if editor else "nemisis_latest_dev"

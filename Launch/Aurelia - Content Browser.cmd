@@ -2,7 +2,7 @@
 setlocal EnableExtensions DisableDelayedExpansion
 title Nemisis - Content Browser
 set "probe="
-if /i "%~1"=="-Probe" set "probe=--studio-probe"
+if /i "%~1"=="-Probe" set "probe=--studio-probe --studio-smoke"
 pushd "%~dp0.." || exit /b 2
 set "app=build/playtest-vulkan/Novacore-Engine/novacore_world_editor.exe"
 if not exist "%app%" goto missing
