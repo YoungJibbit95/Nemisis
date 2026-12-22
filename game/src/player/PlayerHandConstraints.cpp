@@ -176,6 +176,22 @@ float smooth(float t) {
     return t * t * (3.F - 2.F * t);
 }
 
+constexpr float kWallSideLimit = .65F;
+
+// Keep the full plant during normal banking. Camera turns take the glove
+// back to the grip before the wall leaves the arm's side of the rig.
+float wallTurnWeight(float sideFacing, float clearance, float glove, float reach) {
+    // Chord length varies nearly linearly with angle, unlike the cosine.
+    constexpr float bankChord = .21F; // 12 degrees
+    const float limitChord = std::sqrt(2.F * (1.F - kWallSideLimit));
+    const float chord = std::sqrt(std::max(0.F, 2.F - 2.F * sideFacing));
+    const float turn = smooth((limitChord - chord) / (limitChord - bankChord));
+    // The near shoulder can cross the panel first on a pitched, banked turn.
+    // Ease out over the last 18% of reach before only the glove pad fits.
+    const float room = smooth((clearance - glove) / (.18F * reach));
+    return turn * room;
+}
+
 } // namespace
 
 bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animation::Skeleton& skeleton,
@@ -204,14 +220,15 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
         const bool zFace = std::abs(n.z) == 1.F && n.y == 0.F && n.x == 0.F;
         const auto toModel = animation::conjugate(world.rotation);
         const auto away = animation::rotate(toModel, n);
-        if ((!xFace && !zFace) || away.x * mirror > -.65F || !animation::isFinite(wall.center) ||
+        const float sideFacing = -away.x * mirror;
+        if ((!xFace && !zFace) || sideFacing <= kWallSideLimit || !animation::isFinite(wall.center) ||
             !animation::isFinite(wall.halfExtents)) return false;
         const auto up = math::Vec3{0, 1, 0};
         const auto tangent = cross(up, n) * mirror;
         const auto start = animation::transformPoint(targets.armsWorld, shoulder);
         const auto depth = xFace ? wall.halfExtents.x : wall.halfExtents.z;
         const auto clearance = (dot(start - wall.center, n) - depth) / world.scale;
-        if (!(depth > 0.F && clearance > 0.F)) return false;
+        if (!(depth > 0.F && clearance > 0.F && reach > kLengthEpsilon)) return false;
         const auto forward = animation::rotate(toModel, tangent);
         // Wrist to the furthest weighted glove vertex along the palm normal.
         // A1's hands have different geometry. Iris has a mirrored pair.
@@ -246,7 +263,14 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
         // A glove can pass the top edge before the feet leave the wall.
         // Start the same timed release as a wall jump, without renewing
         // the cached contact after the hand has left the panel.
-        if (withdrawing && weight < targets.withdrawal->weight) bracing = false;
+        if (withdrawing && weight < targets.withdrawal->weight) {
+            bracing = false;
+        } else {
+            // A panel can stay valid through a turn. Apply the view weight
+            // after the release decision so looking around cannot repeatedly
+            // trigger a timed withdrawal.
+            weight *= wallTurnWeight(sideFacing, clearance, glove, reach);
+        }
     }
     if (!bracing && withdrawing) {
         const auto& pose = *targets.withdrawal;
