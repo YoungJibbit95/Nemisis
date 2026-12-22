@@ -1020,6 +1020,14 @@ void testCombatFeedbackBetweenSimulationTicks() {
     nemisis::weapons::FireResult fired{};
     fired.fired = true;
     nemisis::dev::DebugTargetHitResult hit{};
+    nemisis::dev::recordShotResult(sample.rangeSession, fired, hit);
+    expect(render().debugLines.size() == idle.debugLines.size(), "a missed shot has no confirmation");
+    sample.rangeSession.hitFeedbackSeconds = nemisis::dev::kHitFeedbackDurationSeconds;
+    sample.rangeSession.lastConfirmedHit.eliminated = true;
+    sample.rangeSession.lastConfirmedHit.damageApplied = 80.F;
+    const auto stale = render();
+    expect(stale.debugLines.size() == idle.debugLines.size() && !showsText(stale, "-80.0"),
+        "a stale timer without a confirmed training hit cannot draw damage or elimination");
     hit.hit = true;
     hit.damageApplied = 17.5F;
     nemisis::dev::recordShotResult(sample.rangeSession, fired, hit);
@@ -1040,6 +1048,34 @@ void testCombatFeedbackBetweenSimulationTicks() {
         "damage numbers can be hidden independently");
     nemisis::dev::tickSessionFeedback(sample.rangeSession, 1.0F);
     expect(render().debugLines.size() == idle.debugLines.size(), "expired markers leave the crosshair clear");
+
+    sample.weapon.reloading = false;
+    const auto sight = render(1.F);
+    hit.eliminated = true;
+    nemisis::dev::recordShotResult(sample.rangeSession, fired, hit);
+    const auto decisive = render(1.F);
+    expect(decisive.debugLines.size() == sight.debugLines.size() + 24 &&
+           confirmed.debugLines.size() == idle.debugLines.size() + 8,
+           "training uses the shared corner fins and plain hit arms even with physical sights");
+    settings.video.reducedMotion = true;
+    const auto stationary = render(1.F);
+    expect(std::ranges::any_of(stationary.debugLines, [](const auto& line) {
+        return line.x0 == 632.F && line.y0 == 352.F && line.x1 == 625.F && line.y1 == 345.F;
+    }), "training respects reduced motion independently from camera shake");
+    nemisis::dev::tickSessionFeedback(sample.rangeSession, 2.F / 60.F);
+    const auto remaining = sample.rangeSession.hitFeedbackSeconds;
+    nemisis::dev::recordShotResult(sample.rangeSession, fired, {});
+    expect(render(1.F).debugLines.size() == decisive.debugLines.size() &&
+           sample.rangeSession.hitFeedbackSeconds == remaining, "a miss does not replay the preceding confirmation");
+    nemisis::dev::tickSessionFeedback(sample.rangeSession, nemisis::dev::kHitFeedbackDurationSeconds);
+    expect(render(1.F).debugLines.size() == sight.debugLines.size(), "training elimination expires on its own clock");
+    hit.eliminated = false;
+    nemisis::dev::recordShotResult(sample.rangeSession, fired, hit);
+    sample.playerHealth.eliminated = true;
+    settings.gameplay.showDamageNumbers = true;
+    const auto dead = render(1.F);
+    expect(dead.debugLines.size() == sight.debugLines.size() && !showsText(dead, "-17.5"),
+           "training death cannot leave a marker or stale damage on the sight");
 }
 
 void testMapBadgeAndDiagnosticsDoNotOverlap() {

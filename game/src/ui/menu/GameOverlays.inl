@@ -1,33 +1,22 @@
 void renderHitFeedback(
-    novacore::render::RenderFrameInfo& frame,
+    UiCanvas& canvas,
     const dev::DevRangeSessionState& session,
-    const settings::GameplaySettings& settings,
-    const HudLayout& layout) {
-    if (session.hitFeedbackSeconds <= 0.0F) {
+    const settings::GameSettings& settings) {
+    const auto& hit = session.lastConfirmedHit;
+    if (!hit.hit || !std::isfinite(session.hitFeedbackSeconds) || session.hitFeedbackSeconds <= 0.F) {
         return;
     }
 
     const float remaining = std::clamp(session.hitFeedbackSeconds / dev::kHitFeedbackDurationSeconds, 0.0F, 1.0F);
-    const float opacity = std::min(1.0F, remaining * 2.0F);
-    const auto& hit = session.lastConfirmedHit;
-    auto ink = hit.eliminated ? palette::Warning : palette::TextPrimary;
-    ink[3] *= opacity;
-    if (settings.showHitMarkers) {
-        const float inner = settings.screenShakeScale <= 0.0F ? 8.0F : 6.0F + 3.0F * remaining;
-        const float outer = inner + (hit.eliminated ? 9.0F : 5.0F);
-        for (const float x : {-1.0F, 1.0F}) {
-            for (const float y : {-1.0F, 1.0F}) {
-                const float x0 = 640.0F + x * inner;
-                const float y0 = 360.0F + y * inner;
-                const float x1 = 640.0F + x * outer;
-                const float y1 = 360.0F + y * outer;
-                addHudLine(frame, layout, x0, y0 + 1.0F, x1, y1 + 1.0F, {0.0F, 0.0F, 0.0F, 0.85F * opacity});
-                addHudLine(frame, layout, x0, y0, x1, y1, ink);
-            }
-        }
+    if (settings.gameplay.showHitMarkers) {
+        drawConfirmedImpact(canvas, hit.eliminated ? ConfirmedImpact::Elimination : ConfirmedImpact::Hit,
+                            remaining, settings.video.reducedMotion || settings.gameplay.screenShakeScale <= 0.F);
     }
-    if (settings.showDamageNumbers) {
-        addHudText(frame, layout, 665.0F, 331.0F, 1.40F, ink, "-" + fixedOne(hit.damageApplied));
+    if (settings.gameplay.showDamageNumbers && std::isfinite(hit.damageApplied) && hit.damageApplied > 0.F) {
+        auto ink = hit.eliminated ? palette::Warning : palette::TextPrimary;
+        ink[3] *= std::min(1.F, remaining * 2.F);
+        canvas.shadowedText(665.F, 331.F, 1.40F, ink, "-" + fixedOne(hit.damageApplied),
+                            {0.F, 0.F, 0.F, .68F * ink[3]}, 1.F);
     }
 }
 
@@ -48,7 +37,6 @@ void renderDevRangeHud(
     const float crosshairGap = 6.0F +
         (sample.fire.movementSpreadDegrees * 1.4F) -
         (std::clamp(sample.weapon.adsAlpha, 0.0F, 1.0F) * 1.6F);
-    renderHitFeedback(frame, sample.rangeSession, settings.gameplay, layout);
 
     MatchHudState vitals;
     vitals.health = sample.playerHealth.health;
@@ -64,6 +52,7 @@ void renderDevRangeHud(
     UiCanvas combat;
     combat.beginFrame();
     drawCombatSight(combat, sample.weapon.weaponId, physicalSightWeight, std::max(4.0F, crosshairGap), 12.0F);
+    if (!vitals.eliminated) renderHitFeedback(combat, sample.rangeSession, settings);
     drawCombatVitals(combat, vitals);
     if (navigationVisible && !vitals.eliminated && !world.authored && (world.prototype || facility)) {
         drawCombatMap(combat, world, sample.position, sample.view.yawDegrees, vitals.safeArea);

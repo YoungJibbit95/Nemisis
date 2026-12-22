@@ -160,6 +160,10 @@ void drawCombatMap(UiCanvas& canvas, const dev::GreyboxWorld& world, novacore::m
                    float yawDegrees, float safeArea, std::span<const novacore::math::Vec3> teammates = {});
 void drawCombatSight(UiCanvas& canvas, std::string_view weaponId, float sightWeight, float gap, float length);
 
+// Draw a single confirmed event. The caller owns its clock (1 at onset, 0 at expiry).
+enum class ConfirmedImpact { Hit, Elimination };
+void drawConfirmedImpact(UiCanvas& canvas, ConfirmedImpact kind, float remaining, bool reducedMotion);
+
 namespace palette {
 
 inline constexpr UiColor Panel{0.020F, 0.032F, 0.038F, 0.94F};

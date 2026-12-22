@@ -70,6 +70,45 @@ void drawWeaponGlyph(UiCanvas& canvas, float x, float y, std::string_view id) {
     }
 }
 
+enum class MagazineCue { None, Low, Empty, Reload };
+
+MagazineCue magazineCue(const MatchHudState& state) {
+    if (state.waiting || state.finished || state.interrupted || state.eliminated) return MagazineCue::None;
+    if (state.reloading) return MagazineCue::Reload;
+    if (!state.magazineSize || state.ammo > state.magazineSize / 4) return MagazineCue::None;
+    return state.ammo ? MagazineCue::Low : MagazineCue::Empty;
+}
+
+bool showElimination(const MatchHudState& state) {
+    return state.showHitMarkers && std::isfinite(state.eliminationRemaining) && state.eliminationRemaining > 0.F;
+}
+
+// One quiet status slot between the lower sight post and movement text.
+// The full count stays in the weapon plate even when a score cue owns this slot.
+void drawMagazineCue(UiCanvas& canvas, MagazineCue cue, unsigned rounds, float progress) {
+    if (cue == MagazineCue::None) return;
+    if (cue == MagazineCue::Reload) {
+        canvas.rect({618, 387, 44, 6}, hudWell);
+        canvas.progressBar({620, 389, 40, 2}, progress, hudTrack, hudIris);
+        canvas.rect({617, 386, 2, 8}, hudInk);
+        canvas.rect({661, 386, 2, 8}, hudInk);
+    } else if (cue == MagazineCue::Empty) {
+        // Split rail with inward stops, distinct from a reload at zero progress.
+        canvas.rect({626, 386, 28, 8}, hudWell);
+        canvas.rect({628, 389, 9, 2}, hudCritical);
+        canvas.rect({643, 389, 9, 2}, hudCritical);
+        canvas.rect({635, 387, 2, 6}, hudCritical);
+        canvas.rect({643, 387, 2, 6}, hudCritical);
+    } else if (rounds <= 10) {
+        // Exact remaining rounds only. Never truncate a larger magazine to ten.
+        const float left = 640.F - (4.F * rounds - 2.F) * .5F;
+        canvas.rect({left - 2, 386, 4.F * rounds + 2.F, 8}, hudWell);
+        for (unsigned i = 0; i < rounds; ++i) {
+            canvas.rect({left + 4.F * i, 388, 2, 4}, hudAmber);
+        }
+    }
+}
+
 void drawMagazine(UiCanvas& canvas, float x, float bottom, const MatchHudState& state, UiColor ink) {
     if (state.magazineSize == 0) return;
 
@@ -165,22 +204,24 @@ void drawCombatVitals(UiCanvas& canvas, const MatchHudState& state) {
 
     const float left = 1280.0F - inset - 234.0F;
     const float ammoTop = bottom - 48.0F;
-    const bool active = !state.eliminated && !state.finished;
-    const bool reloading = active && state.reloading;
-    const bool low = active && state.magazineSize && state.ammo <= state.magazineSize / 4;
-    const auto roundsInk = low ? hudAmber : hudInk;
+    const auto cue = magazineCue(state);
+    const bool reloading = cue == MagazineCue::Reload;
+    const bool low = cue == MagazineCue::Low || cue == MagazineCue::Empty;
+    const auto roundsInk = cue == MagazineCue::Empty ? hudCritical : (low ? hudAmber : hudInk);
+    const float progress = std::isfinite(state.reloadProgress) ? std::clamp(state.reloadProgress, 0.F, 1.F) : 0.F;
+    if (!showElimination(state)) drawMagazineCue(canvas, cue, state.ammo, progress);
     drawClippedPlate(canvas, {left, ammoTop + 1.0F, 151.0F, 46.0F}, hudEdge);
-    drawClippedPlate(canvas, {left + 153.0F, ammoTop - 4.0F, 81.0F, 51.0F}, low ? hudAmber : hudIris);
+    drawClippedPlate(canvas, {left + 153.0F, ammoTop - 4.0F, 81.0F, 51.0F}, low ? roundsInk : hudIris);
     drawWeaponGlyph(canvas, left + 6.0F, ammoTop + 7.0F, state.weaponId);
     const auto weapon = state.weaponName.empty() ? std::string_view("WEAPON") : std::string_view(state.weaponName);
     // Reserve room for the largest selectable text scale.
     canvas.text(left + 42.0F, ammoTop + 7.0F, UiCanvas::fitTextScale(weapon, 78.0F, 1.15F), hudInk, std::string(weapon));
     if (reloading || low) {
-        canvas.text(left + 8.0F, ammoTop + 22.0F, 1.0F, hudAmber,
-                    reloading ? "RELOADING" : state.ammo == 0 ? "EMPTY" : "LOW AMMO");
+        canvas.text(left + 8.0F, ammoTop + 22.0F, 1.0F, reloading ? hudIris : roundsInk,
+                    reloading ? "RELOADING" : (cue == MagazineCue::Empty ? "EMPTY" : "LOW AMMO"));
     }
     if (reloading) {
-        canvas.progressBar({left + 94.0F, ammoTop + 24.0F, 48.0F, 3.0F}, state.reloadProgress, hudTrack, hudAmber);
+        canvas.progressBar({left + 94.0F, ammoTop + 24.0F, 48.0F, 3.0F}, progress, hudTrack, hudIris);
     }
     drawMagazine(canvas, left + 8.0F, bottom - 4.0F, state, roundsInk);
     canvas.text(left + 160.0F, ammoTop - 3.0F, 3.15F, roundsInk, std::to_string(state.ammo));
@@ -200,6 +241,38 @@ void drawCombatSight(UiCanvas& canvas, std::string_view weaponId, float sightWei
     const float intensity = std::clamp((sightWeight - 0.98F) * 50.0F, 0.0F, 1.0F);
     canvas.rect({638.0F, 358.0F, 4.0F, 4.0F}, {1.0F, 0.20F, 0.045F, 0.22F * intensity});
     canvas.rect({639.0F, 359.0F, 2.0F, 2.0F}, {1.0F, 0.42F, 0.12F, intensity});
+}
+
+void drawConfirmedImpact(UiCanvas& canvas, ConfirmedImpact kind, float remaining, bool reducedMotion) {
+    if (!(remaining > 0.F) || !std::isfinite(remaining)) return;
+    // Sample the supplied clock directly. Re-rendering a snapshot cannot advance
+    // or restart the cue. Ease inward over the first third, fade over the last.
+    const float settle = std::clamp(3.F * remaining - 2.F, 0.F, 1.F);
+    const float fade = std::min(3.F * remaining, 1.F);
+    const float opacity = fade * fade * (3.F - 2.F * fade);
+    const float inner = reducedMotion ? 8.F : 7.F + 4.F * settle * settle;
+    const bool decisive = kind == ConfirmedImpact::Elimination;
+    const float outer = inner + (decisive ? 7.F : 5.F);
+    const UiColor ink = decisive ? UiColor{hudAmber[0], hudAmber[1], hudAmber[2], opacity}
+                                 : UiColor{1.F, .99F, .94F, opacity};
+    const UiColor shadow{.01F, .02F, .02F, .92F * opacity};
+    for (const float sx : {-1.F, 1.F}) {
+        for (const float sy : {-1.F, 1.F}) {
+            const float x = 640.F + sx * outer, y = 360.F + sy * outer;
+            const auto stroke = [&](float dx, float dy) {
+                const float startX = 640.F + sx * dx, startY = 360.F + sy * dy;
+                if (dx == outer) canvas.line(startX + 1.F, startY, x + 1.F, y, shadow);
+                else canvas.line(startX, startY + 1.F, x, y + 1.F, shadow);
+                canvas.line(startX, startY, x, y, ink);
+            };
+            stroke(inner, inner);
+            if (decisive) {
+                // Corner fins distinguish an elimination even in grayscale.
+                stroke(outer - 5.F, outer);
+                stroke(outer, outer - 5.F);
+            }
+        }
+    }
 }
 
 void drawMatchHud(UiCanvas& canvas, const MatchHudState& state, float textMagnification) {
@@ -263,19 +336,17 @@ void drawMatchHud(UiCanvas& canvas, const MatchHudState& state, float textMagnif
         if (!state.movement.empty()) {
             centered(640.0F, 406.0F, 1.05F, hudIris, state.movement);
         }
-        if (state.showHitMarkers && state.hitRemaining > 0.0F) {
-            const float remaining = std::clamp(state.hitRemaining, 0.0F, 1.0F);
-            auto hit = hudAmber;
-            hit[3] *= std::min(remaining * 3.0F, 1.0F);
-            const float inner = state.reducedMotion ? 8.0F : 7.0F + 3.0F * remaining;
-            for (const float sx : {-1.0F, 1.0F}) {
-                for (const float sy : {-1.0F, 1.0F}) {
-                    canvas.line(640.0F + sx * inner, 360.0F + sy * inner,
-                                640.0F + sx * (inner + 6.0F), 360.0F + sy * (inner + 6.0F), hit);
-                }
-            }
-        }
-        if (state.showHitMarkers && state.eliminationRemaining > 0.0F) {
+        if (state.interrupted || !state.showHitMarkers) return;
+        // GameAppMatch binds a 14-tick hit and a 42-tick score label. Compare
+        // their ages on the same timeline so a later hit never inherits a kill.
+        constexpr float impactTicks = 14.F, labelTicks = 42.F;
+        const float kill = showElimination(state)
+            ? (state.eliminationRemaining * labelTicks - (labelTicks - impactTicks)) / impactTicks : 0.F;
+        const float hit = std::isfinite(state.hitRemaining) ? state.hitRemaining : 0.F;
+        const bool decisive = kill > 0.F && kill + .0001F >= hit;
+        drawConfirmedImpact(canvas, decisive ? ConfirmedImpact::Elimination : ConfirmedImpact::Hit,
+                            decisive ? kill : hit, state.reducedMotion);
+        if (showElimination(state)) {
             const float opacity = std::clamp(4.0F * state.eliminationRemaining, 0.0F, 1.0F);
             constexpr float topEdge = 381.0F, textScale = 1.35F;
             const auto width = UiCanvas::measureText("ELIMINATION", textScale).width * textMagnification;
