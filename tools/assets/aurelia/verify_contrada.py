@@ -33,8 +33,12 @@ def require(ok, message):
 
 
 def verify_asset(root, style, row):
-    faces, dims, digest = EXPECTED[style]
     name = "env_aur_contrada_" + style
+    return verify_prop(root, name, row, EXPECTED[style], "tools/assets/aurelia/contrada.py")
+
+
+def verify_prop(root, name, row, expected, source):
+    faces, dims, digest = expected
     path = Path("assets/generated/aurelia") / (name + ".glb")
     data = (root / path).read_bytes()
     meta = json.loads((root / path.with_suffix(".metadata.json")).read_bytes())
@@ -45,7 +49,7 @@ def verify_asset(root, style, row):
         row["id"] == meta["id"] == name
         and row["kind"] == "mesh"
         and row["cooked"] == meta["export"] == path.as_posix()
-        and row["source"] == meta["source"] == "tools/assets/aurelia/contrada.py"
+        and row["source"] == meta["source"] == source
         and row["estimated_bytes"] == len(data)
         and row["streamable"]
         and "pbr" in row["tags"],

@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_logge_pittore",
+  "source": "tools/assets/aurelia/logge.py",
+  "export": "assets/generated/aurelia/env_aur_logge_pittore.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.06603,
+    0.95046,
+    0.36076
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 726,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "75f2e491f990affdba29ad57a5e2bdd9a113e9c659890bd64b72767b944a04b8"
+}
