@@ -46,23 +46,28 @@ class DevelopmentLaunch(unittest.TestCase):
 
     def test_release_shortcuts_match_clion(self):
         for label, name, editor, extra in [
-                ("Playtest", "Nemisis_Aurelia_Playtest", False, "--vulkan-smoke"),
-                ("Main Menu", "Nemisis_Main_Menu_Release", False, "--menu-flow-smoke-test"),
-                ("World Studio", "NovaCore_Aurelia_World_Studio", True, "--studio-probe --studio-smoke"),
-                ("Content Browser", "NovaCore_Aurelia_Content_Browser", True, "--studio-probe --studio-smoke")]:
+                ("NovaCore - Studio", "NovaCore_World_Editor", True, "--studio-probe --studio-smoke"),
+                ("Aurelia - Playtest", "Nemisis_Aurelia_Playtest", False, "--vulkan-smoke"),
+                ("Aurelia - Main Menu", "Nemisis_Main_Menu_Release", False, "--menu-flow-smoke-test"),
+                ("Aurelia - World Studio", "NovaCore_Aurelia_World_Studio", True, "--studio-probe --studio-smoke"),
+                ("Aurelia - Content Browser", "NovaCore_Aurelia_Content_Browser", True, "--studio-probe --studio-smoke")]:
             with self.subTest(label=label):
                 binary = "novacore_world_editor" if editor else "nemisis_game"
                 target = "nemisis_studio_dev" if editor else "nemisis_latest_dev"
                 args = self.config(name, target, binary)
                 app = f"build/{PRESET}/" + ("Novacore-Engine/" if editor else "") + binary + ".exe"
-                script = (ROOT / "Launch" / f"Aurelia - {label}.cmd").read_text(encoding="utf-8").splitlines()
+                script = (ROOT / "Launch" / f"{label}.cmd").read_text(encoding="utf-8").splitlines()
                 self.assertIn('pushd "%~dp0.." || exit /b 2', script)
                 self.assertIn(f'set "app={app}"', script)
                 self.assertIn('"%app%" ' + " ".join(args) + " %probe%", script)
                 self.assertIn(f'if /i "%~1"=="-Probe" set "probe={extra}"', script)
-                if label == "Main Menu":
+                if label == "NovaCore - Studio":
+                    self.assertTrue((ROOT / "configs/maps/nysa-sample-bay.world.json").is_file())
+                    self.assertEqual(args[args.index("--studio-layout") + 1], f"build/{PRESET}/{name}.ini")
+                    self.assertIn('if not exist "build/playtest-vulkan/nemisis_game.exe" goto missing', script)
+                if label == "Aurelia - Main Menu":
                     self.assertEqual(args, ["--game"])
-                if label == "Content Browser":
+                if label == "Aurelia - Content Browser":
                     self.assertEqual(args[args.index("--workspace") + 1], "content")
                     self.assertEqual(args[args.index("--map") + 1], "configs/maps/aurelia-study.world.json")
                     self.assertEqual(args[args.index("--asset-manifest") + 1], MANIFEST)
