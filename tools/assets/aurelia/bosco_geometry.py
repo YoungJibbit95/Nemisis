@@ -22,6 +22,7 @@ class Plant:
         self.species = plant["species"]
         self.rng = np.random.default_rng(plant["seed"])
         self.blocks = []
+        self.hedge_blades = []
         self.indices = []
         self.count = 0
         self.leaves = 0
@@ -183,6 +184,10 @@ class Plant:
         scale = np.array(size) / np.ptp(p, axis=0)
         p *= scale
         v[:, 3:6] = unit(v[:, 3:6] / scale)
+        if self.hedge_blades:
+            from bosco_hedge import dress_hedge
+
+            dress_hedge(v, self.hedge_blades, self.rng)
         return v, np.vstack(self.indices), self.leaves
 
 

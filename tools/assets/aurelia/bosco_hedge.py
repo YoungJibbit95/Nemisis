@@ -5,7 +5,16 @@ from arboreto_crowns import UP, unit
 
 
 def hedge_leaves(plant, start, end, across, width, normal, swatch):
-    """Keep the original tip envelope, leaf count and index-LOD convention."""
+    plant.hedge_blades.append(plant.count + 4 * np.arange(len(start)))
+    points, normals, uv = _folded(start, end, across, width, normal, swatch)
+    plant.append(
+        points, normals, uv,
+        np.arange(len(points))[:, None] * 4 + np.array([[0, 1, 2, 0, 2, 3]]),
+    )
+    plant.leaves += len(start)
+
+
+def _folded(start, end, across, width, normal, swatch):
     axis = end - start
     length = np.linalg.norm(axis, axis=1, keepdims=True)
     # Spatially coherent flushes rather than independent per-leaf confetti.
@@ -24,7 +33,7 @@ def hedge_leaves(plant, start, end, across, width, normal, swatch):
         axis=1,
     )
     # Retain broad canopy normals at the roots and local curvature at edges.
-    central = unit(0.61 * normal + 0.39 * face + UP * 0.06)
+    central = unit(0.53 * normal + 0.47 * face + UP * 0.06)
     normals = unit(
         np.stack(
             (normal, central + 0.26 * across, central - 0.13 * axis / length,
@@ -40,11 +49,105 @@ def hedge_leaves(plant, start, end, across, width, normal, swatch):
         (len(start), 4, 2),
     ).copy()
     uv[:, :, 1] = (uv[:, :, 1] + rows[:, None]) / 8
-    plant.append(
-        points, normals, uv,
-        np.arange(len(points))[:, None] * 4 + np.array([[0, 1, 2, 0, 2, 3]]),
-    )
-    plant.leaves += len(start)
+    # Match the winding to the face used for shading. Swap the shoulders
+    # together, leaving the two-triangle topology and LOD marker untouched.
+    reverse = np.sum(cross * face, axis=1) < 0
+    for data in (points, normals):
+        data[reverse] = data[reverse][:, [0, 3, 2, 1]]
+    return points, normals, uv
+
+
+_SHOOT_GRIDS = {0: (6, 12), 2: (14, 5)}
+# Each shoot has long outer blades, a shorter leader and a recessed lower leaf.
+_FAN_ANGLES = (-2.36, -1.05, 0.0, 1.05, 2.36)
+_FAN_REACH = (0.59, 1.0, 0.78, 1.0, 0.96)
+
+
+def _shoots(rng, extent, axis, sign):
+    """Stagger five-blade fans round the corners and between the longer boughs."""
+    height = extent[1]
+    cap = axis == 0
+    cols, levels = _SHOOT_GRIDS[axis]
+    normal = np.eye(3)[axis] * sign
+    tangent = np.cross(UP, normal)
+    col, level = np.indices((cols, levels)).reshape(2, -1)
+    count = len(col)
+    # Jitter groups as a unit, giving each bough a distinct angle and flush.
+    u = (col + rng.uniform(0.10, 0.90, count)) / cols
+    v = (level + rng.uniform(0.11, 0.89, count)) / levels
+    offset = (u - 0.5) * (0.65 if cap else 2.98)
+    # Spread the last tier towards the crown and curl a few lower tips
+    # towards the foot. The established middle sprays already overlap.
+    if cap:
+        y = (0.055 + 0.85 * v) * height
+    else:
+        y = np.interp(
+            v,
+            [0, 0.1, 0.3, 0.5, 0.7, 0.9, 1],
+            [0.066, 0.098, 0.29, 0.48, 0.71, 0.884, 0.918],
+        ) * height
+    outward = 1.49 if cap else 0.255
+    anchor = offset[:, None] * tangent + y[:, None] * UP + normal * outward
+    anchor = np.repeat(anchor, len(_FAN_ANGLES), axis=0)
+    # Roll the outer shoots around the arris instead of meeting at a seam.
+    splay = np.clip(offset / (0.36 if cap else 1.48), -1, 1)
+    aim = splay**3 * 0.86 + rng.uniform(-0.88, 0.88, count)
+    angle = np.repeat(aim, len(_FAN_ANGLES)) + np.tile(_FAN_ANGLES, count)
+    n = len(angle)
+    angle += rng.uniform(-0.32, 0.32, n)
+    radius = rng.uniform(0.195, 0.275, n)
+    lift = radius * np.cos(angle) + 0.025
+    # Bend the lowest and highest shoots back into the existing envelope.
+    lift = np.clip(lift, 0.104 - anchor[:, 1], height - 0.103 - anchor[:, 1])
+    forward = rng.uniform(0.174, 0.269, n) if cap else rng.uniform(0.204, 0.311, n)
+    delta = (radius * np.sin(angle))[:, None] * tangent + lift[:, None] * UP
+    delta += forward[:, None] * normal
+    # The width axis stays transverse to the midrib. Vary roll without
+    # turning the broad side of the leaf away from the face being screened.
+    across = unit(np.cross(delta, normal))
+    roll = rng.uniform(-0.66, 0.66, n)[:, None]
+    across = across * np.cos(roll) + unit(np.cross(delta, across)) * np.sin(roll)
+    reach = np.tile(_FAN_REACH, count)
+    delta *= reach[:, None]
+    width = rng.uniform(0.054, 0.089, n) * reach
+    shade = unit(normal + 0.51 * UP + 0.38 * unit(delta))
+    swatch = np.repeat(rng.integers(0, 6, count), len(_FAN_ANGLES))
+    return _folded(anchor, anchor + delta, across, width, shade, swatch)
+
+
+def dress_hedge(vertices, leaf_bases, rng):
+    """Replant buried foliage after scaling. Leave woody stems and blossoms intact."""
+    pos = vertices[:, :3]
+    lo, hi = pos.min(0), pos.max(0)
+    origin = (lo + hi) * 0.5
+    origin[1] = lo[1]
+    leaves = np.concatenate(leaf_bases)[:, None] + np.arange(4)
+    points = pos[leaves] - origin
+    # Only use leaves completely inside the dense heart of the hedge.
+    depth = np.abs(points).max(axis=1)
+    buried = np.flatnonzero((depth < [1.50, 1.57, 0.26]).all(axis=1))
+    # Trade the largest hidden blades first, preserving the smaller filler.
+    q = points[buried]
+    span = np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1])
+    buried = buried[np.argsort(-np.linalg.norm(span, axis=1), kind="stable")]
+    groups = sum(cols * levels for cols, levels in _SHOOT_GRIDS.values())
+    buried = buried[:2 * groups * len(_FAN_ANGLES)]
+    rng.shuffle(buried)
+    # Break up the long ranks with cool and warm patches on existing swatches.
+    x, y, z = points[:, 0].T
+    flush = np.sin(4.3 * x + 3.9 * y + 2.1 * np.sin(5.4 * y + z * 6.7))
+    rows = np.floor(vertices[leaves[:, 0], 7] * 8)
+    shift = np.clip(rows + np.rint(1.38 * flush), 0, 5) - rows
+    vertices[leaves, 7] += shift[:, None] / 8
+    for axis in _SHOOT_GRIDS:
+        for sign in (-1, 1):
+            p, normals, uv = _shoots(rng, hi - lo, axis, sign)
+            if len(buried) < len(p):
+                raise ValueError("Not enough interior leaves for hedge shoots")
+            group, buried = buried[:len(p)], buried[len(p):]
+            vertices[leaves[group]] = np.concatenate((p + origin, normals, uv), axis=-1)
+    if not (np.array_equal(pos.min(0), lo) and np.array_equal(pos.max(0), hi)):
+        raise ValueError("Hedge shoots changed the original bounds")
 
 
 def leaf_detail(strip, channel, species):
