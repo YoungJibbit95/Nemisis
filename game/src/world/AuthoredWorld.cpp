@@ -32,8 +32,11 @@ std::optional<std::string> buildAuthoredWorld(
     const assets::GameAssetCatalog& catalog, GreyboxWorld& out,
     const std::filesystem::path& projectRoot) {
     if (auto error = validateWorldDocument(doc)) return error;
-    if (doc.objects.size() > kAuthoredPlaytestObjectLimit)
-        return "Playtest object limit exceeded (" + std::to_string(kAuthoredPlaytestObjectLimit) + ")";
+    if (const auto count = doc.objects.size(); count > kAuthoredPlaytestObjectLimit) {
+        return "Playtest object limit exceeded: " + std::to_string(count) + " objects (maximum " +
+            std::to_string(kAuthoredPlaytestObjectLimit) + "). Remove at least " +
+            std::to_string(count - kAuthoredPlaytestObjectLimit) + " to play this map.";
+    }
     GreyboxWorld candidate;
     candidate.id = doc.id;
     candidate.authored = true;
