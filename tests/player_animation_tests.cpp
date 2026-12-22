@@ -719,6 +719,88 @@ void testWallJumpAimAndLandingContinuity() {
            "a fresh jump continues from the interrupted landing pose");
 }
 
+void testReadyRifleWallContacts() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    auto weapon = baseInput().weapon;
+    CharacterAnimationFrame pose{};
+    pose.wallRunAlpha = 1.F;
+    PlayerHandTargets targets{};
+    targets.projectRifleGrip = true;
+    for (bool turned : {false, true}) {
+        // A quick change of wall can leave the outgoing lean on the other side.
+        pose.wallRunLean = -1.F;
+        const novacore::math::Vec3 left = turned ? novacore::math::Vec3{0, 0, -1} :
+                                                    novacore::math::Vec3{1, 0, 0};
+        targets.armsWorld.at(0, 0) = left.x;
+        targets.armsWorld.at(2, 0) = left.z;
+        targets.armsWorld.at(0, 2) = -left.z;
+        targets.armsWorld.at(2, 2) = left.x;
+        const SupportWall rightWall{{}, {1, 2, 1}, left, 1.F};
+        const SupportWall leftWall{{}, {1, 2, 1}, left * -1.F, 1.F};
+        applyTraversalContacts(targets, pose, weapon, rightWall);
+        expect(!targets.supportWall, "the firing hand stays on the ready rifle before the trigger is pulled");
+        applyTraversalContacts(targets, pose, weapon, leftWall);
+        expect(targets.supportWall && targets.supportWall->weight == 1.F,
+               "the left hand still reaches a confirmed support wall");
+        pose.fireAlpha = 1.F;
+        applyTraversalContacts(targets, pose, weapon, leftWall);
+        expect(targets.allowWallWithdrawal && targets.supportWall && targets.supportWall->weight == 0.F,
+               "a shot on the last wall tick preserves the support hand return without adding a contact");
+        pose.fireAlpha = 0.F;
+        targets.projectRifleGrip = false;
+        applyTraversalContacts(targets, pose, weapon, rightWall);
+        expect(targets.supportWall && targets.supportWall->weight == 1.F,
+               "the existing two-sided wall pose remains available to other rigs");
+        targets.projectRifleGrip = true;
+    }
+
+    for (float side : {-1.F, 1.F}) {
+        pose.wallRunLean = side;
+        const auto atRest = evaluateProjectWeaponMotion(pose, weapon, weapons::WeaponClass::AssaultRifle, 0, 0);
+        const auto fired = evaluateProjectWeaponMotion(pose, weapon, weapons::WeaponClass::AssaultRifle, 0, 1);
+        expect(nearlyEqual(atRest.position.x, fired.position.x) && nearlyEqual(atRest.position.y, fired.position.y) &&
+               nearlyEqual(atRest.rollDegrees, fired.rollDegrees) && nearlyEqual(atRest.yawDegrees, fired.yawDegrees) &&
+               fired.position.z < atRest.position.z && fired.pitchDegrees < atRest.pitchDegrees,
+               "recoil starts immediately without unbanking the rifle or stepping sideways");
+    }
+}
+
+void testLandingLoadTransfer() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    CharacterAnimationState state{};
+    auto input = baseInput();
+    input.movementMode = movement::MovementMode::Airborne;
+    input.velocity = {0, -6, 3};
+    (void)evaluate(state, input, 15);
+    input.movementMode = movement::MovementMode::Grounded;
+    input.velocity = {5, 0, 0};
+    const auto contact = evaluate(state, input);
+    expect(hasCharacterAnimationEvent(contact, CharacterAnimationEvent::Land) &&
+           landingCompression(contact) > 0.F && landingCompression(contact) < .7F * contact.landAlpha,
+           "impact is immediate while the upper body retains part of its incoming motion");
+    const auto rifleHeight = [&](const CharacterAnimationFrame& pose) {
+        return evaluateProjectWeaponMotion(pose, input.weapon, weapons::WeaponClass::AssaultRifle, 0, 0).position.y;
+    };
+    auto withoutLoad = contact;
+    withoutLoad.landAlpha = 0.F;
+    const float impact = rifleHeight(withoutLoad) - rifleHeight(contact);
+    expect(impact > .001F && impact < .0025F, "the first tick transfers part of the load to the rifle");
+    const auto settled = evaluate(state, input, 8);
+    expect(nearlyEqual(landingCompression(settled), 1.F), "the hip-fire landing still reaches full compression");
+    input.adsHeld = true;
+    input.velocity.x = -5.F;
+    const auto reverse = evaluate(state, input);
+    expect(reverse.locomotionRight < -.9F && landingCompression(reverse) < reverse.landAlpha,
+           "the new heading takes effect immediately while aiming steadies the torso");
+    input.movementMode = movement::MovementMode::Airborne;
+    input.velocity.y = 6.F;
+    const auto leap = evaluate(state, input);
+    expect(hasCharacterAnimationEvent(leap, CharacterAnimationEvent::JumpStart) &&
+           landingCompression(leap) < landingCompression(reverse), "a new jump interrupts weight transfer");
+}
+
 void testTraversalTimingAndGripPriority() {
     using namespace nemisis::player;
     for (const int hz : {60, 120, 165, 240, 0}) {
@@ -749,6 +831,10 @@ void testTraversalTimingAndGripPriority() {
         elapsed = advanceWallWithdrawal(elapsed, dt, frame, false);
     }
     expect(nearlyEqual(remainingWallBraceWeight(elapsed), .5F), "elapsed time drives irregular withdrawal samples");
+    constexpr float halfGap = 1.5F / 60.F;
+    const float before = remainingWallBraceWeight(elapsed - halfGap);
+    const float after = remainingWallBraceWeight(elapsed + halfGap);
+    expect(before - after < .52F && before > after, "a three-tick catch-up bounds the middle of the hand return");
     for (auto action : {&CharacterAnimationFrame::adsAlpha, &CharacterAnimationFrame::fireAlpha,
                         &CharacterAnimationFrame::reloadAlpha, &CharacterAnimationFrame::mantleAlpha,
                         &CharacterAnimationFrame::equipLowerAlpha, &CharacterAnimationFrame::platformThrowAlpha,
@@ -763,6 +849,8 @@ void testTraversalTimingAndGripPriority() {
 } // namespace
 
 int main() {
+    testReadyRifleWallContacts();
+    testLandingLoadTransfer();
     testWallJumpAimAndLandingContinuity();
     testTraversalTimingAndGripPriority();
     testWallAndCastTiming();

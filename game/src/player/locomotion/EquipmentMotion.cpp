@@ -79,7 +79,7 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     const float gait = frame.stride01 * free * (1.0F - frame.airborneAlpha) * (1.0F - frame.slideAlpha);
     const float slide = frame.slideAlpha * free;
     const float jump = (frame.simulationTick ? frame.airborneCarry : airborneCarryTarget(frame)) * free;
-    const float land = frame.landAlpha * free;
+    const float land = landingCompression(frame) * free;
     const float mantle = frame.mantleReachAlpha * free;
     const float wall = frame.wallRunLean * free;
     // The NCAR's authored support contact is 41 cm ahead of the firing grip.
@@ -101,7 +101,10 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     const float footfall = std::cos(2.0F * phase + 0.14F * std::sin(phase)) * gait;
     const float available = 1.0F - std::max({shot, reloadWeight, equip});
     const float cast = frame.platformThrowAlpha * free * available;
-    const float bank = wall * available;
+    // Recoil is additive to the rifle's wall carry. Cancelling the bank on
+    // the shot tick would move both grips sideways and roll the sights.
+    const float bank = wall * (weaponClass == weapons::WeaponClass::AssaultRifle
+        ? 1.0F - std::max(reloadWeight, equip) : available);
     const float glide = slide * available;
     const float vibration = glide * frame.stride01 *
         (0.65F * std::sin(4.0F * phase) + 0.35F * std::sin(5.0F * phase + drift));
