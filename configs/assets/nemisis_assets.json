@@ -4467,7 +4467,7 @@
       "cooked": "assets/generated/aurelia/env_aur_bosco_lauro.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 1791300,
+      "estimated_bytes": 1788988,
       "tags": [
         "environment",
         "aurelia",
@@ -4493,7 +4493,7 @@
       "cooked": "assets/generated/aurelia/env_aur_bosco_biancospino.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 2095732,
+      "estimated_bytes": 2093320,
       "tags": [
         "environment",
         "aurelia",
