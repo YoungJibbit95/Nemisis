@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_pale_concrete_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_pale_concrete_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/Concrete046"
+  ],
+  "sha256": "338e8b3601ad47d0c99c08bce5b24ce1240e433b764681003a47dcd80842bb53",
+  "basecolor_sha256": "fc1d2f9fbfe92e2da6a6862357635a51f934629ae061ddde9482c6264337880b"
+}

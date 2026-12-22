@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_passeggio_panca",
+  "source": "tools/assets/aurelia/passeggio.py",
+  "export": "assets/generated/aurelia/env_aur_passeggio_panca.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.85,
+    1.01181,
+    0.64995
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 2208,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "c45722f0aaaeb6441767c8490d23ac0048a47da6b0927568588f1149440c49af"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_rione_rosa",
+  "source": "tools/assets/aurelia/rione.py",
+  "export": "assets/generated/aurelia/env_aur_rione_rosa.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    2.23999,
+    0.035,
+    2.23999
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 4096,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "d2c14826e7ef57c07e00d0d6f74c3b8edfb52ca01ca6de176df0472fe2e8daea"
+}

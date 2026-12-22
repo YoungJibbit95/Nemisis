@@ -26,14 +26,17 @@ if(NEMISIS_ENABLE_RMLUI)
         GIT_REPOSITORY https://github.com/mikke89/RmlUi.git
         GIT_TAG 58c751531f4c1a1eb2dc56f409b8e8a323a0c9ad)
     FetchContent_MakeAvailable(rmlui)
-    add_executable(nemisis_ui_showcase_tests tests/ui_showcase_tests.cpp tests/ui_showcase_benchmark.cpp
-        game/src/ui/UiShowcase.cpp game/src/ui/RmlRenderBridge.cpp game/src/ui/InterfaceFont.cpp game/src/input/InputBindings.cpp)
-    target_include_directories(nemisis_ui_showcase_tests PRIVATE game/include)
+    set(nemisis_gallery_sources
+        game/src/ui/UiTga.cpp game/src/ui/UiShowcase.cpp game/src/ui/RmlRenderBridge.cpp game/src/ui/InterfaceFont.cpp)
+    add_executable(nemisis_ui_showcase_tests
+        tests/ui_showcase_tests.cpp tests/ui_showcase_benchmark.cpp tests/ui_tga_tests.cpp
+        ${nemisis_gallery_sources} game/src/input/InputBindings.cpp)
+    target_include_directories(nemisis_ui_showcase_tests PRIVATE game/include game/src/ui)
     target_link_libraries(nemisis_ui_showcase_tests PRIVATE RmlUi::Core Freetype::Freetype Novacore::Engine)
     nemisis_copy_mingw_runtime(nemisis_ui_showcase_tests)
     add_test(NAME nemisis_ui_showcase_tests COMMAND nemisis_ui_showcase_tests)
     set_tests_properties(nemisis_ui_showcase_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" LABELS "ui;cpu")
-    foreach(ui_size IN ITEMS 1280x720 1920x1080 2560x1440)
+    foreach(ui_size IN ITEMS 1280x720 1920x1080 2560x1440 3440x1440 3840x2160)
         add_test(NAME nemisis_ui_vulkan_${ui_size}
             COMMAND ${CMAKE_COMMAND} "-DGAME_EXE=$<TARGET_FILE:nemisis_game>"
                 "-DGAME_ROOT=${CMAKE_CURRENT_SOURCE_DIR}" "-DUI_SIZE=${ui_size}"
@@ -42,7 +45,7 @@ if(NEMISIS_ENABLE_RMLUI)
     endforeach()
     target_link_libraries(nemisis_game PRIVATE RmlUi::Core Freetype::Freetype)
     target_compile_definitions(nemisis_game PRIVATE NEMISIS_HAS_RMLUI=1)
-    target_sources(nemisis_game PRIVATE game/src/ui/MenuArtwork.cpp game/src/ui/UiShowcase.cpp game/src/ui/RmlRenderBridge.cpp game/src/ui/InterfaceFont.cpp)
+    target_sources(nemisis_game PRIVATE game/src/ui/MenuArtwork.cpp ${nemisis_gallery_sources})
 else()
     target_compile_definitions(nemisis_game PRIVATE NEMISIS_HAS_RMLUI=0)
 endif()

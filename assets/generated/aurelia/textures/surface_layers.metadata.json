@@ -1,0 +1,183 @@
+{
+  "source": "tools/assets/aurelia/surface_layers.py",
+  "pixels": [
+    1024,
+    1024
+  ],
+  "color_space": "linear",
+  "normal": "RGB tangent XYZ, OpenGL +Y",
+  "orm": "RGB occlusion, roughness, metallic (zero)",
+  "rgba8_full_mip_bytes_per_image": 5592404,
+  "surfaces": [
+    {
+      "id": "tex_thd_aur_patterned_cobblestone_02_basecolor",
+      "basecolor_sha256": "0e568ef3d3ece025a33d345bf76511e4a5488efba95a4ae8791549f2de22c770",
+      "page": "https://polyhaven.com/a/patterned_cobblestone_02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "inputs": {
+        "nor_gl": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/patterned_cobblestone_02/patterned_cobblestone_02_nor_gl_2k.jpg",
+          "sha256": "cc6cb8304fd70f13c673d593af91211190599587bbd195ea15873053d5da277c"
+        },
+        "ao": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/patterned_cobblestone_02/patterned_cobblestone_02_ao_2k.jpg",
+          "sha256": "1709d9ab92b2480b6a64486c3c4e8339d5880a2cbd8426a15c6ea44934576301"
+        },
+        "rough": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/patterned_cobblestone_02/patterned_cobblestone_02_rough_2k.jpg",
+          "sha256": "52f30d65bc1d86714d6538684abfe8ebdd542cab853f7c78605848ea0af4c8c4"
+        }
+      },
+      "normal": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_patterned_cobblestone_02_basecolor.normal.png",
+        "bytes": 2296481,
+        "sha256": "46de6003644bd18856fa0e895415a0339b82bb11d2ad794bb9d4361a11db2eac"
+      },
+      "orm": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_patterned_cobblestone_02_basecolor.orm.png",
+        "bytes": 1380943,
+        "sha256": "e57f4b82f8377213695208e17a6a2d43dd682efa3e5f50d6e8fad9d35abb2f76"
+      }
+    },
+    {
+      "id": "tex_thd_aur_clay_plaster_basecolor",
+      "basecolor_sha256": "e7ed1892b319d8a1ddb8b95242cc8b9d627bd2a558ec107da174a463f3dbc561",
+      "page": "https://polyhaven.com/a/clay_plaster",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "inputs": {
+        "nor_gl": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_nor_gl_2k.jpg",
+          "sha256": "126f8d299022ed26fa70e0fa213d2b34db58e1f9aced1ee571902b575dced754"
+        },
+        "ao": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_ao_2k.jpg",
+          "sha256": "374987244b6599abc3ed1a672e9ac43254186ffa661a9d2f1a6dcf309082ef8f"
+        },
+        "rough": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_rough_2k.jpg",
+          "sha256": "56bb3e5a38f5d58227d53bde1b7423a72169511d491f2c057b5d6be153bef51a"
+        }
+      },
+      "normal": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_clay_plaster_basecolor.normal.png",
+        "bytes": 1711075,
+        "sha256": "a3e3bea91ca20f02b700dbdbe2d970559f0ba1a860255f006cdcf550b913792d"
+      },
+      "orm": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_clay_plaster_basecolor.orm.png",
+        "bytes": 960029,
+        "sha256": "324127cb23bab29427080ff732b3f6a2d4317a0d7ec69ef63e50427f6d71a276"
+      }
+    },
+    {
+      "id": "tex_thd_aur_marble_mosaic_tiles_basecolor",
+      "basecolor_sha256": "d853a543e869e38c257f270acb2ad7f181e6fd05bcd25b1ae57f9ca5f2840dac",
+      "page": "https://polyhaven.com/a/marble_mosaic_tiles",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "inputs": {
+        "nor_gl": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_mosaic_tiles/marble_mosaic_tiles_nor_gl_2k.jpg",
+          "sha256": "c64bbabdfc0e14b519f8a4c6882751f2b31f01c1cdb71c30969f2f605eeca29a"
+        },
+        "ao": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_mosaic_tiles/marble_mosaic_tiles_ao_2k.jpg",
+          "sha256": "570fba3595cc3953f71b6d695ab12ad33feb3b593cad276fc0825f723ba44d25"
+        },
+        "rough": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_mosaic_tiles/marble_mosaic_tiles_rough_2k.jpg",
+          "sha256": "fd7aaa733a510cadf27c0c0b347a50970a88f30d4aa4999c7df67cf766590798"
+        }
+      },
+      "normal": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_marble_mosaic_tiles_basecolor.normal.png",
+        "bytes": 1749804,
+        "sha256": "57c12e3ba04f61a262033d4008623fa6d82aee61ad02b6a8f3366625d022cd41"
+      },
+      "orm": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_marble_mosaic_tiles_basecolor.orm.png",
+        "bytes": 1650538,
+        "sha256": "baa80df7b154998a0bd69ca889b08df71f54c345e504ad7049e128aff79b536e"
+      }
+    },
+    {
+      "id": "tex_thd_aur_old_stone_wall_02_basecolor",
+      "basecolor_sha256": "e0f2d3a63ab21a33a88dbc58cf53a165d5c908ab8c18caf3aef709f25a925c07",
+      "page": "https://polyhaven.com/a/old_stone_wall_02",
+      "authors": {
+        "Charlotte Baglioni": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "inputs": {
+        "nor_gl": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall_02/old_stone_wall_02_nor_gl_2k.jpg",
+          "sha256": "1d48b89ad413e1f3b1fb3a5941d0b8fcbd896930aa289a6373013305d2814d66"
+        },
+        "ao": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall_02/old_stone_wall_02_ao_2k.jpg",
+          "sha256": "3883141d33059d019a63fa514d6e7677e9d761a1673508c76de65e8ff4e163f0"
+        },
+        "rough": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/old_stone_wall_02/old_stone_wall_02_rough_2k.jpg",
+          "sha256": "59cc58af7591ec1f9aa598277b6a7a9d23ef48d92be7c4260a90acbc5d86e871"
+        }
+      },
+      "normal": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_old_stone_wall_02_basecolor.normal.png",
+        "bytes": 2196825,
+        "sha256": "d91c3955c0aebfc5a2e4b394d02947f918928493c927d40c3c967c9319f848dd"
+      },
+      "orm": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_old_stone_wall_02_basecolor.orm.png",
+        "bytes": 1018413,
+        "sha256": "d5e00889f8c4acbe0db69e15fe90fa2b1c4f857dfa21c5d68a6e7529fe29982b"
+      }
+    },
+    {
+      "id": "tex_thd_aur_broken_brick_wall_basecolor",
+      "basecolor_sha256": "eb5ce41b37272e3f24e07514b8498002ab4fb0fb19a65a5ace7d977718ab453e",
+      "page": "https://polyhaven.com/a/broken_brick_wall",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "inputs": {
+        "nor_gl": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/broken_brick_wall/broken_brick_wall_nor_gl_2k.jpg",
+          "sha256": "fe0c21fadac6afc91585964f968d49e7b4c3c13a35104ae8c167895a2cbcbbb4"
+        },
+        "ao": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/broken_brick_wall/broken_brick_wall_ao_2k.jpg",
+          "sha256": "d54ff22e19ba538e873f1c1341b38b5d0f228427defa582c9ffb363560374438"
+        },
+        "rough": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/broken_brick_wall/broken_brick_wall_rough_2k.jpg",
+          "sha256": "f85c1e0ca3c0a9cd9d30db0cbaf069c7c9cafd13091538fe35c97b3bbba3ad9e"
+        }
+      },
+      "normal": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_broken_brick_wall_basecolor.normal.png",
+        "bytes": 2243711,
+        "sha256": "d7d4f901856de9a6b82e1e4a18c24f683ff1ba3007f9d93b33d2767b9aab8eb9"
+      },
+      "orm": {
+        "export": "assets/generated/aurelia/textures/tex_thd_aur_broken_brick_wall_basecolor.orm.png",
+        "bytes": 1290317,
+        "sha256": "e0d3f440126d5398e2b564fd822cb1c7f192f0de5ee356edc734060d25883a8e"
+      }
+    }
+  ]
+}

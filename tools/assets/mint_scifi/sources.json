@@ -1,0 +1,194 @@
+{
+  "provider": "Mint",
+  "creator": "Mint Modeler (AI-generated)",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "catalog": "https://mint.gg/free-3d-models/category/sci-fi/catalog.csv",
+  "retrieved": "2026-12-13",
+  "models": [
+    {
+      "id": "prop_mint_ray_pop",
+      "title": "Cartoon Ray Gun",
+      "page": "https://mint.gg/free-3d-models/cartoon-ray-gun",
+      "download": "https://cdn.mint.gg/owned-artifacts/4cf73bfdde69add4ab65a4ea5fbffac4b8fda201ca8add3c3d8fcf654dc72ade",
+      "license": "CC0-1.0",
+      "bytes": 1282792,
+      "sha256": "6b0bc71454a0502bea188adf5161089d0aa6f3b42d03765aac7b77998f42aefe",
+      "triangles": 19116,
+      "span_m": 0.52,
+      "tags": [
+        "ray",
+        "blaster",
+        "stylized"
+      ]
+    },
+    {
+      "id": "prop_mint_flux_blaster",
+      "title": "Sci-Fi Energy Blaster Pistol",
+      "page": "https://mint.gg/free-3d-models/sci-fi-energy-blaster-pistol",
+      "download": "https://cdn.mint.gg/owned-artifacts/676fe9d6453edbc4554edf02da210aad7d719a21542b5189988930d9fdc71f31",
+      "license": "CC0-1.0",
+      "bytes": 1678488,
+      "sha256": "94eb7ceb6f3e6eda9e6807842bd521ca3a7876122ffa5cb3d16d53d0c42aa2af",
+      "triangles": 19958,
+      "span_m": 0.62,
+      "tags": [
+        "energy",
+        "blaster",
+        "exhibit"
+      ]
+    },
+    {
+      "id": "prop_mint_ion_sword",
+      "title": "Sci-Fi Energy Sword",
+      "page": "https://mint.gg/free-3d-models/sci-fi-energy-sword",
+      "download": "https://cdn.mint.gg/owned-artifacts/65df3baeb74ed5042600700d612cd773df5d77d17a0d266792b48ad0d262c0d7",
+      "license": "CC0-1.0",
+      "bytes": 1385908,
+      "sha256": "eaa989b9b4a8b1951bf65524f89cb17cab0e37c50ba17e9bb8405627618d19e0",
+      "triangles": 19994,
+      "span_m": 1.22,
+      "tags": [
+        "energy",
+        "sword",
+        "stylized"
+      ]
+    },
+    {
+      "id": "prop_mint_phase_shield",
+      "title": "Sci-Fi Energy Shield",
+      "page": "https://mint.gg/free-3d-models/sci-fi-energy-shield",
+      "download": "https://cdn.mint.gg/owned-artifacts/fe6c751c03b88ba666f9e9bf12c5481a714d27a8af71a256578d2f98f8279cbb",
+      "license": "CC0-1.0",
+      "bytes": 1795692,
+      "sha256": "aeca9fe4ec2eb0a6bb6656dc69b410071156db06d11b95757393948b5b354f30",
+      "triangles": 18916,
+      "span_m": 1.05,
+      "tags": [
+        "energy",
+        "shield",
+        "exhibit"
+      ]
+    },
+    {
+      "id": "prop_mint_command_table",
+      "title": "Sci-Fi Command Table",
+      "page": "https://mint.gg/free-3d-models/sci-fi-command-table",
+      "download": "https://cdn.mint.gg/owned-artifacts/ed746902efc3fee42f5f92bf5444108906cc978193a145f6f1adc385522333fe",
+      "license": "CC0-1.0",
+      "bytes": 1701536,
+      "sha256": "28c15fe68670ad1b0179ea647125bfe388187598fdfe6c3a31cd838bb0ac8607",
+      "triangles": 19404,
+      "span_m": 1.86,
+      "tags": [
+        "console",
+        "table",
+        "command"
+      ]
+    },
+    {
+      "id": "prop_mint_holo_projector",
+      "title": "Sci-Fi Hologram Projector",
+      "page": "https://mint.gg/free-3d-models/sci-fi-hologram-projector",
+      "download": "https://cdn.mint.gg/owned-artifacts/66c3ba27934a8818b107b03717b0eb01f30165fcb8eaf1df0683274b19504b41",
+      "license": "CC0-1.0",
+      "bytes": 1729812,
+      "sha256": "38ba611d4f098d84b76846ab29a7964cff89f7d6466bf4447fb2e9329ea4a5ab",
+      "triangles": 18904,
+      "span_m": 0.72,
+      "tags": [
+        "projector",
+        "hologram"
+      ]
+    },
+    {
+      "id": "prop_mint_storage_locker",
+      "title": "Sci-Fi Storage Locker",
+      "page": "https://mint.gg/free-3d-models/sci-fi-storage-locker",
+      "download": "https://cdn.mint.gg/owned-artifacts/8e31c9576adcd843b4683150a467a95d1714ae9d2f84ef8c6341317780939ad8",
+      "license": "CC0-1.0",
+      "bytes": 1539684,
+      "sha256": "1a1e1b36396ae8ad472abc4532013b10a9c54ff598bc9927ddcfcdcab898558b",
+      "triangles": 19498,
+      "span_m": 1.93,
+      "tags": [
+        "furniture",
+        "locker"
+      ]
+    },
+    {
+      "id": "prop_mint_computer_terminal",
+      "title": "Sci-Fi Computer Terminal",
+      "page": "https://mint.gg/free-3d-models/sci-fi-computer-terminal",
+      "download": "https://cdn.mint.gg/owned-artifacts/2396d859e0d04135a156fd133f9af82da252cfcc16a6787080d3400effbe8030",
+      "license": "CC0-1.0",
+      "bytes": 2155744,
+      "sha256": "a934acfb0f7684df44c1c88c412ae270435ecdc705367a88daf98ec1916a05ce",
+      "triangles": 19760,
+      "span_m": 1.76,
+      "tags": [
+        "computer",
+        "terminal"
+      ]
+    },
+    {
+      "id": "prop_mint_server_rack",
+      "title": "Sci-Fi Server Rack",
+      "page": "https://mint.gg/free-3d-models/sci-fi-server-rack",
+      "download": "https://cdn.mint.gg/owned-artifacts/2549d8f38bcb95fcff873ab1134da0f1d58aa10eb68e0e3e8fdb9afe69017367",
+      "license": "CC0-1.0",
+      "bytes": 2478892,
+      "sha256": "46ce9f35ce1de0f0d0f25b8f85fb3d0eb2ac17698773401896d5bd35f60ceec5",
+      "triangles": 19776,
+      "span_m": 2.1,
+      "tags": [
+        "server",
+        "rack"
+      ]
+    },
+    {
+      "id": "prop_mint_cargo_crate",
+      "title": "Sci-Fi Cargo Crate",
+      "page": "https://mint.gg/free-3d-models/sci-fi-cargo-crate",
+      "download": "https://cdn.mint.gg/owned-artifacts/73097f93304f2a52aa08c81cead739ad58f9c63bf181d4fa994f280dcc753ee0",
+      "license": "CC0-1.0",
+      "bytes": 2141308,
+      "sha256": "a58c19758e8623941bcc03916df9020216a399190a2f4a1fc9c47e3536091c2d",
+      "triangles": 19016,
+      "span_m": 1.23,
+      "tags": [
+        "cargo",
+        "crate"
+      ]
+    },
+    {
+      "id": "prop_mint_antenna_dish",
+      "title": "Sci-Fi Antenna Dish",
+      "page": "https://mint.gg/free-3d-models/sci-fi-antenna-dish",
+      "download": "https://cdn.mint.gg/owned-artifacts/9052a3330e612fb4d4692b03bb46d77e53dfaccaf0a311647513eb7a2eb34326",
+      "license": "CC0-1.0",
+      "bytes": 2397500,
+      "sha256": "96df40c707ccc74844d556844c2e665b8401dd73ae16e1270aec2194bfdb32ad",
+      "triangles": 19396,
+      "span_m": 2.2,
+      "tags": [
+        "antenna",
+        "dish"
+      ]
+    },
+    {
+      "id": "prop_mint_teleporter_pad",
+      "title": "Sci-Fi Teleporter Pad",
+      "page": "https://mint.gg/free-3d-models/sci-fi-teleporter-pad",
+      "download": "https://cdn.mint.gg/owned-artifacts/3f6cf4cb5237c7c93642ff6a4a7a7695d38860de1ca464a08ad7ec8241ff172e",
+      "license": "CC0-1.0",
+      "bytes": 1530028,
+      "sha256": "12bc18863a23b339367b1a96c5353eb39de8c0f4078854483177754194a2d8da",
+      "triangles": 19060,
+      "span_m": 2.3,
+      "tags": [
+        "teleporter",
+        "pad"
+      ]
+    }
+  ]
+}

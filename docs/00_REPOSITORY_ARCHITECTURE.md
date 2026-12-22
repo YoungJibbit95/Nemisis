@@ -10,6 +10,10 @@ Nemisis is the game repository. It owns game-specific code, assets, tuning, move
 
 ## Boundaries
 
+The [game architecture plan](development/nexus/README.md) assigns gameplay,
+world, networking and Studio integration work to the owning systems. Each
+package links to its direct prerequisites and the relevant acceptance notes.
+
 - `game/include/nemisis`: public game-layer headers used inside this repository.
 - `game/src`: Nemisis game implementation and executable entrypoint.
 - `configs`: game tuning for movement, weapons, input, and modes.

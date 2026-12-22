@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_rusted_plates_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_rusted_plates_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/MetalPlates012"
+  ],
+  "sha256": "f71e9833b7d3d1974863668c481df0689d61dc3069bd1d0d5e939f3ccc483a25",
+  "basecolor_sha256": "51bb2dc68bdcdd121c21c560a828d9a138decef11bb4d3e7c29ed1d1951e8fd3"
+}

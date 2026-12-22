@@ -1,5 +1,6 @@
 #pragma once
 
+#include "nemisis/settings/GameSettings.hpp"
 #include "novacore/core/ConfigDocument.hpp"
 #include "novacore/render/Renderer.hpp"
 
@@ -45,10 +46,17 @@ struct DevRenderTuning final {
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     novacore::render::RenderHeightFog facilityHeightFog{};
 #endif
+    float rainFilm = 0.F;
+    float snowCover = 0.F;
 };
+
 
 [[nodiscard]] DevRenderTuning devRenderTuningFromConfig(
     const novacore::core::ConfigDocument& document,
     DevRenderTuning fallback = {});
+
+void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video);
+void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
+    bool showWorld, bool localSession, bool activeHdr = false);
 
 } // namespace nemisis::render

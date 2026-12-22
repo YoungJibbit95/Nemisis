@@ -1,4 +1,6 @@
 #include "nemisis/dev/GreyboxCollision.hpp"
+#include "nemisis/dev/WallRunSurface.hpp"
+#include "collision/RampWallResponse.hpp"
 
 #include "novacore/physics/CharacterController.hpp"
 
@@ -229,7 +231,20 @@ GreyboxCollisionResult resolveGreyboxPlayerCollision(
     result.ceilingHit = swept.ceilingHit;
     result.sweepPrimitiveId = swept.hitColliderId;
     result.groundKind = kindForPrimitiveId(world, resolved.groundColliderId, resolved.groundKind);
-    result.wallKind = kindForPrimitiveId(world, resolved.wallColliderId, resolved.wallKind);
+    result.wallKind = fallbackKindForPhysics(resolved.wallKind);
+    if (!resolved.wallColliderId.empty()) {
+        if (const auto* wall = findPrimitive(world, resolved.wallColliderId)) {
+            result.wallKind = wall->kind;
+            result.nearWallRunSurface = wall->blocksMovement && canRunAlongFace(
+                wall->kind, wall->center, wall->halfExtents, result.wallNormal, result.position.y);
+        } else if (!result.nearWallRunSurface) {
+            // Rotated Studio collision proxies have no matching greybox primitive.
+            const auto* box = physicsWorld.findStaticCollider(resolved.wallColliderId);
+            result.nearWallRunSurface = box && box->blocksMovement && box->velocity.lengthSquared() == 0.F &&
+                canRunAlongFace(result.wallKind, box->center, box->halfExtents, result.wallNormal,
+                                result.position.y, box->yawDegrees);
+        }
+    }
     result.sweepKind = kindForPrimitiveId(world, swept.hitColliderId, swept.hitKind);
     result.sweepStartPosition = swept.startPosition;
     result.requestedDisplacement = query.useSweep ? swept.desiredDisplacement : novacore::math::Vec3{};
@@ -272,6 +287,11 @@ novacore::math::Vec3 clipGreyboxVelocity(
         velocity.y = 0.0F;
     }
     if (collision.blocked && !(wallRunning && collision.nearWallRunSurface)) {
+        if (collision.onRamp && collision.grounded && collision.swept) {
+            // Rising along the support itself produces horizontal depenetration.
+            // Only a second, blocking surface may remove horizontal momentum.
+            return detail::clipRampWalls(velocity, collision);
+        }
         if (std::abs(collision.correction.x) > 0.0001F ||
             (collision.sweepHit && std::abs(collision.sweepNormal.x) > 0.50F)) {
             velocity.x = 0.0F;

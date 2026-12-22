@@ -7,8 +7,8 @@ import re
 import subprocess
 
 from studio_asset_placement import (
-    equivalent, field, find_editor, mesh_objects, press_widget, read, request_close,
-    save, shortcut, snapshot, wait_meshes, xdo,
+    equivalent, field, find_editor, latest_widgets, press_widget, read, request_close,
+    save, shortcut, snapshot, wait_for, wait_meshes, xdo,
 )
 
 GRAPHICS_ERROR = re.compile(r"Validation Error|ERROR / SPEC|VUID-|X Error of failed request")
@@ -23,9 +23,11 @@ def session(editor, game, source, target, log):
         proc = subprocess.Popen(args, stdout=stream, stderr=subprocess.STDOUT)
         try:
             wid = find_editor(proc, log)
-            meshes = mesh_objects(read(source))
+            objects = [] if source.suffix == ".map" else read(source)["objects"]
+            meshes = [(o.get("assetId", ""), o.get("textureAssetId", ""), o.get("textureTiling", 1))
+                      for o in objects if o["kind"] == "mesh" or o.get("textureAssetId")]
             if meshes:
-                wait_meshes(log, len(meshes), len({obj["assetId"] for obj in meshes}))
+                wait_meshes(log, len(meshes), len(set(meshes)))
             yield wid
             request_close(wid)
             assert proc.wait(timeout=20) == 0
@@ -45,6 +47,39 @@ def save_expected(wid, path, expected):
     save(wid, path, matches)
 
 
+def filtered_target(log, objects, identity):
+    # The target can already be visible before the search. Its row moves
+    # while the software renderer processes the queued keystrokes.
+    query = identity.lower()
+    matches = {"object." + obj["id"] for obj in objects
+               if query in obj["id"].lower() or query in obj.get("name", "").lower()}
+    visible = {key for key in latest_widgets(log) if key.startswith("object.")}
+    return "object." + identity in visible and visible <= matches
+
+
+def prototype_roundtrip(editor, game, source, out):
+    original = source.read_bytes()
+    saved, reopened = out / "edited.map", out / "reopened.map"
+    log = out / "edit.log"
+    with session(editor, game, source, saved, log) as wid:
+        press_widget(wid, log, "add-box")
+        shortcut("s", "Control_L")
+        wait_for(lambda: saved.exists() and saved.read_bytes() != original)
+        changed = saved.read_bytes()
+        shortcut("z", "Control_L")
+        shortcut("s", "Control_L")
+        wait_for(lambda: saved.read_bytes() == original)
+        shortcut("y", "Control_L")
+        shortcut("s", "Control_L")
+        wait_for(lambda: saved.read_bytes() == changed)
+    with session(editor, game, saved, reopened, out / "reopen.log"):
+        shortcut("s", "Control_L")
+        wait_for(lambda: reopened.exists() and reopened.read_bytes() == changed)
+    for mode in ("--check-map", "--vulkan-smoke"):
+        subprocess.run([game, "--map", reopened, mode], check=True, timeout=180)
+    assert source.read_bytes() == original
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("editor", "game", "map", "output"):
@@ -53,6 +88,9 @@ def main():
     editor, game, source = (p.resolve(strict=True) for p in (args.editor, args.game, args.map))
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
+    if source.suffix == ".map":
+        prototype_roundtrip(editor, game, source, out)
+        return
     saved, reopened = (out / name for name in ("edited.world.json", "reopened.world.json"))
     original = read(source)
     edited = copy.deepcopy(original)
@@ -64,6 +102,7 @@ def main():
     with session(editor, game, source, saved, log) as wid:
         press_widget(wid, log, "hierarchy-search", field=True)
         xdo("type", "--delay", 70, "--", identity)
+        wait_for(lambda: filtered_target(log, objects, identity))
         press_widget(wid, log, "object." + identity)
         field(wid, log, "transform.0." + identity, chosen["position"][0])
         save_expected(wid, saved, edited)

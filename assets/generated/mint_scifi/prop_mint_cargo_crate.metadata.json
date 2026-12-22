@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_cargo_crate",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_cargo_crate.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.2300000190734863,
+    0.7826039791107178,
+    0.7028055191040039
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 19016,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-cargo-crate"
+  ],
+  "sha256": "25a105cfb2d41402eaf2a4718430aeabf9e714585d583acf63dc2470da894040"
+}

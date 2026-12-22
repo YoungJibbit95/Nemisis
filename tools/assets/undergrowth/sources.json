@@ -1,0 +1,359 @@
+{
+  "sources": [
+    {
+      "source_key": "japanese-maple-tree",
+      "provider": "Mint",
+      "page": "https://mint.gg/free-3d-models/japanese-maple-tree",
+      "authors": {
+        "Mint Modeler": "AI-generated original"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": "japanese-maple-tree.glb",
+      "files": {
+        "japanese-maple-tree.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/1c21e5be4ea577525280f371417023c6eb07088da4c717f8d113534254d351df",
+          "bytes": 2909848,
+          "sha256": "fc869c25d0436fc1f9bc97ba6c649dde45ac5a7cd5c15080486cab6eaa813b5e"
+        }
+      },
+      "id": "env_under_mint_japanese_maple",
+      "span_m": 4.5,
+      "scale_axis": 1,
+      "texture_side": 2048,
+      "source_triangles": 18806,
+      "tags": [
+        "tree",
+        "maple",
+        "autumn"
+      ],
+      "isolated_ornament_fragments": [
+        {
+          "first_vertex": 22507,
+          "triangle_count": 66
+        },
+        {
+          "first_vertex": 22994,
+          "triangle_count": 32
+        },
+        {
+          "first_vertex": 23063,
+          "triangle_count": 4
+        }
+      ]
+    },
+    {
+      "source_key": "bristlecone-pine-tree",
+      "provider": "Mint",
+      "page": "https://mint.gg/free-3d-models/bristlecone-pine-tree",
+      "authors": {
+        "Mint Modeler": "AI-generated original"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": "bristlecone-pine-tree.glb",
+      "files": {
+        "bristlecone-pine-tree.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/9357e17901e9d5b5b98e0c722f12e9fee87ada8393e2fdc664708f11d87e900e",
+          "bytes": 3150976,
+          "sha256": "0b15688e9db1992056f5293f4f84b8e7075d0b0e7cd33e099e7e5ae326981950"
+        }
+      },
+      "id": "env_under_mint_bristlecone_pine",
+      "span_m": 6.4,
+      "scale_axis": 1,
+      "texture_side": 2048,
+      "source_triangles": 18814,
+      "tags": [
+        "tree",
+        "pine",
+        "conifer"
+      ]
+    },
+    {
+      "source_key": "autumn-yellow-birch-tree",
+      "provider": "Mint",
+      "page": "https://mint.gg/free-3d-models/autumn-yellow-birch-tree",
+      "authors": {
+        "Mint Modeler": "AI-generated original"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": "autumn-yellow-birch-tree.glb",
+      "files": {
+        "autumn-yellow-birch-tree.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/1eeaa02ab1f5bab13188695fb2bde1d719c4be6f978d4b9199c705e8f01fdfe0",
+          "bytes": 3715452,
+          "sha256": "477a515d42d8c47c8030b6be239e2c80efc76ddaa598c7f24abb089d7335bd7b"
+        }
+      },
+      "id": "env_under_mint_autumn_birch",
+      "span_m": 9.2,
+      "scale_axis": 1,
+      "texture_side": 2048,
+      "source_triangles": 19780,
+      "tags": [
+        "tree",
+        "birch",
+        "autumn"
+      ]
+    },
+    {
+      "source_key": "brown-porcini-mushroom",
+      "provider": "Mint",
+      "page": "https://mint.gg/free-3d-models/brown-porcini-mushroom",
+      "authors": {
+        "Mint Modeler": "AI-generated original"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": "brown-porcini-mushroom.glb",
+      "files": {
+        "brown-porcini-mushroom.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/d11d629acf5788e4e470cb3043401c7df93559197b3a94ccbe515fc6e357fb81",
+          "bytes": 1137604,
+          "sha256": "7f7c65f321c82e7dac9dc9b36897afd0ae9d2bbfceeedfacd8177b97dc6861c4"
+        }
+      },
+      "id": "env_under_mint_porcini",
+      "span_m": 0.16,
+      "scale_axis": 1,
+      "texture_side": 512,
+      "source_triangles": 19820,
+      "tags": [
+        "fungus",
+        "mushroom",
+        "forest-floor"
+      ]
+    },
+    {
+      "source_key": "tree-shelf-fungus-log",
+      "provider": "Mint",
+      "page": "https://mint.gg/free-3d-models/tree-shelf-fungus-log",
+      "authors": {
+        "Mint Modeler": "AI-generated original"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": "tree-shelf-fungus-log.glb",
+      "files": {
+        "tree-shelf-fungus-log.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/72becda5b8ed40465c470c038e302d40767d59714e94b6fb2920ad9a879c37c3",
+          "bytes": 2397800,
+          "sha256": "627f2e10ee048e6f8dc2ecd394417438b62a5795a8cd8aca71a331c3b5512cf1"
+        }
+      },
+      "id": "env_under_mint_shelf_fungus_log",
+      "span_m": 0.62,
+      "scale_axis": 1,
+      "texture_side": 1024,
+      "source_triangles": 19480,
+      "tags": [
+        "fungus",
+        "deadwood",
+        "forest-floor"
+      ]
+    },
+    {
+      "source_key": "holly-branch-with-berries",
+      "provider": "Mint",
+      "page": "https://mint.gg/free-3d-models/holly-branch-with-berries",
+      "authors": {
+        "Mint Modeler": "AI-generated original"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": "holly-branch-with-berries.glb",
+      "files": {
+        "holly-branch-with-berries.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/fc129765240dac79d676aa8f53701495afb96a9b43445e13d6106ea750c5ac78",
+          "bytes": 1619692,
+          "sha256": "5fa86863192c095a94eeee6d43bb22ba06afec3067b59af26c6774efbd9a2f4f"
+        }
+      },
+      "id": "env_under_mint_holly_berries",
+      "span_m": 0.48,
+      "scale_axis": -1,
+      "texture_side": 1024,
+      "source_triangles": 18782,
+      "tags": [
+        "plant",
+        "berry",
+        "holly"
+      ]
+    },
+    {
+      "source_key": "pine-cone",
+      "provider": "Mint",
+      "page": "https://mint.gg/free-3d-models/pine-cone",
+      "authors": {
+        "Mint Modeler": "AI-generated original"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": "pine-cone.glb",
+      "files": {
+        "pine-cone.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/d00c6190c101de6dcb6c764ac5a9938fcd75821d5f907dc7aa516bcf09ed5d6b",
+          "bytes": 1691140,
+          "sha256": "c1e237e4cf787245e5e5ea33cea343664c74a943ee770bb078df26ad6eab81d1"
+        }
+      },
+      "id": "env_under_mint_pine_cone",
+      "span_m": 0.115,
+      "scale_axis": -1,
+      "texture_side": 512,
+      "source_triangles": 19662,
+      "tags": [
+        "cone",
+        "pine",
+        "forest-floor"
+      ]
+    },
+    {
+      "source_key": "climbing-ivy-vine",
+      "provider": "Mint",
+      "page": "https://mint.gg/free-3d-models/climbing-ivy-vine",
+      "authors": {
+        "Mint Modeler": "AI-generated original"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "geometry": "climbing-ivy-vine.glb",
+      "files": {
+        "climbing-ivy-vine.glb": {
+          "url": "https://cdn.mint.gg/owned-artifacts/cb479f89cf2013dec589c0efacfb363c12da45ddd3f53aaf250bb9f171ed57f1",
+          "bytes": 2800944,
+          "sha256": "b6e3458286bd536d7d4765c0e3f0a042a118e86e18a1d47a00ee0225f56f7f45"
+        }
+      },
+      "id": "env_under_mint_ivy_trellis",
+      "span_m": 1.8,
+      "scale_axis": 1,
+      "texture_side": 1024,
+      "source_triangles": 18696,
+      "tags": [
+        "plant",
+        "ivy",
+        "trellis"
+      ]
+    },
+    {
+      "source_key": "shrub_03",
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/shrub_03",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "geometry": "shrub_03_2k.gltf",
+      "files": {
+        "shrub_03_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/shrub_03/shrub_03_2k.gltf",
+          "bytes": 7296,
+          "sha256": "68c6c0d1f0866a08ade5cdcd0e7db4c70416415c95e719d4ae38d119402d1fd4"
+        },
+        "textures/shrub_03_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_03/shrub_03_nor_gl_2k.jpg",
+          "bytes": 1526365,
+          "sha256": "d6ca015d7a283c772be266925fa4a4de6b133791c1f54a7606f6349f2fd9d451"
+        },
+        "textures/shrub_03_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_03/shrub_03_diff_2k.jpg",
+          "bytes": 1520137,
+          "sha256": "66290b6c5366dd0259f5a2a7d84deaac1dfe35f6be661c97752d98dbcdb427ed"
+        },
+        "textures/shrub_03_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/shrub_03/shrub_03_arm_2k.jpg",
+          "bytes": 1205240,
+          "sha256": "008b06b8dc1f49a4b38aa7c5b3fdd70754a66009645283fed921ddc178dab067"
+        },
+        "shrub_03.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_03/shrub_03.bin",
+          "bytes": 238684,
+          "sha256": "bf4df21e6d2a2bc5f00b4c9142f776171fe7da00cf960001825748067af542b6"
+        },
+        "textures/shrub_03_alpha_2k.png": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/shrub_03/shrub_03_alpha_2k.png",
+          "bytes": 183836,
+          "sha256": "250606877093a81e791cc52e434f271a843838e6bed460a1c88a1955f52af50c"
+        }
+      },
+      "alpha": {
+        "shrub_03": "textures/shrub_03_alpha_2k.png"
+      },
+      "recipes": [
+        {
+          "id": "env_under_ph_shrub_03_a",
+          "node": "shrub_03_a",
+          "triangle_budget": 25000
+        },
+        {
+          "id": "env_under_ph_shrub_03_c",
+          "node": "shrub_03_c",
+          "triangle_budget": 25000
+        }
+      ],
+      "source_class": "Textured Poly Haven model",
+      "tags": [
+        "plant",
+        "shrub",
+        "forest"
+      ]
+    },
+    {
+      "source_key": "dead_tree_trunk_02",
+      "provider": "Poly Haven",
+      "page": "https://polyhaven.com/a/dead_tree_trunk_02",
+      "authors": {
+        "Jenelle van Heerden": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "geometry": "dead_tree_trunk_02_2k.gltf",
+      "files": {
+        "dead_tree_trunk_02_2k.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/dead_tree_trunk_02/dead_tree_trunk_02_2k.gltf",
+          "bytes": 2849,
+          "sha256": "47699d11f00d22d5f87f8776f94c9f2516f839a0de9c5da80126b355200edd42"
+        },
+        "textures/dead_tree_trunk_02_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dead_tree_trunk_02/dead_tree_trunk_02_nor_gl_2k.jpg",
+          "bytes": 4920531,
+          "sha256": "c01134451c6610e3c9225f16d8da2080b0eaba4df137e2bf1a7980d7ce417f35"
+        },
+        "textures/dead_tree_trunk_02_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dead_tree_trunk_02/dead_tree_trunk_02_diff_2k.jpg",
+          "bytes": 3484654,
+          "sha256": "d5b928c12885249e5a5fbe13619ac9693a67f6196137cc9eadedd5a6b90a87de"
+        },
+        "textures/dead_tree_trunk_02_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/dead_tree_trunk_02/dead_tree_trunk_02_arm_2k.jpg",
+          "bytes": 2968937,
+          "sha256": "0be2e1a7c945090c385c7ae2636e6e6c341d4da14d741164b5cfe3080655331d"
+        },
+        "dead_tree_trunk_02.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/dead_tree_trunk_02/dead_tree_trunk_02.bin",
+          "bytes": 1974352,
+          "sha256": "2b1b7ca07d98396ddc1987e367dcff9734df16b62e997c14837512d134687ded"
+        }
+      },
+      "alpha": {},
+      "recipes": [
+        {
+          "id": "env_under_ph_dead_trunk_02",
+          "node": "dead_tree_trunk_02",
+          "triangle_budget": 85000
+        }
+      ],
+      "source_class": "Photogrammetry scan",
+      "tags": [
+        "deadwood",
+        "log",
+        "trunk"
+      ]
+    }
+  ]
+}

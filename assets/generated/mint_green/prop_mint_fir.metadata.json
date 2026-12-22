@@ -1,0 +1,32 @@
+{
+  "id": "prop_mint_fir",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_green/prop_mint_fir.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    3.827298164367676,
+    7.400000095367432,
+    3.8010735511779785
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "prop_mint_fir_lod0",
+    "prop_mint_fir_lod1",
+    "prop_mint_fir_lod2"
+  ],
+  "near_triangles": 19754,
+  "index_lod_triangles": [
+    13358,
+    6318
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/fir-tree"
+  ],
+  "sha256": "c4b5aad08a87b6ab50fa6556b059c6578a2ba49fe1fce1b6c8743269676046c2"
+}

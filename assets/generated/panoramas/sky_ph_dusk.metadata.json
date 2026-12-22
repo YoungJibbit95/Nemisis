@@ -1,0 +1,23 @@
+{
+  "id": "sky_ph_dusk",
+  "source": "tools/assets/cook_panoramas.py",
+  "export": "assets/generated/panoramas/sky_ph_dusk.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "sphere_center",
+  "dimensions_m": [
+    128,
+    128,
+    128
+  ],
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://polyhaven.com/a/qwantani_dusk_2_puresky"
+  ],
+  "sha256": "1a595d25f12d3fc04110f3cd3c65978c2469a151acce05885318db053470de05"
+}

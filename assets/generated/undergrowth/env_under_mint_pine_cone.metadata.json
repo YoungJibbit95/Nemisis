@@ -1,0 +1,58 @@
+{
+  "id": "env_under_mint_pine_cone",
+  "category": "environment",
+  "source": "https://mint.gg/free-3d-models/pine-cone",
+  "export": "assets/generated/undergrowth/env_under_mint_pine_cone.glb",
+  "generated_by": "tools/assets/undergrowth/cook.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.08585,
+    0.115,
+    0.08651
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/pine-cone"
+  ],
+  "source_class": "AI-generated Mint original",
+  "material_count": 1,
+  "sha256": "8847d77291527bb37fe192450e35bf01ba8959a4b3f0c1c8cc5fc21dcf67babd",
+  "bytes": 1024568,
+  "near_triangles": 19660,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      512,
+      512
+    ],
+    "orm.jpg": [
+      512,
+      512
+    ],
+    "normal.jpg": [
+      512,
+      512
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 4.0,
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 2,
+    "largest_component_fraction": 0.99186,
+    "components_with_at_least_30_triangles": 2,
+    "removed_isolated_triangles": 0
+  },
+  "tags": [
+    "cone",
+    "pine",
+    "forest-floor"
+  ]
+}

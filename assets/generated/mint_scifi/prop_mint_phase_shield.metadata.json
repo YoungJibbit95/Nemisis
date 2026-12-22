@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_phase_shield",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_phase_shield.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.6499478816986084,
+    1.0499999523162842,
+    0.13566850125789642
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 18916,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-energy-shield"
+  ],
+  "sha256": "ecde287ab0c3c674715ad814f43b7779b4629adcae9509673e0d3c5568eb20fa"
+}

@@ -5,6 +5,8 @@ add_library(nemisis_match STATIC
     game/src/dev/GreyboxCollision.cpp
     game/src/dev/GreyboxWorld.cpp
     game/src/movement/FacilityMotor.cpp
+    game/src/movement/surfaces/SlideDynamics.cpp
+    game/src/movement/abilities/HoloStep.cpp
     game/src/movement/MovementSystem.cpp
     game/src/player/PlayerView.cpp
     game/src/player/PlayerHealth.cpp
@@ -46,7 +48,7 @@ foreach(map IN ITEMS helion nysa)
     endforeach()
 endforeach()
 
-foreach(suite IN ITEMS match_rules match_codec match_lobby_timeout private_match)
+foreach(suite IN ITEMS match_rules match_codec match_lobby_timeout private_match slide_slope)
     add_executable(nemisis_${suite}_tests tests/${suite}_tests.cpp)
     target_link_libraries(nemisis_${suite}_tests PRIVATE nemisis_match)
     nemisis_copy_mingw_runtime(nemisis_${suite}_tests)
@@ -54,11 +56,25 @@ foreach(suite IN ITEMS match_rules match_codec match_lobby_timeout private_match
 endforeach()
 
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
+add_executable(nemisis_movement_trace
+    tools/movement_trace.cpp
+    game/src/movement/MovementConfig.cpp
+    game/src/player/locomotion/EquipmentMotion.cpp
+    game/src/player/PlayerAnimation.cpp)
+target_link_libraries(nemisis_movement_trace PRIVATE nemisis_match)
+nemisis_copy_mingw_runtime(nemisis_movement_trace)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME nemisis_movement_trace_routes
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/movement_trace_routes.py"
+            "$<TARGET_FILE:nemisis_movement_trace>" "${CMAKE_CURRENT_SOURCE_DIR}/configs/movement/player_movement.json")
     add_test(NAME nemisis_local_facility_duel
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_facility_duel.py"
             "$<TARGET_FILE:nemisis_game>")
     set_tests_properties(nemisis_local_facility_duel PROPERTIES TIMEOUT 40)
+    add_test(NAME nemisis_dedicated_facility_duel
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_facility_duel.py"
+            "$<TARGET_FILE:nemisis_game>" "$<TARGET_FILE:nemisis_match_server>")
+    set_tests_properties(nemisis_dedicated_facility_duel PROPERTIES TIMEOUT 40)
     add_test(NAME nemisis_hosted_match
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_match.py"
             "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE_DIR:nemisis_match_server>")

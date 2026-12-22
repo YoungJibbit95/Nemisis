@@ -6,6 +6,7 @@ bytes. Blender is needed for authoring, not for reproducible CI/runtime cook.
 """
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -16,6 +17,7 @@ from asset_readiness_check import gltf_node_local_matrix, mat4_multiply, mat4_tr
 from cook_operator_lods import append_observer_lods
 from cook_project_fps_candidate import runtime_player_frame
 from project_field_sleeves import fit_sleeves
+from project_iris import add_iris
 
 ROOT = Path(__file__).resolve().parents[2]
 POSE = ROOT / "assets/metadata/project_rifle_ready_pose.json"
@@ -411,6 +413,27 @@ def cook(candidate):
         "generated_by": "tools/assets/cook_project_rifle_ready.py",
     }
     outputs["rifle_ready.metadata.json"] = (json.dumps(metadata, indent=2) + "\n").encode()
+    # Keep the canonical Ready mesh for contact and animation regressions.
+    # Only the presentation override in this manifest selects the Iris variant.
+    iris = copy.deepcopy(doc)
+    payload = bytearray(binary)
+    art = Path("assets/generated/iris")
+    visual = add_iris(iris, payload, ROOT / art / "prop_iris_holographic_sight_finish.glb")
+    export = "project-fps-candidate/iris_ready.glb"
+    manifest["assets"][-1]["cooked"] = export
+    iris_metadata = {
+        **metadata,
+        "export": export,
+        "visual": visual,
+        "modifications": iris["asset"]["extras"]["iris"]["changes"],
+        "license": "original_project_asset + CC BY 4.0",
+        "credits": "assets/project_assets/iris/CREDITS.md",
+        "attribution": "Holographic Sight by vinish.dev, adapted for Nemisis",
+        "external_assets": ["https://vinish.dev/free-3d-models/ammo-scopes-and-attachments"],
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    }
+    outputs["iris_ready.glb"] = encode(iris, payload)
+    outputs["iris_ready.metadata.json"] = (json.dumps(iris_metadata, indent=2) + "\n").encode()
     outputs["ready_assets.json"] = (json.dumps(manifest, indent=2) + "\n").encode()
     return outputs
 

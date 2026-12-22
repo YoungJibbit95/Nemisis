@@ -1,0 +1,24 @@
+{
+  "id": "env_aur_arch",
+  "export": "assets/generated/aurelia/env_aur_arch.glb",
+  "source": "tools/assets/aurelia/stone.py",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.24,
+    4.3,
+    9.16
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 384,
+  "geometry": "Original Nemisis procedural geometry",
+  "material_asset": "tex_acg_limestone_check_basecolor",
+  "material_license": "CC0-1.0",
+  "material_sha256": "4cb2a14e060eb82a5ea854c2ebf47c01bdc966d35913114dc510a5e4b75c2f68",
+  "sha256": "306c643d22fce305ad3ac34bc5e02acf8080f5af13c124cf37a42c86f514a536"
+}

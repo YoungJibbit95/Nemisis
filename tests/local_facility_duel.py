@@ -6,11 +6,43 @@ import subprocess
 import sys
 
 
+DUEL_SECONDS = 20
+
+
+def check_lives(server, clients, result):
+    """Allow snapshot latency but require the same authoritative life on both clients."""
+    events = [line for line in server.splitlines() if line.startswith("MATCH_LIFE ")]
+    changes = [re.fullmatch(r"MATCH_LIFE actor=1 tick=(\d+) dead=([01])", line) for line in events]
+    assert all(changes) and [m[2] for m in changes] == ["1", "0", "1"], events
+    death, spawn, finish = (int(m[1]) for m in changes)
+    tick, remaining = map(int, result.split()[1:3])
+    assert 0 < death < spawn < finish == tick and spawn - death == 90, events
+    assert remaining > 0 and tick + remaining == DUEL_SECONDS * 60, result
+    for report in clients:
+        samples = [line for line in report.splitlines() if line.startswith("MATCH_OBSERVED_LIFE ")]
+        assert len(samples) == 3, report
+        for line, (start, end, life, score, dead) in zip(samples, (
+            (death, spawn, 0, 1, 1),
+            (spawn, finish, spawn, 1, 0),
+            (finish, finish + 1, spawn, 2, 1),
+        )):
+            sample = dict(item.split("=") for item in line.split()[1:])
+            seen = int(sample["tick"])
+            assert start <= seen < end and int(sample["spawn_tick"]) == life, (events, line)
+            assert int(sample["actor"]) == 1 and int(sample["dead"]) == dead, line
+            assert int(sample["score"]) == score and seen + int(sample["remaining"]) == DUEL_SECONDS * 60, line
+            hp = float(sample["hp"])
+            assert hp == 0 if dead else hp > 0, line
+
+
 def main():
     executable = sys.argv[1]
     with contextlib.ExitStack() as cleanup:
-        def start(flag):
-            proc = subprocess.Popen([executable, flag], text=True, stdout=subprocess.PIPE,
+        def start(program, *flags):
+            # POSIX communicate(timeout=...) drains the descriptor directly.
+            # A text/buffered readline can already hold MATCH_ROUND when the
+            # host writes it immediately after MATCH_LISTEN.
+            proc = subprocess.Popen([program, *flags], bufsize=0, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT)
             def finish():
                 if proc.poll() is None:
@@ -20,18 +52,23 @@ def main():
             cleanup.callback(finish)
             return proc
 
-        server = start("--match-test-server=0")
-        port_line = server.stdout.readline().strip()
+        host = sys.argv[2] if len(sys.argv) > 2 else executable
+        server = start(host, "--match-test-server=0", f"--round=outer-facility,duel,1,2,{DUEL_SECONDS}")
+        port_line = server.stdout.readline().decode("utf-8").strip()
         assert port_line.startswith("MATCH_LISTEN "), port_line
         port = int(port_line.split()[1])
-        clients = [start(f"--match-probe={port}") for _ in range(2)]
-        reports = [process.communicate(timeout=30)[0] for process in [*clients, server]]
+        clients = [start(executable, f"--match-probe={port}") for _ in range(2)]
+        reports = [process.communicate(timeout=30)[0].decode("utf-8") for process in [*clients, server]]
         for report in reports:
             print(report, end="")
         assert all(process.returncode == 0 for process in [*clients, server])
-        results = [next(line for line in report.splitlines() if line.startswith("MATCH_RESULT "))
-                   for report in reports]
+        result_lines = [[line for line in report.splitlines() if line.startswith("MATCH_RESULT ")]
+                        for report in reports]
+        assert all(len(lines) == 1 for lines in result_lines), result_lines
+        results = [lines[0] for lines in result_lines]
         assert results[0] == results[1] == results[2], results
+        assert "MATCH_ROUND outer-facility duel 1" in reports[2].splitlines(), reports[2]
+        check_lives(reports[2], reports[:2], results[0])
         # Winner, victim, ammo spent, processed command and arena position are
         # replicated separately. A pair of silent clients must fail this fixture.
         fields = list(map(float, results[0].split()[1:19]))
@@ -43,6 +80,7 @@ def main():
 
         observed_slots = set()
         for report in reports[:2]:
+            assert "MATCH_RULES outer-facility duel 1" in report.splitlines(), report
             predicted = re.search(r"MATCH_PREDICT slot=(\d) input=1 z=([-\d.]+)", report)
             assert predicted, report
             slot, z = predicted.groups()

@@ -4,36 +4,56 @@
     "root": "assets"
   },
   "assets": [
+    {"id": "tex_industrial_cladding", "kind": "texture", "cooked": "assets/source/textures/lore_industrial/cladding.jpg", "estimated_bytes": 623872, "tags": ["environment", "surface", "basecolor", "industrial", "cladding", "category:Textures/Metal"]},
+    {"id": "tex_industrial_enamel", "kind": "texture", "cooked": "assets/source/textures/lore_industrial/enamel.jpg", "estimated_bytes": 192267, "tags": ["environment", "surface", "basecolor", "industrial", "enamel", "category:Textures/Metal"]},
+    {"id": "tex_industrial_machined", "kind": "texture", "cooked": "assets/source/textures/lore_industrial/machined.jpg", "estimated_bytes": 179273, "tags": ["environment", "surface", "basecolor", "industrial", "machined", "category:Textures/Metal"]},
+    {"id": "tex_industrial_service_deck", "kind": "texture", "cooked": "assets/source/textures/lore_industrial/service_deck.jpg", "estimated_bytes": 1040008, "tags": ["environment", "surface", "basecolor", "industrial", "service", "deck", "category:Textures/Metal"]},
+    {"id": "tex_nature_rainforest_bark", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/bark.jpg", "estimated_bytes": 431873, "tags": ["environment", "surface", "basecolor", "nature", "rainforest", "bark", "category:Textures/Plants and wood"]},
+    {"id": "tex_nature_boreas_glacier_ice", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/boreas.jpg", "estimated_bytes": 144830, "tags": ["environment", "surface", "basecolor", "nature", "boreas", "glacier", "ice", "category:Textures/Stone and soil"]},
+    {"id": "tex_nature_leaf_lamina", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/foliage.jpg", "estimated_bytes": 298443, "tags": ["environment", "surface", "basecolor", "nature", "leaf", "lamina", "category:Textures/Plants and wood"]},
+    {"id": "tex_nature_kairon_basalt", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/kairon.jpg", "estimated_bytes": 203623, "tags": ["environment", "surface", "basecolor", "nature", "kairon", "basalt", "category:Textures/Stone and soil"]},
+    {"id": "tex_nature_khepra_sandstone", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/khepra.jpg", "estimated_bytes": 208689, "tags": ["environment", "surface", "basecolor", "nature", "khepra", "sandstone", "category:Textures/Stone and soil"]},
+    {"id": "tex_nature_nysa_mossy_forest_floor", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/nysa.jpg", "estimated_bytes": 233007, "tags": ["environment", "surface", "basecolor", "nature", "nysa", "mossy", "forest", "floor", "category:Textures/Stone and soil"]},
+    {"id": "tex_nature_nysa_canopy", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/nysa_canopy.jpg", "estimated_bytes": 987129, "tags": ["environment", "surface", "basecolor", "nature", "nysa", "canopy", "category:Textures/Plants and wood"]},
+    {"id": "tex_nature_nysa_rain_concrete", "kind": "texture", "cooked": "assets/source/textures/lore_surfaces/nysa_rain_concrete.jpg", "estimated_bytes": 749570, "tags": ["environment", "surface", "basecolor", "nature", "nysa", "rain", "concrete", "category:Textures/Architecture"]},
+    {"id": "tex_frontier_forest_floor_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/forest_floor_basecolor.png", "estimated_bytes": 503058, "tags": ["environment", "frontier", "surface", "basecolor", "category:Textures/Stone and soil"]},
+    {"id": "tex_frontier_heartwood_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/heartwood_basecolor.png", "estimated_bytes": 231278, "tags": ["environment", "frontier", "surface", "basecolor", "category:Textures/Plants and wood"]},
+    {"id": "tex_frontier_ironstone_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/ironstone_basecolor.png", "estimated_bytes": 453967, "tags": ["environment", "frontier", "surface", "basecolor", "category:Textures/Stone and soil"]},
+    {"id": "tex_frontier_rift_bark_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/rift_bark_basecolor.png", "estimated_bytes": 466338, "tags": ["environment", "frontier", "surface", "basecolor", "category:Textures/Plants and wood"]},
+    {"id": "tex_frontier_service_deck_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/service_deck_basecolor.png", "estimated_bytes": 125265, "tags": ["environment", "frontier", "surface", "basecolor", "category:Textures/Metal"]},
+    {"id": "tex_frontier_stratified_shale_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/stratified_shale_basecolor.png", "estimated_bytes": 439625, "tags": ["environment", "frontier", "surface", "basecolor", "category:Textures/Stone and soil"]},
+    {"id": "tex_frontier_wax_leaf_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/wax_leaf_basecolor.png", "estimated_bytes": 423901, "tags": ["environment", "frontier", "surface", "basecolor", "category:Textures/Plants and wood"]},
+    {"id": "tex_frontier_weathered_hull_basecolor", "kind": "texture", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/textures/weathered_hull_basecolor.png", "estimated_bytes": 210590, "tags": ["environment", "frontier", "surface", "basecolor", "category:Textures/Metal"]},
     {
       "id": "env_frontier_recorder_pod", "kind": "mesh",
       "source": "assets/source/blender/environments/env_frontier_recorder_pod.blend",
       "cooked": "assets/generated/frontier/env_frontier_recorder_pod.glb",
       "streamable": true, "priority": 50, "estimated_bytes": 927812,
-      "tags": ["environment", "frontier", "salvage", "prop"]
+      "tags": ["environment", "frontier", "salvage", "prop", "category:Props/Instruments"]
     },
-    {"id": "env_frontier_fan_tree", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_fan_tree.glb", "streamable": true, "priority": 44, "estimated_bytes": 2568920, "tags": ["environment", "frontier", "flora"]},
-    {"id": "env_frontier_wind_tree", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_wind_tree.glb", "streamable": true, "priority": 44, "estimated_bytes": 2789044, "tags": ["environment", "frontier", "flora"]},
-    {"id": "env_frontier_bare_snag", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_bare_snag.glb", "streamable": true, "priority": 44, "estimated_bytes": 1299780, "tags": ["environment", "frontier", "flora"]},
-    {"id": "env_frontier_river_sapling", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_river_sapling.glb", "streamable": true, "priority": 44, "estimated_bytes": 2444736, "tags": ["environment", "frontier", "flora"]},
-    {"id": "env_frontier_sword_fern", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_sword_fern.glb", "streamable": true, "priority": 44, "estimated_bytes": 1198732, "tags": ["environment", "frontier", "flora"]},
-    {"id": "env_frontier_broadleaf_cluster", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_broadleaf_cluster.glb", "streamable": true, "priority": 44, "estimated_bytes": 1210572, "tags": ["environment", "frontier", "flora"]},
-    {"id": "env_frontier_sedge_bank", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_sedge_bank.glb", "streamable": true, "priority": 44, "estimated_bytes": 1211308, "tags": ["environment", "frontier", "flora"]},
-    {"id": "env_frontier_fallen_trunk", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_fallen_trunk.glb", "streamable": true, "priority": 44, "estimated_bytes": 1962848, "tags": ["environment", "frontier", "flora"]},
-    {"id": "env_frontier_forest_floor_8m", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_forest_floor_8m.glb", "streamable": true, "priority": 44, "estimated_bytes": 1302008, "tags": ["environment", "frontier", "rock"]},
-    {"id": "env_frontier_shale_slab", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_shale_slab.glb", "streamable": true, "priority": 44, "estimated_bytes": 1271272, "tags": ["environment", "frontier", "rock"]},
-    {"id": "env_frontier_split_boulders", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_split_boulders.glb", "streamable": true, "priority": 44, "estimated_bytes": 1305760, "tags": ["environment", "frontier", "rock"]},
-    {"id": "env_frontier_scree_patch", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_scree_patch.glb", "streamable": true, "priority": 44, "estimated_bytes": 1478136, "tags": ["environment", "frontier", "rock"]},
-    {"id": "env_frontier_ironstone_spire", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_ironstone_spire.glb", "streamable": true, "priority": 44, "estimated_bytes": 1309764, "tags": ["environment", "frontier", "rock"]},
-    {"id": "env_frontier_cliff_buttress", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_cliff_buttress.glb", "streamable": true, "priority": 44, "estimated_bytes": 1305760, "tags": ["environment", "frontier", "rock"]},
-    {"id": "env_frontier_deck_tile_4m", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_deck_tile_4m.glb", "streamable": true, "priority": 44, "estimated_bytes": 470700, "tags": ["environment", "frontier", "salvage"]},
-    {"id": "env_frontier_hull_wall_4m", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_hull_wall_4m.glb", "streamable": true, "priority": 44, "estimated_bytes": 741192, "tags": ["environment", "frontier", "salvage"]},
-    {"id": "env_frontier_hull_wall_8m", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_hull_wall_8m.glb", "streamable": true, "priority": 44, "estimated_bytes": 751280, "tags": ["environment", "frontier", "salvage"]},
-    {"id": "env_frontier_jersey_barrier", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_jersey_barrier.glb", "streamable": true, "priority": 44, "estimated_bytes": 741200, "tags": ["environment", "frontier", "salvage"]},
-    {"id": "env_frontier_pressure_portal", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_pressure_portal.glb", "streamable": true, "priority": 44, "estimated_bytes": 741160, "tags": ["environment", "frontier", "salvage"]},
-    {"id": "env_frontier_broken_wing", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_broken_wing.glb", "streamable": true, "priority": 44, "estimated_bytes": 736144, "tags": ["environment", "frontier", "salvage"]},
-    {"id": "env_frontier_drive_collar", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_drive_collar.glb", "streamable": true, "priority": 44, "estimated_bytes": 851120, "tags": ["environment", "frontier", "salvage"]},
-    {"id": "env_frontier_keel_section", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_keel_section.glb", "streamable": true, "priority": 44, "estimated_bytes": 753708, "tags": ["environment", "frontier", "salvage"]},
-    {"id": "env_frontier_heat_exchanger", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_heat_exchanger.glb", "streamable": true, "priority": 44, "estimated_bytes": 766032, "tags": ["environment", "frontier", "salvage"]},
+    {"id": "env_frontier_fan_tree", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_fan_tree.glb", "streamable": true, "priority": 44, "estimated_bytes": 2568920, "tags": ["environment", "frontier", "flora", "category:Nature/Trees"]},
+    {"id": "env_frontier_wind_tree", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_wind_tree.glb", "streamable": true, "priority": 44, "estimated_bytes": 2789044, "tags": ["environment", "frontier", "flora", "category:Nature/Trees"]},
+    {"id": "env_frontier_bare_snag", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_bare_snag.glb", "streamable": true, "priority": 44, "estimated_bytes": 1299780, "tags": ["environment", "frontier", "flora", "category:Nature/Trees"]},
+    {"id": "env_frontier_river_sapling", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_river_sapling.glb", "streamable": true, "priority": 44, "estimated_bytes": 2444736, "tags": ["environment", "frontier", "flora", "category:Nature/Trees"]},
+    {"id": "env_frontier_sword_fern", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_sword_fern.glb", "streamable": true, "priority": 44, "estimated_bytes": 1198732, "tags": ["environment", "frontier", "flora", "category:Nature/Plants"]},
+    {"id": "env_frontier_broadleaf_cluster", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_broadleaf_cluster.glb", "streamable": true, "priority": 44, "estimated_bytes": 1210572, "tags": ["environment", "frontier", "flora", "category:Nature/Plants"]},
+    {"id": "env_frontier_sedge_bank", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_sedge_bank.glb", "streamable": true, "priority": 44, "estimated_bytes": 1211308, "tags": ["environment", "frontier", "flora", "category:Nature/Grass"]},
+    {"id": "env_frontier_fallen_trunk", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_fallen_trunk.glb", "streamable": true, "priority": 44, "estimated_bytes": 1962848, "tags": ["environment", "frontier", "flora", "category:Nature/Logs and roots"]},
+    {"id": "env_frontier_forest_floor_8m", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_forest_floor_8m.glb", "streamable": true, "priority": 44, "estimated_bytes": 1302008, "tags": ["environment", "frontier", "rock", "category:Surfaces/Forest floor"]},
+    {"id": "env_frontier_shale_slab", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_shale_slab.glb", "streamable": true, "priority": 44, "estimated_bytes": 1271272, "tags": ["environment", "frontier", "rock", "category:Nature/Rocks"]},
+    {"id": "env_frontier_split_boulders", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_split_boulders.glb", "streamable": true, "priority": 44, "estimated_bytes": 1305760, "tags": ["environment", "frontier", "rock", "category:Nature/Rocks"]},
+    {"id": "env_frontier_scree_patch", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_scree_patch.glb", "streamable": true, "priority": 44, "estimated_bytes": 1478136, "tags": ["environment", "frontier", "rock", "category:Nature/Rocks"]},
+    {"id": "env_frontier_ironstone_spire", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_ironstone_spire.glb", "streamable": true, "priority": 44, "estimated_bytes": 1309764, "tags": ["environment", "frontier", "rock", "category:Nature/Rocks"]},
+    {"id": "env_frontier_cliff_buttress", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_cliff_buttress.glb", "streamable": true, "priority": 44, "estimated_bytes": 1305760, "tags": ["environment", "frontier", "rock", "category:Nature/Rocks"]},
+    {"id": "env_frontier_deck_tile_4m", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_deck_tile_4m.glb", "streamable": true, "priority": 44, "estimated_bytes": 470700, "tags": ["environment", "frontier", "salvage", "category:Surfaces/Metal panels"]},
+    {"id": "env_frontier_hull_wall_4m", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_hull_wall_4m.glb", "streamable": true, "priority": 44, "estimated_bytes": 741192, "tags": ["environment", "frontier", "salvage", "category:Buildings/Walls"]},
+    {"id": "env_frontier_hull_wall_8m", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_hull_wall_8m.glb", "streamable": true, "priority": 44, "estimated_bytes": 751280, "tags": ["environment", "frontier", "salvage", "category:Buildings/Walls"]},
+    {"id": "env_frontier_jersey_barrier", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_jersey_barrier.glb", "streamable": true, "priority": 44, "estimated_bytes": 741200, "tags": ["environment", "frontier", "salvage", "category:Props/Barriers"]},
+    {"id": "env_frontier_pressure_portal", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_pressure_portal.glb", "streamable": true, "priority": 44, "estimated_bytes": 741160, "tags": ["environment", "frontier", "salvage", "category:Buildings/Doors"]},
+    {"id": "env_frontier_broken_wing", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_broken_wing.glb", "streamable": true, "priority": 44, "estimated_bytes": 736144, "tags": ["environment", "frontier", "salvage", "category:Props/Wreckage"]},
+    {"id": "env_frontier_drive_collar", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_drive_collar.glb", "streamable": true, "priority": 44, "estimated_bytes": 851120, "tags": ["environment", "frontier", "salvage", "category:Props/Wreckage"]},
+    {"id": "env_frontier_keel_section", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_keel_section.glb", "streamable": true, "priority": 44, "estimated_bytes": 753708, "tags": ["environment", "frontier", "salvage", "category:Props/Wreckage"]},
+    {"id": "env_frontier_heat_exchanger", "kind": "mesh", "source": "tools/assets/cook_frontier_kit.py", "cooked": "assets/generated/frontier/env_frontier_heat_exchanger.glb", "streamable": true, "priority": 44, "estimated_bytes": 766032, "tags": ["environment", "frontier", "salvage", "category:Props/Wreckage"]},
     {
       "id": "env_nysa_spectrometer_01",
       "kind": "mesh",
@@ -42,7 +62,7 @@
       "streamable": true,
       "priority": 48,
       "estimated_bytes": 4617576,
-      "tags": ["environment", "nysa", "laboratory"]
+      "tags": ["environment", "nysa", "laboratory", "category:Props/Instruments"]
     },
     {
       "id": "env_nysa_lab_portal_01",
@@ -52,7 +72,7 @@
       "streamable": true,
       "priority": 48,
       "estimated_bytes": 3162432,
-      "tags": ["environment", "nysa", "laboratory"]
+      "tags": ["environment", "nysa", "laboratory", "category:Buildings/Doors"]
     },
     {
       "id": "env_nysa_sample_vault_01",
@@ -62,7 +82,7 @@
       "streamable": true,
       "priority": 48,
       "estimated_bytes": 3668592,
-      "tags": ["environment", "nysa", "laboratory"]
+      "tags": ["environment", "nysa", "laboratory", "category:Props/Instruments"]
     },
     {
       "id": "map_nysa_interceptor",
@@ -76,7 +96,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "interceptor"
+        "interceptor", "category:Props/Wreckage"
       ]
     },
     {
@@ -91,7 +111,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "atmos"
+        "atmos", "category:Levels/Atmosphere"
       ]
     },
     {
@@ -106,7 +126,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "field_far"
+        "field_far", "category:Levels/Vegetation"
       ]
     },
     {
@@ -121,7 +141,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "field_near"
+        "field_near", "category:Levels/Vegetation"
       ]
     },
     {
@@ -136,7 +156,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "salvage_far"
+        "salvage_far", "category:Levels/Salvage"
       ]
     },
     {
@@ -151,7 +171,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "salvage_near"
+        "salvage_near", "category:Levels/Salvage"
       ]
     },
     {
@@ -166,7 +186,7 @@
         "environment",
         "lore_map",
         "helion",
-        "atmos"
+        "atmos", "category:Levels/Atmosphere"
       ]
     },
     {
@@ -181,7 +201,7 @@
         "environment",
         "lore_map",
         "helion",
-        "field_far"
+        "field_far", "category:Levels/Vegetation"
       ]
     },
     {
@@ -196,7 +216,7 @@
         "environment",
         "lore_map",
         "helion",
-        "field_near"
+        "field_near", "category:Levels/Vegetation"
       ]
     },
     {
@@ -211,7 +231,7 @@
         "environment",
         "lore_map",
         "helion",
-        "salvage_far"
+        "salvage_far", "category:Levels/Salvage"
       ]
     },
     {
@@ -226,7 +246,7 @@
         "environment",
         "lore_map",
         "helion",
-        "salvage_near"
+        "salvage_near", "category:Levels/Salvage"
       ]
     },
     {
@@ -241,7 +261,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "atmos"
+        "atmos", "category:Levels/Atmosphere"
       ]
     },
     {
@@ -256,7 +276,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "field_far"
+        "field_far", "category:Levels/Vegetation"
       ]
     },
     {
@@ -271,7 +291,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "field_near"
+        "field_near", "category:Levels/Vegetation"
       ]
     },
     {
@@ -286,7 +306,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "salvage_far"
+        "salvage_far", "category:Levels/Salvage"
       ]
     },
     {
@@ -301,7 +321,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "salvage_near"
+        "salvage_near", "category:Levels/Salvage"
       ]
     },
     {
@@ -316,7 +336,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "atmos"
+        "atmos", "category:Levels/Atmosphere"
       ]
     },
     {
@@ -331,7 +351,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "field_far"
+        "field_far", "category:Levels/Vegetation"
       ]
     },
     {
@@ -346,7 +366,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "field_near"
+        "field_near", "category:Levels/Vegetation"
       ]
     },
     {
@@ -361,7 +381,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "salvage_far"
+        "salvage_far", "category:Levels/Salvage"
       ]
     },
     {
@@ -376,7 +396,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "salvage_near"
+        "salvage_near", "category:Levels/Salvage"
       ]
     },
     {
@@ -391,7 +411,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "atmos"
+        "atmos", "category:Levels/Atmosphere"
       ]
     },
     {
@@ -406,7 +426,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "field_far"
+        "field_far", "category:Levels/Vegetation"
       ]
     },
     {
@@ -421,7 +441,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "field_near"
+        "field_near", "category:Levels/Vegetation"
       ]
     },
     {
@@ -436,7 +456,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "salvage_far"
+        "salvage_far", "category:Levels/Salvage"
       ]
     },
     {
@@ -451,7 +471,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "salvage_near"
+        "salvage_near", "category:Levels/Salvage"
       ]
     },
     {
@@ -466,7 +486,7 @@
         "environment",
         "lore_map",
         "orison",
-        "atmos"
+        "atmos", "category:Levels/Atmosphere"
       ]
     },
     {
@@ -481,7 +501,7 @@
         "environment",
         "lore_map",
         "orison",
-        "salvage_far"
+        "salvage_far", "category:Levels/Salvage"
       ]
     },
     {
@@ -496,7 +516,7 @@
         "environment",
         "lore_map",
         "orison",
-        "salvage_near"
+        "salvage_near", "category:Levels/Salvage"
       ]
     },
     {
@@ -511,7 +531,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "atmos"
+        "atmos", "category:Levels/Atmosphere"
       ]
     },
     {
@@ -526,7 +546,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "salvage_far"
+        "salvage_far", "category:Levels/Salvage"
       ]
     },
     {
@@ -541,7 +561,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "salvage_near"
+        "salvage_near", "category:Levels/Salvage"
       ]
     },
     {
@@ -556,7 +576,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "night_lights"
+        "night_lights", "category:Levels/Night lights"
       ]
     },
     {
@@ -571,7 +591,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "sky_night"
+        "sky_night", "category:Skies/Night"
       ]
     },
     {
@@ -586,7 +606,7 @@
         "environment",
         "lore_map",
         "helion",
-        "night_lights"
+        "night_lights", "category:Levels/Night lights"
       ]
     },
     {
@@ -601,7 +621,7 @@
         "environment",
         "lore_map",
         "helion",
-        "sky_night"
+        "sky_night", "category:Skies/Night"
       ]
     },
     {
@@ -616,7 +636,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "night_lights"
+        "night_lights", "category:Levels/Night lights"
       ]
     },
     {
@@ -631,7 +651,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "sky_night"
+        "sky_night", "category:Skies/Night"
       ]
     },
     {
@@ -646,7 +666,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "night_lights"
+        "night_lights", "category:Levels/Night lights"
       ]
     },
     {
@@ -661,7 +681,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "sky_night"
+        "sky_night", "category:Skies/Night"
       ]
     },
     {
@@ -676,7 +696,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "night_lights"
+        "night_lights", "category:Levels/Night lights"
       ]
     },
     {
@@ -691,7 +711,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "sky_night"
+        "sky_night", "category:Skies/Night"
       ]
     },
     {
@@ -706,7 +726,7 @@
         "environment",
         "lore_map",
         "orison",
-        "night_lights"
+        "night_lights", "category:Levels/Night lights"
       ]
     },
     {
@@ -721,7 +741,7 @@
         "environment",
         "lore_map",
         "orison",
-        "sky_night"
+        "sky_night", "category:Skies/Night"
       ]
     },
     {
@@ -736,7 +756,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "night_lights"
+        "night_lights", "category:Levels/Night lights"
       ]
     },
     {
@@ -751,7 +771,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "sky_night"
+        "sky_night", "category:Skies/Night"
       ]
     },
     {
@@ -766,7 +786,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "sky"
+        "sky", "category:Skies/Day"
       ]
     },
     {
@@ -781,7 +801,7 @@
         "environment",
         "lore_map",
         "helion",
-        "sky"
+        "sky", "category:Skies/Day"
       ]
     },
     {
@@ -796,7 +816,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "sky"
+        "sky", "category:Skies/Day"
       ]
     },
     {
@@ -811,7 +831,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "sky"
+        "sky", "category:Skies/Day"
       ]
     },
     {
@@ -826,7 +846,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "sky"
+        "sky", "category:Skies/Day"
       ]
     },
     {
@@ -841,7 +861,7 @@
         "environment",
         "lore_map",
         "orison",
-        "sky"
+        "sky", "category:Skies/Day"
       ]
     },
     {
@@ -856,7 +876,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "sky"
+        "sky", "category:Skies/Day"
       ]
     },
     {
@@ -871,7 +891,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "prop_far"
+        "prop_far", "category:Levels/Scenery"
       ]
     },
     {
@@ -886,7 +906,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "prop_near"
+        "prop_near", "category:Levels/Scenery"
       ]
     },
     {
@@ -901,7 +921,7 @@
         "environment",
         "lore_map",
         "helion",
-        "prop_far"
+        "prop_far", "category:Levels/Scenery"
       ]
     },
     {
@@ -916,7 +936,7 @@
         "environment",
         "lore_map",
         "helion",
-        "prop_near"
+        "prop_near", "category:Levels/Scenery"
       ]
     },
     {
@@ -931,7 +951,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "prop_far"
+        "prop_far", "category:Levels/Scenery"
       ]
     },
     {
@@ -946,7 +966,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "prop_near"
+        "prop_near", "category:Levels/Scenery"
       ]
     },
     {
@@ -961,7 +981,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "prop_far"
+        "prop_far", "category:Levels/Scenery"
       ]
     },
     {
@@ -976,7 +996,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "prop_near"
+        "prop_near", "category:Levels/Scenery"
       ]
     },
     {
@@ -991,7 +1011,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "prop_far"
+        "prop_far", "category:Levels/Scenery"
       ]
     },
     {
@@ -1006,7 +1026,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "prop_near"
+        "prop_near", "category:Levels/Scenery"
       ]
     },
     {
@@ -1021,7 +1041,7 @@
         "environment",
         "lore_map",
         "orison",
-        "prop_far"
+        "prop_far", "category:Levels/Scenery"
       ]
     },
     {
@@ -1036,7 +1056,7 @@
         "environment",
         "lore_map",
         "orison",
-        "prop_near"
+        "prop_near", "category:Levels/Scenery"
       ]
     },
     {
@@ -1051,7 +1071,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "prop_far"
+        "prop_far", "category:Levels/Scenery"
       ]
     },
     {
@@ -1066,7 +1086,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "prop_near"
+        "prop_near", "category:Levels/Scenery"
       ]
     },
     {
@@ -1081,7 +1101,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "core"
+        "core", "category:Levels/Structures"
       ]
     },
     {
@@ -1096,7 +1116,7 @@
         "environment",
         "lore_map",
         "boreas",
-        "detail"
+        "detail", "category:Levels/Structures"
       ]
     },
     {
@@ -1111,7 +1131,7 @@
         "environment",
         "lore_map",
         "helion",
-        "core"
+        "core", "category:Levels/Structures"
       ]
     },
     {
@@ -1126,7 +1146,7 @@
         "environment",
         "lore_map",
         "helion",
-        "detail"
+        "detail", "category:Levels/Structures"
       ]
     },
     {
@@ -1141,7 +1161,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "core"
+        "core", "category:Levels/Structures"
       ]
     },
     {
@@ -1156,7 +1176,7 @@
         "environment",
         "lore_map",
         "kairon",
-        "detail"
+        "detail", "category:Levels/Structures"
       ]
     },
     {
@@ -1171,7 +1191,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "core"
+        "core", "category:Levels/Structures"
       ]
     },
     {
@@ -1186,7 +1206,7 @@
         "environment",
         "lore_map",
         "khepra",
-        "detail"
+        "detail", "category:Levels/Structures"
       ]
     },
     {
@@ -1201,7 +1221,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "core"
+        "core", "category:Levels/Structures"
       ]
     },
     {
@@ -1216,7 +1236,7 @@
         "environment",
         "lore_map",
         "nysa",
-        "detail"
+        "detail", "category:Levels/Structures"
       ]
     },
     {
@@ -1231,7 +1251,7 @@
         "environment",
         "lore_map",
         "orison",
-        "core"
+        "core", "category:Levels/Structures"
       ]
     },
     {
@@ -1246,7 +1266,7 @@
         "environment",
         "lore_map",
         "orison",
-        "detail"
+        "detail", "category:Levels/Structures"
       ]
     },
     {
@@ -1261,7 +1281,7 @@
         "environment",
         "lore_map",
         "umbra",
-        "core"
+        "core", "category:Levels/Structures"
       ]
     },
     {
@@ -1276,20 +1296,20 @@
         "environment",
         "lore_map",
         "umbra",
-        "detail"
+        "detail", "category:Levels/Structures"
       ]
     },
     {
       "id": "mat_wpn_ar_polymer_dark",
       "kind": "material",
       "source": "assets/materials/weapons/mat_wpn_ar_polymer_dark.json",
-      "tags": ["material", "weapon", "dev_sandbox"]
+      "tags": ["material", "weapon", "dev_sandbox", "category:Textures/Materials"]
     },
     {
       "id": "mat_env_movement_accent",
       "kind": "material",
       "source": "assets/materials/environments/mat_env_movement_accent.json",
-      "tags": ["material", "environment", "dev_sandbox"]
+      "tags": ["material", "environment", "dev_sandbox", "category:Textures/Materials"]
     },
     {
       "id": "map_facility_grove_01",
@@ -1299,7 +1319,7 @@
       "streamable": true,
       "priority": 50,
       "estimated_bytes": 16880,
-      "tags": ["environment", "facility", "foliage", "dev_sandbox"]
+      "tags": ["environment", "facility", "foliage", "dev_sandbox", "category:Nature/Groves"]
     },
     {
       "id": "map_facility_trim_01",
@@ -1309,7 +1329,7 @@
       "streamable": true,
       "priority": 50,
       "estimated_bytes": 284636,
-      "tags": ["environment", "facility", "helion", "dev_sandbox"]
+      "tags": ["environment", "facility", "helion", "dev_sandbox", "category:Levels/Scenery"]
     },
     {
       "id": "prop_range_foliage_01",
@@ -1319,7 +1339,7 @@
       "streamable": true,
       "priority": 45,
       "estimated_bytes": 12956,
-      "tags": ["prop", "environment", "foliage", "dev_sandbox"]
+      "tags": ["prop", "environment", "foliage", "dev_sandbox", "category:Nature/Groves"]
     },
     {
       "id": "prop_target_dummy_01",
@@ -1329,7 +1349,7 @@
       "streamable": true,
       "priority": 90,
       "estimated_bytes": 131072,
-      "tags": ["prop", "target", "combat_test", "dev_sandbox"],
+      "tags": ["prop", "target", "combat_test", "dev_sandbox", "category:Props/Range"],
       "dependencies": ["mat_env_movement_accent"]
     },
     {
@@ -1340,7 +1360,7 @@
       "streamable": true,
       "priority": 95,
       "estimated_bytes": 262144,
-      "tags": ["weapon", "ar", "first_person", "world_model", "dev_sandbox"],
+      "tags": ["weapon", "ar", "first_person", "world_model", "dev_sandbox", "category:Equipment/First person"],
       "dependencies": ["mat_wpn_ar_polymer_dark"]
     },
     {
@@ -1351,7 +1371,7 @@
       "streamable": true,
       "priority": 92,
       "estimated_bytes": 196608,
-      "tags": ["weapon", "smg", "first_person", "world_model", "dev_sandbox"]
+      "tags": ["weapon", "smg", "first_person", "world_model", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_sidearm_01",
@@ -1361,7 +1381,7 @@
       "streamable": true,
       "priority": 88,
       "estimated_bytes": 131072,
-      "tags": ["weapon", "sidearm", "first_person", "world_model", "dev_sandbox"]
+      "tags": ["weapon", "sidearm", "first_person", "world_model", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "env_test_arena_kit_01",
@@ -1371,7 +1391,7 @@
       "streamable": true,
       "priority": 80,
       "estimated_bytes": 786432,
-      "tags": ["environment", "arena_kit", "movement_test", "greybox", "spawn_markers", "cover", "dev_sandbox"],
+      "tags": ["environment", "arena_kit", "movement_test", "greybox", "spawn_markers", "cover", "dev_sandbox", "category:Levels/Structures"],
       "dependencies": ["mat_env_movement_accent"]
     },
     {
@@ -1382,7 +1402,7 @@
       "streamable": true,
       "priority": 78,
       "estimated_bytes": 196608,
-      "tags": ["character", "player_proxy", "capsule", "hitbox_test", "dev_sandbox"]
+      "tags": ["character", "player_proxy", "capsule", "hitbox_test", "dev_sandbox", "category:Characters/People"]
     },
     {
       "id": "chr_dev_arms_a",
@@ -1392,7 +1412,7 @@
       "streamable": true,
       "priority": 70,
       "estimated_bytes": 393216,
-      "tags": ["character", "first_person_arms", "animation_test", "dev_sandbox"]
+      "tags": ["character", "first_person_arms", "animation_test", "dev_sandbox", "category:Characters/Arms"]
     },
     {
       "id": "chr_dev_soldier_a",
@@ -1402,7 +1422,7 @@
       "streamable": true,
       "priority": 65,
       "estimated_bytes": 786432,
-      "tags": ["character", "third_person", "hitbox_test", "dev_sandbox"]
+      "tags": ["character", "third_person", "hitbox_test", "dev_sandbox", "category:Characters/People"]
     },
     {
       "id": "wpn_proto_smg_01",
@@ -1412,7 +1432,7 @@
       "streamable": true,
       "priority": 62,
       "estimated_bytes": 30568,
-      "tags": ["weapon", "smg", "prototype_pack", "first_person", "world_model", "dev_sandbox"]
+      "tags": ["weapon", "smg", "prototype_pack", "first_person", "world_model", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "chr_proto_humanoid_01",
@@ -1422,7 +1442,7 @@
       "streamable": true,
       "priority": 61,
       "estimated_bytes": 61760,
-      "tags": ["character", "prototype_pack", "hitbox_test", "dev_sandbox"]
+      "tags": ["character", "prototype_pack", "hitbox_test", "dev_sandbox", "category:Characters/People"]
     },
     {
       "id": "map_wall_panel_01",
@@ -1432,7 +1452,7 @@
       "streamable": true,
       "priority": 55,
       "estimated_bytes": 14648,
-      "tags": ["environment", "prototype_pack", "wall", "greybox", "dev_sandbox"]
+      "tags": ["environment", "prototype_pack", "wall", "greybox", "dev_sandbox", "category:Buildings/Walls"]
     },
     {
       "id": "map_floor_tile_01",
@@ -1442,7 +1462,7 @@
       "streamable": true,
       "priority": 56,
       "estimated_bytes": 13124,
-      "tags": ["environment", "prototype_pack", "floor", "greybox", "dev_sandbox"]
+      "tags": ["environment", "prototype_pack", "floor", "greybox", "dev_sandbox", "category:Surfaces/Floors"]
     },
     {
       "id": "map_cover_crate_01",
@@ -1452,7 +1472,7 @@
       "streamable": true,
       "priority": 58,
       "estimated_bytes": 16592,
-      "tags": ["environment", "prototype_pack", "cover", "greybox", "dev_sandbox"]
+      "tags": ["environment", "prototype_pack", "cover", "greybox", "dev_sandbox", "category:Props/Storage"]
     },
     {
       "id": "map_ramp_01",
@@ -1462,7 +1482,7 @@
       "streamable": true,
       "priority": 57,
       "estimated_bytes": 9804,
-      "tags": ["environment", "prototype_pack", "ramp", "movement_test", "greybox", "dev_sandbox"]
+      "tags": ["environment", "prototype_pack", "ramp", "movement_test", "greybox", "dev_sandbox", "category:Buildings/Ramps"]
     },
     {
       "id": "map_target_stand_01",
@@ -1472,7 +1492,7 @@
       "streamable": true,
       "priority": 59,
       "estimated_bytes": 22068,
-      "tags": ["prop", "prototype_pack", "target", "combat_test", "dev_sandbox"]
+      "tags": ["prop", "prototype_pack", "target", "combat_test", "dev_sandbox", "category:Props/Range"]
     },
     {
       "id": "wpn_a1_compact_rifle_01",
@@ -1482,7 +1502,7 @@
       "streamable": true,
       "priority": 74,
       "estimated_bytes": 31692,
-      "tags": ["weapon", "rifle", "compact", "a1_prototype_pack", "first_person", "world_model", "visual_blockout", "dev_sandbox"]
+      "tags": ["weapon", "rifle", "compact", "a1_prototype_pack", "first_person", "world_model", "visual_blockout", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_a1_modern_rifle_01",
@@ -1492,7 +1512,7 @@
       "streamable": true,
       "priority": 75,
       "estimated_bytes": 2483248,
-      "tags": ["weapon", "rifle", "assault_rifle", "a1_prototype_pack", "first_person", "world_model", "visual_blockout", "dev_sandbox"]
+      "tags": ["weapon", "rifle", "assault_rifle", "a1_prototype_pack", "first_person", "world_model", "visual_blockout", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_a1_compact_sidearm_01",
@@ -1502,7 +1522,7 @@
       "streamable": true,
       "priority": 70,
       "estimated_bytes": 22468,
-      "tags": ["weapon", "sidearm", "a1_prototype_pack", "first_person", "world_model", "visual_blockout", "dev_sandbox"]
+      "tags": ["weapon", "sidearm", "a1_prototype_pack", "first_person", "world_model", "visual_blockout", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_a1_vesper_field_01",
@@ -1512,7 +1532,7 @@
       "streamable": true,
       "priority": 73,
       "estimated_bytes": 2537664,
-      "tags": ["weapon", "first_person", "third_person", "a1_field", "candidate"]
+      "tags": ["weapon", "first_person", "third_person", "a1_field", "candidate", "category:Equipment/First person"]
     },
     {
       "id": "chr_a1_field_observer_01",
@@ -1521,8 +1541,8 @@
       "cooked": "assets/generated/studio/chr_a1_field_observer_01.glb",
       "streamable": true,
       "priority": 73,
-      "estimated_bytes": 2059504,
-      "tags": ["character", "third_person", "multiplayer", "a1_field", "candidate"]
+      "estimated_bytes": 2064688,
+      "tags": ["character", "third_person", "multiplayer", "a1_field", "candidate", "category:Characters/People"]
     },
     {
       "id": "chr_a1_stylized_operator_01",
@@ -1532,7 +1552,7 @@
       "streamable": true,
       "priority": 73,
       "estimated_bytes": 1851348,
-      "tags": ["character", "third_person", "operator", "a1_prototype_pack", "hitbox_test", "visual_blockout", "dev_sandbox"]
+      "tags": ["character", "third_person", "operator", "a1_prototype_pack", "hitbox_test", "visual_blockout", "dev_sandbox", "category:Characters/People"]
     },
     {
       "id": "chr_a1_fp_arms_01",
@@ -1542,7 +1562,7 @@
       "streamable": true,
       "priority": 69,
       "estimated_bytes": 745692,
-      "tags": ["character", "first_person_arms", "a1_prototype_pack", "animation_test", "visual_blockout", "dev_sandbox"]
+      "tags": ["character", "first_person_arms", "a1_prototype_pack", "animation_test", "visual_blockout", "dev_sandbox", "category:Characters/Arms"]
     },
     {
       "id": "wpn_a2_blackout_carbine_01",
@@ -1552,7 +1572,7 @@
       "streamable": true,
       "priority": 86,
       "estimated_bytes": 34632,
-      "tags": ["weapon", "carbine", "blackout", "a2_visual_pack", "first_person", "world_model", "visual_testasset", "dev_sandbox"]
+      "tags": ["weapon", "carbine", "blackout", "a2_visual_pack", "first_person", "world_model", "visual_testasset", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_a2_modular_rifle_01",
@@ -1562,7 +1582,7 @@
       "streamable": true,
       "priority": 85,
       "estimated_bytes": 46016,
-      "tags": ["weapon", "rifle", "assault_rifle", "modular", "a2_visual_pack", "first_person", "world_model", "visual_testasset", "dev_sandbox"]
+      "tags": ["weapon", "rifle", "assault_rifle", "modular", "a2_visual_pack", "first_person", "world_model", "visual_testasset", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_a2_striker_sidearm_01",
@@ -1572,7 +1592,7 @@
       "streamable": true,
       "priority": 82,
       "estimated_bytes": 27700,
-      "tags": ["weapon", "sidearm", "striker", "pistol", "a2_visual_pack", "first_person", "world_model", "visual_testasset", "dev_sandbox"]
+      "tags": ["weapon", "sidearm", "striker", "pistol", "a2_visual_pack", "first_person", "world_model", "visual_testasset", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "chr_a2_pilot_operator_01",
@@ -1582,7 +1602,7 @@
       "streamable": true,
       "priority": 84,
       "estimated_bytes": 144940,
-      "tags": ["character", "operator", "pilot", "third_person", "a2_visual_pack", "hitbox_test", "visual_testasset", "dev_sandbox"]
+      "tags": ["character", "operator", "pilot", "third_person", "a2_visual_pack", "hitbox_test", "visual_testasset", "dev_sandbox", "category:Characters/People"]
     },
     {
       "id": "map_a2_wallrun_panel_01",
@@ -1592,7 +1612,7 @@
       "streamable": true,
       "priority": 78,
       "estimated_bytes": 22144,
-      "tags": ["environment", "wall", "wall_run", "wallrun", "movement_test", "a2_visual_pack", "visual_testasset", "dev_sandbox"]
+      "tags": ["environment", "wall", "wall_run", "wallrun", "movement_test", "a2_visual_pack", "visual_testasset", "dev_sandbox", "category:Buildings/Walls"]
     },
     {
       "id": "map_a2_slide_ramp_01",
@@ -1602,7 +1622,7 @@
       "streamable": true,
       "priority": 77,
       "estimated_bytes": 18652,
-      "tags": ["environment", "ramp", "slide", "slide_ramp", "movement_test", "a2_visual_pack", "visual_testasset", "dev_sandbox"]
+      "tags": ["environment", "ramp", "slide", "slide_ramp", "movement_test", "a2_visual_pack", "visual_testasset", "dev_sandbox", "category:Buildings/Ramps"]
     },
     {
       "id": "map_a2_cover_crate_01",
@@ -1612,7 +1632,7 @@
       "streamable": true,
       "priority": 76,
       "estimated_bytes": 25032,
-      "tags": ["environment", "cover", "crate", "arena_module", "a2_visual_pack", "visual_testasset", "dev_sandbox"]
+      "tags": ["environment", "cover", "crate", "arena_module", "a2_visual_pack", "visual_testasset", "dev_sandbox", "category:Props/Storage"]
     },
     {
       "id": "prop_a2_range_hero_01",
@@ -1622,7 +1642,7 @@
       "streamable": true,
       "priority": 79,
       "estimated_bytes": 43940,
-      "tags": ["prop", "range", "hero_prop", "target", "a2_visual_pack", "visual_testasset", "dev_sandbox"]
+      "tags": ["prop", "range", "hero_prop", "target", "a2_visual_pack", "visual_testasset", "dev_sandbox", "category:Props/Range"]
     },
     {
       "id": "chr_project_male1",
@@ -1632,7 +1652,7 @@
       "streamable": true,
       "priority": 89,
       "estimated_bytes": 77442544,
-      "tags": ["character", "third_person", "project_assets", "imported_glb", "dev_sandbox"]
+      "tags": ["character", "third_person", "project_assets", "imported_glb", "dev_sandbox", "category:Characters/People"]
     },
     {
       "id": "wpn_project_rifle_m4a1",
@@ -1642,7 +1662,7 @@
       "streamable": true,
       "priority": 91,
       "estimated_bytes": 5076968,
-      "tags": ["weapon", "rifle", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
+      "tags": ["weapon", "rifle", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_project_rifle_afr120",
@@ -1652,7 +1672,7 @@
       "streamable": true,
       "priority": 90,
       "estimated_bytes": 8468856,
-      "tags": ["weapon", "rifle", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
+      "tags": ["weapon", "rifle", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_project_rifle_ncar",
@@ -1662,7 +1682,7 @@
       "streamable": true,
       "priority": 88,
       "estimated_bytes": 66298624,
-      "tags": ["weapon", "rifle", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
+      "tags": ["weapon", "rifle", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_project_smg_fr17",
@@ -1672,7 +1692,7 @@
       "streamable": true,
       "priority": 87,
       "estimated_bytes": 25113776,
-      "tags": ["weapon", "smg", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
+      "tags": ["weapon", "smg", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_project_sidearm_glock19",
@@ -1682,7 +1702,7 @@
       "streamable": true,
       "priority": 86,
       "estimated_bytes": 4405864,
-      "tags": ["weapon", "sidearm", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
+      "tags": ["weapon", "sidearm", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "wpn_project_sidearm_p320",
@@ -1692,7 +1712,7 @@
       "streamable": true,
       "priority": 85,
       "estimated_bytes": 2189500,
-      "tags": ["weapon", "sidearm", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox"]
+      "tags": ["weapon", "sidearm", "first_person", "world_model", "project_assets", "imported_glb", "dev_sandbox", "category:Equipment/First person"]
     },
     {
       "id": "env_project_skybox1",
@@ -1702,7 +1722,3230 @@
       "streamable": true,
       "priority": 84,
       "estimated_bytes": 10546648,
-      "tags": ["environment", "skybox", "sky_dome", "project_assets", "imported_glb", "dev_sandbox"]
+      "tags": ["environment", "skybox", "sky_dome", "project_assets", "imported_glb", "dev_sandbox", "category:Skies/Day"]
+    },
+    {
+      "id": "env_acg_road_asphalt_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_road_asphalt_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3306700,
+      "tags": ["environment", "ambientcg", "road", "asphalt", "tile", "pbr", "category:Surfaces/Roads"]
+    },
+    {
+      "id": "tex_acg_road_asphalt_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_road_asphalt_basecolor.jpg",
+      "estimated_bytes": 318683,
+      "tags": ["environment", "ambientcg", "road", "asphalt", "surface", "basecolor", "category:Textures/Roads"]
+    },
+    {
+      "id": "env_acg_black_brick_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_black_brick_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2506664,
+      "tags": ["environment", "ambientcg", "wall", "black", "brick", "tile", "pbr", "category:Buildings/Walls"]
+    },
+    {
+      "id": "tex_acg_black_brick_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_black_brick_basecolor.jpg",
+      "estimated_bytes": 333774,
+      "tags": ["environment", "ambientcg", "wall", "black", "brick", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_acg_pale_concrete_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_pale_concrete_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1385948,
+      "tags": ["environment", "ambientcg", "wall", "pale", "concrete", "tile", "pbr", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_acg_pale_concrete_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_pale_concrete_basecolor.jpg",
+      "estimated_bytes": 270806,
+      "tags": ["environment", "ambientcg", "wall", "pale", "concrete", "surface", "basecolor", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_acg_dark_gravel_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_dark_gravel_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3434000,
+      "tags": ["environment", "ambientcg", "terrain", "dark", "gravel", "tile", "pbr", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_acg_dark_gravel_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_dark_gravel_basecolor.jpg",
+      "estimated_bytes": 357870,
+      "tags": ["environment", "ambientcg", "terrain", "dark", "gravel", "surface", "basecolor", "surface-pbr", "category:Textures/Stone and soil"]
+    },
+    {
+      "id": "env_acg_mossy_forest_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_mossy_forest_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3961364,
+      "tags": ["environment", "ambientcg", "terrain", "mossy", "forest", "tile", "pbr", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_acg_mossy_forest_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_mossy_forest_basecolor.jpg",
+      "estimated_bytes": 855805,
+      "tags": ["environment", "ambientcg", "terrain", "mossy", "forest", "surface", "basecolor", "category:Textures/Stone and soil"]
+    },
+    {
+      "id": "env_acg_brown_soil_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_brown_soil_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 4044724,
+      "tags": ["environment", "ambientcg", "terrain", "brown", "soil", "tile", "pbr", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_acg_brown_soil_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_brown_soil_basecolor.jpg",
+      "estimated_bytes": 760344,
+      "tags": ["environment", "ambientcg", "terrain", "brown", "soil", "surface", "basecolor", "category:Textures/Stone and soil"]
+    },
+    {
+      "id": "env_acg_rusted_plates_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_rusted_plates_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2598096,
+      "tags": ["environment", "ambientcg", "industrial", "rusted", "plates", "tile", "pbr", "category:Surfaces/Metal panels"]
+    },
+    {
+      "id": "tex_acg_rusted_plates_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_rusted_plates_basecolor.jpg",
+      "estimated_bytes": 411803,
+      "tags": ["environment", "ambientcg", "industrial", "rusted", "plates", "surface", "basecolor", "category:Textures/Metal"]
+    },
+    {
+      "id": "env_acg_mossy_pavers_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_mossy_pavers_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3025124,
+      "tags": ["environment", "ambientcg", "road", "mossy", "pavers", "tile", "pbr", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_acg_mossy_pavers_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_mossy_pavers_basecolor.jpg",
+      "estimated_bytes": 540158,
+      "tags": ["environment", "ambientcg", "road", "mossy", "pavers", "surface", "basecolor", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_acg_wood_parquet_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_wood_parquet_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1105356,
+      "tags": ["environment", "ambientcg", "interior", "wood", "parquet", "tile", "pbr", "category:Surfaces/Floors"]
+    },
+    {
+      "id": "tex_acg_wood_parquet_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_wood_parquet_basecolor.jpg",
+      "estimated_bytes": 246534,
+      "tags": ["environment", "ambientcg", "interior", "wood", "parquet", "surface", "basecolor", "surface-pbr", "category:Textures/Plants and wood"]
+    },
+    {
+      "id": "env_ph_boulder_01",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/boulder_01/boulder_01_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_boulder_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3173084,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "rock", "nature", "category:Nature/Rocks"]
+    },
+    {
+      "id": "env_ph_concrete_road_barrier",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_concrete_road_barrier.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2670492,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "barrier", "category:Props/Barriers"]
+    },
+    {
+      "id": "env_ph_old_military_crate",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/old_military_crate/old_military_crate_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_old_military_crate.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2610868,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "container", "category:Props/Storage"]
+    },
+    {
+      "id": "env_ph_dead_tree_trunk",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/dead_tree_trunk/dead_tree_trunk_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_dead_tree_trunk.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2793408,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "wood", "nature", "category:Nature/Logs and roots"]
+    },
+    {
+      "id": "env_ph_potted_plant_04",
+      "kind": "mesh",
+      "source": "assets/source/polyhaven/potted_plant_04/potted_plant_04_1k.gltf",
+      "cooked": "assets/generated/polyhaven/env_ph_potted_plant_04.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2117956,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "vegetation", "plant", "category:Nature/Plants"]
+    },
+    {
+      "id": "env_ph_cardboard_box_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_cardboard_box_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2100552,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "category:Props/Storage"]
+    },
+    {
+      "id": "env_ph_concrete_road_barrier_02",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_concrete_road_barrier_02.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2755336,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "category:Props/Barriers"]
+    },
+    {
+      "id": "env_ph_garden_hose_wall_mounted_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_garden_hose_wall_mounted_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2708812,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "category:Props/Equipment"]
+    },
+    {
+      "id": "env_ph_industrial_storage_cart",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_industrial_storage_cart.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2475608,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "category:Props/Storage"]
+    },
+    {
+      "id": "env_ph_metal_toolbox",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_metal_toolbox.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2782980,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "category:Props/Storage"]
+    },
+    {
+      "id": "env_ph_moon_rock_04",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_moon_rock_04.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1597120,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "rock", "category:Nature/Rocks"]
+    },
+    {
+      "id": "env_ph_rock_07",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_rock_07.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2189044,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "rock", "category:Nature/Rocks"]
+    },
+    {
+      "id": "env_ph_rock_09",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_rock_09.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2055928,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "rock", "category:Nature/Rocks"]
+    },
+    {
+      "id": "env_ph_root_cluster_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_root_cluster_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3421964,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "vegetation", "category:Nature/Logs and roots"]
+    },
+    {
+      "id": "env_ph_tree_stump_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_tree_stump_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3418156,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "nature", "vegetation", "category:Nature/Logs and roots"]
+    },
+    {
+      "id": "env_ph_wooden_crate_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_wooden_crate_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2322748,
+      "tags": ["environment", "polyhaven", "cc0", "prop", "industrial", "category:Props/Storage"]
+    },
+    {
+      "id": "env_ph_dead_quiver_trunk",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_dead_quiver_trunk.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2143816,
+      "tags": ["environment", "polyhaven", "cc0", "nature", "tree", "deadwood", "quiver", "category:Nature/Logs and roots"]
+    },
+    {
+      "id": "env_ph_quiver_tree_01",
+      "kind": "mesh",
+      "source": "tools/assets/polyhaven/cook.py",
+      "cooked": "assets/generated/polyhaven/env_ph_quiver_tree_01.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 4859748,
+      "tags": ["environment", "polyhaven", "cc0", "nature", "tree", "foliage", "quiver", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_acg_blue_corrugated_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_blue_corrugated_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1263068,
+      "tags": ["environment", "ambientcg", "industrial", "blue", "corrugated", "tile", "pbr", "category:Surfaces/Metal panels"]
+    },
+    {
+      "id": "tex_acg_blue_corrugated_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_blue_corrugated_basecolor.jpg",
+      "estimated_bytes": 72877,
+      "tags": ["environment", "ambientcg", "industrial", "blue", "corrugated", "surface", "basecolor", "category:Textures/Metal"]
+    },
+    {
+      "id": "env_acg_steel_tread_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_steel_tread_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3376124,
+      "tags": ["environment", "ambientcg", "industrial", "steel", "tread", "tile", "pbr", "category:Surfaces/Metal panels"]
+    },
+    {
+      "id": "tex_acg_steel_tread_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_steel_tread_basecolor.jpg",
+      "estimated_bytes": 449141,
+      "tags": ["environment", "ambientcg", "industrial", "steel", "tread", "surface", "basecolor", "category:Textures/Metal"]
+    },
+    {
+      "id": "env_acg_hazard_stripes_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_hazard_stripes_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 3664304,
+      "tags": ["environment", "ambientcg", "industrial", "hazard", "stripes", "tile", "pbr", "category:Surfaces/Roads"]
+    },
+    {
+      "id": "tex_acg_hazard_stripes_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_hazard_stripes_basecolor.jpg",
+      "estimated_bytes": 560653,
+      "tags": ["environment", "ambientcg", "industrial", "hazard", "stripes", "surface", "basecolor", "category:Textures/Roads"]
+    },
+    {
+      "id": "env_acg_damaged_plaster_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_damaged_plaster_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2959436,
+      "tags": ["environment", "ambientcg", "wall", "damaged", "plaster", "tile", "pbr", "category:Buildings/Walls"]
+    },
+    {
+      "id": "tex_acg_damaged_plaster_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_damaged_plaster_basecolor.jpg",
+      "estimated_bytes": 253040,
+      "tags": ["environment", "ambientcg", "wall", "damaged", "plaster", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_acg_factory_brick_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_factory_brick_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2313768,
+      "tags": ["environment", "ambientcg", "wall", "factory", "brick", "tile", "pbr", "category:Buildings/Walls"]
+    },
+    {
+      "id": "tex_acg_factory_brick_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_factory_brick_basecolor.jpg",
+      "estimated_bytes": 361876,
+      "tags": ["environment", "ambientcg", "wall", "factory", "brick", "surface", "basecolor", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_acg_slate_roof_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_slate_roof_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 2280348,
+      "tags": ["environment", "ambientcg", "architecture", "slate", "roof", "tile", "pbr", "category:Buildings/Roofs"]
+    },
+    {
+      "id": "tex_acg_slate_roof_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_slate_roof_basecolor.jpg",
+      "estimated_bytes": 298028,
+      "tags": ["environment", "ambientcg", "architecture", "slate", "roof", "surface", "basecolor", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_acg_subway_white_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_subway_white_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 843072,
+      "tags": ["environment", "ambientcg", "interior", "subway", "white", "tile", "pbr", "category:Surfaces/Floors"]
+    },
+    {
+      "id": "tex_acg_subway_white_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_subway_white_basecolor.jpg",
+      "estimated_bytes": 132795,
+      "tags": ["environment", "ambientcg", "interior", "subway", "white", "surface", "basecolor", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_acg_limestone_check_tile_2m",
+      "kind": "mesh",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/env_acg_limestone_check_tile_2m.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1154140,
+      "tags": ["environment", "ambientcg", "interior", "limestone", "check", "tile", "pbr", "category:Surfaces/Floors"]
+    },
+    {
+      "id": "tex_acg_limestone_check_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/cook_ambientcg.py",
+      "cooked": "assets/generated/ambientcg/textures/tex_acg_limestone_check_basecolor.jpg",
+      "estimated_bytes": 261008,
+      "tags": ["environment", "ambientcg", "interior", "limestone", "check", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_sc_cedarwatch_cabin",
+      "kind": "mesh",
+      "source": "tools/assets/cook_scenecrate.py",
+      "cooked": "assets/generated/scenecrate/env_sc_cedarwatch_cabin.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 5712368,
+      "tags": ["environment", "building", "architecture", "cc0", "cedarwatch", "cabin", "category:Buildings/Houses"]
+    },
+    {
+      "id": "env_sc_sunward_outpost",
+      "kind": "mesh",
+      "source": "tools/assets/cook_scenecrate.py",
+      "cooked": "assets/generated/scenecrate/env_sc_sunward_outpost.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 5498900,
+      "tags": ["environment", "building", "architecture", "cc0", "sunward", "outpost", "category:Buildings/Houses"]
+    },
+    {
+      "id": "prop_mint_ray_pop",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_ray_pop.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 877784,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "ray", "blaster", "stylized", "category:Equipment/Sci-fi"]
+    },
+    {
+      "id": "prop_mint_flux_blaster",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_flux_blaster.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1138504,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "energy", "blaster", "exhibit", "category:Equipment/Sci-fi"]
+    },
+    {
+      "id": "prop_mint_ion_sword",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_ion_sword.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 968580,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "energy", "sword", "stylized", "category:Equipment/Sci-fi"]
+    },
+    {
+      "id": "prop_mint_phase_shield",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_phase_shield.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1193952,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "energy", "shield", "exhibit", "category:Equipment/Sci-fi"]
+    },
+    {
+      "id": "prop_mint_command_table",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_command_table.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1162560,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "console", "table", "command", "category:Props/Equipment"]
+    },
+    {
+      "id": "prop_mint_holo_projector",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_holo_projector.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1155668,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "projector", "hologram", "category:Props/Instruments"]
+    },
+    {
+      "id": "prop_mint_storage_locker",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_storage_locker.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1058660,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "furniture", "locker", "category:Props/Storage"]
+    },
+    {
+      "id": "prop_mint_computer_terminal",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_computer_terminal.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1385288,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "computer", "terminal", "category:Props/Instruments"]
+    },
+    {
+      "id": "prop_mint_server_rack",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_server_rack.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1607420,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "server", "rack", "category:Props/Instruments"]
+    },
+    {
+      "id": "prop_mint_cargo_crate",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_cargo_crate.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1417772,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "cargo", "crate", "category:Props/Storage"]
+    },
+    {
+      "id": "prop_mint_antenna_dish",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_antenna_dish.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1452236,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "antenna", "dish", "category:Props/Instruments"]
+    },
+    {
+      "id": "prop_mint_teleporter_pad",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_scifi/prop_mint_teleporter_pad.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1026552,
+      "tags": ["environment", "prop", "scifi", "mint", "cc0", "teleporter", "pad", "category:Props/Instruments"]
+    },
+    {
+      "id": "tex_sky_ph_fair",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_fair.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 301460,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "fair", "cc0", "category:Skies/Panorama images"]
+    },
+    {
+      "id": "sky_ph_fair",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_fair.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 394988,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "fair", "cc0", "category:Skies/Panoramas"]
+    },
+    {
+      "id": "tex_sky_ph_mist",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_mist.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 112826,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "mist", "cc0", "category:Skies/Panorama images"]
+    },
+    {
+      "id": "sky_ph_mist",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_mist.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 206356,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "mist", "cc0", "category:Skies/Panoramas"]
+    },
+    {
+      "id": "tex_sky_ph_dawn",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_dawn.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 147345,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "dawn", "cc0", "category:Skies/Panorama images"]
+    },
+    {
+      "id": "sky_ph_dawn",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_dawn.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 240876,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "dawn", "cc0", "category:Skies/Panoramas"]
+    },
+    {
+      "id": "tex_sky_ph_dusk",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_dusk.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 155683,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "dusk", "cc0", "category:Skies/Panorama images"]
+    },
+    {
+      "id": "sky_ph_dusk",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_dusk.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 249212,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "dusk", "cc0", "category:Skies/Panoramas"]
+    },
+    {
+      "id": "tex_sky_ph_overcast",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_overcast.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 165243,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "overcast", "cc0", "category:Skies/Panorama images"]
+    },
+    {
+      "id": "sky_ph_overcast",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_overcast.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 258772,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "overcast", "cc0", "category:Skies/Panoramas"]
+    },
+    {
+      "id": "tex_sky_ph_sunset",
+      "kind": "texture",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_sunset.jpg",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 203410,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "sunset", "cc0", "category:Skies/Panorama images"]
+    },
+    {
+      "id": "sky_ph_sunset",
+      "kind": "mesh",
+      "source": "tools/assets/cook_panoramas.py",
+      "cooked": "assets/generated/panoramas/sky_ph_sunset.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 296940,
+      "tags": ["environment", "panorama", "polyhaven", "sky", "sunset", "cc0", "category:Skies/Panoramas"]
+    },
+    {
+      "id": "prop_mint_fir",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_fir.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1977284,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "tree", "evergreen", "conifer", "category:Nature/Trees"]
+    },
+    {
+      "id": "prop_mint_quaking_aspen",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_quaking_aspen.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 2260796,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "tree", "aspen", "deciduous", "category:Nature/Trees"]
+    },
+    {
+      "id": "prop_mint_lemongrass",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_lemongrass.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1762104,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "grass", "herb", "category:Nature/Grass"]
+    },
+    {
+      "id": "prop_mint_hydrangea",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_hydrangea.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1606732,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "shrub", "flower", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "prop_mint_blueberry",
+      "kind": "mesh",
+      "source": "tools/assets/mint_scifi/cook.py",
+      "cooked": "assets/generated/mint_green/prop_mint_blueberry.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1710116,
+      "tags": ["environment", "prop", "green", "mint", "cc0", "vegetation", "nature", "bush", "berry", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_botany_celandine_01_c",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_celandine_01_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4523708,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "wildflower", "ground-cover", "wildblume", "2k", "category:Nature/Wildflowers"]
+    },
+    {
+      "id": "env_botany_celandine_01_e",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_celandine_01_e.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4311672,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "wildflower", "ground-cover", "wildblume", "2k", "category:Nature/Wildflowers"]
+    },
+    {
+      "id": "env_botany_fern_02_a",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_fern_02_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3370932,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "fern", "forest", "farn", "2k", "category:Nature/Ferns"]
+    },
+    {
+      "id": "env_botany_fern_02_d",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_fern_02_d.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3323400,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "fern", "forest", "farn", "2k", "category:Nature/Ferns"]
+    },
+    {
+      "id": "env_botany_grass_medium_02_a",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_grass_medium_02_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2554652,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "gras", "2k", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_grass_medium_02_c",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_grass_medium_02_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2656772,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "gras", "2k", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_meadow_mat_1m",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook_meadow.py",
+      "cooked": "assets/generated/botany/env_botany_meadow_mat_1m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 920192,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "tileable", "grasmatte", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_meadow_mat_1m_far",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook_meadow.py",
+      "cooked": "assets/generated/botany/env_botany_meadow_mat_1m_far.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 376472,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "tileable", "grasmatte", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_meadow_mat_1m_mid",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook_meadow.py",
+      "cooked": "assets/generated/botany/env_botany_meadow_mat_1m_mid.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 481304,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "tileable", "grasmatte", "category:Nature/Grass"]
+    },
+    {
+      "id": "env_botany_shrub_01_a",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_shrub_01_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 5659260,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "bush", "shrub", "forest", "strauch", "2k", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_botany_shrub_01_g",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_shrub_01_g.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 5581556,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "bush", "shrub", "forest", "strauch", "2k", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_botany_tree_small_02",
+      "kind": "mesh",
+      "source": "tools/assets/botany/cook.py",
+      "cooked": "assets/generated/botany/env_botany_tree_small_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 15756716,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "tree", "forest", "baum", "2k", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_botany_fir_tree_01_c",
+      "kind": "mesh",
+      "source": "tools/assets/botany_fir/cook_fir.py",
+      "cooked": "assets/generated/botany/env_botany_fir_tree_01_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 12042556,
+      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "tree", "conifer", "forest", "baum", "2k", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_thd_forest_moss",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_forest_moss.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 19327024,
+      "tags": ["environment", "terrain_hd", "poly haven", "forest", "moss", "leaf_litter", "tile", "pbr", "2k", "waldboden", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_thd_forest_moss_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_forest_moss_basecolor.jpg",
+      "estimated_bytes": 1668009,
+      "tags": ["environment", "terrain_hd", "poly haven", "forest", "moss", "leaf_litter", "surface", "basecolor", "2k", "waldboden", "category:Textures/Forest floor"]
+    },
+    {
+      "id": "env_thd_meadow_grass",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_meadow_grass.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 17773504,
+      "tags": ["environment", "terrain_hd", "ambientcg", "grass", "meadow", "green", "tile", "pbr", "2k", "wiese", "category:Surfaces/Grass"]
+    },
+    {
+      "id": "tex_thd_meadow_grass_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_meadow_grass_basecolor.jpg",
+      "estimated_bytes": 2522323,
+      "tags": ["environment", "terrain_hd", "ambientcg", "grass", "meadow", "green", "surface", "basecolor", "2k", "wiese", "category:Textures/Grass"]
+    },
+    {
+      "id": "env_thd_woodland_path",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_woodland_path.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 14849560,
+      "tags": ["environment", "terrain_hd", "ambientcg", "forest", "path", "earth", "rock", "tile", "pbr", "2k", "waldboden", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_thd_woodland_path_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_woodland_path_basecolor.jpg",
+      "estimated_bytes": 2896884,
+      "tags": ["environment", "terrain_hd", "ambientcg", "forest", "path", "earth", "rock", "surface", "basecolor", "2k", "waldboden", "category:Textures/Forest floor"]
+    },
+    {
+      "id": "env_thd_riverbank_soil",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_riverbank_soil.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 15656152,
+      "tags": ["environment", "terrain_hd", "ambientcg", "riverbank", "soil", "mud", "tile", "pbr", "2k", "waldboden", "category:Surfaces/Forest floor"]
+    },
+    {
+      "id": "tex_thd_riverbank_soil_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_riverbank_soil_basecolor.jpg",
+      "estimated_bytes": 2532905,
+      "tags": ["environment", "terrain_hd", "ambientcg", "riverbank", "soil", "mud", "surface", "basecolor", "2k", "waldboden", "category:Textures/Forest floor"]
+    },
+    {
+      "id": "env_thd_broken_flagstones",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_broken_flagstones.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 7450160,
+      "tags": ["environment", "terrain_hd", "ambientcg", "paving", "flagstone", "broken", "tile", "pbr", "2k", "bodenplatten", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_thd_broken_flagstones_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_broken_flagstones_basecolor.jpg",
+      "estimated_bytes": 1202593,
+      "tags": ["environment", "terrain_hd", "ambientcg", "paving", "flagstone", "broken", "surface", "basecolor", "2k", "bodenplatten", "category:Textures/Paving"]
+    },
+    {
+      "id": "env_thd_stone_setts",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_stone_setts.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 13431608,
+      "tags": ["environment", "terrain_hd", "ambientcg", "paving", "cobblestone", "stone", "tile", "pbr", "2k", "bodenplatten", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_thd_stone_setts_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_stone_setts_basecolor.jpg",
+      "estimated_bytes": 3184747,
+      "tags": ["environment", "terrain_hd", "ambientcg", "paving", "cobblestone", "stone", "surface", "basecolor", "2k", "bodenplatten", "category:Textures/Paving"]
+    },
+    {
+      "id": "env_thd_slate_slabs",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_slate_slabs.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 14956152,
+      "tags": ["environment", "terrain_hd", "poly haven", "paving", "slab", "slate", "architecture", "tile", "pbr", "2k", "bodenplatten", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_thd_slate_slabs_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_slate_slabs_basecolor.jpg",
+      "estimated_bytes": 1982779,
+      "tags": ["environment", "terrain_hd", "poly haven", "paving", "slab", "slate", "architecture", "surface", "basecolor", "2k", "bodenplatten", "category:Textures/Paving"]
+    },
+    {
+      "id": "env_thd_weathered_concrete",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_weathered_concrete.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 14508616,
+      "tags": ["environment", "terrain_hd", "poly haven", "concrete", "patina", "weathered", "tile", "pbr", "2k", "bodenplatten", "category:Surfaces/Paving"]
+    },
+    {
+      "id": "tex_thd_weathered_concrete_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_weathered_concrete_basecolor.jpg",
+      "estimated_bytes": 2673462,
+      "tags": ["environment", "terrain_hd", "poly haven", "concrete", "patina", "weathered", "surface", "basecolor", "2k", "bodenplatten", "category:Textures/Paving"]
+    },
+    {
+      "id": "env_thd_leafy_grass",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_leafy_grass.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 23170432,
+      "tags": ["environment", "terrain_hd", "poly haven", "grass", "forest", "understory", "green", "tile", "pbr", "2k", "wiese", "category:Surfaces/Grass"]
+    },
+    {
+      "id": "tex_thd_leafy_grass_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_leafy_grass_basecolor.jpg",
+      "estimated_bytes": 4766204,
+      "tags": ["environment", "terrain_hd", "poly haven", "grass", "forest", "understory", "green", "surface", "basecolor", "2k", "wiese", "category:Textures/Grass"]
+    },
+    {
+      "id": "env_thd_damp_grass_mat",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_damp_grass_mat.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 19036720,
+      "tags": ["environment", "terrain_hd", "ambientcg", "grass", "meadow", "dense", "damp", "green", "tile", "pbr", "2k", "wiese", "category:Surfaces/Grass"]
+    },
+    {
+      "id": "tex_thd_damp_grass_mat_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/terrain_hd/cook.py",
+      "cooked": "assets/generated/terrain_hd/textures/tex_thd_damp_grass_mat_basecolor.jpg",
+      "estimated_bytes": 3365906,
+      "tags": ["environment", "terrain_hd", "ambientcg", "grass", "meadow", "dense", "damp", "green", "surface", "basecolor", "2k", "wiese", "category:Textures/Grass"]
+    },
+    {
+      "id": "env_thd_pond_water",
+      "kind": "mesh",
+      "source": "tools/assets/terrain_hd/cook_pond_water.py",
+      "cooked": "assets/generated/terrain_hd/env_thd_pond_water.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 1066128,
+      "tags": ["environment", "terrain_hd", "water", "pond", "tile", "pbr", "category:Nature/Water"]
+    },
+    {
+      "id": "env_under_mint_japanese_maple",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_japanese_maple.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2903952,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "tree", "maple", "autumn", "stylized", "stilisiert", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_under_mint_bristlecone_pine",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_bristlecone_pine.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3150656,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "tree", "pine", "conifer", "stylized", "stilisiert", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_under_mint_autumn_birch",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_autumn_birch.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3715124,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "tree", "birch", "autumn", "stylized", "stilisiert", "category:Nature/Trees"]
+    },
+    {
+      "id": "env_under_mint_porcini",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_porcini.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 761812,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "fungus", "mushroom", "forest-floor", "category:Nature/Fungi"]
+    },
+    {
+      "id": "env_under_mint_shelf_fungus_log",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_shelf_fungus_log.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1763544,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "fungus", "deadwood", "forest-floor", "category:Nature/Fungi"]
+    },
+    {
+      "id": "env_under_mint_holly_berries",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_holly_berries.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1505532,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "plant", "berry", "holly", "category:Nature/Plants"]
+    },
+    {
+      "id": "env_under_mint_pine_cone",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_pine_cone.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1024568,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "cone", "pine", "forest-floor", "category:Nature/Plants"]
+    },
+    {
+      "id": "env_under_mint_ivy_trellis",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_mint_ivy_trellis.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2108548,
+      "tags": ["environment", "undergrowth", "cc0", "mint", "plant", "ivy", "trellis", "category:Nature/Plants"]
+    },
+    {
+      "id": "env_under_ph_shrub_03_a",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_ph_shrub_03_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4523176,
+      "tags": ["environment", "undergrowth", "cc0", "poly haven", "plant", "shrub", "forest", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_under_ph_shrub_03_c",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_ph_shrub_03_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4351728,
+      "tags": ["environment", "undergrowth", "cc0", "poly haven", "plant", "shrub", "forest", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_under_ph_dead_trunk_02",
+      "kind": "mesh",
+      "source": "tools/assets/undergrowth/cook.py",
+      "cooked": "assets/generated/undergrowth/env_under_ph_dead_trunk_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 13849128,
+      "tags": ["environment", "undergrowth", "cc0", "poly haven", "deadwood", "log", "trunk", "category:Nature/Logs and roots"]
+    },
+    {
+      "id": "env_arch_a_frame_cabin",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_a_frame_cabin.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2649456,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "cabin", "residential", "wood", "2k", "haus", "category:Buildings/Houses"]
+    },
+    {
+      "id": "env_arch_terraced_houses",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_terraced_houses.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3524164,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "house", "residential", "brick", "row", "2k", "haus", "category:Buildings/Houses"]
+    },
+    {
+      "id": "env_arch_brutalist_house",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_brutalist_house.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2944892,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "house", "residential", "concrete", "brutalist", "2k", "haus", "category:Buildings/Houses"]
+    },
+    {
+      "id": "env_arch_roadside_fuel_stop",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_roadside_fuel_stop.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 3114584,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "roadside", "commercial", "fuel", "weathered", "2k", "architektur", "category:Buildings/Commercial"]
+    },
+    {
+      "id": "env_arch_brick_train_station",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_brick_train_station.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2797200,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "station", "rail", "public", "brick", "2k", "architektur", "category:Buildings/Commercial"]
+    },
+    {
+      "id": "env_arch_metal_warehouse",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_metal_warehouse.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2672956,
+      "tags": ["environment", "architecture", "building", "mint", "cc0", "warehouse", "industrial", "metal", "corrugated", "2k", "architektur", "category:Buildings/Commercial"]
+    },
+    {
+      "id": "env_arch_fire_escape_stair",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_fire_escape_stair.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 7642096,
+      "tags": ["environment", "architecture", "building", "polyhaven", "cc0", "fire_escape", "stairs", "steel", "modular", "2k", "architektur", "category:Buildings/Details"]
+    },
+    {
+      "id": "env_arch_service_roller_shutter",
+      "kind": "mesh",
+      "source": "tools/assets/architecture/cook.py",
+      "cooked": "assets/generated/architecture/env_arch_service_roller_shutter.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 6114748,
+      "tags": ["environment", "architecture", "building", "polyhaven", "cc0", "roller_shutter", "industrial", "service", "steel", "2k", "architektur", "category:Buildings/Details"]
+    },
+    {
+      "id": "env_ind_barrel_02",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_barrel_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1211692,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "barrel", "storage", "category:Props/Storage"]
+    },
+    {
+      "id": "env_ind_cable_double_alt_long",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_double_alt_long.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1876336,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_cable_double_turn_long",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_double_turn_long.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1836428,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_cable_box_4way",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_box_4way.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2036416,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_cable_plug_covered_2",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_plug_covered_2.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2008120,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_cable_switch",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_cable_switch.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2100860,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "cable", "wall", "fixture", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_span_6m",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_span_6m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 288324,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "wire", "street", "overhead", "cable", "pole", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_span_10m",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_span_10m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 403528,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "wire", "street", "overhead", "cable", "pole", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_pole_01",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_pole_01.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 20282920,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "pole", "street", "overhead", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_pole_02",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_pole_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 20039504,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "pole", "street", "overhead", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_pole_03",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_pole_03.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 20484380,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "pole", "street", "overhead", "category:Props/Power lines"]
+    },
+    {
+      "id": "env_ind_power_box_01",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_power_box_01.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 8740608,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "electrical", "cabinet", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_utility_box_01",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_utility_box_01.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 7111860,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "electrical", "cabinet", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_ind_utility_box_02",
+      "kind": "mesh",
+      "source": "tools/assets/industrial/cook.py",
+      "cooked": "assets/generated/industrial/env_ind_utility_box_02.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 7177248,
+      "tags": ["environment", "industrial", "polyhaven", "cc0", "pbr", "electrical", "cabinet", "category:Props/Utilities"]
+    },
+    {
+      "id": "env_aur_shrub_a",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_shrub_a.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 4941836,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "botany", "foliage", "bush", "shrub", "strauch", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_aur_shrub_c",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_shrub_c.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 5296100,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "botany", "foliage", "bush", "shrub", "strauch", "category:Nature/Shrubs"]
+    },
+    {
+      "id": "env_aur_bistro_table",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_bistro_table.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1601236,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "bistro", "cafe", "table", "tisch", "category:Props/Furniture"]
+    },
+    {
+      "id": "env_aur_bistro_chair",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_bistro_chair.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1557248,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "bistro", "cafe", "chair", "stuhl", "category:Props/Furniture"]
+    },
+    {
+      "id": "env_aur_marble_bust_01",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_marble_bust_01.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2178316,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "bust", "statue", "marble", "bueste", "category:Props/Sculptures"]
+    },
+    {
+      "id": "tex_thd_aur_patterned_cobblestone_02_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_patterned_cobblestone_02_basecolor.jpg",
+      "estimated_bytes": 3640098,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "paving", "cobblestone", "pflaster", "surface", "basecolor", "surface-pbr", "category:Textures/Paving"]
+    },
+    {
+      "id": "tex_thd_aur_clay_plaster_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_clay_plaster_basecolor.jpg",
+      "estimated_bytes": 1621557,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "clay", "plaster", "putz", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
+    },
+    {
+      "id": "tex_thd_aur_marble_mosaic_tiles_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_marble_mosaic_tiles_basecolor.jpg",
+      "estimated_bytes": 3786941,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "marble", "tile", "mosaic", "mosaik", "surface", "basecolor", "surface-pbr", "category:Textures/Paving"]
+    },
+    {
+      "id": "tex_thd_aur_old_stone_wall_02_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_old_stone_wall_02_basecolor.jpg",
+      "estimated_bytes": 3485051,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "wall", "stone", "steinmauer", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
+    },
+    {
+      "id": "tex_thd_aur_broken_brick_wall_basecolor",
+      "kind": "texture",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/textures/tex_thd_aur_broken_brick_wall_basecolor.jpg",
+      "estimated_bytes": 3017473,
+      "tags": ["environment", "aurelia", "polyhaven", "cc0", "2k", "brick", "wall", "damaged", "ziegel", "surface", "basecolor", "surface-pbr", "category:Textures/Architecture"]
+    },
+    {
+      "id": "env_aur_fountain",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/stone.py",
+      "cooked": "assets/generated/aurelia/env_aur_fountain.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 528188,
+      "tags": ["environment", "aurelia", "original", "procedural", "stone", "category:Architecture/Landmarks"]
+    },
+    {
+      "id": "env_aur_cupola",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/stone.py",
+      "cooked": "assets/generated/aurelia/env_aur_cupola.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 448336,
+      "tags": ["environment", "aurelia", "original", "procedural", "stone", "category:Architecture/Architecture"]
+    },
+    {
+      "id": "env_aur_arch",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/stone.py",
+      "cooked": "assets/generated/aurelia/env_aur_arch.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 291564,
+      "tags": ["environment", "aurelia", "original", "procedural", "stone", "category:Architecture/Architecture"]
+    },
+    {
+      "id": "env_aur_canopy_red",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_canopy_red.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 485312,
+      "tags": ["environment", "aurelia", "original", "procedural", "market", "canopy", "markise", "pbr", "category:Architecture/Architecture"]
+    },
+    {
+      "id": "env_aur_canopy_ochre",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_canopy_ochre.glb",
+      "streamable": true,
+      "priority": 65,
+      "estimated_bytes": 509432,
+      "tags": ["environment", "aurelia", "original", "procedural", "market", "canopy", "markise", "pbr", "category:Architecture/Architecture"]
+    },
+    {
+      "id": "env_aur_citrus_crate",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/citrus.py",
+      "cooked": "assets/generated/aurelia/env_aur_citrus_crate.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2273996,
+      "tags": [
+        "environment",
+        "aurelia",
+        "1k",
+        "market",
+        "citrus",
+        "produce",
+        "oranges",
+        "crate",
+        "category:Props/Market"
+      ]
+    },
+    {
+      "id": "env_aur_lemon_basket",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/citrus.py",
+      "cooked": "assets/generated/aurelia/env_aur_lemon_basket.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2359704,
+      "tags": [
+        "environment",
+        "aurelia",
+        "1k",
+        "market",
+        "citrus",
+        "produce",
+        "lemons",
+        "basket",
+        "category:Props/Market"
+      ]
+    },
+    {
+      "id": "env_aur_palazzo_window",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/palazzo.py",
+      "cooked": "assets/generated/aurelia/env_aur_palazzo_window.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 274236,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "window",
+        "shutter",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_palazzo_balcony",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/palazzo.py",
+      "cooked": "assets/generated/aurelia/env_aur_palazzo_balcony.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 259740,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_palazzo_eave",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/palazzo.py",
+      "cooked": "assets/generated/aurelia/env_aur_palazzo_eave.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 298900,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_pavilion_column",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/column.py",
+      "cooked": "assets/generated/aurelia/env_aur_pavilion_column.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 722852,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "column",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_market_counter_trim",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/market_detail.py",
+      "cooked": "assets/generated/aurelia/env_aur_market_counter_trim.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 253408,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "market",
+        "wood",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_window_reveal",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/window_reveal.py",
+      "cooked": "assets/generated/aurelia/env_aur_window_reveal.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 236284,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "window",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_taraxacum",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_taraxacum.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1402604,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "dandelion",
+        "loewenzahn",
+        "category:Nature/Wildflowers"
+      ]
+    },
+    {
+      "id": "env_aur_heliophila",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_heliophila.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1707432,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "blue",
+        "flowers",
+        "blue",
+        "flax",
+        "category:Nature/Wildflowers"
+      ]
+    },
+    {
+      "id": "env_aur_urtica",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_urtica.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1818000,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "nettle",
+        "brennnessel",
+        "category:Nature/Plants"
+      ]
+    },
+    {
+      "id": "env_aur_vinca",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_vinca.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1159572,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "periwinkle",
+        "immergruen",
+        "category:Nature/Wildflowers"
+      ]
+    },
+    {
+      "id": "env_aur_oxalis",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_oxalis.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1104008,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "sorrel",
+        "sauerklee",
+        "category:Nature/Wildflowers"
+      ]
+    },
+    {
+      "id": "env_aur_thicket",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/cook.py",
+      "cooked": "assets/generated/aurelia/env_aur_thicket.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2733508,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "1k",
+        "botany",
+        "foliage",
+        "parco",
+        "shrub",
+        "bush",
+        "strauch",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_maple",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/garden_canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_maple.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1529380,
+      "tags": [
+        "environment",
+        "aurelia",
+        "botany",
+        "mint",
+        "cc0",
+        "1k",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_birch",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/garden_canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_birch.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1713220,
+      "tags": [
+        "environment",
+        "aurelia",
+        "botany",
+        "mint",
+        "cc0",
+        "1k",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_hydrangea",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/garden_canopy.py",
+      "cooked": "assets/generated/aurelia/env_aur_hydrangea.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1461104,
+      "tags": [
+        "environment",
+        "aurelia",
+        "botany",
+        "mint",
+        "cc0",
+        "1k",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_cypress",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/vegetation_lods.py",
+      "cooked": "assets/generated/aurelia/vegetation/env_aur_cypress.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1102068,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "vegetation",
+        "tree",
+        "cypress",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_myrtle",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/vegetation_lods.py",
+      "cooked": "assets/generated/aurelia/vegetation/env_aur_myrtle.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2263604,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "botany",
+        "myrtle",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_crater_study",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/relief.py",
+      "cooked": "assets/generated/aurelia/env_aur_crater_study.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 324364,
+      "tags": [
+        "environment",
+        "aurelia",
+        "terrain",
+        "study",
+        "category:Environment/Terrain"
+      ]
+    },
+    {
+      "id": "env_aur_hill_study",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/relief.py",
+      "cooked": "assets/generated/aurelia/env_aur_hill_study.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 388788,
+      "tags": [
+        "environment",
+        "aurelia",
+        "terrain",
+        "study",
+        "category:Environment/Terrain"
+      ]
+    },
+    {
+      "id": "env_aur_isolato_sienna",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/isolato.py",
+      "cooked": "assets/generated/aurelia/env_aur_isolato_sienna.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 2293380,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "building",
+        "pbr",
+        "category:Architecture/Townhouses"
+      ]
+    },
+    {
+      "id": "env_aur_isolato_ochre",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/isolato.py",
+      "cooked": "assets/generated/aurelia/env_aur_isolato_ochre.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1784488,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "building",
+        "pbr",
+        "category:Architecture/Townhouses"
+      ]
+    },
+    {
+      "id": "env_aur_isolato_vino",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/isolato.py",
+      "cooked": "assets/generated/aurelia/env_aur_isolato_vino.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1661780,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "building",
+        "pbr",
+        "category:Architecture/Townhouses"
+      ]
+    },
+    {
+      "id": "env_aur_bottega_market",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bottega.py",
+      "cooked": "assets/generated/aurelia/env_aur_bottega_market.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1018324,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "market",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_bottega_planter",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bottega.py",
+      "cooked": "assets/generated/aurelia/env_aur_bottega_planter.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1800740,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "market",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_bottega_sign",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bottega.py",
+      "cooked": "assets/generated/aurelia/env_aur_bottega_sign.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 588640,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "market",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_giardino_bridge_deck",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/giardino.py",
+      "cooked": "assets/generated/aurelia/env_aur_giardino_bridge_deck.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1157204,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "pbr",
+        "bridge",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_giardino_bridge_rail",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/giardino.py",
+      "cooked": "assets/generated/aurelia/env_aur_giardino_bridge_rail.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1325132,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "pbr",
+        "bridge",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_giardino_pergola",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/giardino.py",
+      "cooked": "assets/generated/aurelia/env_aur_giardino_pergola.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 3697096,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "pbr",
+        "garden",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_galleria_libreria",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/galleria.py",
+      "cooked": "assets/generated/aurelia/env_aur_galleria_libreria.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1571836,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "galleria",
+        "pbr",
+        "category:Props/Furniture"
+      ]
+    },
+    {
+      "id": "env_aur_galleria_archivio",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/galleria.py",
+      "cooked": "assets/generated/aurelia/env_aur_galleria_archivio.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1373804,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "galleria",
+        "pbr",
+        "category:Props/Furniture"
+      ]
+    },
+    {
+      "id": "env_aur_galleria_vault",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/galleria.py",
+      "cooked": "assets/generated/aurelia/env_aur_galleria_vault.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 643792,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "galleria",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_galleria_vault_breach",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/galleria.py",
+      "cooked": "assets/generated/aurelia/env_aur_galleria_vault_breach.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 633516,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "galleria",
+        "pbr",
+        "category:Architecture/Architecture"
+      ]
+    },
+    {
+      "id": "env_aur_contrada_bucato",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/contrada.py",
+      "cooked": "assets/generated/aurelia/env_aur_contrada_bucato.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1091956,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "contrada",
+        "laundry",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_contrada_carretto",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/contrada.py",
+      "cooked": "assets/generated/aurelia/env_aur_contrada_carretto.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1427452,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "contrada",
+        "cart",
+        "pbr",
+        "category:Props/Market"
+      ]
+    },
+    {
+      "id": "env_aur_contrada_spolia",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/contrada.py",
+      "cooked": "assets/generated/aurelia/env_aur_contrada_spolia.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1252368,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "contrada",
+        "ruins",
+        "pbr",
+        "category:Props/Wreckage"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_pino",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_pino.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2123660,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "pine",
+        "stone-pine",
+        "pinie",
+        "evergreen",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_sughera",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_sughera.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2108588,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "oak",
+        "cork-oak",
+        "korkeiche",
+        "evergreen",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_jacaranda",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_jacaranda.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2433684,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "jacaranda",
+        "purple",
+        "flowering",
+        "palisanderbaum",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_palma",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_palma.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1469956,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "tree",
+        "baum",
+        "palm",
+        "windmill-palm",
+        "hanfpalme",
+        "evergreen",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_azalea",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_azalea.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1526524,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "azalea",
+        "azalee",
+        "pink",
+        "flowering",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_arboreto_bosso",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/arboreto.py",
+      "cooked": "assets/generated/aurelia/env_aur_arboreto_bosso.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1352432,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "mint",
+        "arboreto",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "hedge",
+        "boxwood",
+        "hecke",
+        "buchsbaum",
+        "evergreen",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_selva_forest_floor",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/selva.py",
+      "cooked": "assets/generated/aurelia/env_aur_selva_forest_floor.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1622928,
+      "tags": [
+        "environment",
+        "aurelia",
+        "nature",
+        "ground",
+        "pbr",
+        "cc0",
+        "category:Nature/Ground"
+      ]
+    },
+    {
+      "id": "env_aur_selva_forrest_ground_01",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/selva.py",
+      "cooked": "assets/generated/aurelia/env_aur_selva_forrest_ground_01.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1637256,
+      "tags": [
+        "environment",
+        "aurelia",
+        "nature",
+        "ground",
+        "pbr",
+        "cc0",
+        "category:Nature/Ground"
+      ]
+    },
+    {
+      "id": "env_aur_selva_rocky_terrain_02",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/selva.py",
+      "cooked": "assets/generated/aurelia/env_aur_selva_rocky_terrain_02.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1125772,
+      "tags": [
+        "environment",
+        "aurelia",
+        "nature",
+        "ground",
+        "pbr",
+        "cc0",
+        "category:Nature/Ground"
+      ]
+    },
+    {
+      "id": "env_aur_prato_riva",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/prato.py",
+      "cooked": "assets/generated/aurelia/env_aur_prato_riva.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 943144,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_prato_sentiero",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/prato.py",
+      "cooked": "assets/generated/aurelia/env_aur_prato_sentiero.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1147724,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_prato_raduno",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/prato.py",
+      "cooked": "assets/generated/aurelia/env_aur_prato_raduno.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 913756,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_lago_acqua",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/lago.py",
+      "cooked": "assets/generated/aurelia/env_aur_lago_acqua.glb",
+      "streamable": true,
+      "priority": 44,
+      "estimated_bytes": 377952,
+      "tags": [
+        "environment",
+        "aurelia",
+        "water",
+        "pond",
+        "pbr",
+        "category:Nature/Water"
+      ]
+    },
+    {
+      "id": "env_aur_vetrate_libreria",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/vetrate.py",
+      "cooked": "assets/generated/aurelia/env_aur_vetrate_libreria.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 2275616,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "pbr",
+        "galleria",
+        "shopfront",
+        "libreria",
+        "category:Architecture/Shopfronts"
+      ]
+    },
+    {
+      "id": "env_aur_erba_4m",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/erba.py",
+      "cooked": "assets/generated/aurelia/env_aur_erba_4m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 685956,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "vegetation",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_erba_2m",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/erba.py",
+      "cooked": "assets/generated/aurelia/env_aur_erba_2m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 446888,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "vegetation",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_erba_1m",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/erba.py",
+      "cooked": "assets/generated/aurelia/env_aur_erba_1m.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 339816,
+      "tags": [
+        "environment",
+        "aurelia",
+        "polyhaven",
+        "cc0",
+        "pbr",
+        "botany",
+        "foliage",
+        "vegetation",
+        "grass",
+        "gras",
+        "prato",
+        "category:Nature/Grass"
+      ]
+    },
+    {
+      "id": "env_aur_bosco_salice",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bosco.py",
+      "cooked": "assets/generated/aurelia/env_aur_bosco_salice.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2129264,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "tree",
+        "baum",
+        "willow",
+        "weide",
+        "trauerweide",
+        "riverbank",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_bosco_pioppo",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bosco.py",
+      "cooked": "assets/generated/aurelia/env_aur_bosco_pioppo.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1979424,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "tree",
+        "baum",
+        "poplar",
+        "pappel",
+        "fastigiate",
+        "avenue",
+        "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_bosco_oleandro",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bosco.py",
+      "cooked": "assets/generated/aurelia/env_aur_bosco_oleandro.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1384284,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "oleander",
+        "pink",
+        "flowering",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_bosco_ginestra",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bosco.py",
+      "cooked": "assets/generated/aurelia/env_aur_bosco_ginestra.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1077704,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "broom",
+        "ginster",
+        "yellow",
+        "flowering",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_bosco_lauro",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bosco.py",
+      "cooked": "assets/generated/aurelia/env_aur_bosco_lauro.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1791300,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "hedge",
+        "hecke",
+        "laurel",
+        "lorbeer",
+        "evergreen",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_bosco_biancospino",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/bosco.py",
+      "cooked": "assets/generated/aurelia/env_aur_bosco_biancospino.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 2095732,
+      "tags": [
+        "environment",
+        "aurelia",
+        "cc0",
+        "ambientcg",
+        "bosco",
+        "foliage",
+        "bush",
+        "shrub",
+        "strauch",
+        "hedge",
+        "hecke",
+        "hawthorn",
+        "weissdorn",
+        "flowering",
+        "category:Nature/Shrubs"
+      ]
+    },
+    {
+      "id": "env_aur_rione_cordolo",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/rione.py",
+      "cooked": "assets/generated/aurelia/env_aur_rione_cordolo.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 696508,
+      "tags": [
+        "aurelia",
+        "architecture",
+        "pbr",
+        "environment",
+        "original",
+        "rione",
+        "category:Architecture/Street"
+      ]
+    },
+    {
+      "id": "env_aur_rione_selciato",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/rione.py",
+      "cooked": "assets/generated/aurelia/env_aur_rione_selciato.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 724088,
+      "tags": [
+        "aurelia",
+        "architecture",
+        "pbr",
+        "environment",
+        "original",
+        "rione",
+        "category:Architecture/Street"
+      ]
+    },
+    {
+      "id": "env_aur_rione_rosa",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/rione.py",
+      "cooked": "assets/generated/aurelia/env_aur_rione_rosa.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 975244,
+      "tags": [
+        "aurelia",
+        "architecture",
+        "pbr",
+        "environment",
+        "original",
+        "rione",
+        "category:Architecture/Street"
+      ]
+    },
+    {
+      "id": "env_aur_rione_balaustra",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/rione.py",
+      "cooked": "assets/generated/aurelia/env_aur_rione_balaustra.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 778828,
+      "tags": [
+        "aurelia",
+        "architecture",
+        "pbr",
+        "environment",
+        "original",
+        "rione",
+        "category:Architecture/Street"
+      ]
+    },
+    {
+      "id": "env_aur_casa_osteria",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/casa.py",
+      "cooked": "assets/generated/aurelia/env_aur_casa_osteria.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 3926476,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "building",
+        "interior",
+        "pbr",
+        "osteria",
+        "category:Architecture/Townhouses"
+      ]
+    },
+    {
+      "id": "env_aur_casa_fioraio",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/casa.py",
+      "cooked": "assets/generated/aurelia/env_aur_casa_fioraio.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 4489616,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "architecture",
+        "building",
+        "interior",
+        "pbr",
+        "fioraio",
+        "category:Architecture/Townhouses"
+      ]
+    },
+    {
+      "id": "prop_iris_holographic_sight",
+      "source": "assets/project_assets/iris/prop_iris_holographic_sight.glb",
+      "cooked": "assets/generated/iris/prop_iris_holographic_sight_finish.glb",
+      "kind": "mesh",
+      "estimated_bytes": 257504,
+      "streamable": true,
+      "priority": 25,
+      "tags": [
+        "equipment",
+        "first_person",
+        "iris",
+        "attachment",
+        "glb",
+        "cc-by-4.0",
+        "holographic",
+        "sight",
+        "category:Equipment/First person"
+      ]
+    },
+    {
+      "id": "prop_iris_rifle_suppressor",
+      "source": "assets/project_assets/iris/prop_iris_rifle_suppressor.glb",
+      "cooked": "assets/generated/iris/prop_iris_rifle_suppressor_finish.glb",
+      "kind": "mesh",
+      "estimated_bytes": 270828,
+      "streamable": true,
+      "priority": 25,
+      "tags": [
+        "equipment",
+        "first_person",
+        "iris",
+        "attachment",
+        "glb",
+        "cc-by-4.0",
+        "rifle",
+        "suppressor",
+        "category:Equipment/First person"
+      ]
+    },
+    {
+      "id": "prop_iris_vertical_foregrip",
+      "source": "assets/project_assets/iris/prop_iris_vertical_foregrip.glb",
+      "cooked": "assets/generated/iris/prop_iris_vertical_foregrip_finish.glb",
+      "kind": "mesh",
+      "estimated_bytes": 389508,
+      "streamable": true,
+      "priority": 25,
+      "tags": [
+        "equipment",
+        "first_person",
+        "iris",
+        "attachment",
+        "glb",
+        "cc-by-4.0",
+        "vertical",
+        "foregrip",
+        "category:Equipment/First person"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_panca",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_panca.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 739856,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_anfora",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_anfora.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 1107840,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_lampione",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_lampione.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 745724,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_ninfee",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_ninfee.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 1017212,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_canne",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_canne.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 881368,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_tenda",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_tenda.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 701460,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_passeggio_edera",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/passeggio.py",
+      "cooked": "assets/generated/aurelia/env_aur_passeggio_edera.glb",
+      "priority": 44,
+      "streamable": true,
+      "estimated_bytes": 1014932,
+      "tags": [
+        "aurelia",
+        "environment",
+        "original",
+        "pbr",
+        "passeggio",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_logge_orologio",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_orologio.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 781584,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "orologio",
+        "pbr",
+        "category:Props/Street"
+      ]
+    },
+    {
+      "id": "env_aur_logge_gerani",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_gerani.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 959400,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "gerani",
+        "pbr",
+        "category:Environment/Park Props"
+      ]
+    },
+    {
+      "id": "env_aur_logge_valigia",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_valigia.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 785328,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "valigia",
+        "pbr",
+        "category:Props/Interiors"
+      ]
+    },
+    {
+      "id": "env_aur_logge_pittore",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_pittore.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 731428,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "pittore",
+        "pbr",
+        "category:Props/Interiors"
+      ]
+    },
+    {
+      "id": "env_aur_logge_mandolino",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_mandolino.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 837932,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "mandolino",
+        "pbr",
+        "category:Props/Interiors"
+      ]
+    },
+    {
+      "id": "env_aur_logge_iris",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_iris.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 852744,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "iris",
+        "pbr",
+        "category:Environment/Vegetation"
+      ]
+    },
+    {
+      "id": "env_aur_logge_rosaio",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_rosaio.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1059100,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "rosaio",
+        "pbr",
+        "category:Environment/Vegetation"
+      ]
+    },
+    {
+      "id": "env_aur_logge_selci",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/logge.py",
+      "cooked": "assets/generated/aurelia/env_aur_logge_selci.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 833540,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "logge",
+        "selci",
+        "pbr",
+        "category:Props/Street"
+      ]
     }
   ]
 }

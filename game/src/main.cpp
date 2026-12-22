@@ -1,9 +1,11 @@
 #include "nemisis/GameApp.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
+#include "nemisis/ui/ShowcaseViewports.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
 
 #include "novacore/core/Application.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
 #include <cstdint>
@@ -37,10 +39,19 @@ int main(int argc, char** argv) {
             std::cerr << "Usage: nemisis_game --map FILE [--check-map | --vulkan-smoke]\n"; return 2;
         }
         try {
+            const bool prototypeLayout = std::filesystem::path(argv[2]).extension() == ".map";
             if (check) {
                 nemisis::assets::GameAssetCatalog catalog;
                 const auto loaded = catalog.loadFromJson("configs/assets/nemisis_assets.json");
                 if (!loaded.ok()) { std::cerr << "Asset catalog unavailable: " << loaded.errors.front() << '\n'; return 1; }
+                if (prototypeLayout) {
+                    auto world = nemisis::dev::loadPrototypeWorld(nemisis::dev::nysaPrototype(), argv[2]);
+                    if (auto error = nemisis::world::loadStudioMeshInstances(world.studioObjects, catalog, world.authoredMeshes))
+                        throw std::runtime_error(*error);
+                    std::cout << "Nysa-3 prototype validated: boxes=" << world.primitives.size() << " models=" << world.models.size()
+                        << " props=" << world.propPositions.size() << " lights=" << world.lights.size() << " studio_objects=" << world.studioObjects.objects.size() << '\n';
+                    return 0;
+                }
                 nemisis::dev::GreyboxWorld world;
                 if (auto error = nemisis::world::loadAuthoredWorld(argv[2],catalog,world)) {
                     std::cerr << *error << '\n'; return 1;
@@ -51,9 +62,17 @@ int main(int argc, char** argv) {
                 return 0;
             }
             nemisis::game::GameAppOptions options{};
-            options.authoredMap=argv[2]; options.autoEnterDevRange=true; options.lockDevRange=true;
+            if (prototypeLayout) {
+                options.prototypeLayout = argv[2];
+                options.prototype = &nemisis::dev::nysaPrototype();
+                options.fullGame = true;
+                options.startInFacility = true;
+                options.prototypeLayoutSmoke = smoke;
+            } else {
+                options.authoredMap=argv[2]; options.autoEnterDevRange=true; options.lockDevRange=true;
+                options.authoredVulkanSmoke=smoke;
+            }
             options.preferVulkanRenderer=true; options.requireVulkanRenderer=true;
-            options.authoredVulkanSmoke=smoke;
             options.materialTextures=true;
 #if defined(NEMISIS_PROJECT_FPS_PREVIEW) && defined(NEMISIS_ENABLE_HAND_IK)
             options.projectRifleReady=true;
@@ -90,7 +109,13 @@ int main(int argc, char** argv) {
     }
     for (int i = 1; i < argc; ++i) {
         const std::string_view argument(argv[i]);
-        if (argument == "--private-match-smoke") {
+        if (argument == "--menu-interaction-smoke") {
+            if (argc != 2) return 2;
+            gameOptions.fullGame = true;
+            gameOptions.preferVulkanRenderer = gameOptions.requireVulkanRenderer = true;
+            gameOptions.runInteractionProbe = true;
+            desc.maxFrames = 12000;
+        } else if (argument == "--private-match-smoke") {
             gameOptions.fullGame = true;
             gameOptions.runPrivateMatchSmoke = true;
             smokeTest = true;
@@ -147,10 +172,16 @@ int main(int argc, char** argv) {
 #endif
         } else if (argument.starts_with("--ui-size=")) {
             const auto size = argument.substr(10);
-            if (size == "1280x720") { gameOptions.uiPreviewWidth = 1280; gameOptions.uiPreviewHeight = 720; }
-            else if (size == "1920x1080") { gameOptions.uiPreviewWidth = 1920; gameOptions.uiPreviewHeight = 1080; }
-            else if (size == "2560x1440") { gameOptions.uiPreviewWidth = 2560; gameOptions.uiPreviewHeight = 1440; }
-            else { std::cerr << "UI size must be 1280x720, 1920x1080 or 2560x1440\n"; return 2; }
+            const auto& viewports = nemisis::ui::showcaseViewports;
+            const auto preset = std::ranges::find(viewports, size, &nemisis::ui::ShowcaseViewport::argument);
+            if (preset == viewports.end()) {
+                std::cerr << "Supported --ui-size values:";
+                for (const auto& viewport : viewports) std::cerr << ' ' << viewport.argument;
+                std::cerr << '\n';
+                return 2;
+            }
+            gameOptions.uiPreviewWidth = preset->width;
+            gameOptions.uiPreviewHeight = preset->height;
         } else if (argument == "--match-combat-check") {
             gameOptions.matchCombatCheck = true;
         } else if (argument == "--match-respawn-check") {
@@ -247,6 +278,19 @@ int main(int argc, char** argv) {
         } else if (argument == "--menu") {
             gameOptions.autoEnterDevRange = false;
             gameOptions.lockDevRange = false;
+        } else if (argument == "--traversal-check") {
+#if defined(NEMISIS_PROJECT_FPS_PREVIEW) && defined(NEMISIS_ENABLE_HAND_IK)
+            if (argc != 2) return 2;
+            gameOptions.traversalCheck = true;
+            gameOptions.projectRifleReady = true;
+            gameOptions.projectFPSPreview = true;
+            gameOptions.firstPersonHandIK = true;
+            gameOptions.materialTextures = true;
+            gameOptions.requireVulkanRenderer = true;
+#else
+            std::cerr << "Traversal check needs Project FPS and hand IK\n";
+            return 2;
+#endif
         } else if (argument == "--a1-landing-check" || argument == "--a1-handling-check" || argument == "--a1-cell-interrupt-check" ||
                    argument == "--m4-handling-check" || argument == "--a1-showcase-survey") {
             if (argument == "--a1-cell-interrupt-check") {
@@ -478,6 +522,7 @@ int main(int argc, char** argv) {
             if (gameOptions.prototypeCameraSurvey) frameCount = surveyCaptureFrame.value_or(surveyFrames - 1) + 1;
             if (gameOptions.a1ShowcaseSurvey) frameCount = 128;
             if (gameOptions.a1LandingCheck) frameCount = 200;
+            if (gameOptions.traversalCheck) frameCount = 300;
             if (gameOptions.a1HandlingCheck) frameCount = 270;
             std::vector<double> handlingFrameMs;
             if (gameOptions.a1HandlingCheck) handlingFrameMs.reserve(frameCount);

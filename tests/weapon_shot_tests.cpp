@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string_view>
 
 namespace {
@@ -104,6 +105,32 @@ void testRuntimeRecoilOverridesFallback() {
     expectNear(trace.recoilYawDegrees, -0.6F, 0.0001F, "runtime yaw recoil is preserved");
 }
 
+void testExplicitRecoilZeroIsNotMissing() {
+    using namespace nemisis::weapons;
+    auto weapon = testWeapon();
+    weapon.hipSpreadDegrees = 0.F;
+    ShotTraceRequest request{};
+    request.shotIndex = 25;
+    const auto legacy = buildShotTrace(weapon, request);
+    expectNear(legacy.recoilYawDegrees, .75F, .00001F, "omitted yaw retains index fallback");
+    expectNear(legacy.recoilPitchDegrees, 2.F, .00001F, "omitted pitch retains index fallback");
+
+    request.recoilPitchDegrees = 0.F;
+    request.recoilYawDegrees = -0.F;
+    const auto straight = buildShotTrace(weapon, request);
+    expect(straight.direction.x == 0.F && straight.direction.y == 0.F && straight.direction.z == 1.F,
+           "explicit zero offsets preserve the sight line even after 25 rounds");
+    request.recoilYawDegrees = -.00005F;
+    request.recoilPitchDegrees = .00001F;
+    const auto tiny = buildShotTrace(weapon, request);
+    expect(tiny.recoilYawDegrees == -.00005F && tiny.recoilPitchDegrees == .00001F &&
+           tiny.direction.x < 0.F && tiny.direction.y > 0.F, "small signed runtime offsets remain continuous");
+    request.recoilPitchDegrees = std::numeric_limits<float>::quiet_NaN();
+    const auto invalid = buildShotTrace(weapon, request);
+    expect(invalid.recoilPitchDegrees == legacy.recoilPitchDegrees && invalid.recoilYawDegrees == -.00005F &&
+           std::isfinite(invalid.direction.y), "invalid offset falls back only on its own axis");
+}
+
 void testSpreadAndRecoilRotateWithTheView() {
     const auto weapon = testWeapon();
     nemisis::weapons::ShotTraceRequest request{};
@@ -144,6 +171,7 @@ int main() {
     testAdsHasLessSpreadThanHipFire();
     testMovementAndAirborneIncreaseSpread();
     testRuntimeRecoilOverridesFallback();
+    testExplicitRecoilZeroIsNotMissing();
     testSpreadAndRecoilRotateWithTheView();
     testDirectionIsNormalized();
 

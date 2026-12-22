@@ -1,5 +1,9 @@
 # 00 Master Roadmap
 
+The [December development plan](development/nexus/README.md) maps the next
+two-client match to its prerequisites, Nysa playtests and the longer-term
+architecture backlog. The original vision and milestones follow below.
+
 <p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
 
 <sub>[Repository home](../README.md) · [Documentation](./)</sub>

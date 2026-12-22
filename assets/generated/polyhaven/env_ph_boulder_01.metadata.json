@@ -1,0 +1,30 @@
+{
+  "id": "env_ph_boulder_01",
+  "category": "environment",
+  "source": "assets/source/polyhaven/boulder_01/boulder_01_1k.gltf",
+  "export": "assets/generated/polyhaven/env_ph_boulder_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    1.27122,
+    1.00348,
+    1.82995
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "source_url": "https://polyhaven.com/a/boulder_01",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "ff4be5619773a86df5dd953a078f443f072475b69d2688998031e1849181fcca",
+  "near_triangles": 12500
+}

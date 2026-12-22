@@ -1,0 +1,145 @@
+{
+  "id": "env_botany_tree_small_02",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/tree_small_02",
+  "export": "assets/generated/botany/env_botany_tree_small_02.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    2.80701,
+    4.55553,
+    4.19497
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_botany_tree_small_02_lod0",
+    "env_botany_tree_small_02_lod1",
+    "env_botany_tree_small_02_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/tree_small_02"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "57ccf1ff22f1fac59380f5b6877d876130caf6d0bd5708f2a85e350a0a185a50",
+  "bytes": 15756716,
+  "near_triangles": 82764,
+  "material_count": 3,
+  "textures_2k": 3,
+  "texture_dimensions": {
+    "textures/tree_small_02_arm_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_branch_arm_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_branch_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_branch_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/tree_small_02_leaves_arm_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/tree_small_02_leaves_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/tree_small_02_leaves_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/tree_small_02_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 96.0,
+  "source_node": "tree_small_02_LOD1",
+  "cutout_checks": [
+    {
+      "source_triangles": 961,
+      "cooked_triangles": 961
+    },
+    {
+      "source_triangles": 18146,
+      "mask_coverage": 0.532104,
+      "retained_triangle_centroid_coverage": 0.996718,
+      "cooked_triangles": 142884
+    },
+    {
+      "source_triangles": 695,
+      "cooked_triangles": 695
+    }
+  ],
+  "near_sha256": "00a09c3d0336bfd4dca1ad36c65d5d82a624f0a3815435cde2531c6156413257",
+  "index_lod_triangles": [
+    82764,
+    75307,
+    72738
+  ],
+  "index_lods": {
+    "profile": "tools/assets/tree_lods/profiles.json",
+    "recipe": "tools/assets/tree_lods/recipes/env_botany_tree_small_02.indices.zlib",
+    "recipe_sha256": "6debf72c60cc1512dfcb9ef125855d7c5579586787b14edf7ce416033858948c",
+    "near_generated_by": "tools/assets/botany/cook.py",
+    "lod_generated_by": "tools/assets/tree_lods/apply_lods.py",
+    "mode": "NovaCore projected size; index recipe followed by broadleaf crown treatment",
+    "triangles_by_primitive": [
+      [
+        961,
+        961,
+        961
+      ],
+      [
+        81108,
+        73651,
+        71082
+      ],
+      [
+        695,
+        695,
+        695
+      ]
+    ],
+    "added_index_bin_bytes": 1736796,
+    "minimum_scene_iou": 0.997825,
+    "minimum_primitive_iou": 0.9971549,
+    "validation_near_sha256": "1e533984825b75cd23be640c2037016d9afb30b9eb32f992fe360bcafe7f16d2"
+  },
+  "crown_treatment": {
+    "method": "tree_small_02_leaf_coverage",
+    "leaf_fragments_before": 17332,
+    "leaf_fragments_after": 8715,
+    "leaf_triangles_before": [
+      142884,
+      122880,
+      114307
+    ],
+    "leaf_triangles_after": [
+      81108,
+      73651,
+      71082
+    ],
+    "leaf_surface_before_m2": 3.544257,
+    "leaf_surface_after_m2": 9.188669,
+    "maximum_bound_shift_m": 0.036457
+  }
+}

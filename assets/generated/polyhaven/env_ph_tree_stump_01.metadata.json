@@ -1,0 +1,43 @@
+{
+  "id": "env_ph_tree_stump_01",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_tree_stump_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    1.42441,
+    0.57226,
+    1.59019
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "source_url": "https://polyhaven.com/a/tree_stump_01",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "36c66045ff59f74a23258234258effc88e88d1682ae1d8f7a47ace19cfea7ee3",
+  "near_triangles": 12499,
+  "near_sha256": "bb4436fc2ed39aff011c7e5a29f6d91b2d09233e4133f8d2a4e0ec07c8dbf975",
+  "index_lods": {
+    "near_triangles": 12499,
+    "medium_triangles": 11918,
+    "far_triangles": 9401,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_tree_stump_01.indices.zlib",
+    "recipe_sha256": "424b06da8c90a739269e449d4d9c434aec0b76a67f6ce5ff9675779949d6eb13",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.99917,
+      0.996559
+    ]
+  }
+}

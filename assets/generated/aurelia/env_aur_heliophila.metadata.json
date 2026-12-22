@@ -1,0 +1,68 @@
+{
+  "id": "env_aur_heliophila",
+  "category": "environment",
+  "source": "tools/assets/aurelia/cook.py",
+  "export": "assets/generated/aurelia/env_aur_heliophila.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.34349,
+    0.26972,
+    0.27413
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_heliophila_lod0",
+    "env_aur_heliophila_lod1",
+    "env_aur_heliophila_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Jenelle van Heerden": "All"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/flower_heliophila"
+  ],
+  "generated_by": "tools/assets/botany/cook.py",
+  "sha256": "76be5a2906a097c3d20d93a150f913f3e7d134b9efd1530bbaa8de6ce6f4acb5",
+  "bytes": 1707432,
+  "near_triangles": 18898,
+  "material_count": 1,
+  "textures_2k": 0,
+  "texture_dimensions": {
+    "textures/flower_heliophila_arm_2k.jpg": [
+      512,
+      512
+    ],
+    "textures/flower_heliophila_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/flower_heliophila_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 12.0,
+  "source_node": "flower_heliophila_small",
+  "cutout_checks": [
+    {
+      "source_triangles": 17593,
+      "mask_coverage": 0.932471,
+      "retained_triangle_centroid_coverage": 0.999524,
+      "cooked_triangles": 18898
+    }
+  ],
+  "near_sha256": "4b768a3bc0d50a033e2a960549cd6d68b080b0c360fe3179637c3156ac877027",
+  "index_lod_triangles": [
+    18898,
+    17955,
+    16997
+  ],
+  "index_lod_recipe": "tools/assets/aurelia/parco_recipes/env_aur_heliophila.indices.zlib",
+  "index_lod_recipe_sha256": "ddad8723556f870874d7afc879ce0d84f1862a1bd23bbdf1c158219bc0b4d898"
+}

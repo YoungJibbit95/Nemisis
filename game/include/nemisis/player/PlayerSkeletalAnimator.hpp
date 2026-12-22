@@ -45,6 +45,11 @@ struct ProjectRifleAim final {
     float modelYawDegrees = 0.0F;
 };
 
+struct ObserverGaitRoot final {
+    novacore::math::Vec3 position;
+    float yawDegrees = 0.0F;
+};
+
 enum class PlayerGripPose { Standard, RifleSupport, Sidearm, Vesper };
 
 enum class SkinningOutput { Vertices, JointPalettes };
@@ -64,7 +69,8 @@ class PlayerSkeletalAnimator final {
 
     // Sample once, read eye, evaluate the shared weapon, constrain and skin once.
     [[nodiscard]] bool samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
-                                  ProjectRifleAim aim = {}, PlayerGripPose grip = PlayerGripPose::Standard);
+                                  ProjectRifleAim aim = {}, PlayerGripPose grip = PlayerGripPose::Standard,
+                                  std::optional<ObserverGaitRoot> observerRoot = std::nullopt);
     [[nodiscard]] bool skinPose(const PlayerHandTargets* handTargets = nullptr,
                                 SkinningOutput output = SkinningOutput::Vertices);
     [[nodiscard]] const novacore::assets::GltfMeshData& bindMesh(PlayerMeshPart part) const;
@@ -89,6 +95,28 @@ class PlayerSkeletalAnimator final {
     [[nodiscard]] const std::vector<std::string>& errors() const;
 
   private:
+    struct ObserverLeg final {
+        novacore::animation::JointIndex thigh;
+        novacore::animation::JointIndex calf;
+        novacore::animation::JointIndex foot;
+        novacore::math::Vec3 ankleAtRest;
+        novacore::math::Quat bootAtRest;
+        std::optional<novacore::math::Vec3> plantedAnkle;
+    };
+
+    struct TraversalRig final {
+        novacore::animation::JointIndex pelvis{};
+        std::array<std::optional<novacore::animation::JointIndex>, 2> bodyRoots{};
+        std::array<std::optional<novacore::animation::JointIndex>, 2> chestRoots{};
+        std::array<ObserverLeg, 2> legs{};
+        float legLength = 0.0F;
+    };
+
+    [[nodiscard]] bool bindObserverGait();
+    [[nodiscard]] bool sampleObserverGait(const CharacterAnimationFrame& frame, float deltaSeconds,
+                                          const std::optional<ObserverGaitRoot>& root);
+    [[nodiscard]] bool bindTraversalRig();
+    [[nodiscard]] bool sampleTraversalPose(const CharacterAnimationFrame& frame, float deltaSeconds);
     [[nodiscard]] const novacore::animation::AnimationClip* selectClip(CharacterAnimationClip clip) const;
     [[nodiscard]] const novacore::animation::AnimationClip*
     findClipByHints(std::initializer_list<std::string_view> hints) const;
@@ -114,9 +142,22 @@ class PlayerSkeletalAnimator final {
     bool samplePending_ = false;
     novacore::animation::AnimationRuntime runtime_;
     PlayerHandConstraintRig handRig_{};
+    std::optional<WallBracePose> lastBrace_{};
+    float withdrawalAge_ = 0.0F;
     novacore::animation::LocalPose constrainedLocal_;
     novacore::animation::GlobalPose constrainedGlobal_;
     bool constrainedPoseReady_ = false;
+    std::array<ObserverLeg, 2> observerLegs_{};
+    std::optional<novacore::animation::JointIndex> observerPelvis_;
+    novacore::animation::JointIndex observerSpine_{};
+    std::optional<novacore::math::Vec3> previousObserverOrigin_;
+    novacore::math::Vec3 observerTravel_{};
+    float observerGaitPhase_ = 0.0F;
+    float observerGaitWeight_ = 0.0F;
+    TraversalRig traversalRig_{};
+    float traversalRise_ = 0.0F;
+    float traversalFall_ = 0.0F;
+    float traversalStrafe_ = 0.0F;
     std::array<novacore::animation::JointIndex, 2> projectAimChest_{};
     const novacore::animation::AnimationClip* activeClip_ = nullptr;
     const novacore::animation::AnimationClip* landClip_ = nullptr;

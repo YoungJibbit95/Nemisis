@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_logge_selci",
+  "source": "tools/assets/aurelia/logge.py",
+  "export": "assets/generated/aurelia/env_aur_logge_selci.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    2.03009,
+    0.04654,
+    1.31102
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 2400,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "89b7c8cff1a536e8a58036c51d1cd14af65901f784a3ce4842eb495403d8c2cb"
+}

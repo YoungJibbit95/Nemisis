@@ -1,0 +1,43 @@
+{
+  "id": "env_ph_cardboard_box_01",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_cardboard_box_01.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    0.38704,
+    0.3418,
+    0.51587
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Rahul Chaudhary": "All"
+  },
+  "source_url": "https://polyhaven.com/a/cardboard_box_01",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "a86d6b8863dab9afd44456ad66775bd790319a53b50059174453590f037fc56b",
+  "near_triangles": 12500,
+  "near_sha256": "a2cccf24f88b2a62b183e34bf8a22bf603461b6b8bce2d2c3f3ce6d320f53e48",
+  "index_lods": {
+    "near_triangles": 12500,
+    "medium_triangles": 3750,
+    "far_triangles": 1500,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_cardboard_box_01.indices.zlib",
+    "recipe_sha256": "8156e7f78e8f94f1272c566005fb909add478140f5d7734cd5714c5d43db45ca",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.998027,
+      0.994243
+    ]
+  }
+}

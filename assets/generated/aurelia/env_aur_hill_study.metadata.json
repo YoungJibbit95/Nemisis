@@ -1,0 +1,38 @@
+{
+  "id": "env_aur_hill_study",
+  "export": "assets/generated/aurelia/env_aur_hill_study.glb",
+  "source": "tools/assets/aurelia/relief.py",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "surface_center",
+  "dimensions_m": [
+    12.0,
+    1.60000002,
+    12.0
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 8192,
+  "geometry": "Original Nemisis procedural geometry using NovaCore radial terrain",
+  "external_assets": [
+    "https://ambientcg.com/view?id=Grass003"
+  ],
+  "license": "Original Nemisis artwork",
+  "material_license": "CC0-1.0",
+  "material_license_url": "https://docs.ambientcg.com/license/",
+  "authors": {
+    "Lennart Demes": "material"
+  },
+  "material_asset": "assets/generated/terrain_hd/textures/tex_thd_meadow_grass_basecolor.jpg",
+  "material_source_sha256": "8f54ded7b086480ec20ea61edfb8031f38020fe72040768596a06ee578591907",
+  "material_provenance": {
+    "page": "https://ambientcg.com/view?id=Grass003",
+    "author": "Lennart Demes",
+    "license": "CC0-1.0",
+    "license_url": "https://docs.ambientcg.com/license/"
+  },
+  "sha256": "c4f83e68091a1bec1dfda79b57983920385db29ceb137cc184c269f41f2b1d81"
+}

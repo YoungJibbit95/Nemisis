@@ -5,12 +5,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace nemisis::player {
 
 namespace {
 
 constexpr float kPi = 3.14159265358979323846F;
+constexpr float kCrouchedStrideScale = 0.55F;
 
 [[nodiscard]] float clamp01(float value) {
     return std::clamp(value, 0.0F, 1.0F);
@@ -70,29 +72,26 @@ constexpr float kPi = 3.14159265358979323846F;
     return clamp01(cameraRigHorizontalSpeed(input.playerVelocity) / kFastReferenceSpeed);
 }
 
-[[nodiscard]] float targetFov(const CameraRigInput& input, const CameraRigTuning& tuning, float speed01) {
-    float target = tuning.baseVerticalFovDegrees;
-    if (input.tacticalSprintHeld) {
-        target += tuning.tacticalSprintFovKickDegrees * speed01;
-    } else if (input.sprintHeld) {
-        target += tuning.sprintFovKickDegrees * speed01;
-    }
+[[nodiscard]] float targetFov(const CameraRigInput& input, const CameraRigTuning& tuning,
+                              float speed01, float standingFraction) {
+    // A held sprint key survives takeoff and sliding. Select a single
+    // envelope per mode so that a faster stance never doubles the kick.
+    const float sprint = input.tacticalSprintHeld ? tuning.tacticalSprintFovKickDegrees :
+        (input.sprintHeld ? tuning.sprintFovKickDegrees : 0.0F);
+    const float pace = speed01 * (2.0F - speed01);
+    float kick = sprint * pace * standingFraction;
     if (isSliding(input.movementMode)) {
-        target += tuning.slideFovKickDegrees;
+        kick = tuning.slideFovKickDegrees * pace;
+    } else if (isDashing(input.movementMode)) {
+        kick = tuning.dashFovKickDegrees;
+    } else if (isWallRunning(input.movementMode)) {
+        kick = tuning.wallRunFovKickDegrees * pace;
+    } else if (isAirborne(input.movementMode)) {
+        kick = tuning.airborneFovKickDegrees + 0.55F * sprint * pace;
     }
-    if (isDashing(input.movementMode)) {
-        target += tuning.dashFovKickDegrees;
-    }
-    if (isWallRunning(input.movementMode)) {
-        target += tuning.wallRunFovKickDegrees;
-    }
-    if (isAirborne(input.movementMode)) {
-        target += tuning.airborneFovKickDegrees;
-    }
-
-    const float adsMultiplier = std::clamp(input.weapon.adsAlpha, 0.0F, 1.0F);
-    target = lerp(target, target * 0.82F, adsMultiplier);
-    return target;
+    // A fully aimed view has one magnification at every movement speed.
+    return lerp(tuning.baseVerticalFovDegrees + kick, tuning.baseVerticalFovDegrees * 0.82F,
+                clamp01(input.weapon.adsAlpha));
 }
 
 [[nodiscard]] float lateralVelocity(const CameraRigInput& input) {
@@ -100,7 +99,7 @@ constexpr float kPi = 3.14159265358979323846F;
     return input.playerVelocity.x * right.x + input.playerVelocity.z * right.z;
 }
 
-[[nodiscard]] float targetRoll(const CameraRigInput& input, const CameraRigTuning& tuning) {
+[[nodiscard]] float targetRoll(const CameraRigInput& input, const CameraRigTuning& tuning, float motionScale) {
     float target = 0.0F;
     if (isSliding(input.movementMode)) {
         target += tuning.slideRollDegrees;
@@ -114,24 +113,32 @@ constexpr float kPi = 3.14159265358979323846F;
         const float contactSide = -(input.wallRunNormal.x * right.x + input.wallRunNormal.z * right.z);
         const float direction = std::abs(contactSide) > 0.05F ? std::copysign(1.0F, contactSide)
                                                               : std::copysign(1.0F, lateralVelocity(input));
-        target += tuning.wallRunRollDegrees * direction;
+        // Camera up tilts opposite camera right on a positive roll. Bank away
+        // from the panel. Keep the sustained bank legible at normal shake
+        // settings while still fading smoothly to zero for reduced motion.
+        const float reduced = 1.0F - clamp01(motionScale);
+        return tuning.wallRunRollDegrees * direction * (1.0F - reduced * reduced * reduced);
     }
     const float strafeSway = std::clamp(lateralVelocity(input) * 0.10F, -1.0F, 1.0F);
     target += strafeSway * tuning.velocitySwayDegrees;
-    return target;
+    return target * motionScale;
 }
 
 [[nodiscard]] novacore::math::Vec3 targetHeadBob(
     const CameraRigInput& input,
     const CameraRigTuning& tuning,
     float speed01,
-    float phase) {
+    float phase,
+    float standingFraction) {
     if (input.movementMode != movement::MovementMode::Grounded || speed01 <= 0.02F) {
         return {};
     }
 
     const bool sprinting = input.sprintHeld || input.tacticalSprintHeld;
-    const float amplitude = (sprinting ? tuning.bobSprintAmplitude : tuning.bobWalkAmplitude)
+    const float gaitAmplitude = sprinting
+        ? std::lerp(tuning.bobWalkAmplitude, tuning.bobSprintAmplitude, standingFraction)
+        : tuning.bobWalkAmplitude;
+    const float amplitude = gaitAmplitude * std::lerp(kCrouchedStrideScale, 1.0F, standingFraction)
         * speed01 * (1.0F - 0.65F * clamp01(input.weapon.adsAlpha));
     const float stride = std::sin(phase);
     auto bob = viewVectors(input.authoredView).horizontalRight * (stride * amplitude * 0.38F);
@@ -201,16 +208,24 @@ float cameraRigHorizontalSpeed(novacore::math::Vec3 velocity) {
 
 novacore::math::Vec3 confirmedCameraTravel(const dev::GreyboxCollisionResult& collision,
     novacore::math::Vec3 previousFeet, const movement::PlayerMovementState& movement, float previousCrouchFraction) {
-    if (!collision.swept || !collision.grounded || collision.sweepHit || collision.blocked || collision.stepped ||
-        collision.onRamp || collision.ceilingHit || movement.crouchFraction != previousCrouchFraction ||
-        (movement.mode != movement::MovementMode::Grounded && movement.mode != movement::MovementMode::Sliding)) {
+    if (!collision.swept || collision.sweepHit || collision.blocked || collision.stepped ||
+        collision.onRamp || collision.ceilingHit || movement.landedThisTick ||
+        movement.crouchFraction != previousCrouchFraction) {
         return {};
     }
+    const auto travel = movement.position - previousFeet;
+    const bool flatSupportTravel = collision.grounded && travel.y == 0.0F &&
+        (movement.mode == movement::MovementMode::Grounded || isSliding(movement.mode));
+    const bool clearFlightTravel = !collision.grounded && isAirborne(movement.mode) &&
+        (movement.position - collision.position).lengthSquared() == 0.0F;
+    if (!flatSupportTravel && !clearFlightTravel) {
+        return {};
+    }
+
     constexpr float contactToleranceSquared = 0.000001F;
     constexpr float maxTravelSquared = 0.5F * 0.5F;
-    const auto travel = movement.position - previousFeet;
     // A depenetrated start, ground snap, large warp, or corrected end must use the latest pose.
-    if (!(travel.lengthSquared() <= maxTravelSquared && travel.y == 0.0F &&
+    if (!(travel.lengthSquared() <= maxTravelSquared &&
         (previousFeet - collision.sweepStartPosition).lengthSquared() <= contactToleranceSquared &&
         (travel - collision.requestedDisplacement).lengthSquared() <= contactToleranceSquared)) {
         return {};
@@ -232,14 +247,33 @@ CameraRigFrame updateCameraRig(
     const float dt = std::max(0.0F, input.fixedDeltaSeconds);
     const float motionScale = std::clamp(input.visualMotionScale, 0.0F, 2.0F);
     const float speed01 = movementSpeed01(input);
-    const bool landedThisFrame = state.initialized &&
+    // The sprint request can stay held while the motor keeps the capsule
+    // lowered under a ceiling. Blend the grounded cues through that stance.
+    const float standingFraction = input.movementMode == movement::MovementMode::Grounded
+        ? 1.0F - clamp01(input.crouchFraction) : 1.0F;
+    const bool previewLanding = state.initialized &&
         state.previousMovementMode == movement::MovementMode::Airborne &&
         (input.movementMode == movement::MovementMode::Grounded || isSliding(input.movementMode));
-    if (landedThisFrame) {
-        const float impactSpeed = std::clamp(-state.previousVerticalVelocity / 12.0F, 0.0F, 1.0F);
-        state.landingKick = std::max(state.landingKick, tuning.landingKickMeters * impactSpeed);
+    // The held weight responds on contact. The eyes sample the previous
+    // compression so the first landing frame follows the solved eye height.
+    const float landingEyeOffset = state.landingKick * motionScale *
+        std::lerp(0.28F, 0.07F, clamp01(input.weapon.adsAlpha));
+    const float recovery = std::max(1.0F, tuning.landingKickRecovery);
+    const float impact = input.landingSpeed >= 0.0F ? input.landingSpeed :
+        (previewLanding ? -state.previousVerticalVelocity : 0.0F);
+    if (impact > 0.0F) {
+        const float impactSpeed = clamp01(impact / 12.0F);
+        const float peak = tuning.landingKickMeters * impactSpeed;
+        const float impulseVelocity = std::numbers::e_v<float> * recovery * (peak - state.landingKick);
+        state.landingKickVelocity = std::max(state.landingKickVelocity, impulseVelocity);
     }
-    state.landingKick *= std::exp(-std::max(0.0F, tuning.landingKickRecovery) * dt);
+    // Exact integration of a critically damped spring. For an isolated
+    // landing the compression peaks at 1 / recovery seconds and releases
+    // without oscillating.
+    const float spring = state.landingKickVelocity + recovery * state.landingKick;
+    const float decay = std::exp(-recovery * dt);
+    state.landingKick = (state.landingKick + spring * dt) * decay;
+    state.landingKickVelocity = (state.landingKickVelocity - recovery * spring * dt) * decay;
 
     if (state.initialized && dt > 0.00001F) {
         const float targetYawVelocity = shortestAngleDelta(state.previousAuthoredView.yawDegrees, input.authoredView.yawDegrees) / dt;
@@ -251,7 +285,7 @@ CameraRigFrame updateCameraRig(
     const float strideRate = gaitRadiansPerSecond(cameraRigHorizontalSpeed(input.playerVelocity), input.movementMode);
     state.bobPhase = std::fmod(state.bobPhase + strideRate * dt, 2.0F * kPi);
 
-    const auto targetBob = targetHeadBob(input, tuning, speed01, state.bobPhase) * motionScale;
+    const auto targetBob = targetHeadBob(input, tuning, speed01, state.bobPhase, standingFraction) * motionScale;
     const auto targetSway = targetWeaponSway(
         input,
         tuning,
@@ -259,10 +293,11 @@ CameraRigFrame updateCameraRig(
         state.lookYawVelocity,
         state.lookPitchVelocity,
         state.landingKick * motionScale);
-    const auto targetPosition = gameplayEyePosition(input.playerPosition, input.movementMode, input.crouchFraction, tuning) + targetBob;
+    const auto eyePosition = gameplayEyePosition(input.playerPosition, input.movementMode, input.crouchFraction, tuning);
+    const auto targetPosition = eyePosition + targetBob;
     const auto targetView = targetVisualView(input, tuning, targetBob, motionScale);
-    const float desiredFov = targetFov(input, tuning, speed01);
-    const float desiredRoll = targetRoll(input, tuning) * motionScale;
+    const float desiredFov = targetFov(input, tuning, speed01, standingFraction);
+    const float desiredRoll = targetRoll(input, tuning, motionScale);
 
     if (!state.initialized) {
         state.initialized = true;
@@ -278,8 +313,14 @@ CameraRigFrame updateCameraRig(
         const float positionT = smoothFactor(tuning.positionSharpness, dt);
         const float viewT = smoothFactor(tuning.viewSharpness, dt);
         const float fovT = smoothFactor(tuning.fovSharpness, dt);
-        state.position = lerpVec3(state.position, targetPosition, positionT);
         state.headBobOffset = lerpVec3(state.headBobOffset, targetBob, positionT);
+        auto position = eyePosition + state.headBobOffset;
+        // Keep the height filter for steps and stance changes. Takeoff, flight and
+        // the first contact tick take the solved base height immediately.
+        if (!isAirborne(input.movementMode) && !isAirborne(state.previousMovementMode)) {
+            position.y = lerp(state.position.y + state.landingEyeOffset - state.airEyeOffset, targetPosition.y, positionT);
+        }
+        state.position = position;
         state.weaponSwayOffset = lerpVec3(state.weaponSwayOffset, targetSway, positionT);
         // Apply look on this tick. Only the added recoil and movement offsets ease.
         const float previousYawOffset = shortestAngleDelta(state.previousAuthoredView.yawDegrees, state.view.yawDegrees);
@@ -294,6 +335,16 @@ CameraRigFrame updateCameraRig(
         state.speed01 = lerp(state.speed01, speed01, positionT);
         state.adsAlpha = lerp(state.adsAlpha, input.weapon.adsAlpha, fovT);
     }
+    // The eye lags acceleration, floats through the apex and leads the
+    // descending body slightly. This never contributes to the next step filter.
+    const float vertical = std::tanh(input.playerVelocity.y / 5.0F);
+    const float targetAir = isAirborne(input.movementMode) && state.previousMovementMode != movement::MovementMode::Mantling
+        ? -vertical * tuning.airTravelMeters * motionScale * (1.0F - clamp01(input.weapon.adsAlpha)) : 0.0F;
+    state.airEyeOffset = motionScale > 0.0F && state.previousMovementMode != movement::MovementMode::Mantling
+        ? lerp(state.airEyeOffset, targetAir, smoothFactor(15.0F, dt)) : 0.0F;
+    if (!isAirborne(input.movementMode)) state.airEyeOffset = 0.0F;
+    state.position.y += state.airEyeOffset - landingEyeOffset;
+    state.landingEyeOffset = landingEyeOffset;
     state.previousAuthoredView = input.authoredView;
     state.previousMovementMode = input.movementMode;
     state.previousVerticalVelocity = input.playerVelocity.y;

@@ -1,0 +1,58 @@
+{
+  "id": "env_under_mint_shelf_fungus_log",
+  "category": "environment",
+  "source": "https://mint.gg/free-3d-models/tree-shelf-fungus-log",
+  "export": "assets/generated/undergrowth/env_under_mint_shelf_fungus_log.glb",
+  "generated_by": "tools/assets/undergrowth/cook.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.61897,
+    0.62,
+    0.60069
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/tree-shelf-fungus-log"
+  ],
+  "source_class": "AI-generated Mint original",
+  "material_count": 1,
+  "sha256": "4eb95fc5c2524ff7ac227b87477e8ec88cf4fd0b5ada521420584e100129dc8a",
+  "bytes": 1763544,
+  "near_triangles": 19480,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      1024,
+      1024
+    ],
+    "orm.jpg": [
+      1024,
+      1024
+    ],
+    "normal.jpg": [
+      1024,
+      1024
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 16.0,
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 3,
+    "largest_component_fraction": 0.96951,
+    "components_with_at_least_30_triangles": 3,
+    "removed_isolated_triangles": 0
+  },
+  "tags": [
+    "fungus",
+    "deadwood",
+    "forest-floor"
+  ]
+}

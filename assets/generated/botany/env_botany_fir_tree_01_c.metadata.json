@@ -1,0 +1,128 @@
+{
+  "id": "env_botany_fir_tree_01_c",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/fir_tree_01",
+  "export": "assets/generated/botany/env_botany_fir_tree_01_c.glb",
+  "generated_by": "tools/assets/botany_fir/cook_fir.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    6.2764,
+    14.50087,
+    5.91575
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_botany_fir_tree_01_c_lod0",
+    "env_botany_fir_tree_01_c_lod1",
+    "env_botany_fir_tree_01_c_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "Modeling",
+    "Rob Tuytel": "Photography"
+  },
+  "external_assets": [
+    "https://polyhaven.com/a/fir_tree_01"
+  ],
+  "source_node": "fir_tree_01_c_LOD2",
+  "sha256": "fb8eb5b2f97aa4cfb0e86028f14caf99ff562e0534277ec3cd203b4a7044f38a",
+  "bytes": 12042556,
+  "near_triangles": 83191,
+  "material_count": 4,
+  "primitives": [
+    {
+      "name": "fir_tree_01_bark",
+      "source_triangles": 8050,
+      "triangles": 8050
+    },
+    {
+      "name": "fir_tree_01_twig",
+      "source_triangles": 5016,
+      "triangles": 56695
+    },
+    {
+      "name": "fir_tree_01_dead_branches",
+      "source_triangles": 2900,
+      "triangles": 2900
+    },
+    {
+      "name": "fir_tree_01_trunk_c",
+      "source_triangles": 15546,
+      "triangles": 15546
+    }
+  ],
+  "texture_dimensions": {
+    "textures/fir_tree_01_bark_diff_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/fir_tree_01_bark_nor_gl_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/fir_tree_01_bark_arm_2k.jpg": [
+      1024,
+      1024
+    ],
+    "textures/fir_tree_01_twig_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/fir_tree_01_twig_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/fir_tree_01_twig_arm_2k.jpg": [
+      2048,
+      2048
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 80.0,
+  "twig_mask_resolution": 192,
+  "twig_atlas_silhouette_iou": 0.78261,
+  "original_mask_area_retained": 0.93162,
+  "near_sha256": "59864a114a62e51932e2391337e4515460b900f1ddffca4ff8475be5113eb1a8",
+  "index_lod_triangles": [
+    83191,
+    70588,
+    65989
+  ],
+  "index_lods": {
+    "profile": "tools/assets/tree_lods/profiles.json",
+    "recipe": "tools/assets/tree_lods/recipes/env_botany_fir_tree_01_c.indices.zlib",
+    "recipe_sha256": "37f74aff4e0c0d81d8de2739ef7b36b2c38b1a7191595e877f7008e35580b80b",
+    "near_generated_by": "tools/assets/botany_fir/cook_fir.py",
+    "lod_generated_by": "tools/assets/tree_lods/apply_lods.py",
+    "mode": "NovaCore projected size; preserved near vertex and material streams",
+    "triangles_by_primitive": [
+      [
+        8050,
+        8050,
+        8050
+      ],
+      [
+        56695,
+        48757,
+        46489
+      ],
+      [
+        2900,
+        2900,
+        2900
+      ],
+      [
+        15546,
+        10881,
+        8550
+      ]
+    ],
+    "added_index_bin_bytes": 688068,
+    "minimum_scene_iou": 0.995069,
+    "minimum_primitive_iou": 0.9912555
+  }
+}

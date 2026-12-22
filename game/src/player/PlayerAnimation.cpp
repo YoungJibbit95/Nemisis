@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerAnimation.hpp"
+#include "locomotion/TraversalMotion.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -12,25 +13,8 @@ constexpr float kTwoPi = kPi * 2.0F;
 constexpr float kRadiansToDegrees = 180.0F / kPi;
 constexpr float kDegreesToRadians = kPi / 180.0F;
 constexpr float kFireKickDurationSeconds = 0.105F;
+constexpr float kThrowSeconds = 0.36F;
 constexpr float kLandDurationSeconds = 0.24F;
-
-struct ProjectWeaponProfile {
-    float kickDepth;
-    float kickPitch;
-    float carryScale;
-    float reloadRoll;
-    novacore::math::Vec3 supportTravel;
-};
-
-[[nodiscard]] constexpr ProjectWeaponProfile projectWeaponProfile(weapons::WeaponClass weaponClass) {
-    switch (weaponClass) {
-    case weapons::WeaponClass::Smg: return {.018F, 2.4F, 0.82F, -9.0F, {0.035F, -0.065F, -0.10F}};
-    case weapons::WeaponClass::Shotgun: return {.047F, 5.8F, 1.12F, -4.0F, {0.028F, -0.047F, -0.08F}};
-    case weapons::WeaponClass::Sidearm: return {.014F, 4.2F, 0.66F, -11.0F, {0.035F, -0.060F, -0.028F}};
-    case weapons::WeaponClass::AssaultRifle: return {.024F, 3.0F, 1.0F, -7.0F, {0.038F, -0.065F, -0.12F}};
-    }
-    return {};
-}
 
 [[nodiscard]] constexpr std::size_t boneIndex(CharacterBone bone) {
     return static_cast<std::size_t>(bone);
@@ -402,13 +386,13 @@ void buildSkeletonPose(CharacterAnimationFrame& frame, const CharacterAnimationI
     setBone(frame.pose, CharacterBone::Pelvis, CharacterBone::Root, {0.0F, 0.92F + pelvisDrop, 0.04F * crouch},
         rotationDegrees(lowerBodyPitch, frame.turnLean * 4.0F, -frame.turnLean * 2.0F));
     setBone(frame.pose, CharacterBone::SpineLower, CharacterBone::Pelvis, {0.0F, 0.18F, 0.0F},
-        rotationDegrees(upperPitch * 0.25F, upperYaw * 0.20F, frame.wallRunLean * 3.0F));
+        rotationDegrees(upperPitch * 0.25F, upperYaw * 0.20F, -frame.wallRunLean * 3.0F));
     setBone(frame.pose, CharacterBone::SpineUpper, CharacterBone::SpineLower, {0.0F, 0.18F, 0.0F},
-        rotationDegrees(upperPitch * 0.35F, upperYaw * 0.34F, frame.wallRunLean * 4.0F));
+        rotationDegrees(upperPitch * 0.35F, upperYaw * 0.34F, -frame.wallRunLean * 4.0F));
     setBone(frame.pose, CharacterBone::Chest, CharacterBone::SpineUpper, {0.0F, 0.17F, 0.0F},
-        rotationDegrees(upperPitch * 0.40F, upperYaw * 0.46F, frame.wallRunLean * 3.0F));
+        rotationDegrees(upperPitch * 0.40F, upperYaw * 0.46F, -frame.wallRunLean * 3.0F));
     setBone(frame.pose, CharacterBone::Neck, CharacterBone::Chest, {0.0F, 0.16F, 0.0F},
-        rotationDegrees(aimPitch * 0.12F, aimYaw * 0.12F, -frame.wallRunLean * 2.0F));
+        rotationDegrees(aimPitch * 0.12F, aimYaw * 0.12F, frame.wallRunLean * 2.0F));
     setBone(frame.pose, CharacterBone::Head, CharacterBone::Neck, {0.0F, 0.14F, 0.0F},
         rotationDegrees(aimPitch * 0.08F, aimYaw * 0.08F, 0.0F));
 
@@ -471,87 +455,6 @@ void appendAdditiveLayer(
 
 } // namespace
 
-ProjectWeaponMotion projectShotMotion(weapons::WeaponClass weaponClass, float ads, float shot) {
-    const auto profile = projectWeaponProfile(weaponClass);
-    const float phase = 1.0F - clamp01(shot);
-    const float strength = 1.0F - 0.30F * clamp01(ads);
-    // The prop compresses first. Rotation peaks a tick later, then the hands
-    // catch a small fraction of the return before the sights settle.
-    const float catchWeight = ease(phase, 0.62F, 0.80F) * (1.0F - ease(phase, 0.80F, 1.0F));
-    const float compression = 1.0F - ease(phase, 0.0F, 0.72F) - 0.055F * catchWeight;
-    const float lift = (1.0F + 0.12F * ease(phase, 0.0F, 0.16F))
-        * (1.0F - ease(phase, 0.16F, 0.83F)) - 0.035F * catchWeight;
-    ProjectWeaponMotion result{};
-    result.position.z = -profile.kickDepth * compression * strength;
-    result.pitchDegrees = -profile.kickPitch * lift * strength;
-    return result;
-}
-
-ProjectWeaponMotion evaluateProjectWeaponMotion(
-    const CharacterAnimationFrame& frame,
-    const weapons::WeaponRuntimeState& weapon,
-    weapons::WeaponClass weaponClass,
-    float ads,
-    float shotCue) {
-    const auto profile = projectWeaponProfile(weaponClass);
-    const float shot = weapon.weaponId.empty() ? 0.0F : clamp01(std::max(shotCue, frame.fireAlpha));
-    const auto kick = projectShotMotion(weaponClass, ads, shot);
-    const float free = 1.0F - clamp01(ads);
-    const bool breachRifle = weaponClass == weapons::WeaponClass::Shotgun;
-    const float carryOverlap = breachRifle ? smoothstep01(std::max(frame.sprintCarryAlpha, frame.slideAlpha)) : 0.0F;
-    const float equip = smoothstep01(frame.equipLowerAlpha) * free * (1.0F - shot) * (1.0F - .68F * carryOverlap);
-    const float sprint = smoothstep01(frame.sprintCarryAlpha) * free;
-    const float lowRifleCarry = weaponClass == weapons::WeaponClass::AssaultRifle ? sprint : 0.0F;
-    const float gait = frame.stride01 * free * (1.0F - frame.airborneAlpha);
-    const float slide = frame.slideAlpha * free;
-    const float jump = (frame.jumpAlpha - 0.6F * frame.fallAlpha) * free;
-    const float land = frame.landAlpha * free;
-    const float mantle = frame.mantleReachAlpha * free;
-    const float wall = frame.wallRunLean * free;
-    // The NCAR's authored support contact is 41 cm ahead of the firing grip.
-    // Bring its long fore-end across the chest when moving at hip so the
-    // support arm can stay on that contact through the stride.
-    const float breachCarry = breachRifle ? frame.breachCarryAlpha * free : 0.0F;
-    const float progress = clamp01(weapon.reloading ? weapon.reloadProgress : frame.reloadActionTime);
-    const float reloadWeight = weapon.reloading ? 1.0F :
-        (weapon.weaponId.empty() ? 0.0F : frame.reloadAlpha * (1.0F - shot));
-    const float reload = ease(progress, 0.0F, 0.19F) * (1.0F - ease(progress, 0.69F, 1.0F)) * reloadWeight;
-    const float release = ease(progress, 0.18F, 0.38F) * (1.0F - ease(progress, 0.66F, 0.94F)) * reloadWeight;
-    const float seat = (ease(progress, 0.50F, 0.62F) - ease(progress, 0.62F, 0.76F)) * reloadWeight;
-    const float side = std::sin(frame.gaitPhase) * gait;
-    const float footfall = std::cos(2.0F * frame.gaitPhase) * gait;
-    ProjectWeaponMotion result{};
-    result.position = {
-        .004F * side - .012F * equip - .012F * wall + .017F * breachCarry,
-        .003F * footfall - (.041F * equip + .045F * sprint) * profile.carryScale -
-            .045F * reload - .008F * seat - .009F * jump - .012F * land - .023F * slide - .022F * mantle - .020F * lowRifleCarry,
-        kick.position.z - .022F * reload -
-            (.036F * equip + .024F * sprint) * profile.carryScale - .018F * slide - .018F * mantle -
-            .055F * breachCarry,
-    };
-    result.pitchDegrees = kick.pitchDegrees + 7.0F * reload - 2.0F * seat + 7.0F * lowRifleCarry +
-        (9.0F * equip + 12.0F * sprint) * profile.carryScale +
-        1.8F * jump + 2.0F * land + 4.0F * slide + 4.0F * mantle;
-    result.yawDegrees = .7F * side + 2.5F * equip - 2.0F * sprint + 12.0F * lowRifleCarry + 26.0F * breachCarry;
-    result.rollDegrees = .9F * side + 8.0F * equip + 8.0F * sprint +
-        profile.reloadRoll * reload - 5.0F * slide - 4.0F * wall;
-    result.supportTravel = profile.supportTravel * release + makeVec(0.0F, .018F * seat, .01F * seat);
-    result.supportReloadAlpha = release;
-    result.magazineExtractionAlpha = ease(progress, 0.32F, 0.51F) *
-        (1.0F - ease(progress, 0.60F, 0.79F)) * reloadWeight;
-    return result;
-}
-
-float projectWeaponChestFollowWeight(
-    const CharacterAnimationFrame& frame, float ads, float viewPitchDegrees, bool cameraMountedWeapon) {
-    // Guide the actual shoulder frame when locomotion pulls the weapon off screen.
-    const float carry = smoothstep01(std::max(frame.sprintCarryAlpha, frame.slideAlpha));
-    const float look = ease(std::abs(viewPitchDegrees), 8.0F, 60.0F);
-    const float gait = cameraMountedWeapon
-        ? std::max(ease(frame.stride01, 0.10F, 0.46F), frame.breachCarryAlpha) : 0.0F;
-    return std::max({projectRifleAimWeight(ads), 0.95F * carry, 0.75F * look, 0.82F * gait});
-}
-
 void resetCharacterAnimation(CharacterAnimationState& state) {
     state = {};
 }
@@ -560,6 +463,7 @@ CharacterAnimationFrame updateCharacterAnimation(
     CharacterAnimationState& state,
     const CharacterAnimationInput& input) {
     const float dt = std::clamp(finiteOr(input.fixedDeltaSeconds), 0.0F, 0.10F);
+    const bool groundedLike = isGroundedLike(input.movementMode);
     const float horizontal = horizontalSpeed(input.velocity);
     const float strideRate = gaitRadiansPerSecond(horizontal, input.movementMode);
     const float previousGait01 = wrap01(state.locomotionPhase / kTwoPi);
@@ -569,10 +473,19 @@ CharacterAnimationFrame updateCharacterAnimation(
     state.eventCount = 0U;
     state.locomotionPhase = wrapPhase(state.locomotionPhase + (strideRate * dt));
     state.idleBreathPhase = wrapPhase(state.idleBreathPhase + (1.45F * dt));
+    // A smooth, deterministic variation in weight transfer. Never advance the
+    // authoritative stride markers with this secondary motion.
+    state.variationPhase = wrapPhase(state.variationPhase + (0.87F + 0.042F * horizontal) * dt);
+    const bool throwing = input.movementTech.doubleJumpPlatformThrown || input.movementTech.energyPlatformInFlight;
+    if (throwing && !state.wasThrowing) state.throwSeconds = kThrowSeconds;
+    state.wasThrowing = throwing;
+    state.throwSeconds = consumeTimer(state.throwSeconds, dt);
     state.fireKickSeconds = consumeTimer(state.fireKickSeconds, dt);
-    state.landSeconds = consumeTimer(state.landSeconds, dt);
+    // A landing hold belongs to the contact that started it. Once a jump or
+    // traversal leaves that contact, let the existing pose weight release.
+    state.landSeconds = groundedLike ? consumeTimer(state.landSeconds, dt) : 0.0F;
 
-    if (isAirborneLike(state.previousMode) && isGroundedLike(input.movementMode)) {
+    if (isAirborneLike(state.previousMode) && groundedLike) {
         state.landSeconds = kLandDurationSeconds;
         pushEvent(state, CharacterAnimationEvent::Land, 0.0F, clamp01(std::abs(state.previousVerticalVelocity) / 12.0F));
     }
@@ -718,11 +631,20 @@ CharacterAnimationFrame updateCharacterAnimation(
     }
     state.adsBlend = approach(state.adsBlend, adsTarget, 9.5F, dt);
     state.wallRunBlend = approach(state.wallRunBlend, wallRunTarget, 8.0F, dt);
+    if (wallRunTarget > 0.0F) {
+        const float side = -dotHorizontal(input.movementTech.wallRunNormal, input.facingRight);
+        // Observers have no local camera. Use the actual wall even with roll disabled.
+        const float desiredSide = std::abs(side) > 0.05F ? std::copysign(1.0F, side) :
+            std::clamp(finiteOr(input.cameraRollDegrees) / 14.0F, -1.0F, 1.0F);
+        state.wallSide = state.previousMode != movement::MovementMode::WallRunning && state.wallRunBlend <= 8.0F * dt
+            ? desiredSide : approach(state.wallSide, desiredSide, 12.0F, dt);
+    }
     state.mantleBlend = approach(state.mantleBlend, mantleTarget, 10.0F, dt);
     state.slideBlend = approach(state.slideBlend, slideTarget, 10.0F, dt);
     state.airborneBlend = approach(state.airborneBlend, airborneTarget, 8.0F, dt);
     state.crouchBlend = approach(state.crouchBlend, crouchTarget, 8.0F, dt);
-    state.landBlend = approach(state.landBlend, landTarget, landTarget > 0.0F ? 16.0F : 7.0F, dt);
+    const float landBlendRate = landTarget > 0.0F || !groundedLike ? 16.0F : 7.0F;
+    state.landBlend = approach(state.landBlend, landTarget, landBlendRate, dt);
     state.turnLean = approach(state.turnLean, turnTarget, 8.0F, dt);
 
     state.previousMode = input.movementMode;
@@ -732,7 +654,12 @@ CharacterAnimationFrame updateCharacterAnimation(
     state.previousReloading = input.weapon.reloading;
     state.previousAdsActive = adsActive;
 
-    return evaluateCharacterAnimation(state, input);
+    auto frame = evaluateCharacterAnimation(state, input);
+    // Follow the same 20/s response as the traversal skeleton. Retain the
+    // incoming motion across a push-off, landing or interrupted recovery.
+    state.airborneCarry = std::lerp(state.airborneCarry, airborneCarryTarget(frame), traversalResponse(dt));
+    frame.airborneCarry = state.airborneCarry;
+    return frame;
 }
 
 CharacterAnimationFrame evaluateCharacterAnimation(
@@ -757,9 +684,9 @@ CharacterAnimationFrame evaluateCharacterAnimation(
     frame.sprintCarryAlpha = state.sprintCarry;
     frame.breachCarryAlpha = state.breachCarryAlpha;
     frame.fireAlpha = fireAlpha;
-    frame.slideAlpha = state.slideBlend;
+    frame.slideAlpha = smoothstep01(state.slideBlend);
     frame.airborneAlpha = state.airborneBlend;
-    frame.wallRunAlpha = state.wallRunBlend;
+    frame.wallRunAlpha = smoothstep01(state.wallRunBlend);
     frame.mantleAlpha = std::max(state.mantleBlend, clamp01(input.mantleProgress01));
     frame.crouchAlpha = state.crouchBlend;
     frame.landAlpha = state.landBlend;
@@ -767,9 +694,19 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         clamp01((input.velocity.y + 0.35F) / 4.0F) : 0.0F;
     frame.fallAlpha = input.movementMode == movement::MovementMode::Airborne ?
         clamp01((-input.velocity.y + 0.35F) / 5.5F) : 0.0F;
+    frame.airborneCarry = state.airborneCarry;
     frame.energyPlatformAlpha = cueAlpha(
         input.movementTech.energyPlatformSeconds,
         movement::kEnergyPlatformCueSeconds);
+    frame.variationPhase = state.variationPhase;
+    const float throwTime = 1.0F - clamp01(state.throwSeconds / kThrowSeconds);
+    // The projected step crosses the boots after about four fixed ticks.
+    // Finish the downstroke then, leaving the rest of the gesture to recover.
+    constexpr float strike = 4.F / (60.F * kThrowSeconds);
+    frame.platformThrowPhase = .48F * ease(throwTime, 0.F, strike) + .52F * ease(throwTime, strike, 1.F);
+    frame.platformThrowAlpha = ease(throwTime, 0.0F, .125F) *
+        (1.0F - ease(throwTime, 0.34F, 1.0F)) * frame.airborneAlpha *
+        (1.0F - std::max(frame.wallRunAlpha, frame.mantleAlpha));
     frame.gravityBootAlpha = std::max(
         cueAlpha(input.movementTech.gravityInverterGlowSeconds, movement::kGravityInverterGlowCueSeconds),
         input.movementTech.gravityInvertersActive ? 0.78F : 0.0F);
@@ -837,7 +774,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
     const float sprintAlpha = smoothstep01(frame.sprintCarryAlpha);
     const float reloadArc = normalizedReloadArc(input.weapon, frame.reloadAlpha);
     const float mantleEase = smoothstep01(input.mantleProgress01);
-    const float wallRunLean = std::clamp(input.cameraRollDegrees / 14.0F, -1.0F, 1.0F) * frame.wallRunAlpha;
+    const float wallRunLean = state.wallSide * frame.wallRunAlpha;
     const float crouch = frame.crouchAlpha;
     const float land = frame.landAlpha;
     frame.wallRunLean = wallRunLean;
@@ -942,8 +879,10 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         (4.0F * frame.mantleAlpha) -
         (2.0F * frame.airborneAlpha) +
         (3.0F * land);
+    // Positive wallRunLean denotes a wall on the right. With +Z forward,
+    // negative model roll takes the shoulders left, away from that face.
     frame.firstPersonBodyRollDegrees =
-        (wallRunLean * 5.0F) +
+        (-wallRunLean * 5.0F) +
         (gaitSin * 0.6F * groundedStride) +
         (frame.turnLean * 2.0F);
     frame.thirdPersonBodyPitchDegrees =
@@ -953,7 +892,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         (2.5F * frame.airborneAlpha) +
         (5.0F * land);
     frame.thirdPersonBodyRollDegrees =
-        (wallRunLean * 8.0F) +
+        (-wallRunLean * 8.0F) +
         (gaitSin * 1.2F * groundedStride) +
         (frame.turnLean * 4.0F);
 

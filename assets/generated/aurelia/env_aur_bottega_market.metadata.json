@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_bottega_market",
+  "source": "tools/assets/aurelia/bottega.py",
+  "export": "assets/generated/aurelia/env_aur_bottega_market.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.289,
+    0.358,
+    0.796
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 17584,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "fe0a429bf9e61c3d4d89971b3d1744fee194763dbf62d73738e36d5556b799bb"
+}

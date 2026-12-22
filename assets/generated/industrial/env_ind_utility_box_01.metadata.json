@@ -1,0 +1,58 @@
+{
+  "id": "env_ind_utility_box_01",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/utility_box_01",
+  "export": "assets/generated/industrial/env_ind_utility_box_01.glb",
+  "generated_by": "tools/assets/industrial/cook.py",
+  "source_nodes": [
+    "utility_box_01_box"
+  ],
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    0.52,
+    1.120333,
+    0.432
+  ],
+  "bounds_m": [
+    [
+      -0.26,
+      0.0,
+      -0.216
+    ],
+    [
+      0.26,
+      1.120333,
+      0.216
+    ]
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "author": "James Ray Cock",
+  "external_assets": [
+    "https://polyhaven.com/a/utility_box_01"
+  ],
+  "sha256": "6f6a21c81977a8733ff4dbb81db9aca49e1b4de75749e36bdefdf2d8b6024b37",
+  "bytes": 7111860,
+  "triangles": 4404,
+  "material_count": 1,
+  "texture_dimensions": {
+    "textures/utility_box_01_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/utility_box_01_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/utility_box_01_arm_2k.jpg": [
+      2048,
+      2048
+    ]
+  }
+}

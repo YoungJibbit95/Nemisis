@@ -1,0 +1,24 @@
+{
+  "id": "prop_mint_server_rack",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_scifi/prop_mint_server_rack.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.8903709053993225,
+    2.0999999046325684,
+    0.8969398140907288
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "near_triangles": 19776,
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/sci-fi-server-rack"
+  ],
+  "sha256": "6aec9b8f4b80c75e91e25f2b39b7ac13fe7866dc52c9cf69ed803050825798a6"
+}

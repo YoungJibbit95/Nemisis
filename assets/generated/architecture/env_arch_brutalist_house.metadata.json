@@ -1,0 +1,35 @@
+{
+  "id": "env_arch_brutalist_house",
+  "source": "tools/assets/architecture/cook.py",
+  "export": "assets/generated/architecture/env_arch_brutalist_house.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    14.5,
+    6.28592,
+    14.3001
+  ],
+  "target_dimensions_m": [
+    14.5,
+    6.28592,
+    14.3001
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 19016,
+  "texture_sizes": [
+    [
+      2048,
+      2048
+    ]
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/brutalist-concrete-house"
+  ],
+  "sha256": "bc597435aeac3943edafab3b849e650bb4e21e61afd05f6c9f02b76e91d32648"
+}

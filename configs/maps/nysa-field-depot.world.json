@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 3,
+  "id": "nysa-field-depot",
+  "objects": [
+    {"id": "entry", "name": "Arrival", "kind": "marker", "markerType": "spawn", "position": [0, 0, -5.75]},
+    {"id": "apron", "name": "Apron", "kind": "box", "textureAssetId": "tex_acg_brown_soil_basecolor", "textureTiling": 8, "position": [0, -0.15, 0], "halfExtents": [9, 0.15, 9], "blocksMovement": true},
+    {"id": "sky", "name": "Sky", "kind": "mesh", "assetId": "sky_ph_dawn", "position": [0, 0, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1]},
+    {"id": "utility-post", "name": "Utility post", "kind": "box", "textureAssetId": "tex_acg_rusted_plates_basecolor", "textureTiling": 1, "position": [-3, 0.85, 0.85], "halfExtents": [0.38, 0.85, 0.21], "blocksMovement": true},
+    {"id": "east-tree", "name": "East tree", "kind": "mesh", "assetId": "env_ph_quiver_tree_01", "position": [2.45, 0, 1.3], "rotationDegrees": [0, 25, 0], "scale": [1.4, 1.4, 1.4]},
+    {"id": "west-tree", "name": "West tree", "kind": "mesh", "assetId": "env_ph_quiver_tree_01", "position": [-5.3, 0, 3], "rotationDegrees": [0, -15, 0], "scale": [1.1, 1.1, 1.1]},
+    {"id": "dry-trunk", "name": "Dry trunk", "kind": "mesh", "assetId": "env_ph_dead_quiver_trunk", "position": [4.2, 0, -0.6], "rotationDegrees": [0, 150, 0], "scale": [1.3, 1.3, 1.3]},
+    {"id": "roots", "name": "Roots", "kind": "mesh", "assetId": "env_ph_root_cluster_01", "position": [3.3, -0.25, 4.1], "rotationDegrees": [0, 14, 0], "scale": [1, 1, 1]},
+    {"id": "stump", "name": "Stump", "kind": "mesh", "assetId": "env_ph_tree_stump_01", "position": [1.8, 0, -1.7], "rotationDegrees": [0, -55, 0], "scale": [1, 1, 1]},
+    {"id": "limestone", "name": "Limestone", "kind": "mesh", "assetId": "env_ph_rock_07", "position": [2.85, -0.06, -0.65], "rotationDegrees": [0, 60, 0], "scale": [3.8, 3.8, 3.8]},
+    {"id": "shale", "name": "Shale", "kind": "mesh", "assetId": "env_ph_rock_09", "position": [1.05, 0, -1.95], "rotationDegrees": [0, 85, 0], "scale": [3.3, 3.3, 3.3]},
+    {"id": "breccia", "name": "Breccia", "kind": "mesh", "assetId": "env_ph_moon_rock_04", "position": [2.25, 0, -2.62], "rotationDegrees": [0, -45, 0], "scale": [3, 3, 3]},
+    {"id": "divider", "name": "Divider", "kind": "mesh", "assetId": "env_ph_concrete_road_barrier_02", "position": [-1.6, 0, 2.1], "rotationDegrees": [0, 20, 0], "scale": [1, 1, 1]},
+    {"id": "supply-cart", "name": "Supply cart", "kind": "mesh", "assetId": "env_ph_industrial_storage_cart", "position": [-3.1, 0, -0.85], "rotationDegrees": [0, 26, 0], "scale": [1, 1, 1]},
+    {"id": "field-case", "name": "Field case", "kind": "mesh", "assetId": "env_ph_wooden_crate_01", "position": [-1.75, 0, -2.5], "rotationDegrees": [0, -8, 0], "scale": [1, 1, 1]},
+    {"id": "tools", "name": "Tools", "kind": "mesh", "assetId": "env_ph_metal_toolbox", "position": [-1.76, 0.35, -2.48], "rotationDegrees": [0, -12, 0], "scale": [1, 1, 1]},
+    {"id": "parcel", "name": "Parcel", "kind": "mesh", "assetId": "env_ph_cardboard_box_01", "position": [-2.52, 0, -2.35], "rotationDegrees": [0, 15, 0], "scale": [1, 1, 1]},
+    {"id": "hose", "name": "Hose", "kind": "mesh", "assetId": "env_ph_garden_hose_wall_mounted_01", "position": [-3, 0.6, 0.51], "rotationDegrees": [0, 180, 0], "scale": [1, 1, 1]}
+  ]
+}

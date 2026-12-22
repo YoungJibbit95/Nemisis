@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_rione_cordolo",
+  "source": "tools/assets/aurelia/rione.py",
+  "export": "assets/generated/aurelia/env_aur_rione_cordolo.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    3.991,
+    0.0894,
+    0.488
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 648,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "c42dab96fcb5b2d498661d767e262094d5a67b132601b32732f0b182a58c69d9"
+}

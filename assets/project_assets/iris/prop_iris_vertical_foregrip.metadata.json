@@ -1,0 +1,36 @@
+{
+  "id": "prop_iris_vertical_foregrip",
+  "source": "assets/project_assets/iris/prop_iris_vertical_foregrip.glb",
+  "export": "assets/project_assets/iris/prop_iris_vertical_foregrip.glb",
+  "category": "prop",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "dimensions_m": [
+    0.05,
+    0.1141,
+    0.0349
+  ],
+  "origin": "Original glTF node transform",
+  "collision": "none",
+  "sockets": [],
+  "lods": [],
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+    "vinish.dev"
+  ],
+  "attribution": "\"Vertical Foregrip\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+  "external_assets": [
+    "https://vinish.dev/free-3d-models/ammo-scopes-and-attachments",
+    "https://vinish-models.pages.dev/ammo-scopes-and-attachments/vertical-foregrip.glb"
+  ],
+  "sha256": "6ed050a810a6f346f782754f6c07db1c686fb21a628fb8aaf082fc6ea13ed2e0",
+  "modifications": "none",
+  "triangles": 5090,
+  "target_dimensions_m": [
+    0.05,
+    0.1141,
+    0.0349
+  ]
+}

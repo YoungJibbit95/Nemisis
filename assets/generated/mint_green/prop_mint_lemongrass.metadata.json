@@ -1,0 +1,32 @@
+{
+  "id": "prop_mint_lemongrass",
+  "category": "environment",
+  "source": "tools/assets/mint_scifi/cook.py",
+  "export": "assets/generated/mint_green/prop_mint_lemongrass.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.45271968841552734,
+    0.699999988079071,
+    0.4532911479473114
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "prop_mint_lemongrass_lod0",
+    "prop_mint_lemongrass_lod1",
+    "prop_mint_lemongrass_lod2"
+  ],
+  "near_triangles": 19016,
+  "index_lod_triangles": [
+    18712,
+    17326
+  ],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://mint.gg/free-3d-models/lemongrass-plant"
+  ],
+  "sha256": "3c507894903512e6107e9a045d41de56e53e9f84c6354d465089e35d35e69173"
+}

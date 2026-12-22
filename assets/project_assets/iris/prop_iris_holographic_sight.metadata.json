@@ -1,0 +1,36 @@
+{
+  "id": "prop_iris_holographic_sight",
+  "source": "assets/project_assets/iris/prop_iris_holographic_sight.glb",
+  "export": "assets/project_assets/iris/prop_iris_holographic_sight.glb",
+  "category": "prop",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "dimensions_m": [
+    0.0882,
+    0.061426,
+    0.052
+  ],
+  "origin": "Original glTF node transform",
+  "collision": "none",
+  "sockets": [],
+  "lods": [],
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+    "vinish.dev"
+  ],
+  "attribution": "\"Holographic Sight\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+  "external_assets": [
+    "https://vinish.dev/free-3d-models/ammo-scopes-and-attachments",
+    "https://vinish-models.pages.dev/ammo-scopes-and-attachments/holographic-sight.glb"
+  ],
+  "sha256": "d98e2952191f34e64a13d38040227c937208da2ba73bc20fde0462a6ece5781e",
+  "modifications": "none",
+  "triangles": 4028,
+  "target_dimensions_m": [
+    0.0882,
+    0.061426,
+    0.052
+  ]
+}

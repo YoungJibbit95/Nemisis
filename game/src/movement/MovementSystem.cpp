@@ -1,5 +1,6 @@
 #include "nemisis/movement/MovementSystem.hpp"
 #include "LandingImpact.hpp"
+#include "abilities/HoloStep.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -173,32 +174,6 @@ struct HorizontalInput final {
     return velocity;
 }
 
-void beginSlide(
-    PlayerMovementState& state,
-    novacore::math::Vec3 inputDirection,
-    bool slideHeld,
-    const MovementTuning& tuning) {
-    auto direction = normalizedOrZero(horizontalVelocity(state.velocity));
-    if (direction.lengthSquared() <= 0.0001F) {
-        direction = inputDirection.lengthSquared() > 0.0001F
-            ? inputDirection
-            : novacore::math::Vec3{0.0F, 0.0F, 1.0F};
-    }
-
-    const float entrySpeed = std::max(horizontalSpeed(state.velocity), tuning.slideMinEntrySpeed);
-    const float slideSpeed = std::min(tuning.slideMaxSpeed, entrySpeed + tuning.slideImpulse);
-    state.velocity.x = direction.x * slideSpeed;
-    state.velocity.z = direction.z * slideSpeed;
-    state.slideCooldownRemaining = tuning.slideCooldownSeconds;
-    state.slideTimeRemaining = tuning.slideMaxDurationSeconds;
-    state.slideBufferRemaining = 0.0F;
-    state.slideHeldConsumed = slideHeld;
-    state.crouched = true;
-    state.crouchFraction = 1.0F;
-    state.landingRecoveryRemaining = 0.0F;
-    state.mode = MovementMode::Sliding;
-}
-
 [[nodiscard]] bool isGroundedLike(MovementMode mode) {
     return mode == MovementMode::Grounded ||
         mode == MovementMode::Sliding ||
@@ -215,67 +190,6 @@ void accelerateWallRun(PlayerMovementState& state, const MovementTuning& tuning,
         tuning.wallRunVerticalAcceleration * dt);
 }
 
-void throwHoloStep(PlayerMovementState& state, novacore::math::Vec3 facing) {
-    auto forward = normalizedOrZero(horizontalVelocity(facing));
-    if (forward.lengthSquared() < 0.0001F) {
-        forward = {0.0F, 0.0F, 1.0F};
-    }
-    const novacore::math::Vec3 right{-forward.z, 0.0F, forward.x};
-    // Release in front of the hand and aim down toward the leading edge of the boots.
-    state.holoStep.position = state.position + forward * 0.90F + right * 0.18F +
-        novacore::math::Vec3{0.0F, 1.47F, 0.0F};
-    state.holoStep.velocity = state.velocity - forward * 8.5F - right * 2.5F +
-        novacore::math::Vec3{0.0F, -23.0F, 0.0F};
-    state.holoStep.ageSeconds = 0.0F;
-    state.holoStep.active = true;
-    triggerDoubleJumpPlatform(state.tech, state.holoStep.position);
-}
-
-void cancelHoloStep(PlayerMovementState& state) {
-    state.holoStep.active = false;
-    state.tech.energyPlatformInFlight = false;
-    state.tech.energyPlatformSeconds = 0.0F;
-}
-
-void advanceHoloStep(PlayerMovementState& state, novacore::math::Vec3 previousFeet,
-                     const MovementTuning& tuning, float dt, bool legacyFloor) {
-    auto& step = state.holoStep;
-    if (!step.active) {
-        return;
-    }
-    if (state.mode != MovementMode::Airborne || (legacyFloor && state.position.y <= 0.0F)) {
-        cancelHoloStep(state);
-        return;
-    }
-    const auto previousCenter = step.position;
-    step.ageSeconds += dt;
-    step.velocity.y += tuning.gravity * dt;
-    step.position = step.position + step.velocity * dt;
-    state.tech.energyPlatformPreviousCenter = previousCenter;
-    state.tech.energyPlatformCenter = step.position;
-
-    const float previousHeight = previousCenter.y - previousFeet.y;
-    const float height = step.position.y - state.position.y;
-    if (previousHeight > 0.0F && height <= 0.0F) {
-        const float crossing = previousHeight / (previousHeight - height);
-        const auto center = lerp(previousCenter, step.position, crossing);
-        const auto feet = lerp(previousFeet, state.position, crossing);
-        const auto offset = horizontalVelocity(center - feet);
-        constexpr float supportRadius = 0.50F;
-        if (offset.lengthSquared() <= supportRadius * supportRadius) {
-            state.tech.energyPlatformCenter = center;
-            state.tech.energyPlatformSeconds = kEnergyPlatformCueSeconds;
-            state.tech.energyPlatformInFlight = false;
-            step.active = false;
-            state.velocity.y = tuning.doubleJumpImpulse;
-        } else {
-            cancelHoloStep(state);
-        }
-    } else if (step.ageSeconds >= 0.20F) {
-        cancelHoloStep(state);
-    }
-}
-
 } // namespace
 
 MovementSystem::MovementSystem(MovementTuning tuning)
@@ -290,7 +204,51 @@ const MovementTuning& MovementSystem::tuning() const {
     return tuning_;
 }
 
+bool MovementSystem::tryBeginBufferedSlide(PlayerMovementState& state, const player::PlayerInputCommand& command) const {
+    if (state.slideBufferRemaining <= 0.0F || state.slideCooldownRemaining > 0.0F) {
+        return false;
+    }
+    const float entrySpeed = horizontalSpeed(state.velocity);
+    if (entrySpeed < tuning_.slideMinEntrySpeed) {
+        return false;
+    }
+    auto direction = normalizedOrZero(horizontalVelocity(state.velocity));
+    if (direction.lengthSquared() <= 0.0001F) {
+        const auto inputDirection = horizontalInput(command.move).direction;
+        direction = inputDirection.lengthSquared() > 0.0001F
+            ? inputDirection
+            : novacore::math::Vec3{0.0F, 0.0F, 1.0F};
+    }
+    const float slideSpeed = std::min({tuning_.slideMaxSpeed, tuning_.maxValidatedHorizontalSpeed,
+        entrySpeed + tuning_.slideImpulse});
+    state.velocity.x = direction.x * slideSpeed;
+    state.velocity.z = direction.z * slideSpeed;
+    state.lastHorizontalSpeed = slideSpeed;
+    state.slideCooldownRemaining = tuning_.slideCooldownSeconds;
+    state.slideTimeRemaining = tuning_.slideMaxDurationSeconds;
+    state.slideBufferRemaining = 0.0F;
+    state.slideHeldConsumed = command.slideHeld;
+    state.crouched = true;
+    state.crouchFraction = 1.0F;
+    state.landingRecoveryRemaining = 0.0F;
+    state.mode = MovementMode::Sliding;
+    return true;
+}
+
 PlayerMovementState MovementSystem::simulate(
+    PlayerMovementState state,
+    const player::PlayerInputCommand& command,
+    float fixedDeltaSeconds,
+    novacore::math::Vec3 facing, bool legacyFloor) const {
+    const auto previousFeet = state.position;
+    state = simulateForSweep(state, command, fixedDeltaSeconds, facing, legacyFloor);
+    if (state.holoStep.active) {
+        resolveHoloStep(state, previousFeet, tuning_);
+    }
+    return state;
+}
+
+PlayerMovementState MovementSystem::simulateForSweep(
     PlayerMovementState state,
     const player::PlayerInputCommand& command,
     float fixedDeltaSeconds,
@@ -401,11 +359,9 @@ PlayerMovementState MovementSystem::simulate(
         }
     }
 
-    if (state.mode == MovementMode::Grounded && state.slideBufferRemaining > 0.0F &&
-        state.slideCooldownRemaining <= 0.0F && horizontalSpeed(state.velocity) >= tuning_.slideMinEntrySpeed) {
-        // Catch the incoming momentum before ordinary ground steering can change it.
-        beginSlide(state, direction, command.slideHeld, tuning_);
-    } else if (state.mode == MovementMode::Grounded) {
+    // Catch incoming momentum before steering. Slide friction starts on the next tick.
+    const bool startedSlide = state.mode == MovementMode::Grounded && tryBeginBufferedSlide(state, command);
+    if (state.mode == MovementMode::Grounded) {
         if (hasMoveInput) {
             const auto targetVelocity = direction * targetSpeed;
             const auto currentDirection = normalizedOrZero(horizontalVelocity(state.velocity));
@@ -448,7 +404,7 @@ PlayerMovementState MovementSystem::simulate(
         const float drag = std::clamp(1.0F - (tuning_.airDrag * fixedDeltaSeconds), 0.0F, 1.0F);
         state.velocity.x *= drag;
         state.velocity.z *= drag;
-    } else if (state.mode == MovementMode::Sliding) {
+    } else if (state.mode == MovementMode::Sliding && !startedSlide) {
         const float speed = horizontalSpeed(state.velocity);
         if (speed > 0.001F) {
             const auto forward = horizontalVelocity(state.velocity) * (1.0F / speed);
@@ -477,9 +433,12 @@ PlayerMovementState MovementSystem::simulate(
         state.mode != MovementMode::Sliding &&
         state.mode != MovementMode::WallRunning &&
         state.mode != MovementMode::Mantling) {
-        const auto dashDirection = hasMoveInput
+        auto dashDirection = hasMoveInput
             ? direction
             : normalizedOrZero(horizontalVelocity(state.velocity));
+        if (dashDirection.lengthSquared() <= 0.0001F) {
+            dashDirection = normalizedOrZero(horizontalVelocity(facing));
+        }
         const auto impulseDirection = dashDirection.lengthSquared() > 0.0001F
             ? dashDirection
             : novacore::math::Vec3{0.0F, 0.0F, 1.0F};
@@ -562,9 +521,9 @@ PlayerMovementState MovementSystem::simulate(
     const bool wasAirborneBeforeIntegration =
         state.mode == MovementMode::Airborne || state.mode == MovementMode::WallRunning;
     const float impactSpeed = std::max(0.0F, -state.velocity.y);
-    const auto previousFeet = state.position;
+    state.velocity = clampHorizontalSpeed(state.velocity, tuning_.maxValidatedHorizontalSpeed);
     state.position = state.position + (state.velocity * fixedDeltaSeconds);
-    advanceHoloStep(state, previousFeet, tuning_, fixedDeltaSeconds, legacyFloor);
+    advanceHoloStep(state, tuning_, fixedDeltaSeconds, legacyFloor);
 
     if (legacyFloor && state.position.y <= 0.0F) {
         const bool consumeBufferedLandingJump =
@@ -605,11 +564,7 @@ PlayerMovementState MovementSystem::simulate(
                 state.mode == MovementMode::WallRunning) {
                 state.mode = MovementMode::Grounded;
             }
-            if (state.slideBufferRemaining > 0.0F &&
-                state.slideCooldownRemaining <= 0.0F &&
-                horizontalSpeed(state.velocity) >= tuning_.slideMinEntrySpeed) {
-                beginSlide(state, direction, command.slideHeld, tuning_);
-            }
+            tryBeginBufferedSlide(state, command);
             state.groundedTimeSeconds += fixedDeltaSeconds;
             state.airborneTimeSeconds = 0.0F;
         }
@@ -618,7 +573,6 @@ PlayerMovementState MovementSystem::simulate(
         state.groundedTimeSeconds = 0.0F;
     }
 
-    state.velocity = clampHorizontalSpeed(state.velocity, tuning_.maxValidatedHorizontalSpeed);
     state.lastHorizontalSpeed = horizontalSpeed(state.velocity);
     return state;
 }

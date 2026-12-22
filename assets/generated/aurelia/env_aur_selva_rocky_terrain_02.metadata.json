@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_selva_rocky_terrain_02",
+  "source": "tools/assets/aurelia/selva.py",
+  "export": "assets/generated/aurelia/env_aur_selva_rocky_terrain_02.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    4.19024,
+    0.05563,
+    3.17525
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 2592,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "CC0-1.0",
+  "attribution": {
+    "key": "rocky_terrain_02",
+    "title": "Rock garden",
+    "author": "Amal Kumar",
+    "source": "https://polyhaven.com/a/rocky_terrain_02",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "channels": {
+      "diff": {
+        "file": "rocky_terrain_02_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_terrain_02/rocky_terrain_02_diff_2k.jpg",
+        "sha256": "9b042fe0618ffbc3650592456d7d8d265ba9a1cb5ce802f5f1d86b7ee79508a1"
+      },
+      "arm": {
+        "file": "rocky_terrain_02_arm_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_terrain_02/rocky_terrain_02_arm_2k.jpg",
+        "sha256": "8d658c2836ca4b8e436b29cc4b909ac273289f689cd064c459d7e9ae0d554789"
+      },
+      "nor_gl": {
+        "file": "rocky_terrain_02_nor_gl_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_terrain_02/rocky_terrain_02_nor_gl_2k.jpg",
+        "sha256": "556ed903180a9431b253fc1c334c769dc4615c5c0f4ef1cedf20533ae8409ce8"
+      },
+      "disp": {
+        "file": "rocky_terrain_02_disp_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocky_terrain_02/rocky_terrain_02_disp_2k.jpg",
+        "sha256": "84a544dad4d12da56962297dbc7c64813c918ca4942cc8b71b5a18799e454c24"
+      }
+    }
+  },
+  "sha256": "99153848451c3b6a0f5151a3cfb6cd13e855b1df4b6b5dc466f0623d474e7431"
+}

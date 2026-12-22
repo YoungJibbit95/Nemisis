@@ -1,0 +1,43 @@
+{
+  "id": "env_ph_rock_09",
+  "category": "environment",
+  "source": "tools/assets/polyhaven/cook.py",
+  "export": "assets/generated/polyhaven/env_ph_rock_09.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    0.07401,
+    0.03287,
+    0.14462
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Jenelle van Heerden": "All"
+  },
+  "source_url": "https://polyhaven.com/a/rock_09",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "0a082c7e8d67e7efaff74ebf0cd6e8f86ab9f58cd3285a498403b65500291694",
+  "near_triangles": 12416,
+  "near_sha256": "e1b6bd6c6f19cc5fa9b5eb8c9f1bb40c60eeaad6156f700bde2ce3e8dc3bc54b",
+  "index_lods": {
+    "near_triangles": 12416,
+    "medium_triangles": 9974,
+    "far_triangles": 5392,
+    "recipe": "tools/assets/polyhaven/lod/env_ph_rock_09.indices.zlib",
+    "recipe_sha256": "d5ae442588a3c09f26d769ec467a38c1800cdeac230c89d03a7f7ca921fdf889",
+    "selection": "NovaCore projected height",
+    "silhouette_min_iou": [
+      0.998862,
+      0.99556
+    ]
+  }
+}

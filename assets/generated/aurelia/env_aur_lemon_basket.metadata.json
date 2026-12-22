@@ -1,0 +1,20 @@
+{
+  "id": "env_aur_lemon_basket",
+  "name": "Piazza | Wicker basket with lemons",
+  "export": "assets/generated/aurelia/env_aur_lemon_basket.glb",
+  "source": "tools/assets/aurelia/citrus.py",
+  "category": "environment",
+  "scale_meters": true,
+  "origin": "base center, Y up",
+  "license": "Original Nemisis artwork",
+  "triangles": 6960,
+  "vertices": 4946,
+  "dimensions_m": [
+    0.6112,
+    0.293988,
+    0.4692
+  ],
+  "sha256": "594c54d33d2484c65266d827d9b456d10241acb680e08b69c5eb47c1c6b5f9b0",
+  "material": "1024px embedded base color (sRGB), normal and roughness (linear)",
+  "collision": "decoration; place on the existing authored counter collision"
+}

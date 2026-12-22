@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_passeggio_edera",
+  "source": "tools/assets/aurelia/passeggio.py",
+  "export": "assets/generated/aurelia/env_aur_passeggio_edera.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.49378,
+    1.72379,
+    0.11519
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 8260,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "0d59d4bac755730c4642930752429bcc6a6fa33e4c29a3f7c13ab1c64823e1d4"
+}

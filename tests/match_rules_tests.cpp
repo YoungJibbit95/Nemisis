@@ -6,7 +6,10 @@
 #include "nemisis/net/MatchRules.hpp"
 #include "nemisis/player/PlayerCameraRig.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "nemisis/weapons/WeaponSimulation.hpp"
+#include "nemisis/weapons/WeaponSystem.hpp"
 #include "novacore/core/FixedStep.hpp"
+#include "../game/src/net/MatchSimulation.hpp"
 
 #include <array>
 #include <chrono>
@@ -39,6 +42,144 @@ nemisis::weapons::ShotTraceResult shotFrom(float x, float y, float z) {
     shot.direction = {0, 0, 1};
     shot.rangeMeters = 60;
     return shot;
+}
+
+void testFacadeWallRun() {
+    using namespace nemisis;
+    constexpr float dt = 1.F / 60.F;
+    const movement::MovementSystem motor;
+    for (const bool facade : {true, false}) {
+        dev::GreyboxWorld world{};
+        world.authored = true;
+        world.primitives = {
+            {"pavement", dev::GreyboxPrimitiveKind::Floor, {0, -.5F, 0}, {24, .5F, 30}, {}, true},
+            {"obstacle", dev::GreyboxPrimitiveKind::Wall, {.6F, 2, 0}, {.1F, 2, facade ? 3.5F : .45F}, {}, true},
+        };
+        const auto collision = dev::buildGreyboxPhysicsWorld(world);
+        movement::PlayerMovementState state{};
+        state.position.z = -3.2F;
+        int runTicks = 0;
+        bool sawSide = false;
+        bool detached = false;
+        bool landed = false;
+        for (int tick = 0; tick < 160; ++tick) {
+            player::PlayerInputCommand command{};
+            command.tick = tick;
+            command.move.y = detached ? 0.F : 1.F;
+            command.sprintHeld = !detached;
+            const bool wallJump = runTicks == 6 && !detached;
+            command.jumpPressed = command.doubleJumpPressed = (tick == 20 || wallJump);
+            const auto contact = movement::stepFacilityMotor(state, motor, world, collision, command, {0, 0, 1}, dt);
+            const bool side = contact.wallPrimitiveId == "obstacle" && contact.wallNormal.x < -.9F;
+            sawSide |= side && state.position.y >= motor.tuning().wallRunMinHeight;
+            if (state.mode == movement::MovementMode::WallRunning) {
+                expect(side && contact.wallKind == dev::GreyboxPrimitiveKind::Wall &&
+                       state.velocity.z >= motor.tuning().wallRunEntryMinSpeed && !contact.grounded,
+                       "running along the house retains the ordinary wall contact and forward speed");
+                ++runTicks;
+            }
+            if (wallJump) {
+                detached = true;
+                expect(state.mode == movement::MovementMode::Airborne && state.tech.wallJumpDetachTriggered &&
+                       state.velocity.x < 0 && state.velocity.y > 0, "a second jump pushes away from the facade");
+            }
+            landed |= detached && state.landedThisTick && contact.groundPrimitiveId == "pavement";
+        }
+        expect(sawSide, "the jump passes within reach of the vertical face");
+        if (facade)
+            expect(runTicks == 6 && detached && landed, "sprint and jump along a seven-metre facade, kick off and land");
+        else
+            expect(runTicks == 0, "a narrow post cannot sustain a wallrun");
+    }
+}
+
+void testSweptHoloStep() {
+    using namespace nemisis;
+    constexpr float dt = 1.0F / 60.0F;
+    const movement::MovementSystem motor;
+    dev::GreyboxWorld world{};
+    world.authored = true;
+    const auto empty = dev::buildGreyboxPhysicsWorld(world);
+    movement::PlayerMovementState start{};
+    start.mode = movement::MovementMode::Airborne;
+    start.position.y = 2.0F;
+    start.velocity = {0, -3, 7};
+    start.groundJumpAvailable = false;
+    start.airborneTimeSeconds = 0.3F;
+    auto free = start;
+    auto replay = start;
+    player::PlayerInputCommand command{};
+    for (int tick = 1; tick <= 5; ++tick) {
+        command.doubleJumpPressed = tick == 1;
+        replay = motor.simulate(replay, command, dt);
+        movement::stepFacilityMotor(free, motor, world, empty, command, {0,0,1}, dt);
+        expect((free.position - replay.position).lengthSquared() == 0 &&
+               free.velocity.y == replay.velocity.y && free.holoStep.active == (tick < 4) &&
+               !free.hasDoubleJump && free.tech.energyPlatformSeconds == replay.tech.energyPlatformSeconds,
+            "an unobstructed sweep matches standalone flight, launch and charge on every tick");
+    }
+
+    // Put the projectile directly above the boots on the crossing tick.
+    // The unsupported replay would grant lift in every case below.
+    start.hasDoubleJump = false;
+    start.holoStep = {{0, 2.1F, 0}, {0, -23, 0}, 0.05F, true};
+    start.tech.energyPlatformInFlight = true;
+    start.tech.energyPlatformSeconds = 0.2F;
+    for (const float radius : {0.5F, 0.501F}) {
+        auto edge = start;
+        edge.velocity.z = 0;
+        edge.holoStep.position.x = radius;
+        movement::stepFacilityMotor(edge, motor, world, empty, {}, {0,0,1}, dt);
+        expect(!edge.holoStep.active && !edge.hasDoubleJump &&
+               (edge.velocity.y == motor.tuning().doubleJumpImpulse) == (radius == 0.5F),
+            "only a crossing on or inside the boot footprint grants lift");
+    }
+    auto expired = start;
+    expired.holoStep.position.y = 4;
+    expired.holoStep.ageSeconds = 0.2F - dt;
+    movement::stepFacilityMotor(expired, motor, world, empty, {}, {0,0,1}, dt);
+    expect(!expired.holoStep.active && expired.tech.energyPlatformSeconds == 0 &&
+           expired.velocity.y < 0 && !expired.hasDoubleJump,
+        "without a crossing the platform expires at the flight limit");
+    const auto collide = [&](movement::PlayerMovementState& state, dev::GreyboxPrimitive obstacle,
+                             player::PlayerInputCommand input = {}) {
+        world.primitives = {obstacle};
+        const auto collision = dev::buildGreyboxPhysicsWorld(world);
+        const auto hit = movement::stepFacilityMotor(state, motor, world, collision, input, {0,0,1}, dt);
+        expect(!state.holoStep.active && !state.tech.energyPlatformInFlight &&
+               state.tech.energyPlatformSeconds == 0.0F,
+            "an interrupted flight leaves no deployed platform cue");
+        return hit;
+    };
+    auto wall = start;
+    const auto side = collide(wall, {"wall", dev::GreyboxPrimitiveKind::Wall,
+        {0, 2, 0.53F}, {3, 2, 0.05F}, {}, true});
+    expect(side.sweepHit && wall.velocity.y < 0 && !wall.hasDoubleJump,
+        "wall impact cancels lift and never refunds a charge");
+    auto ceiling = start;
+    ceiling.velocity.y = 5.0F;
+    const auto overhead = collide(ceiling, {"roof", dev::GreyboxPrimitiveKind::Wall,
+        {0, 3.89F, 0}, {3, 0.05F, 3}, {}, true});
+    expect(overhead.ceilingHit && ceiling.velocity.y == 0 && !ceiling.hasDoubleJump,
+        "a ceiling stops ascent without leaving a successful launch cue");
+    auto floor = start;
+    const auto support = collide(floor, {"deck", dev::GreyboxPrimitiveKind::Floor,
+        {0, 1.85F, 0}, {3, 0.1F, 3}, {}, true});
+    expect(support.grounded && floor.landedThisTick && floor.velocity.y == 0 && floor.hasDoubleJump,
+        "authored support confirms landing and refreshes the charge instead of launching");
+    auto run = start;
+    const auto panel = collide(run, {"panel", dev::GreyboxPrimitiveKind::WallRunPanel,
+        {0.54F, 2, 0}, {0.05F, 2, 3}, {}, true});
+    expect(!panel.sweepHit && run.mode == movement::MovementMode::WallRunning && run.hasDoubleJump,
+        "a wallrun transfer supersedes flight even without a blocking hit");
+    auto climb = start;
+    player::PlayerInputCommand reach{};
+    reach.mantleHeld = true;
+    const auto ledge = collide(climb, {"ledge", dev::GreyboxPrimitiveKind::Ledge,
+        {0, 1.4F, 1.7F}, {3, 1.4F, 1}, {}, true}, reach);
+    expect(ledge.mantleCandidate && climb.mode == movement::MovementMode::Mantling &&
+           climb.velocity.y == 0 && climb.hasDoubleJump,
+        "a valid mantle wins over the platform crossing and refreshes traversal");
 }
 
 void testRoster() {
@@ -425,6 +566,62 @@ void testNysaSampleLabPassage() {
     }
 }
 
+void testNysaBufferedSlideOnContact() {
+    using namespace nemisis;
+    MatchArena arena(MatchMap::Nysa);
+    const movement::MovementSystem motor;
+    const auto collision = dev::buildGreyboxPhysicsWorld(arena.world());
+    Duelist start{};
+    arena.spawn(start, 0);
+    start.movement.position = {0, 4.5F, -23}; // 1.5 m above the raised deck.
+    start.movement.mode = movement::MovementMode::Airborne;
+    start.movement.velocity.z = 6.0F;
+
+    auto drop = start;
+    int contactTick = 0;
+    for (int tick = 1; tick <= 60; ++tick) {
+        arena.simulate(drop, {});
+        if (drop.movement.landedThisTick) {
+            contactTick = tick;
+            break;
+        }
+    }
+    expect(contactTick > 10 && std::abs(drop.movement.position.y - 3.0F) < 0.002F,
+        "reference fall lands on the raised Nysa deck");
+    if (contactTick <= 10) return;
+
+    // At 60 Hz a 160 ms buffer is still valid after nine ticks and expired after ten.
+    for (const int leadTicks : {9, 10}) {
+        auto actor = start;
+        auto local = start.movement;
+        bool enteredSlide = false;
+        for (int tick = 1; tick <= contactTick + 1; ++tick) {
+            player::PlayerInputCommand command{};
+            command.tick = tick;
+            command.slidePressed = tick == contactTick - leadTicks;
+            arena.simulate(actor, command);
+            const auto& motion = actor.movement;
+            movement::stepFacilityMotor(local, motor, arena.world(), collision, command,
+                player::viewVectors(start.view).forward, 1.0F / 60.0F);
+            expect(local.mode == motion.mode && (local.velocity - motion.velocity).lengthSquared() < 1e-8F &&
+                (local.position - motion.position).lengthSquared() < 1e-8F,
+                "local and authoritative movement agree throughout the landing and slide");
+            enteredSlide |= motion.mode == movement::MovementMode::Sliding;
+            if (tick < contactTick) {
+                expect(!enteredSlide, "a buffered slide waits for deck support");
+            } else if (tick == contactTick && leadTicks == 9) {
+                expect(motion.landedThisTick && enteredSlide && motion.slideBufferRemaining == 0.0F,
+                    "the last valid slide buffer is consumed on the support tick");
+                expect(motion.velocity.z > drop.movement.velocity.z + 2.0F,
+                    "the slide carries incoming momentum onto the deck");
+                std::cout << "NYSA_SLIDE contact=" << tick << " incoming=" << drop.movement.velocity.z
+                          << " outgoing=" << motion.velocity.z << " remaining=" << motion.slideBufferRemaining << '\n';
+            }
+        }
+        if (leadTicks == 10) expect(!enteredSlide, "an expired slide tap cannot trigger on the deck");
+    }
+}
+
 void testNysaColliderLanding() {
     using namespace nemisis;
     MatchArena arena(MatchMap::Nysa);
@@ -618,6 +815,104 @@ void testTeamsAndCover() {
     expect(frame.players[0].hits == 1, "static wall before target stops hit");
 }
 
+void testCoverShotAcrossPresentationRates() {
+    using namespace nemisis;
+    MatchArena arena(MatchMap::DevRange);
+    weapons::WeaponSystem registry;
+    registry.registerPrototypeLoadout();
+    const auto& rifle = *registry.findWeapon("ar_01");
+    // At exact contact a solid face wins. Include a ray going over the
+    // near edge but crossing the top before the far edge of the low box.
+    for (const float height : {1.59F, 1.60F, 1.61F}) {
+        const auto shot = shotFrom(8.F, height, 2.F);
+        const auto hit = dev::traceDevRangeShot({}, shot, arena.world().primitives);
+        expect(height <= 1.60F ? hit.distanceMeters == 1.F : hit.distanceMeters > 3.F,
+               "a horizontal shot grazing the mid cover edge is blocked");
+    }
+    auto sloping = shotFrom(0.F, 1.18F, 5.5F);
+    sloping.direction = player::viewVectors({0.F, -7.F}).forward;
+    const auto top = dev::traceDevRangeShot({}, sloping, arena.world().primitives);
+    expect(top.distanceMeters > 1.2F && top.distanceMeters < 2.8F,
+           "a downward shot can strike the top even when the front edge is clear");
+
+    struct Case { float x, z, targetX, pitch; bool crouch, jump, open; };
+    for (const auto scenario : {Case{8.F, 2.F, 8.F, -.4F, false, false, true},
+                                Case{-8.F, 2.F, -8.F, 0.F, true, false, false},
+                                Case{8.F, 2.F, 8.F, -7.5F, false, true, true},
+                                // Aim through the centre of one leg behind the low box.
+                                Case{0.F, 5.5F, .12F, -8.F, true, false, false},
+                                Case{0.F, 5.5F, .12F, -3.F, true, false, true}}) {
+        weapons::ShotTraceResult reference{};
+        for (const int hz : {60, 120, 165, 240, 0}) {
+            arena.clearRewindHistory();
+            MatchFrame frame;
+            frame.rules.map = MatchMap::DevRange;
+            frame.phase = MatchPhase::Playing;
+            auto& shooter = frame.players[0];
+            auto& target = frame.players[1];
+            arena.spawn(shooter, 0);
+            arena.spawn(target, 1);
+            shooter.movement.position = {scenario.x, 0, scenario.z};
+            shooter.view = {0, scenario.pitch};
+            target.movement.position = {scenario.targetX, 0, scenario.z + 5.F};
+            target.view = {};
+            dev::DevTargetRangeState range;
+            auto& mannequin = range.lanes.emplace_back().target;
+            mannequin.position = target.movement.position + novacore::math::Vec3{0, 1.65F, 0};
+            mannequin.humanoidHitZones = true;
+            auto trainingWeapon = shooter.weapon;
+            constexpr std::array intervals{.004, .011, .038, .006, .015};
+            novacore::core::FixedStepAccumulator clock({60.0, .25});
+            unsigned presents = 0;
+            while (frame.tick < 24 && presents < 200) {
+                clock.advance(hz ? 1.0 / hz : intervals[presents % intervals.size()]);
+                ++presents;
+                while (clock.shouldStep() && frame.tick < 24) {
+                    const auto tick = frame.tick + 1U;
+                    std::array<MatchInput, 2> inputs{};
+                    auto& cmd = inputs[0].command;
+                    cmd.tick = tick;
+                    cmd.crouchHeld = scenario.crouch;
+                    cmd.jumpPressed = scenario.jump && tick == 16;
+                    cmd.adsHeld = true;
+                    cmd.fireHeld = tick == 20;
+                    inputs[0].observedTick = tick - 1;
+                    auto predicted = shooter;
+                    const auto predictedShot = arena.simulate(predicted, cmd);
+                    const auto events = advanceMatch(arena, frame, inputs);
+                    clock.consumeStep();
+                    const auto& motion = shooter.movement;
+                    const bool air = motion.mode == movement::MovementMode::Airborne;
+                    const auto fire = weapons::simulateWeaponTick(rifle, trainingWeapon,
+                        {cmd.fireHeld, false, true, air, false, 0.F, 1.F / 60.F});
+                    expect(events.fired[0] == cmd.fireHeld && fire.fired == cmd.fireHeld &&
+                           predictedShot.has_value() == cmd.fireHeld, "all paths fire once on the requested command");
+                    if (!predictedShot) continue;
+                    const auto shot = weapons::buildShotTrace(rifle, {
+                        player::gameplayEyePosition(motion.position, motion.mode, motion.crouchFraction),
+                        player::viewVectors(shooter.view).forward, tick, fire.shotIndex, 0.F, fire.adsAlpha,
+                        fire.recoilPitchOffsetDegrees, fire.recoilYawOffsetDegrees, true, air, false});
+                    if (hz == 60) reference = shot;
+                    expect(air == scenario.jump && shot.seed == predictedShot->seed && shot.shotIndex == 1 &&
+                           (shot.origin - predictedShot->origin).lengthSquared() < 1.e-10F &&
+                           (shot.direction - predictedShot->direction).lengthSquared() < 1.e-10F &&
+                           (shot.origin - reference.origin).lengthSquared() < 1.e-10F &&
+                           (shot.direction - reference.direction).lengthSquared() < 1.e-10F,
+                           "fixed-step prediction and training agree on origin, spread and recoil");
+                    const auto contact = dev::traceDevRangeShot(range, shot, arena.world().primitives);
+                    expect(dev::traceShotToDebugTarget(mannequin, shot).hit &&
+                           contact.targetLane.has_value() == scenario.open && events.hits[0] == unsigned(scenario.open),
+                           "only the visible target receives the same shot in training and on the server");
+                }
+            }
+            expect(frame.tick == 24 && shooter.hits == unsigned(scenario.open) &&
+                   (target.health.health < target.health.maxHealth) == scenario.open &&
+                   shooter.weapon.shotIndex == 1 && shooter.weapon.ammoInMagazine + 1 == rifle.magazineSize,
+                   "one round spent and only a confirmed hit changes health");
+        }
+    }
+}
+
 void testNysaOpticsClearance() {
     using namespace nemisis;
     const auto world = dev::loadPrototypeWorld(*matchPrototype(MatchMap::Nysa));
@@ -688,12 +983,16 @@ void testNysaOpticsClearance() {
 }
 
 int main() {
+    testCoverShotAcrossPresentationRates();
+    testFacadeWallRun();
+    testSweptHoloStep();
     testRoster();
     testDevRangeMantleClearance();
     testLoreMatchSpawns();
     testNysaSampleLabPassage();
     testNysaOpticsClearance();
     testNysaColliderLanding();
+    testNysaBufferedSlideOnContact();
     testLoreSpawnContract();
     testHelionProfileRoute();
     testHelionSquadProfileUnderDelayedSnapshots();

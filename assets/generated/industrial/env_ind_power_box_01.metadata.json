@@ -1,0 +1,59 @@
+{
+  "id": "env_ind_power_box_01",
+  "category": "environment",
+  "source": "https://polyhaven.com/a/power_box_01",
+  "export": "assets/generated/industrial/env_ind_power_box_01.glb",
+  "generated_by": "tools/assets/industrial/cook.py",
+  "source_nodes": [
+    "power_box_01_door",
+    "power_box_01_box"
+  ],
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "lower back center, front +Z",
+  "dimensions_m": [
+    0.461324,
+    0.503143,
+    0.398985
+  ],
+  "bounds_m": [
+    [
+      -0.230662,
+      0.0,
+      0.0
+    ],
+    [
+      0.230662,
+      0.503143,
+      0.398985
+    ]
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "author": "Rico Cilliers (modeling and texturing), Yann Kervran (rigging)",
+  "external_assets": [
+    "https://polyhaven.com/a/power_box_01"
+  ],
+  "sha256": "0b07621e14e3fc60fdd70895f2f1a6fd3da58870b4db7756491b74dd569924ad",
+  "bytes": 8740608,
+  "triangles": 21272,
+  "material_count": 1,
+  "texture_dimensions": {
+    "textures/power_box_01_nor_gl_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/power_box_01_diff_2k.jpg": [
+      2048,
+      2048
+    ],
+    "textures/power_box_01_arm_2k.jpg": [
+      2048,
+      2048
+    ]
+  }
+}

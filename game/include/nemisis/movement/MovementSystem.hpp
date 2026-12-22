@@ -82,12 +82,24 @@ public:
     void setTuning(MovementTuning tuning);
     [[nodiscard]] const MovementTuning& tuning() const;
 
+    // Called with grounded support, before steering or immediately after a landing sweep.
+    bool tryBeginBufferedSlide(PlayerMovementState& state, const player::PlayerInputCommand& command) const;
+
     [[nodiscard]] PlayerMovementState simulate(
         PlayerMovementState state,
         const player::PlayerInputCommand& command,
         float fixedDeltaSeconds,
         novacore::math::Vec3 facing = {0.0F, 0.0F, 1.0F},
         bool legacyFloor = true) const;
+
+    // FacilityMotor resolves the requested feet path and traversal transitions
+    // before allowing an in-flight platform to launch the player.
+    [[nodiscard]] PlayerMovementState simulateForSweep(
+        PlayerMovementState state,
+        const player::PlayerInputCommand& command,
+        float fixedDeltaSeconds,
+        novacore::math::Vec3 facing,
+        bool legacyFloor) const;
 
     [[nodiscard]] PlayerMovementState applyWallRunContact(
         PlayerMovementState state,

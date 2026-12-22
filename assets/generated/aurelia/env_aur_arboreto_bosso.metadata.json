@@ -1,0 +1,65 @@
+{
+  "id": "env_aur_arboreto_bosso",
+  "category": "environment",
+  "source": "tools/assets/aurelia/arboreto.py",
+  "export": "assets/generated/aurelia/env_aur_arboreto_bosso.glb",
+  "generated_by": "tools/assets/aurelia/arboreto.py",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "bottom center",
+  "dimensions_m": [
+    2.4,
+    1.08695,
+    0.80339
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_arboreto_bosso_lod0",
+    "env_aur_arboreto_bosso_lod1",
+    "env_aur_arboreto_bosso_lod2"
+  ],
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": {
+    "Mint Modeler": "AI-generated original"
+  },
+  "external_assets": [
+    "https://mint.gg/free-3d-models/boxwood-hedge-section"
+  ],
+  "source_sha256": "8ea1120992d6080b69677da383ce91a9c8c87cc6cb6f0b960f8ebe1bff4e1d82",
+  "source_island_analysis": {
+    "components_after_coordinate_weld": 1,
+    "largest_component_fraction": 1.0,
+    "components_with_at_least_30_triangles": 1,
+    "removed_isolated_triangles": 0
+  },
+  "added_leaf_count": 2600,
+  "sha256": "07c95b6cb8e4933b381a2f3116d734f445e7ea78c4d255a7937446bb16aea6a7",
+  "near_sha256": "dd8bfe3a721ec7eca3f1fdd7c1f281e5b799f1c418dc61435b8d19c52b3176a5",
+  "bytes": 1352432,
+  "near_triangles": 24628,
+  "index_lod_triangles": [
+    24628,
+    10836,
+    5418
+  ],
+  "minimum_silhouette_iou": 0.9911257,
+  "material_count": 1,
+  "texture_dimensions": {
+    "diffuse.jpg": [
+      512,
+      512
+    ],
+    "orm.jpg": [
+      256,
+      256
+    ],
+    "normal.jpg": [
+      256,
+      256
+    ]
+  },
+  "rgba8_full_mip_upper_mib": 2.0
+}

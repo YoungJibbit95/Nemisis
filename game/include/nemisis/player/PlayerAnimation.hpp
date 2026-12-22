@@ -193,9 +193,14 @@ struct CharacterAnimationState final {
     float breachCarryHoldSeconds = 0.0F;
     float adsBlend = 0.0F;
     float wallRunBlend = 0.0F;
+    float wallSide = 0.0F;
+    float throwSeconds = 0.0F;
+    bool wasThrowing = false;
+    float variationPhase = 0.0F;
     float mantleBlend = 0.0F;
     float slideBlend = 0.0F;
     float airborneBlend = 0.0F;
+    float airborneCarry = 0.0F;
     std::string previousWeaponId;
     movement::MovementMode previousMode = movement::MovementMode::Grounded;
 
@@ -244,6 +249,10 @@ struct CharacterAnimationFrame final {
     float wallRunAlpha = 0.0F;
     float mantleAlpha = 0.0F;
     float energyPlatformAlpha = 0.0F;
+    // A single hand gesture spans the short flight and follow-through.
+    float platformThrowAlpha = 0.0F;
+    float platformThrowPhase = 0.0F;
+    float variationPhase = 0.0F;
     float gravityBootAlpha = 0.0F;
     float mantleReachAlpha = 0.0F;
     float wallRunLean = 0.0F;
@@ -257,6 +266,8 @@ struct CharacterAnimationFrame final {
     float turnLean = 0.0F;
     float jumpAlpha = 0.0F;
     float fallAlpha = 0.0F;
+    // Signed equipment response. The jump and fall markers above remain instantaneous.
+    float airborneCarry = 0.0F;
     float landAlpha = 0.0F;
     float crouchAlpha = 0.0F;
 
@@ -288,6 +299,13 @@ struct CharacterAnimationFrame final {
     float thirdPersonBodyPitchDegrees = 0.0F;
     float thirdPersonBodyRollDegrees = 0.0F;
 };
+
+// Shared between root placement and the model-space pitch correction.
+// Animated traversal already moves the spine and pelvis.
+[[nodiscard]] inline float projectRootWeight(const CharacterAnimationFrame& pose) {
+    return 1.0F - std::clamp(std::max({pose.slideAlpha, pose.airborneAlpha, pose.wallRunAlpha, pose.landAlpha}),
+                             0.0F, 1.0F);
+}
 
 struct ProjectWeaponMotion final {
     // Weapon-local metres and rotation offsets from the current hip/ADS mount.

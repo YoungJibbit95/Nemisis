@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_factory_brick_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_factory_brick_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/Bricks090"
+  ],
+  "sha256": "e6f51f423e005eecffcb15e72a712017d9e09b5e6e4da2178f499ddb6e9748d5",
+  "basecolor_sha256": "39efea80c8a2a9b1dbed905e1bfcbd8c1612e82d039f3ef139913bfd4d42bb44"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_passeggio_lampione",
+  "source": "tools/assets/aurelia/passeggio.py",
+  "export": "assets/generated/aurelia/env_aur_passeggio_lampione.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    0.90457,
+    3.05,
+    0.42
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 2376,
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "548e3c33beb261408e79c5d494e7941a5d1a9a0dd3d75d052cf9ba52eda70461"
+}

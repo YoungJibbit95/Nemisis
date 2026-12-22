@@ -1,0 +1,30 @@
+{
+  "id": "env_ph_dead_tree_trunk",
+  "category": "environment",
+  "source": "assets/source/polyhaven/dead_tree_trunk/dead_tree_trunk_1k.gltf",
+  "export": "assets/generated/polyhaven/env_ph_dead_tree_trunk.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    3.05015,
+    0.28932,
+    0.27664
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "source_url": "https://polyhaven.com/a/dead_tree_trunk",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "700992326af526bd5a262519c8aac916787abe4921ca594d7116ffbf177ce164",
+  "near_triangles": 12500
+}

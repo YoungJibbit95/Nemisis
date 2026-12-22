@@ -68,6 +68,41 @@ void testSettingsParseAndClamp() {
     expect(settings.video.hudScale == 1.35F, "hud scale clamps high");
     expect(settings.video.menuSafeArea == 0.80F, "menu safe area clamps low");
     expect(!settings.video.showDebugWorldLines, "debug world line toggle parses");
+    expect(settings.video.shadowMethod == nemisis::settings::ShadowMethod::SceneDefault &&
+        settings.video.shadowResolution == 0 && !settings.video.fxaaEnabled && settings.video.materialImageBudgetMiB == 0 &&
+        settings.video.materialAnisotropy == 4 && settings.video.worldQuality == nemisis::settings::WorldQuality::Standard,
+        "legacy profiles keep the existing map and hardware rendering defaults");
+}
+
+void testInvalidGraphicsChoicesPreserveFallback() {
+    nemisis::settings::GameSettings fallback;
+    fallback.video.shadowMethod = nemisis::settings::ShadowMethod::Contact;
+    fallback.video.shadowResolution = 512;
+    fallback.video.materialImageBudgetMiB = 1536;
+    fallback.video.materialAnisotropy = 8;
+    fallback.video.worldQuality = nemisis::settings::WorldQuality::Quality;
+    novacore::core::ConfigDocument document;
+    document.set("video.shadow_method", "unknown");
+    document.set("video.world_quality", "unknown");
+    document.set("video.shadow_resolution", "1024.5");
+    document.set("video.material_image_budget_mib", "-512");
+    expect(nemisis::settings::gameSettingsFromConfig(document, fallback).video == fallback.video,
+        "unknown methods, fractional resolutions, and negative budgets leave the fallback intact");
+    for (const auto* invalid : {"0", "-1", "2", "7.5", "32", "auto"}) {
+        document.set("video.material_anisotropy", invalid);
+        expect(nemisis::settings::gameSettingsFromConfig(document, fallback).video.materialAnisotropy == 8,
+            "unsupported filtering tiers preserve the previous setting");
+    }
+    for (const auto tier : {1U, 4U, 8U, 16U}) {
+        document.set("video.material_anisotropy", std::to_string(tier));
+        expect(nemisis::settings::gameSettingsFromConfig(document).video.materialAnisotropy == tier,
+            "all four anisotropy tiers load from the video configuration");
+    }
+    for (const auto level : nemisis::settings::kWorldQualityLevels) {
+        document.set("video.world_quality", std::string(nemisis::settings::worldQualityId(level)));
+        expect(nemisis::settings::gameSettingsFromConfig(document).video.worldQuality == level,
+            "world quality names round-trip through the video profile");
+    }
 }
 
 void testSettingsAdjustmentsAndLookScale() {
@@ -96,6 +131,7 @@ void testSettingsAdjustmentsAndLookScale() {
 
 int main() {
     testSettingsParseAndClamp();
+    testInvalidGraphicsChoicesPreserveFallback();
     testSettingsAdjustmentsAndLookScale();
 
     if (failures > 0) {

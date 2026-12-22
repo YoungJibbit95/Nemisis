@@ -6,10 +6,33 @@
 
 <p align="center"><img src="branding/diagrams/multiplayer.svg" alt="Conceptual multiplayer flow; see the detailed technical text below" width="1040"></p>
 
-Select **Play → Private Match with Bots** for a five-minute, 20-point 2v2 match
-on Outer Facility. You and one bot face two opponents. The in-process host uses
-the same movement, damage, scoring and respawn rules as the dedicated server.
-Escape returns to the main menu. No additional game window or server is needed.
+## Play against bots in one window
+
+Run **Nemisis - Latest Dev (Vulkan)** and choose **Play → Private Match**.
+The default arena is Nysa-3. Selecting Helion as the deployment map keeps
+the match on Helion. You and one bot face two bots. The game hosts the
+round in process, so no additional window or server is needed. Escape
+returns to Play. If you see **Team spawn blocked**, check the spawn area
+against the edited map in Studio, save the correction and retry.
+
+## Run a two-player Nysa duel in CLion
+
+Use the shared `playtest-vulkan` preset with the same checkout for both roles.
+
+1. Run **Nemisis - Nysa-3 Duel Server** once. Wait for `MATCH_LISTEN 27015`
+   and `MATCH_ROUND nysa duel 1`. The server binds to loopback only.
+2. Run **Nemisis - Nysa-3 Duel Client** twice. Leave the first window open
+   while the second joins. Each process connects directly to the server.
+   Alternatively, use **Modes → Join local duel** in two game windows.
+3. The clock starts when both players are ready. The round lasts three
+   minutes or ends at ten points. Empty slots wait for players. Escape
+   leaves the match. Stop the server separately in CLion when done.
+
+If the server is unavailable, check the server console for an occupied
+port or a map error. Both clients and the server must agree on the Nysa
+layout and spawn files. A separate map playtest opens the scene alone.
+
+## Earlier private match captures
 
 The [Play menu](recovery/visual/private-match/menu.png) and
 [Outer Facility during respawn](recovery/visual/private-match/outer-facility.png)
@@ -46,7 +69,9 @@ The graphical smoke test exercises the buttons and checks the actual draw settin
 
 Build Nemisis against the NovaCore revision in `cmake/novacore-revision.txt`. The
 `nemisis_match_server` target runs the authoritative simulation without a game
-window, GPU initialization or game asset directory. Build `nemisis_game` with
+window or GPU initialization. Nysa and Helion need the matching
+`assets/maps/prototypes/*.map` and `assets/maps/multiplayer/*.match` files
+relative to the working directory. Build `nemisis_game` with
 the usual graphical preset for players. Use the same protocol build on both ends.
 
 ## Start a server

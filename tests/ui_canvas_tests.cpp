@@ -5,7 +5,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -195,6 +197,147 @@ void testMatchHudUsesMatchState() {
         "waiting state clears prior round indicators");
 }
 
+void testConfirmedImpactTimeline() {
+    using namespace nemisis::ui;
+    UiCanvas canvas;
+    MatchHudState state{};
+    state.physicalSightWeight = 1.F;
+    state.weaponId = "smg_01";
+    state.ownScore = 7;
+    state.enemyScore = 3;
+    state.ammo = 0;
+    state.magazineSize = 30;
+    state.movement = "SLIDE";
+    const auto strokes = [&] {
+        canvas.beginFrame();
+        drawMatchHud(canvas, state, 1.35F);
+        std::vector<std::array<float, 8>> result;
+        for (const auto& cmd : canvas.commands()) {
+            if (cmd.kind != UiCommandKind::Line || std::abs(cmd.x0 - 640.F) > 24 ||
+                std::abs(cmd.y0 - 360.F) > 24) continue;
+            result.push_back({cmd.x0, cmd.y0, cmd.x1, cmd.y1,
+                              cmd.color[0], cmd.color[1], cmd.color[2], cmd.color[3]});
+        }
+        return result;
+    };
+    const auto hasLabel = [&] {
+        return std::ranges::any_of(canvas.commands(), [](const auto& c) { return c.text == "ELIMINATION"; });
+    };
+    expect(strokes().empty() && !hasLabel(), "a score, firing state or empty magazine never confirms a hit");
+    state.hitRemaining = 1.F;
+    const auto first = strokes();
+    expect(first.size() == 8 && first == strokes(), "repeat snapshot draws one outlined hit without replay");
+    state.hitRemaining = 9.F / 14.F;
+    const auto settled = strokes();
+    state.hitRemaining = 1.F / 14.F;
+    const auto fading = strokes();
+    expect(!first.empty() && !settled.empty() && !fading.empty() &&
+           first.front()[0] < settled.front()[0] && settled.front()[0] == fading.front()[0] &&
+           first.front()[7] == settled.front()[7] && fading.front()[7] > 0 && fading.front()[7] < .2F,
+           "impact settles before fading without moving the sight");
+
+    // Both counters advance on a kill. One shape wins until the first later hit.
+    for (int tick = 0; tick <= 42; ++tick) {
+        state.hitRemaining = std::max(0, 14 - tick) / 14.F;
+        state.eliminationRemaining = (42 - tick) / 42.F;
+        const auto shape = strokes();
+        expect(shape.size() == (tick < 14 ? 24U : 0U) && hasLabel() == (tick < 42),
+               "one finned impact for fourteen ticks, then only the longer score label");
+        expect(strokes() == shape, "a repeated snapshot preserves positions, opacity and line count");
+        for (const auto& line : shape) {
+            const auto dx = line[0] - 640.F, dy = line[1] - 360.F;
+            const auto ex = line[2] - 640.F, ey = line[3] - 360.F;
+            expect(dx * ex > 0 && dy * ey > 0 && std::abs(dx) >= 6 && std::abs(dy) >= 6 &&
+                   std::abs(ex) <= 19 && std::abs(ey) <= 19 && line[7] > 0 && line[7] <= 1,
+                   "all strokes clear the ADS dot, damage number and elimination plate");
+        }
+        if (tick == 0) {
+            expect(std::ranges::count_if(shape, [](const auto& l) { return l[0] == l[2]; }) == 8 &&
+                   std::ranges::count_if(shape, [](const auto& l) { return l[1] == l[3]; }) == 8,
+                   "elimination corners remain distinguishable without color");
+        }
+    }
+    state.hitRemaining = 1.F;
+    state.eliminationRemaining = 41.F / 42.F;
+    expect(strokes() == first && hasLabel(), "a fresh nonlethal hit cannot inherit an older kill");
+    state.hitRemaining = 0.F;
+    state.eliminationRemaining = 1.F;
+    expect(strokes().size() == 24, "a confirmed elimination can arrive without a hit pulse");
+    state.reducedMotion = true;
+    const auto fixed = strokes();
+    state.eliminationRemaining = 30.F / 42.F;
+    const auto tail = strokes();
+    expect(!fixed.empty() && fixed.size() == tail.size() && fixed.front()[7] > tail.front()[7] &&
+           std::ranges::equal(fixed, tail, [](const auto& a, const auto& b) {
+               return std::equal(a.begin(), a.begin() + 4, b.begin());
+           }), "reduced motion fades the entire kill shape at fixed coordinates");
+    state.interrupted = true;
+    expect(strokes().empty() && !hasLabel(), "interrupted play suppresses stale confirmation");
+    state.interrupted = false;
+    state.eliminationRemaining = std::numeric_limits<float>::infinity();
+    state.hitRemaining = std::numeric_limits<float>::quiet_NaN();
+    expect(strokes().empty() && !hasLabel(), "nonfinite clocks cannot produce feedback");
+}
+
+void testMagazineCuePriority() {
+    using namespace nemisis::ui;
+    UiCanvas canvas;
+    MatchHudState state{};
+    state.safeArea = .8F;
+    state.magazineSize = 30;
+    state.ammo = 8;
+    const auto center = [&] {
+        canvas.beginFrame();
+        drawMatchHud(canvas, state, 1.35F);
+        std::vector<UiCommand> slot;
+        for (const auto& cmd : canvas.commands()) {
+            if (cmd.rect.x < 610 || cmd.rect.x > 670 || cmd.rect.y < 386 || cmd.rect.y >= 400) continue;
+            slot.push_back(cmd);
+            expect(cmd.rect.y + cmd.rect.height < 406 && cmd.rect.x + cmd.rect.width <= 670,
+                   "magazine cue stays clear of traversal text at maximum HUD scale");
+        }
+        return slot;
+    };
+    expect(center().empty(), "above a quarter magazine the aim area stays clear");
+    for (unsigned rounds : {7U, 4U, 1U}) {
+        state.ammo = rounds;
+        const auto low = center();
+        expect(low.size() == rounds + 1 && low.front().rect.x + low.front().rect.width / 2 == 640 &&
+               std::ranges::count_if(low, [](const auto& c) { return c.rect.width == 2 && c.rect.height == 4; })
+                   == rounds, "low strip is centered and counts actual rounds");
+    }
+    state.ammo = 0;
+    const auto empty = center();
+    expect(empty.size() == 5 && std::ranges::all_of(empty, [](const auto& c) {
+        return c.kind == UiCommandKind::Rect;
+    }), "empty magazine uses stops without showing reload progress");
+    state.reloading = true;
+    for (float progress : {0.F, .25F, .75F, 1.F, 1.5F, -1.F, std::numeric_limits<float>::quiet_NaN()}) {
+        state.reloadProgress = progress;
+        const auto reload = center();
+        const float expected = std::isfinite(progress) ? std::clamp(progress, 0.F, 1.F) : 0.F;
+        expect(reload.size() == 4 && std::ranges::count_if(reload, [&](const auto& c) {
+            return c.kind == UiCommandKind::ProgressBar && c.value == expected;
+        }) == 1, "one live reload rail replaces the empty cue and clamps invalid progress");
+    }
+    state.eliminationRemaining = 1.F;
+    expect(center().empty() && std::ranges::any_of(canvas.commands(), [](const auto& c) {
+        return c.text == "RELOADING";
+    }), "score owns the secondary slot without hiding weapon status");
+    state.showHitMarkers = false;
+    expect(center().size() == 4, "disabled score cues do not reserve invisible space");
+    state.eliminated = true;
+    expect(center().empty(), "no reload rail on respawn");
+    state.eliminated = false;
+    state.reloading = false;
+    expect(center().size() == empty.size(), "reload cancellation returns to empty in the same frame");
+    state.magazineSize = 0;
+    expect(center().empty(), "unknown capacity is never announced as empty");
+    state.magazineSize = 60;
+    state.ammo = 15;
+    expect(center().empty(), "large capacities never display a truncated round count");
+}
+
 void testCanvasBackbonePrimitives() {
     nemisis::ui::UiCanvas canvas;
     canvas.beginFrame();
@@ -263,6 +406,8 @@ int main() {
     testImmediateHelpersAppendToFrame();
     testCanvasBackbonePrimitives();
     testMatchHudUsesMatchState();
+    testConfirmedImpactTimeline();
+    testMagazineCuePriority();
     testCombatMapPositionAndYaw();
 
     if (failures > 0) {

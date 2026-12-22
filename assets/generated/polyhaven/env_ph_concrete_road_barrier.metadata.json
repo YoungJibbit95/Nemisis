@@ -1,0 +1,30 @@
+{
+  "id": "env_ph_concrete_road_barrier",
+  "category": "environment",
+  "source": "assets/source/polyhaven/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+  "export": "assets/generated/polyhaven/env_ph_concrete_road_barrier.glb",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "blender_up_axis": "+Z",
+  "blender_forward_axis": "-Y",
+  "origin": "Bottom center of source mesh bounds after offline cook",
+  "dimensions_m": [
+    1.54505,
+    0.83091,
+    0.63874
+  ],
+  "collision": "visual_only",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "external_assets": true,
+  "authors": {
+    "Amal Kumar": "All"
+  },
+  "source_url": "https://polyhaven.com/a/concrete_road_barrier",
+  "sockets": [],
+  "lods": [],
+  "generated_by": "tools/assets/polyhaven/cook.py",
+  "sha256": "e3e7d8f71b3ef369f60225f22e34bf25fca91b7fdc8b1b27bcd9be91fee88bc1",
+  "near_triangles": 12500
+}

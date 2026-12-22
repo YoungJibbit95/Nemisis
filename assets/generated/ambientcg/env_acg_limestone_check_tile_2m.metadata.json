@@ -1,0 +1,29 @@
+{
+  "id": "env_acg_limestone_check_tile_2m",
+  "source": "tools/assets/cook_ambientcg.py",
+  "export": "assets/generated/ambientcg/env_acg_limestone_check_tile_2m.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "collision": "visual_only",
+  "lods": [],
+  "license": "CC0-1.0",
+  "origin": "base_center",
+  "dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "target_dimensions_m": [
+    2,
+    0.1,
+    2
+  ],
+  "external_assets": [
+    "https://ambientcg.com/a/Tiles139"
+  ],
+  "sha256": "63ddfff464d881236e7e915c3dff7d9bbe7231d62d4a7159841dfd4c847a10bf",
+  "basecolor_sha256": "4cb2a14e060eb82a5ea854c2ebf47c01bdc966d35913114dc510a5e4b75c2f68"
+}

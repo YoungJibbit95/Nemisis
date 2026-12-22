@@ -16,12 +16,32 @@ struct HandIKArm final {
     std::size_t socketIndex = std::numeric_limits<std::size_t>::max();
     novacore::math::Vec3 poleParent{};
     novacore::math::Vec3 bendAxisMid{};
+    struct FingerJoint {
+        novacore::animation::JointIndex joint = novacore::animation::invalidJointIndex;
+        novacore::math::Quat extended{};
+    };
+    std::array<FingerJoint, 15> openHand{};
 };
 
 struct PlayerHandConstraintRig final {
     // Right, then left. Calibrated against the selected authored hierarchy.
     std::array<HandIKArm, 2> arms{};
     bool valid = false;
+};
+
+struct SupportWall final {
+    novacore::math::Vec3 center{};
+    novacore::math::Vec3 halfExtents{};
+    novacore::math::Vec3 normal{}; // Outward face normal toward the player.
+    float weight = 0.0F;
+};
+
+// Shoulder-relative target for the short return to the grip. No collider
+// or world-space contact survives the frame that generated it.
+struct WallBracePose final {
+    std::size_t side = 0;
+    novacore::math::Vec3 offset{}, fingers{}, palm{}, bend{};
+    float weight = 0.0F;
 };
 
 struct PlayerHandTargets final {
@@ -31,6 +51,12 @@ struct PlayerHandTargets final {
     std::optional<std::array<novacore::math::Vec3, 2>> elbowPolesModel{};
     bool projectRifleGrip = false;
     float projectSupportRelease = 0.0F;
+    float slideAlpha = 0.0F;
+    float platformThrowAlpha = 0.0F;
+    float platformThrowPhase = 0.0F;
+    std::optional<SupportWall> supportWall{};
+    bool allowWallWithdrawal = true;
+    std::optional<WallBracePose> withdrawal{};
 };
 
 enum class HandConstraintStatus { Disabled, Applied, Unreachable, Invalid };
@@ -42,6 +68,7 @@ struct PlayerHandConstraintResult final {
     std::array<float, 2> orientationResidualDegrees{
         std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::quiet_NaN()};
     std::array<unsigned, 2> iterations{};
+    std::optional<WallBracePose> brace{};
 
     [[nodiscard]] bool applied() const {
         return status == HandConstraintStatus::Applied || status == HandConstraintStatus::Unreachable;
