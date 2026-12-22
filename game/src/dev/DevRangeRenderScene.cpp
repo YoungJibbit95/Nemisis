@@ -275,14 +275,25 @@ struct FirstPersonCookedArmsRig final {
     return rigidChestAttachment(blended);
 }
 
+// Accelerate and brake over the outer fifths, with uniform travel in
+// between. A full sprint-to-sight turn can cover 60 degrees in eight ticks.
+[[nodiscard]] float rifleTravel(float progress) {
+    constexpr float ramp = .2F;
+    const float t = clamp01(progress);
+    const float end = std::min(t, 1.F - t);
+    const float travel = (end < ramp ? end * end / (2.F * ramp) : end - .5F * ramp) / (1.F - ramp);
+    return t < .5F ? travel : 1.F - travel;
+}
+
 [[nodiscard]] player::FirstPersonRigAttachment projectWeaponAimMount(
     const player::FirstPersonRigAttachment& hip,
     const novacore::animation::Mat4& sightLocal,
     const DevRangePlayerRenderState& state,
     novacore::math::Vec3 eye,
     player::PlayerViewComponent view,
+    float adsAlpha,
     float eyeReliefMeters = 0.14F) {
-    const float ads = player::projectRifleAimWeight(state.adsAlpha);
+    const float ads = player::projectRifleAimWeight(adsAlpha);
     if (ads == 0.0F) {
         return hip;
     }
@@ -397,7 +408,7 @@ void applyProjectSupportTravel(const DevRangeRenderSceneDesc& desc, const player
     const auto sight = cookedMarkerWorld(desc, assetId, "socket_ads_sight", {});
     if (!sight) throw std::runtime_error("Missing Project sight marker: " + std::string(assetId));
     const float eyeReliefMeters = breach ? 0.32F : pistol ? 0.3291F : 0.394F;
-    const auto aimed = projectWeaponAimMount(base, *sight, state, eye, view, eyeReliefMeters);
+    const auto aimed = projectWeaponAimMount(base, *sight, state, eye, view, state.adsAlpha, eyeReliefMeters);
     rig.weapon = projectWeaponActionAttachment(aimed, motion);
     FirstPersonPresentation result{};
     result.rig = rig;
@@ -1450,8 +1461,15 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
     rigInput.hasAnimationFrame = desc.player.hasAnimationFrame;
     const auto rig = player::evaluateFirstPersonRig(rigInput);
 
+    // Correct only an active zoom trailing the weapon. Explicit hip,
+    // already synchronized poses and zoom-out keep their authored weight.
+    // The optic and the offsets applied after it must finish together.
+    const float zoom = desc.player.adsAlpha;
+    const float draw = desc.player.weapon.adsAlpha;
+    const bool closing = (desc.projectRifleReady || desc.a1MatchPrimary) && zoom > 0.F && zoom < draw;
+    const float sightWeight = closing ? std::max(zoom, rifleTravel(draw)) : zoom;
     const auto motion = player::evaluateProjectWeaponMotion(
-        animation, desc.player.weapon, desc.player.activeWeaponClass, desc.player.adsAlpha,
+        animation, desc.player.weapon, desc.player.activeWeaponClass, sightWeight,
         firstPersonShotAmount(desc.player, 0.115F));
     if (desc.projectFPSPreview && !desc.projectRifleReady && desc.useHandConstraints &&
         (desc.player.activeWeaponClass == weapons::WeaponClass::Sidearm ||
@@ -1480,7 +1498,7 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         if (!sight) {
             throw std::runtime_error("Authored Project M4 sight marker is missing");
         }
-        auto aimedMount = projectWeaponAimMount(rigidChestAttachment(authoredMount), *sight, desc.player, eye, view);
+        auto aimedMount = projectWeaponAimMount(rigidChestAttachment(authoredMount), *sight, desc.player, eye, view, sightWeight);
         if (animation.reloadAlpha > 0.0F) {
             // Keep the exchange in the sampled shoulder frame. A camera-relative
             // mount pulled the wrist past its reach as the eye turned or pitched.
@@ -1535,14 +1553,17 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
     if (desc.a1MatchPrimary) {
         const auto sight = cookedMarkerWorld(desc, kVesperAssetId, "socket_ads_sight", {});
         if (!sight) throw std::runtime_error("Vesper field optical reference missing");
-        weapon = projectWeaponAimMount(weapon, *sight, desc.player, eye, view, 0.52F);
+        weapon = projectWeaponAimMount(weapon, *sight, desc.player, eye, view, sightWeight, 0.52F);
         const auto camera = player::firstPersonAttachmentMatrix({
             .position=eye, .yawDegrees=view.yawDegrees, .pitchDegrees=-view.pitchDegrees,
             .rollDegrees=-desc.player.cameraRollDegrees});
-        const auto sprint=animation.sprintCarryAlpha*(1.F-desc.player.adsAlpha)*(1.F-animation.reloadAlpha);
-        if (sprint>0.F) {
-            if (const auto carry=cookedMarkerWorld(desc,kVesperAssetId,"socket_field_sprint",camera)) {
-                weapon=blendWeaponMount(weapon,*carry,sprint*sprint*(3.F-2.F*sprint));
+        // Aiming and leaving carry overlap. Bound the remaining travel
+        // instead of multiplying the two fades and accelerating twice.
+        const float sprint = std::min(animation.sprintCarryAlpha, 1.F - std::max(draw, zoom)) *
+            (1.F - animation.reloadAlpha);
+        if (sprint > 0.F) {
+            if (const auto carry = cookedMarkerWorld(desc, kVesperAssetId, "socket_field_sprint", camera)) {
+                weapon = blendWeaponMount(weapon, *carry, rifleTravel(sprint));
             }
         }
         if (animation.reloadAlpha > 0.0F) {
@@ -1559,8 +1580,8 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         }
         // The aligned sight replaces the generic firing pose at full ADS.
         // Restore only the fraction of the impulse lost in that blend.
-        const float aimed = player::projectRifleAimWeight(desc.player.adsAlpha);
-        auto aimedKick = player::projectShotMotion(desc.player.activeWeaponClass, desc.player.adsAlpha,
+        const float aimed = player::projectRifleAimWeight(sightWeight);
+        auto aimedKick = player::projectShotMotion(desc.player.activeWeaponClass, sightWeight,
             std::max(animation.fireAlpha, firstPersonShotAmount(desc.player, 0.115F)));
         aimedKick.position = aimedKick.position * aimed;
         aimedKick.pitchDegrees *= aimed;
