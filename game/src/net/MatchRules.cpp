@@ -160,8 +160,10 @@ std::optional<weapons::ShotTraceResult> MatchArena::simulate(Duelist& actor, con
     const auto speed = std::hypot(motion.velocity.x, motion.velocity.z);
     const bool airborne = motion.mode == movement::MovementMode::Airborne;
     const bool sprint = input.sprintHeld || input.tacticalSprintHeld;
-    const bool switchToPrimary = input.switchWeaponPrimaryPressed && actor.weapon.weaponId != rifle_.id;
-    const bool switchToSidearm = input.switchWeaponSidearmPressed && actor.weapon.weaponId != sidearm_.id;
+    const auto slot = player::requestedWeaponSlot(input.switchWeaponPrimaryPressed, false,
+        input.switchWeaponSidearmPressed);
+    const bool switchToPrimary = slot == player::WeaponSelection::Primary && actor.weapon.weaponId != rifle_.id;
+    const bool switchToSidearm = slot == player::WeaponSelection::Sidearm && actor.weapon.weaponId != sidearm_.id;
     if (switchToPrimary || switchToSidearm) {
         std::swap(actor.weapon, actor.holstered);
         actor.weapon.adsAlpha = 0.0F;

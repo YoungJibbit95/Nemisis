@@ -22,6 +22,9 @@ struct GameplayInputBufferState final {
     bool switchWeaponPrimaryPressed = false;
     bool switchWeaponSmgPressed = false;
     bool switchWeaponSidearmPressed = false;
+    // View-local intent belongs to the pending traversal pulse only.
+    novacore::math::Vec2 traversalMove{};
+    novacore::math::Vec2 lastHeldMove{};
 };
 
 class GameplayInputBuffer final {
