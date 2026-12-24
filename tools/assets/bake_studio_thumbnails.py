@@ -104,6 +104,23 @@ def mesh_tile(path):
     return image.resize((TILE,TILE), Image.Resampling.LANCZOS)
 
 
+def material_tile(path):
+    """Show the source material's linear base color, roughness and metallic tint."""
+    material = json.loads(path.read_text(encoding="utf-8"))
+    color = np.asarray(material["base_color"][:3])
+    metal = material.get("metallic", 0)
+    rough = material.get("roughness", 1)
+    y, x = np.mgrid[0:TILE*3, 0:TILE*3] / (TILE*1.5) - 1
+    radius = (x*x + y*y) / .81
+    z = np.sqrt(np.maximum(0, 1-radius))
+    diffuse = .2 + .75 * np.maximum(0, .76*z - .45*x - .52*y)
+    gloss = np.clip(.93*z - .25*x - .27*y, 0, 1) ** (4 + 56*(1-rough))
+    rgb = color * diffuse[..., None] + (.15 + metal*color) * gloss[..., None]
+    pixels = np.rint(255*np.sqrt(rgb.clip(0, 1))).astype("u1")
+    pixels[radius > 1] = (32, 38, 44)
+    return Image.fromarray(pixels).resize((TILE, TILE), Image.Resampling.LANCZOS)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=ROOT/"configs/assets/nemisis_assets.json")
@@ -112,6 +129,8 @@ def main():
     args = parser.parse_args()
     output = args.manifest.with_suffix(".thumbnails")
     records = sorted(json.loads(args.manifest.read_text(encoding="utf-8"))["assets"], key=lambda a:a["id"])
+    if len(records) > 1024:
+        raise SystemExit("Studio supports up to 1024 thumbnails per atlas")
     payload = bytearray(b"NCTH1\n")
     for item in records:
         path = args.root / item.get("cooked", "")
@@ -123,10 +142,12 @@ def main():
         elif item["kind"] == "texture" and path.suffix.lower() in {".png", ".jpg", ".jpeg"}:
             with Image.open(path) as image:
                 tile = ImageOps.fit(image.convert("RGB"), (TILE, TILE), method=Image.Resampling.LANCZOS)
-        elif item["kind"] == "mesh" and path.suffix.lower() == ".glb":
+        elif item["kind"] == "material" and item.get("source", "").lower().endswith(".json"):
+            tile = material_tile(args.root / item["source"])
+        elif item["kind"] in {"mesh", "scene"} and path.suffix.lower() == ".glb":
             tile = mesh_tile(path)
         else:
-            continue
+            raise SystemExit(f"No thumbnail source for {item['id']}")
         payload.extend(item["id"].encode("ascii") + b"\n" + tile.tobytes())
     if args.check:
         if output.read_bytes() != payload:
