@@ -1,7 +1,9 @@
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "LandingImpact.hpp"
 #include "abilities/HoloStep.hpp"
-#include "surfaces/SlideDynamics.hpp"
+#include "surfaces/TraversalResponse.hpp"
+
+#include <algorithm>
 
 #include <cmath>
 
@@ -31,9 +33,6 @@ namespace {
         return false;
     }
     if (state.mode == movement::MovementMode::Mantling) {
-        return false;
-    }
-    if (state.mode == movement::MovementMode::WallRunning) {
         return false;
     }
     if ((command.jumpPressed || command.doubleJumpPressed) && state.velocity.y > -0.25F) {
@@ -91,7 +90,10 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
     player::PlayerInputCommand movementCommand, novacore::math::Vec3 viewForward, float dt) {
     dev::GreyboxCollisionResult collisionSample{};
     const auto previousMovementPosition = state.position;
+    const bool wasSliding = state.mode == MovementMode::Sliding;
+    const bool wasRunning = state.mode == MovementMode::WallRunning;
     const bool wasMantling = state.mode == MovementMode::Mantling;
+    const float tickSeconds = std::clamp(dt, 0.F, 1.F / 30.F);
 
     if (state.crouched && !movementCommand.crouchHeld &&
         state.mode != movement::MovementMode::Sliding &&
@@ -163,21 +165,16 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         recordLandingImpact(state, -state.velocity.y, motor.tuning());
     }
     if (!activeMantleInterpolation) {
-        state = motor.applyWallRunContact(
-            state, movementCommand,
-            {collisionSample.nearWallRunSurface && !stableGroundContact,
-                collisionSample.wallNormal, collisionSample.wallTangent},
-            dt);
+        const auto contact = locomotion::wallContact(
+            state, collisionWorld, collisionSample, motor.tuning(), collisionQuery.height);
+        state = motor.applyWallRunContact(state, movementCommand, contact, tickSeconds);
     }
-    const bool wallRunning = state.mode == movement::MovementMode::WallRunning;
-    if (stableGroundContact && collisionSample.onRamp && state.mode == MovementMode::Sliding) {
-        applySlideGravity(state.velocity, collisionSample.groundNormal, motor.tuning(), dt);
+    const bool wallRunning = state.mode == MovementMode::WallRunning;
+    if (stableGroundContact && state.mode == MovementMode::Sliding) {
+        locomotion::applySlideSupport(state, collisionSample, motor.tuning(), tickSeconds, wasSliding);
     }
     if (!activeMantleInterpolation) {
-        state.velocity = dev::clipGreyboxVelocity(state.velocity, collisionSample, wallRunning);
-        if (state.mode == MovementMode::Sliding && collisionSample.onRamp) {
-            state.lastHorizontalSpeed = std::hypot(state.velocity.x, state.velocity.z);
-        }
+        locomotion::clipTraversalVelocity(state, collisionSample, wasRunning);
     }
     if (stableGroundContact && state.velocity.y < 0.0F && !activeMantleInterpolation) {
         state.velocity.y = 0.0F;
@@ -201,6 +198,7 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         (state.mode == movement::MovementMode::Grounded ||
             state.mode == movement::MovementMode::Sliding ||
             state.mode == movement::MovementMode::Dashing)) {
+        state.slideTimeRemaining = 0.F;
         state.mode = movement::MovementMode::Airborne;
         state.groundedTimeSeconds = 0.0F;
     }

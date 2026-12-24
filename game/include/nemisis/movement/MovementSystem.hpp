@@ -6,6 +6,8 @@
 
 #include "novacore/math/Types.hpp"
 
+#include <optional>
+
 namespace nemisis::movement {
 
 enum class MovementMode {
@@ -67,6 +69,10 @@ struct WallRunContact final {
     bool available = false;
     novacore::math::Vec3 normal{};
     novacore::math::Vec3 tangent{};
+    // Per-sweep facts, never stored in movement snapshots. The analytic
+    // motor may omit clearance when using the implicit zero-height floor.
+    std::optional<float> groundClearance{};
+    bool obstructed = false;
 };
 
 struct MantleCandidate final {
