@@ -9,6 +9,8 @@
 
 #include <string>
 
+namespace nemisis::movement { struct PlayerMovementState; }
+
 namespace nemisis::player {
 
 struct LocalPlayerSpawnDesc final {
@@ -23,5 +25,11 @@ struct LocalPlayerSpawnDesc final {
     novacore::ecs::World& world,
     const LocalPlayerSpawnDesc& desc,
     const weapons::WeaponDefinition* activeWeapon);
+
+// No component is written if the reference is stale or a required column is missing.
+[[nodiscard]] bool mirrorLocalPlayer(
+    novacore::ecs::World& world, novacore::ecs::EntityRef target,
+    const movement::PlayerMovementState& movement, const PlayerViewComponent& view,
+    const weapons::WeaponRuntimeState& weapon, const PlayerHealthComponent& health);
 
 } // namespace nemisis::player

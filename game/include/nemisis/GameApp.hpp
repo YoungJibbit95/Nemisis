@@ -319,7 +319,7 @@ private:
     nemisis::assets::DevAssetBindings devAssetBindings_;
     nemisis::assets::DevAssetBindingSummary devAssetSummary_;
     std::unordered_map<std::string, novacore::render::MeshResourceHandle> devMeshResources_;
-    novacore::ecs::EntityId cameraEntity_;
+    novacore::ecs::EntityRef cameraEntity_;
     dev::DevTargetRangeState targetRange_ = dev::makeDefaultDevTargetRange();
     dev::DevRangeSessionState devRangeSession_;
     dev::DevRangeSessionTuning devRangeTuning_;
@@ -373,7 +373,7 @@ private:
     std::optional<player::SupportWall> supportWall_;
     unsigned traversalWitnesses_ = 0;
     player::AccountStats accountStats_ = player::prototypeAccountStats();
-    novacore::ecs::EntityId localPlayerEntity_;
+    novacore::ecs::EntityRef localPlayerEntity_;
     weapons::WeaponSystem weapons_;
     weapons::AttachmentRegistry attachmentRegistry_;
     weapons::WeaponLoadout activeLoadout_ = weapons::defaultPrototypeLoadout();

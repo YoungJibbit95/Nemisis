@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -75,10 +76,45 @@ void testSpawnCreatesExpectedPlayerComponents() {
     expect(loadout != nullptr && loadout->activeWeaponId == weapon.id, "loadout stores active weapon id");
 }
 
+void testPresentationMirror() {
+    using namespace nemisis;
+    novacore::ecs::World world;
+    const auto weapon = testWeapon();
+    const auto playerId = player::spawnLocalPlayer(world, {}, &weapon);
+    const auto ref = world.reference(playerId);
+    expect(world.aliveCount() == 1 && world.storeCount() == 10, "one complete player");
+    movement::PlayerMovementState motion{};
+    motion.position = {7.0F, 1.0F, 2.0F};
+    player::PlayerViewComponent look{};
+    look.yawDegrees = 92.0F;
+    weapons::WeaponRuntimeState active{};
+    active.weaponId = "sidearm_01";
+    player::PlayerHealthComponent health{};
+    health.eliminated = true;
+    const auto sync = [&] { return player::mirrorLocalPlayer(world, ref, motion, look, active, health); };
+    expect(sync(), "complete mirror");
+    const auto& obs = std::as_const(world);
+    expect(obs.getComponent<novacore::ecs::TransformComponent>(ref)->position.x == 7.0F &&
+           obs.getComponent<movement::PlayerMovementState>(ref)->position.z == 2.0F &&
+           obs.getComponent<player::PlayerViewComponent>(ref)->yawDegrees == 92.0F &&
+           obs.getComponent<weapons::WeaponRuntimeState>(ref)->weaponId == active.weaponId &&
+           obs.getComponent<player::PlayerHealthComponent>(ref)->eliminated, "mirrored components agree");
+    world.removeComponent<novacore::ecs::TransformComponent>(ref);
+    motion.position.z = 5.0F;
+    active.weaponId = "ar_01";
+    expect(!sync() && obs.getComponent<movement::PlayerMovementState>(ref)->position.z == 2.0F &&
+           obs.getComponent<weapons::WeaponRuntimeState>(ref)->weaponId == "sidearm_01", "no partial mirror");
+    world.reset();
+    const auto next = player::spawnLocalPlayer(world, {}, &weapon);
+    expect(!sync() && obs.getComponent<weapons::WeaponRuntimeState>(next)->weaponId == weapon.id,
+           "old match reference cannot affect a new world epoch");
+}
+
 } // namespace
 
 int main() {
     testSpawnCreatesExpectedPlayerComponents();
+    testPresentationMirror();
 
     if (failures > 0) {
         std::cerr << failures << " player spawn test(s) failed\n";
