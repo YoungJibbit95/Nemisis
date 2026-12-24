@@ -1,5 +1,14 @@
 # Hosting a Nemisis match
 
+## Start a local match on Windows
+
+1. Build the client and dedicated server for the same project revision. Run [LocalMatch.cmd](../LocalMatch.cmd) from the checkout.
+2. Choose **Host + Play** for a client and a server together. For a small first match, select Helion, team deathmatch, two players per team and three bots.
+3. To connect from CLion, launch the game with `--game` using the same Windows account. Open **Modes → Local Servers** and join the running match. A known port also works with `--join-local=PORT`.
+4. Use the console's stop action when done. If a listing is missing, verify that the host still runs and that both programs use the same user profile.
+
+Discovery covers the local computer. Use the explicit network instructions below for other machines. Aurelia is a separate world playtest. The local host menu offers Outer Facility, Dev Range, Helion and Nysa.
+
 <p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
 
 <sub>[Repository home](../README.md) · [Documentation](./)</sub>

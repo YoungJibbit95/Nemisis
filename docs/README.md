@@ -1,6 +1,8 @@
 <p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
 
 <h1 align="center">Project Nemisis · Developer Hub</h1>
+
+[Playtest handbook](wiki/Home.md) · [December update](PROJECT_STATUS.md)
 <p align="center"><strong>Gameplay · Worlds · Art · Multiplayer · Playtesting</strong></p>
 <p align="center">
   <a href="#start-here">Start here</a> ·

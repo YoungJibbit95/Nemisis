@@ -1,66 +1,14 @@
-<p align="center">
-  <img src="docs/branding/hero.svg" alt="Project Nemisis — Movement. Precision. Teamplay." width="1200">
-</p>
+# Project Nemisis
 
-<h1 align="center">Project Nemisis</h1>
+A first-person arena shooter built around chained movement, precise gunplay and team matches.
 
-<h3 align="center">A competitive arena FPS built from the ground up on NovaCore Engine.</h3>
-<p align="center">
-  Fast movement · Precise gunplay · Skill-based team combat
-</p>
+[Playtest](#getting-started) · [Local matches](docs/HOSTING.md) · [Handbook](docs/wiki/Home.md) · [Roadmap](docs/recovery/ROADMAP.md) · [NovaCore](https://github.com/YoungJibbit95/Novacore-Engine)
 
-<p align="center">
-  <a href="docs/01_GAMEPLAY_ARCHITECTURE.md"><img alt="Game: Arena FPS" src="https://img.shields.io/badge/Game-Arena%20FPS-0891b2?style=flat-square"></a>
-  <a href="docs/00_MASTER_ROADMAP.md"><img alt="Target format: 6v6" src="https://img.shields.io/badge/Target-6v6-0e7490?style=flat-square"></a>
-  <a href="https://github.com/YoungJibbit95/Novacore-Engine"><img alt="Powered by NovaCore" src="https://img.shields.io/badge/Engine-NovaCore-475569?style=flat-square"></a>
-  <a href="docs/recovery/PROGRESS.md"><img alt="Development status: pre-release" src="https://img.shields.io/badge/Status-Pre--release-0891b2?style=flat-square"></a>
-</p>
-<p align="center">
-  <a href="https://github.com/YoungJibbit95/Nemisis/commits/main/"><img alt="Last commit" src="https://img.shields.io/github/last-commit/YoungJibbit95/Nemisis/main?style=flat-square&amp;color=0891b2"></a>
-  <a href="https://github.com/YoungJibbit95/Nemisis/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/YoungJibbit95/Nemisis?style=flat-square&amp;color=0e7490"></a>
-</p>
+<a href="docs/screenshots/nysa-lab.webp"><img src="docs/screenshots/nysa-lab.webp" alt="The M4 service rifle facing the sample lab on Nysa-3" width="100%"></a>
 
-<p align="center">
-  <a href="https://github.com/YoungJibbit95/Nemisis/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/YoungJibbit95/Nemisis?style=flat-square&amp;color=0891b2"></a>
-  <a href="https://github.com/YoungJibbit95/Nemisis/forks"><img alt="Forks" src="https://img.shields.io/github/forks/YoungJibbit95/Nemisis?style=flat-square&amp;color=0891b2"></a>
-  <a href="https://github.com/YoungJibbit95/Nemisis/pulls"><img alt="Open pull requests" src="https://img.shields.io/github/issues-pr/YoungJibbit95/Nemisis?style=flat-square&amp;color=0e7490"></a>
-</p>
+<sub>Nysa-3 · Sample Lab  /  First-person development build</sub>
 
-<p align="center">
-  <a href="https://github.com/YoungJibbit95/Nemisis/actions/workflows/ci.yml"><img alt="Headless CI" src="https://github.com/YoungJibbit95/Nemisis/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="https://github.com/YoungJibbit95/Nemisis/actions/workflows/physics.yml"><img alt="Dev Range physics workflow" src="https://github.com/YoungJibbit95/Nemisis/actions/workflows/physics.yml/badge.svg"></a>
-  <br><sub>Live workflow results · headless status does not certify GPU or visual acceptance</sub>
-</p>
-
-<br>
-
-<p align="center">
-  <a href="#the-game">Game</a> ·
-  <a href="#development-preview">Preview</a> ·
-  <a href="#getting-started">Playtest</a> ·
-  <a href="#documentation">Docs</a> ·
-  <a href="https://github.com/YoungJibbit95/Novacore-Engine">NovaCore Engine ↗</a>
-</p>
-
-
-<br>
-
-<p align="center"><img src="docs/branding/focus.svg" alt="Design pillars: movement, gunplay, worlds and teamplay" width="1040"></p>
-
-## Explore the project
-
-<table>
-  <tr>
-    <td width="50%" valign="top"><h3>🚀 <a href="#getting-started">Build &amp; play</a></h3><p>Set up the pinned engine and launch the dev playtest.</p></td>
-    <td width="50%" valign="top"><h3>🧱 <a href="docs/recovery/OUTER_FACILITY.md">Outer Facility</a></h3><p>Explore the relay yard and map validation notes.</p></td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top"><h3>📘 <a href="docs/">Developer documentation</a></h3><p>Browse game systems, art and implementation guides.</p></td>
-    <td width="50%" valign="top"><h3>🧭 <a href="docs/recovery/ROADMAP.md">Active roadmap</a></h3><p>Milestones and acceptance criteria.</p></td>
-  </tr>
-</table>
-
-<br>
+<a href="https://github.com/YoungJibbit95/Nemisis/actions/workflows/ci.yml"><img alt="Headless CI" src="https://github.com/YoungJibbit95/Nemisis/actions/workflows/ci.yml/badge.svg"></a> <a href="https://github.com/YoungJibbit95/Nemisis/actions/workflows/physics.yml"><img alt="Dev Range physics workflow" src="https://github.com/YoungJibbit95/Nemisis/actions/workflows/physics.yml/badge.svg"></a>
 
 ## The game
 
@@ -82,25 +30,19 @@
 
 ## Development preview
 
-<sub>ARCHIVED DEVELOPMENT CAPTURES · Not release visuals</sub>
+<table>
+<tr><td width="50%"><a href="docs/screenshots/aurelia-loggia.webp"><img src="docs/screenshots/aurelia-loggia.webp" alt="Sunlight under the arches of the Aurelia market" width="100%"></a></td><td width="50%"><a href="docs/screenshots/aurelia-lake.webp"><img src="docs/screenshots/aurelia-lake.webp" alt="Aurelia park lake framed by willow branches" width="100%"></a></td></tr>
+<tr><td>Aurelia · The loggia</td><td>Aurelia · Lakeside path</td></tr>
+</table>
 
-<p align="center">
-  <img src="docs/recovery/visual/private-match/menu.png" alt="Early Nemisis prototype menu with Outer Facility, Firing Range and Loadout options" width="1040">
-  <br><sub>Archived development capture · prototype UI, not final artwork</sub>
-</p>
+The market uses short sightlines and covered walkways. Across the park, open water and dense planting put foliage, reflections and distant silhouettes in the same frame. These are Vulkan captures from development builds. The debug overlay is visible in the park study.
 
-The current developer sandbox includes the Firing Range, the Outer Facility training map, fixed-step player movement, weapon and shot telemetry, local gameplay UI, and asset loading through NovaCore. The integrated weapon/arms animation and rendering paths remain subject to visual acceptance.
+**Play locally on Windows.** After building the client and server, open [LocalMatch.cmd](LocalMatch.cmd) and choose **Host + Play**. For a running host, open **Modes → Local Servers** and select **Join**. See [hosting](docs/HOSTING.md) for other connection methods.
 
 <details>
-<summary><strong>View archived Outer Facility prototype</strong></summary>
+<summary>Earlier menu and Outer Facility prototype</summary>
 
-<br>
-<p align="center">
-  <img src="docs/recovery/visual/private-match/outer-facility.png" alt="Archived early Outer Facility greybox match capture with prototype geometry and HUD" width="1040">
-  <br><sub>Development evidence · greybox world and match HUD, not a release screenshot</sub>
-</p>
-
-[Outer Facility design and validation notes](docs/recovery/OUTER_FACILITY.md)
+[Prototype menu](docs/recovery/visual/private-match/menu.png) · [Outer Facility match](docs/recovery/visual/private-match/outer-facility.png) · [Level notes](docs/recovery/OUTER_FACILITY.md)
 
 </details>
 
