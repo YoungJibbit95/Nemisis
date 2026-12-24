@@ -2528,7 +2528,8 @@
       "streamable": true,
       "priority": 42,
       "estimated_bytes": 4523708,
-      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "wildflower", "ground-cover", "wildblume", "2k", "object:Other plants", "category:Nature/Wildflowers"]
+      "tags": [
+        "meadow:herb","environment", "botany", "polyhaven", "foliage", "cc0", "plant", "wildflower", "ground-cover", "wildblume", "2k", "object:Other plants", "category:Nature/Wildflowers"]
     },
     {
       "id": "env_botany_celandine_01_e",
@@ -2538,7 +2539,8 @@
       "streamable": true,
       "priority": 42,
       "estimated_bytes": 4311672,
-      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "wildflower", "ground-cover", "wildblume", "2k", "object:Other plants", "category:Nature/Wildflowers"]
+      "tags": [
+        "meadow:herb","environment", "botany", "polyhaven", "foliage", "cc0", "plant", "wildflower", "ground-cover", "wildblume", "2k", "object:Other plants", "category:Nature/Wildflowers"]
     },
     {
       "id": "env_botany_fern_02_a",
@@ -2558,7 +2560,8 @@
       "streamable": true,
       "priority": 42,
       "estimated_bytes": 3323400,
-      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "fern", "forest", "farn", "2k", "object:Other plants", "category:Nature/Ferns"]
+      "tags": [
+        "meadow:herb","environment", "botany", "polyhaven", "foliage", "cc0", "plant", "fern", "forest", "farn", "2k", "object:Other plants", "category:Nature/Ferns"]
     },
     {
       "id": "env_botany_grass_medium_02_a",
@@ -2568,7 +2571,8 @@
       "streamable": true,
       "priority": 42,
       "estimated_bytes": 2554652,
-      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "gras", "2k", "object:Grass", "category:Nature/Grass"]
+      "tags": [
+        "meadow:tuft","environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "gras", "2k", "object:Grass", "category:Nature/Grass"]
     },
     {
       "id": "env_botany_grass_medium_02_c",
@@ -2578,7 +2582,8 @@
       "streamable": true,
       "priority": 42,
       "estimated_bytes": 2656772,
-      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "gras", "2k", "object:Grass", "category:Nature/Grass"]
+      "tags": [
+        "meadow:tuft","environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "gras", "2k", "object:Grass", "category:Nature/Grass"]
     },
     {
       "id": "env_botany_meadow_mat_1m",
@@ -2588,7 +2593,8 @@
       "streamable": true,
       "priority": 42,
       "estimated_bytes": 920192,
-      "tags": ["environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "tileable", "grasmatte", "object:Grass", "category:Nature/Grass"]
+      "tags": [
+        "meadow:mat1","environment", "botany", "polyhaven", "foliage", "cc0", "plant", "grass", "ground-cover", "tileable", "grasmatte", "object:Grass", "category:Nature/Grass"]
     },
     {
       "id": "env_botany_meadow_mat_1m_far",
@@ -3466,6 +3472,7 @@
       "priority": 42,
       "estimated_bytes": 1402604,
       "tags": [
+        "meadow:herb",
         "environment",
         "aurelia",
         "polyhaven",
@@ -3488,6 +3495,7 @@
       "priority": 42,
       "estimated_bytes": 1707432,
       "tags": [
+        "meadow:herb",
         "environment",
         "aurelia",
         "polyhaven",
@@ -3512,6 +3520,7 @@
       "priority": 42,
       "estimated_bytes": 1818000,
       "tags": [
+        "meadow:herb",
         "environment",
         "aurelia",
         "polyhaven",
@@ -3534,6 +3543,7 @@
       "priority": 42,
       "estimated_bytes": 1159572,
       "tags": [
+        "meadow:herb",
         "environment",
         "aurelia",
         "polyhaven",
@@ -3556,6 +3566,7 @@
       "priority": 42,
       "estimated_bytes": 1104008,
       "tags": [
+        "meadow:herb",
         "environment",
         "aurelia",
         "polyhaven",
@@ -4201,6 +4212,7 @@
       "priority": 42,
       "estimated_bytes": 943144,
       "tags": [
+        "meadow:patch",
         "environment",
         "aurelia",
         "polyhaven",
@@ -4223,6 +4235,7 @@
       "priority": 42,
       "estimated_bytes": 1147724,
       "tags": [
+        "meadow:patch",
         "environment",
         "aurelia",
         "polyhaven",
@@ -4245,6 +4258,7 @@
       "priority": 42,
       "estimated_bytes": 913756,
       "tags": [
+        "meadow:patch",
         "environment",
         "aurelia",
         "polyhaven",
@@ -4303,6 +4317,8 @@
       "priority": 42,
       "estimated_bytes": 685956,
       "tags": [
+        "meadow:base4",
+        "meadow:limit:8192",
         "environment",
         "aurelia",
         "polyhaven",
@@ -4326,6 +4342,7 @@
       "priority": 42,
       "estimated_bytes": 446888,
       "tags": [
+        "meadow:patch",
         "environment",
         "aurelia",
         "polyhaven",
@@ -4349,6 +4366,7 @@
       "priority": 42,
       "estimated_bytes": 339816,
       "tags": [
+        "meadow:patch",
         "environment",
         "aurelia",
         "polyhaven",

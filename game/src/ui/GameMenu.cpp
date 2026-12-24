@@ -458,7 +458,7 @@ void addHudMetric(
     return stream.str();
 }
 
-[[nodiscard]] std::string fixedTwo(float value) {
+[[nodiscard]] std::string fixedTwo(double value) {
     std::ostringstream stream;
     stream << std::fixed << std::setprecision(2) << value;
     return stream.str();
@@ -1498,7 +1498,7 @@ void GameMenu::appendRenderCommands(
         const auto location = greyboxWorld.authored
             ? (greyboxWorld.id == "aurelia-study" ? std::string("Aurelia") : shortId(greyboxWorld.id, 12))
             : std::string(screenName());
-        renderDebugOverlay(frame, debugPage_, debugPageName(), location, sample, rendererBackend,
+        renderDebugOverlay(frame, framePacing_, debugPage_, debugPageName(), location, sample, rendererBackend,
             vulkanSummary, queuedAssets, assetSummary, meshStats, backendFrameStats, sceneStats, diagnostics);
     };
     if (debugOnly) {
