@@ -1,5 +1,6 @@
 #include "nemisis/player/PlayerAnimation.hpp"
 #include "TraversalMotion.hpp"
+#include "CarryMotion.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -105,7 +106,11 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     // the shot tick would move both grips sideways and roll the sights.
     const float bank = wall * (weaponClass == weapons::WeaponClass::AssaultRifle
         ? 1.0F - std::max(reloadWeight, equip) : available);
-    const float glide = slide * available;
+    // Keep the rifle indexed through a burst. Recoil already has its
+    // own pitch and depth. Dropping the slide pose on each shot would
+    // swing both grips by eight degrees of yaw and nine degrees of roll.
+    const float glide = slide * (weaponClass == weapons::WeaponClass::AssaultRifle
+        ? 1.F - std::max(reloadWeight, equip) : available);
     const float vibration = glide * frame.stride01 *
         (0.65F * std::sin(4.0F * phase) + 0.35F * std::sin(5.0F * phase + drift));
     ProjectWeaponMotion result{};
@@ -136,6 +141,21 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     result.pitchDegrees += .32F * vibration + 4.0F * cast - 1.6F * glide;
     result.yawDegrees += 8.0F * glide - 6.0F * cast + 5.0F * bank;
     result.rollDegrees += -9.0F * glide + 9.0F * cast - 8.0F * bank + .55F * drift * gait;
+    // A Project rifle replaces the generic first-person mount with the
+    // sampled chest attachment. Apply the same load there exactly once.
+    // Model +X points left for a +Z camera. Both palm markers, muzzle
+    // and magazine are evaluated from the resulting rigid transform.
+    if (weaponClass == weapons::WeaponClass::AssaultRifle) {
+        const auto carry = motion::mountCarry(frame, ads);
+        result.position.x -= carry.position.x;
+        result.position.y += carry.position.y;
+        result.position.z += carry.position.z;
+        result.pitchDegrees += carry.pitchDegrees;
+        // A planted slide already has a two-hand barrel orientation.
+        // Carving can displace the mount, never fight that orientation.
+        result.yawDegrees += carry.yawDegrees * (1.F - frame.slideAlpha);
+        result.rollDegrees += carry.rollDegrees * (1.F - frame.slideAlpha);
+    }
     result.supportTravel = profile.supportTravel * release + novacore::math::Vec3{0.0F, .018F * seat, .01F * seat};
     result.supportReloadAlpha = release;
     result.magazineExtractionAlpha = ease(progress, 0.32F, 0.51F) *
@@ -150,7 +170,14 @@ float projectWeaponChestFollowWeight(
     const float look = ease(std::abs(viewPitchDegrees), 8.0F, 60.0F);
     const float gait = cameraMountedWeapon
         ? std::max(ease(frame.stride01, 0.10F, 0.46F), frame.breachCarryAlpha) : 0.0F;
-    return std::max({projectRifleAimWeight(ads), 0.95F * carry, 0.75F * look, 0.82F * gait});
+    const float follow = std::max({projectRifleAimWeight(ads), .95F * carry, .75F * look, .82F * gait});
+    if (cameraMountedWeapon) return follow;
+    // Let the two sampled Project chest branches catch the moving rifle.
+    // Use only the remaining range, preserving the root, feet and full aim.
+    const auto offset = motion::mountCarry(frame, ads).position;
+    const float tension = 2.F * std::abs(offset.x) + 3.F * std::max(0.F, -offset.y) +
+        1.5F * std::max(0.F, -offset.z);
+    return std::lerp(follow, 1.F, std::min(.08F, tension));
 }
 
 } // namespace nemisis::player

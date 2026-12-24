@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
+#include "locomotion/CarryMotion.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -511,9 +512,10 @@ FirstPersonRigFrame evaluateFirstPersonRig(const FirstPersonRigInput& input) {
     const auto cameraBasis = basisFromView(input.view, input.cameraRollDegrees);
     const auto bodyBasis = basisFromView(bodyView, -bodyRollForView(input.cameraRollDegrees, animation) * 0.35F);
 
+    const auto carry = motion::mountCarry(animation, ads);
     const auto weaponOffset =
         lerpVec3(input.weaponMount.hipOffset, input.weaponMount.adsOffset, ads) +
-        animation.firstPersonWeaponOffset;
+        animation.firstPersonWeaponOffset + carry.position;
     const auto armsOffset =
         lerpVec3(input.armsMount.hipOffset, input.armsMount.adsOffset, ads) +
         animation.firstPersonArmsOffset;
@@ -552,18 +554,18 @@ FirstPersonRigFrame evaluateFirstPersonRig(const FirstPersonRigInput& input) {
     const float weaponYaw =
         input.view.yawDegrees +
         input.weaponMount.yawCorrectionDegrees +
-        animation.firstPersonWeaponYawAddDegrees +
+        animation.firstPersonWeaponYawAddDegrees + carry.yawDegrees +
         (input.weapon.recoilYawOffsetDegrees * input.weaponMount.recoilYawScale);
     const float weaponPitch =
         -input.view.pitchDegrees +
         input.weaponMount.pitchCorrectionDegrees +
-        animation.firstPersonWeaponPitchAddDegrees +
+        animation.firstPersonWeaponPitchAddDegrees + carry.pitchDegrees +
         (input.weapon.recoilPitchOffsetDegrees * input.weaponMount.recoilPitchScale) +
         (frame.reloadArc * input.weaponMount.reloadPitchDegrees);
     const float weaponRoll =
         -input.cameraRollDegrees +
         input.weaponMount.rollCorrectionDegrees +
-        animation.firstPersonWeaponRollAddDegrees -
+        animation.firstPersonWeaponRollAddDegrees + carry.rollDegrees -
         (frame.reloadArc * input.weaponMount.reloadRollDegrees);
     const float armsYaw =
         input.view.yawDegrees +

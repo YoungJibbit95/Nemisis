@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nemisis/movement/MovementSystem.hpp"
+#include "nemisis/player/PlayerMotion.hpp"
 #include "nemisis/weapons/WeaponTypes.hpp"
 
 #include "novacore/math/Types.hpp"
@@ -221,6 +222,7 @@ struct CharacterAnimationState final {
     float previousReloadProgress01 = 0.0F;
     bool previousReloading = false;
     bool previousAdsActive = false;
+    CarryState carry{};
     std::uint64_t simulationTick = 0U;
     std::array<CharacterAnimationEventMarker, kMaxCharacterAnimationEvents> events{};
     std::size_t eventCount = 0U;
@@ -298,6 +300,7 @@ struct CharacterAnimationFrame final {
     float firstPersonBodyRollDegrees = 0.0F;
     float thirdPersonBodyPitchDegrees = 0.0F;
     float thirdPersonBodyRollDegrees = 0.0F;
+    CarryPose carry{};
 };
 
 // Shared between root placement and the model-space pitch correction.

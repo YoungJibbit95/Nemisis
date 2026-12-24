@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerCameraRig.hpp"
+#include "locomotion/VelocityResponse.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/player/PlayerAnimation.hpp"
 #include "nemisis/player/PlayerView.hpp"
@@ -330,7 +331,7 @@ CameraRigFrame updateCameraRig(
             targetView.pitchDegrees - input.authoredView.pitchDegrees, viewT);
         state.view.pitchDegrees = std::clamp(input.authoredView.pitchDegrees + pitchOffset,
             -tuning.maxVisualPitchDegrees, tuning.maxVisualPitchDegrees);
-        state.rollDegrees = lerp(state.rollDegrees, desiredRoll, viewT);
+        state.rollDegrees = lerp(state.rollDegrees - state.loadRollDegrees, desiredRoll, viewT);
         state.verticalFovDegrees = lerp(state.verticalFovDegrees, desiredFov, fovT);
         state.speed01 = lerp(state.speed01, speed01, positionT);
         state.adsAlpha = lerp(state.adsAlpha, input.weapon.adsAlpha, fovT);
@@ -345,6 +346,22 @@ CameraRigFrame updateCameraRig(
     if (!isAirborne(input.movementMode)) state.airEyeOffset = 0.0F;
     state.position.y += state.airEyeOffset - landingEyeOffset;
     state.landingEyeOffset = landingEyeOffset;
+    // A small lateral shoulder reaction, independent of the sustained
+    // traversal bank. Remove last tick's contribution before filtering so
+    // it never feeds back into the camera or leaves a tail at full ADS.
+    motion::advanceVelocity(state.inertia, input.playerVelocity, 24.F, dt);
+    const auto right = viewVectors(input.authoredView).horizontalRight;
+    const auto pulse = state.inertia.pulse;
+    const float sideways = pulse.x * right.x + pulse.z * right.z;
+    const float contactSide = -(input.wallRunNormal.x * right.x + input.wallRunNormal.z * right.z);
+    const float plant = isWallRunning(input.movementMode)
+        ? .13F * contactSide * std::cos(2.F * state.bobPhase)
+        : (input.movementMode == movement::MovementMode::Grounded
+            ? .10F * standingFraction * std::cos(state.bobPhase) : 0.F);
+    state.contactRollDegrees = lerp(state.contactRollDegrees, plant * speed01, smoothFactor(20.F, dt));
+    state.loadRollDegrees = (.32F * std::tanh(sideways / 5.F) + state.contactRollDegrees) *
+        std::min(1.F, motionScale) * motion::freeCarry(input.weapon.adsAlpha);
+    state.rollDegrees += state.loadRollDegrees;
     state.previousAuthoredView = input.authoredView;
     state.previousMovementMode = input.movementMode;
     state.previousVerticalVelocity = input.playerVelocity.y;

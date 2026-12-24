@@ -1,5 +1,6 @@
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/player/VesperCellPose.hpp"
+#include "FirstPersonElbow.hpp"
 #include "PlayerPoseMath.hpp"
 #include "locomotion/TraversalMotion.hpp"
 
@@ -355,6 +356,9 @@ void PlayerSkeletalAnimator::reset() {
     samplePending_ = false;
     runtime_ = {};
     handRig_ = {};
+    previousGripPoles_.reset();
+    sampledGrip_ = PlayerGripPose::Standard;
+    gripDelta_ = 0.F;
     lastBrace_.reset();
     withdrawalAge_ = 0.0F;
     constrainedLocal_ = {};
@@ -427,6 +431,9 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         return false;
     }
 
+    if (sampledGrip_ != grip || !(deltaSeconds > 0.F && deltaSeconds < .1F)) previousGripPoles_.reset();
+    sampledGrip_ = grip;
+    gripDelta_ = deltaSeconds;
     const auto* requestedClip = selectClip(frame.locomotionClip);
     // NovaCore deliberately rejects overlapping fades. Finish the short active
     // fade, then consume the latest gameplay request on a subsequent tick.
@@ -538,18 +545,21 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         stats_.upperBodyWeight = 1;
     }
     const bool rifleGrip = grip == PlayerGripPose::RifleSupport;
+    const auto* rifleExchange = rifleGrip && frame.reloadAlpha > 0.F
+        ? animationAsset_.findClip("Project M4 Exchange Grip") : nullptr;
     const auto* gripClip = grip == PlayerGripPose::Sidearm ? sidearmGripClip_ :
         rifleGrip ? armedIdleClip_ : nullptr;
     if (gripClip != nullptr && (gripClip != activeClip_ || runtime_.transitioning())) {
         if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
         for (const auto& track : gripClip->tracks) {
             if (rifleGrip) {
-                // Carry the measured digit rotations across the older
-                // locomotion clips. The right hand keeps its hold through a
-                // reload while the support fingers follow their action clip.
+                // The exchange clip is a delta from armed idle. The older
+                // walk/run fingers have a different curl and thumb opposition.
+                // Keep both hands on the same base even at the first and last
+                // sample of a moving reload, before adding the support delta.
                 const auto& name = animationAsset_.skeleton.joints[track.joint].name;
                 const bool finger = name.starts_with("DEF-f_") || name.starts_with("DEF-thumb");
-                if (!finger || (name.ends_with(".L") && frame.reloadAlpha > 0.0F)) {
+                if (!finger || (!rifleExchange && name.ends_with(".L") && frame.reloadAlpha > 0.F)) {
                     continue;
                 }
             }
@@ -568,7 +578,7 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         using namespace novacore::animation;
         const bool field = grip == PlayerGripPose::Vesper;
         const auto* grasp = field ? animationAsset_.findClip("vesper_field_grasp") : nullptr;
-        const auto* exchange = animationAsset_.findClip(field ? "vesper_field_exchange" : "Project M4 Exchange Grip");
+        const auto* exchange = field ? animationAsset_.findClip("vesper_field_exchange") : rifleExchange;
         if (grasp || exchange) {
             if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
             weapons::WeaponRuntimeState exchangeState{};
@@ -630,6 +640,7 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
     }
     samplePending_ = false;
     stats_.handConstraints = {};
+    previousGripPoles_.reset();
     if (!handTargets) lastBrace_.reset();
     if (handTargets != nullptr) {
 #if defined(NEMISIS_ENABLE_HAND_IK)
@@ -654,6 +665,15 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
             constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose(), *handTargets, constrainedLocal_,
             constrainedGlobal_, runtime_.globalPoseEvaluator());
         const auto& contacts = stats_.handConstraints;
+        // A wall, slide or throw owns its own target and swivel. Do not feed
+        // those poles into a subsequent free grip, even on withdrawal.
+        if (contacts.status == HandConstraintStatus::Applied && !contacts.brace &&
+            !handTargets->supportWall && !handTargets->withdrawal &&
+            handTargets->slideAlpha <= 0.F && handTargets->platformThrowAlpha <= 0.F &&
+            ((sampledGrip_ == PlayerGripPose::RifleSupport && handTargets->projectRifleGrip) ||
+             (sampledGrip_ == PlayerGripPose::Vesper && !handTargets->projectRifleGrip))) {
+            previousGripPoles_ = handTargets->elbowPolesModel;
+        }
         if (contacts.brace && contacts.reached[contacts.brace->side] && handTargets->allowWallWithdrawal) {
             lastBrace_ = contacts.brace;
             withdrawalAge_ = 0.F;
@@ -681,6 +701,7 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
     }
     const auto& finalPose = constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose();
     if (!skinMeshes(finalPose, output)) {
+        previousGripPoles_.reset();
         ++stats_.failedFrameCount;
         stats_.poseReady = false;
         return false;
@@ -743,60 +764,12 @@ const novacore::assets::GltfMeshData* PlayerSkeletalAnimator::skinnedCompanion()
 }
 
 void PlayerSkeletalAnimator::fitElbowPolesToHands(PlayerHandTargets& targets) const {
-    using namespace novacore;
     const auto* pose = globalPose();
     if (!pose || !handRig_.valid) return;
-    // The middle knuckle is a stable palm landmark. Place the elbow in the
-    // plane that brings the forearm toward the wrist along the palm, while
-    // retaining the fixed bone lengths and the authored wrist contact.
-    const auto inverseDirection = [](const animation::Mat4& frame, math::Vec3 direction) {
-        const auto x = animation::transformDirection(frame, {1,0,0});
-        const auto y = animation::transformDirection(frame, {0,1,0});
-        const auto z = animation::transformDirection(frame, {0,0,1});
-        const float det = dot(x, cross(y,z));
-        return std::abs(det) > 1.e-12F ?
-            math::Vec3{dot(direction,cross(y,z)),dot(direction,cross(z,x)),dot(direction,cross(x,y))} * (1.F/det) :
-            math::Vec3{};
-    };
-    std::array<math::Vec3,2> poles;
-    for (std::size_t side = 0; side < 2; ++side) {
-        const auto& arm = handRig_.arms[side];
-        const bool project = skeleton().joints[arm.wrist].name.starts_with("DEF-");
-        const auto knuckle = animation::findJoint(skeleton(), project ?
-            (side ? "DEF-f_middle.01.L" : "DEF-f_middle.01.R") : (side ? "middle.01.L" : "middle.01.R"));
-        animation::Mat4 palm;
-        if (!knuckle || !animation::evaluateSocket(skeleton(), *pose, arm.socketIndex, palm)) return;
-        const auto wrist = animation::matrixTranslation(pose->joints[arm.wrist]);
-        const auto backward = wrist - animation::matrixTranslation(pose->joints[*knuckle]);
-        const auto target = side ? targets.leftGripWorld : targets.rightGripWorld;
-        const auto inArms = [&](math::Vec3 vector) {
-            return inverseDirection(targets.armsWorld, animation::transformDirection(target, inverseDirection(palm, vector)));
-        };
-        const auto shoulder = animation::matrixTranslation(pose->joints[arm.shoulder]);
-        const auto grip = inverseDirection(targets.armsWorld,
-            animation::matrixTranslation(target) - animation::matrixTranslation(targets.armsWorld));
-        const auto reach = unit(grip + inArms(wrist - animation::matrixTranslation(palm)) - shoulder);
-        const auto inBendPlane = [&](math::Vec3 v) { return v - reach * dot(v, reach); };
-        const auto otherShoulder = animation::matrixTranslation(pose->joints[handRig_.arms[1 - side].shoulder]);
-        const auto underArm = unit(inBendPlane(unit(shoulder - otherShoulder) * .55F + math::Vec3{0,-1,0}));
-        const auto handPlane = inBendPlane(unit(inArms(backward)));
-        // A palm nearly parallel to the reach has no reliable elbow side. Let
-        // the elbow hang below its shoulder there. For carry, a lighter
-        // downward bias keeps the sleeve below the support palm in the view.
-        const float strength = std::clamp(handPlane.lengthSquared() / .25F, 0.F, 1.F);
-        const float elbowBias = 1.F - .88F * strength * strength * (3.F - 2.F * strength);
-        poles[side] = unit(handPlane + underArm * elbowBias);
-        if (targets.projectRifleGrip && side == 1 && underArm.lengthSquared() > .9F) {
-            // The changing palm normal during the exchange must not lift the
-            // elbow into the eye. Bound its swivel about the reach direction
-            // while letting the hand roll freely on the forearm.
-            const float outward = dot(underArm, handPlane);
-            const auto across = handPlane - underArm * outward;
-            poles[side] = unit(underArm * std::max(.48F, outward + .35F) + across * .80F);
-        }
-        if (poles[side].lengthSquared() < .9F) return;
+    if (const auto poles = pose_detail::fittedElbows(skeleton(), *pose, handRig_, targets,
+                                                    previousGripPoles_, gripDelta_)) {
+        targets.elbowPolesModel = *poles;
     }
-    targets.elbowPolesModel = poles;
 }
 
 const novacore::animation::GlobalPose* PlayerSkeletalAnimator::globalPose() const {

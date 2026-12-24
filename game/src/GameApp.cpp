@@ -1,4 +1,5 @@
 #include "nemisis/GameApp.hpp"
+#include "nemisis/player/RenderLook.hpp"
 #include "nemisis/ui/LobbyParty.hpp"
 #include "nemisis/net/LoreProfile.hpp"
 #include "nemisis/net/MatchRules.hpp"
@@ -1390,6 +1391,23 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             frameInfo.skyEnvironmentReflectionsEnabled = frameInfo.materialTexturesEnabled && renderTuning_.facilitySkyReflections;
         }
         auto renderPlayer = currentPlayerRenderState();
+        // Polling occurs after the fixed steps. Reflect displacement already
+        // sampled this frame without changing aim, snapshots, IK or tick rate.
+        const auto* renderPose = firstPersonPresentation_ ? &*firstPersonPresentation_ : nullptr;
+        std::optional<dev::FirstPersonPresentation> latePose;
+        if (window_.relativeMouseMode() && menu_.gameplayActive() && !consoleInput &&
+            !fixedFacilityProfile && !options_.scriptedReference() && !options_.cameraSurvey() &&
+            !options_.profileMatch && !options_.matchCombatCheck && !options_.runPrivateMatchSmoke) {
+            const player::RenderLook look(renderPlayer, gameplayInputBuffer_.state().mouseLookDelta);
+            if (look.changed()) {
+                look.apply(renderPlayer);
+                if (renderPose && renderPlayer.hasCameraRig) {
+                    latePose = *renderPose;
+                    look.apply(*latePose);
+                    renderPose = &*latePose;
+                }
+            }
+        }
         if (nysaWalkthrough || (greyboxWorld_.authored && !matchRequested() && render::isLandscapeStudy(greyboxWorld_.id))) {
             // Preserve the actual walk camera without attaching a preview rig to the lens.
             if (renderPlayer.hasCameraRig) {
@@ -1432,7 +1450,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 renderTuning_.farPlane,
                 &devAssetBindings_.meshCatalog(),
                 false,
-                firstPersonPresentation_ ? &*firstPersonPresentation_ : nullptr,
+                renderPose,
                 usesFirstPersonHandConstraints(),
                 usesProjectRig(),
                 usesProjectRifleReady(),
