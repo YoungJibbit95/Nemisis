@@ -1,3 +1,4 @@
+#include "LocomotionReplay.hpp"
 #include "nemisis/movement/FacilityMotor.hpp"
 
 #include <cmath>
@@ -43,6 +44,7 @@ Sample slide(dev::GreyboxRampDirection incline, float speed, int ticks,
 }
 
 int main() {
+    if (!locomotion_replay::run()) return 1;
     using enum nemisis::dev::GreyboxRampDirection;
     const auto flat = slide(None, 9.0F, 12);
     const auto up = slide(PositiveZ, 9.0F, 12);

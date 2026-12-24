@@ -1,22 +1,16 @@
 #include "nemisis/movement/MovementSystem.hpp"
 #include "LandingImpact.hpp"
 #include "abilities/HoloStep.hpp"
+#include "locomotion/Slide.hpp"
+#include "locomotion/WallRun.hpp"
 
 #include <algorithm>
 #include <cmath>
 
 namespace nemisis::movement {
+using namespace locomotion;
 
 namespace {
-
-struct HorizontalInput final {
-    novacore::math::Vec3 direction{};
-    float magnitude = 0.0F;
-};
-
-[[nodiscard]] float clamp01(float value) {
-    return std::clamp(value, 0.0F, 1.0F);
-}
 
 [[nodiscard]] float smoothstep01(float value) {
     value = clamp01(value);
@@ -27,167 +21,10 @@ struct HorizontalInput final {
     return a + ((b - a) * t);
 }
 
-[[nodiscard]] float horizontalSpeed(novacore::math::Vec3 velocity) {
-    return std::sqrt((velocity.x * velocity.x) + (velocity.z * velocity.z));
-}
-
-[[nodiscard]] float dotHorizontal(novacore::math::Vec3 lhs, novacore::math::Vec3 rhs) {
-    return (lhs.x * rhs.x) + (lhs.z * rhs.z);
-}
-
-[[nodiscard]] novacore::math::Vec3 horizontalVelocity(novacore::math::Vec3 velocity) {
-    return novacore::math::Vec3{velocity.x, 0.0F, velocity.z};
-}
-
-[[nodiscard]] novacore::math::Vec3 normalizedOrZero(novacore::math::Vec3 value) {
-    const float lengthSquared = value.lengthSquared();
-    if (lengthSquared <= 0.0001F) {
-        return {};
-    }
-
-    const float inverseLength = 1.0F / std::sqrt(lengthSquared);
-    return value * inverseLength;
-}
-
-[[nodiscard]] HorizontalInput horizontalInput(novacore::math::Vec2 move) {
-    const float lengthSquared = move.lengthSquared();
-    if (lengthSquared <= 0.0001F) {
-        return {};
-    }
-
-    const float length = std::sqrt(lengthSquared);
-    const float inverseLength = 1.0F / length;
-    return HorizontalInput{
-        novacore::math::Vec3{move.x * inverseLength, 0.0F, move.y * inverseLength},
-        clamp01(length),
-    };
-}
-
-[[nodiscard]] float consumeCooldown(float value, float fixedDeltaSeconds) {
-    return std::max(0.0F, value - fixedDeltaSeconds);
-}
-
-[[nodiscard]] float approachFloat(float current, float target, float maxDelta) {
-    if (current < target) {
-        return std::min(target, current + std::max(0.0F, maxDelta));
-    }
-    return std::max(target, current - std::max(0.0F, maxDelta));
-}
-
-[[nodiscard]] novacore::math::Vec3 approachHorizontalVelocity(
-    novacore::math::Vec3 velocity,
-    novacore::math::Vec3 target,
-    float acceleration,
-    float fixedDeltaSeconds) {
-    const auto delta = target - horizontalVelocity(velocity);
-    const float deltaLength = std::sqrt(delta.lengthSquared());
-    if (deltaLength <= 0.0001F) {
-        velocity.x = target.x;
-        velocity.z = target.z;
-        return velocity;
-    }
-
-    const float maxStep = std::max(0.0F, acceleration) * fixedDeltaSeconds;
-    const auto step = delta * (std::min(deltaLength, maxStep) / deltaLength);
-    velocity.x += step.x;
-    velocity.z += step.z;
-    return velocity;
-}
-
-[[nodiscard]] novacore::math::Vec3 applyGroundFriction(
-    novacore::math::Vec3 velocity,
-    const MovementTuning& tuning,
-    float fixedDeltaSeconds) {
-    const float speed = horizontalSpeed(velocity);
-    if (speed <= 0.001F) {
-        velocity.x = 0.0F;
-        velocity.z = 0.0F;
-        return velocity;
-    }
-
-    const float control = std::max(speed, tuning.groundStopSpeed);
-    const float drop = control * tuning.groundFriction * fixedDeltaSeconds;
-    const float newSpeed = std::max(0.0F, speed - drop);
-    const float scale = newSpeed / speed;
-    velocity.x *= scale;
-    velocity.z *= scale;
-    return velocity;
-}
-
-[[nodiscard]] novacore::math::Vec3 clampHorizontalSpeed(
-    novacore::math::Vec3 velocity,
-    float maxSpeed) {
-    const float speed = horizontalSpeed(velocity);
-    if (speed <= maxSpeed || speed <= 0.0001F) {
-        return velocity;
-    }
-
-    const float scale = maxSpeed / speed;
-    velocity.x *= scale;
-    velocity.z *= scale;
-    return velocity;
-}
-
-[[nodiscard]] novacore::math::Vec3 accelerateAlongDirection(
-    novacore::math::Vec3 velocity,
-    novacore::math::Vec3 direction,
-    float wishSpeed,
-    float acceleration,
-    float fixedDeltaSeconds) {
-    const float speedAlongWish = dotHorizontal(velocity, direction);
-    const float speedToAdd = wishSpeed - speedAlongWish;
-    if (speedToAdd <= 0.0F) {
-        return velocity;
-    }
-    const float accelerationStep = std::min(speedToAdd, std::max(0.0F, acceleration) * fixedDeltaSeconds);
-    velocity.x += direction.x * accelerationStep;
-    velocity.z += direction.z * accelerationStep;
-    return velocity;
-}
-
-[[nodiscard]] novacore::math::Vec3 applyAirControl(
-    novacore::math::Vec3 velocity,
-    novacore::math::Vec3 direction,
-    float inputMagnitude,
-    const MovementTuning& tuning,
-    float fixedDeltaSeconds) {
-    const float speed = horizontalSpeed(velocity);
-    if (speed <= 0.001F || direction.lengthSquared() <= 0.0001F) {
-        return velocity;
-    }
-
-    const auto currentDirection = normalizedOrZero(horizontalVelocity(velocity));
-    const float alignment = dotHorizontal(currentDirection, direction);
-    if (alignment <= 0.0F) {
-        return accelerateAlongDirection(
-            velocity,
-            direction,
-            tuning.airMaxSpeed * inputMagnitude,
-            tuning.airCounterAcceleration,
-            fixedDeltaSeconds);
-    }
-
-    const float control = clamp01(tuning.airControl * inputMagnitude * inputMagnitude * fixedDeltaSeconds);
-    const auto controlledDirection = normalizedOrZero(currentDirection + ((direction - currentDirection) * control));
-    velocity.x = controlledDirection.x * speed;
-    velocity.z = controlledDirection.z * speed;
-    return velocity;
-}
-
 [[nodiscard]] bool isGroundedLike(MovementMode mode) {
     return mode == MovementMode::Grounded ||
         mode == MovementMode::Sliding ||
         mode == MovementMode::Dashing;
-}
-
-void accelerateWallRun(PlayerMovementState& state, const MovementTuning& tuning, float dt) {
-    const auto tangent = state.wallRunTangent;
-    const float targetSpeed = std::clamp(dotHorizontal(state.velocity, tangent),
-        tuning.wallRunSpeed, tuning.wallRunMaxSpeed);
-    state.velocity = approachHorizontalVelocity(state.velocity, tangent * targetSpeed,
-        tuning.wallRunAcceleration, dt);
-    state.velocity.y = approachFloat(state.velocity.y, tuning.wallRunVerticalTarget,
-        tuning.wallRunVerticalAcceleration * dt);
 }
 
 } // namespace
@@ -205,34 +42,7 @@ const MovementTuning& MovementSystem::tuning() const {
 }
 
 bool MovementSystem::tryBeginBufferedSlide(PlayerMovementState& state, const player::PlayerInputCommand& command) const {
-    if (state.slideBufferRemaining <= 0.0F || state.slideCooldownRemaining > 0.0F) {
-        return false;
-    }
-    const float entrySpeed = horizontalSpeed(state.velocity);
-    if (entrySpeed < tuning_.slideMinEntrySpeed) {
-        return false;
-    }
-    auto direction = normalizedOrZero(horizontalVelocity(state.velocity));
-    if (direction.lengthSquared() <= 0.0001F) {
-        const auto inputDirection = horizontalInput(command.move).direction;
-        direction = inputDirection.lengthSquared() > 0.0001F
-            ? inputDirection
-            : novacore::math::Vec3{0.0F, 0.0F, 1.0F};
-    }
-    const float slideSpeed = std::min({tuning_.slideMaxSpeed, tuning_.maxValidatedHorizontalSpeed,
-        entrySpeed + tuning_.slideImpulse});
-    state.velocity.x = direction.x * slideSpeed;
-    state.velocity.z = direction.z * slideSpeed;
-    state.lastHorizontalSpeed = slideSpeed;
-    state.slideCooldownRemaining = tuning_.slideCooldownSeconds;
-    state.slideTimeRemaining = tuning_.slideMaxDurationSeconds;
-    state.slideBufferRemaining = 0.0F;
-    state.slideHeldConsumed = command.slideHeld;
-    state.crouched = true;
-    state.crouchFraction = 1.0F;
-    state.landingRecoveryRemaining = 0.0F;
-    state.mode = MovementMode::Sliding;
-    return true;
+    return beginSlide(state, command, tuning_);
 }
 
 PlayerMovementState MovementSystem::simulate(
@@ -298,12 +108,7 @@ PlayerMovementState MovementSystem::simulateForSweep(
     state.inputMagnitude = input.magnitude;
     const bool bufferedJump = state.jumpBufferRemaining > 0.0F;
     const float currentHorizontalSpeed = horizontalSpeed(state.velocity);
-    const bool sprintSlideIntent = command.slideHeld &&
-        !state.slideHeldConsumed &&
-        (command.sprintHeld || command.tacticalSprintHeld || currentHorizontalSpeed >= tuning_.walkSpeed * 0.80F);
-    if (command.slidePressed || sprintSlideIntent) {
-        state.slideBufferRemaining = tuning_.slideBufferSeconds;
-    }
+    bufferSlide(state, command, currentHorizontalSpeed, tuning_);
 
     const float standingSpeed = command.tacticalSprintHeld ? tuning_.tacticalSprintSpeed :
         (command.sprintHeld ? tuning_.sprintSpeed : tuning_.walkSpeed);
@@ -317,18 +122,8 @@ PlayerMovementState MovementSystem::simulateForSweep(
     if (state.mode == MovementMode::Dashing && state.dashTimeRemaining <= 0.0F) {
         state.mode = legacyFloor && state.position.y <= 0.001F ? MovementMode::Grounded : MovementMode::Airborne;
     }
-    if (state.mode == MovementMode::Sliding &&
-        (state.slideTimeRemaining <= 0.0F || horizontalSpeed(state.velocity) <= tuning_.slideEndSpeed)) {
-        state.mode = legacyFloor && state.position.y <= 0.001F ? MovementMode::Grounded : MovementMode::Airborne;
-    }
-    if (state.mode == MovementMode::WallRunning && state.wallRunTimeRemaining <= 0.0F) {
-        stopGravityBoots(state.tech);
-        state.wallRunDetachCooldownRemaining = std::max(
-            state.wallRunDetachCooldownRemaining,
-            tuning_.wallRunDetachCooldownSeconds);
-        state.mode = MovementMode::Airborne;
-        state.hasWallRunContact = false;
-    }
+    expireSlide(state, tuning_);
+    expireWallRun(state, tuning_);
     if (state.mode == MovementMode::Mantling) {
         const float duration = std::max(0.001F, tuning_.mantleDurationSeconds);
         state.mantleProgressSeconds = std::min(duration, state.mantleProgressSeconds + fixedDeltaSeconds);
@@ -405,18 +200,7 @@ PlayerMovementState MovementSystem::simulateForSweep(
         state.velocity.x *= drag;
         state.velocity.z *= drag;
     } else if (state.mode == MovementMode::Sliding && !startedSlide) {
-        const float speed = horizontalSpeed(state.velocity);
-        if (speed > 0.001F) {
-            const auto forward = horizontalVelocity(state.velocity) * (1.0F / speed);
-            const novacore::math::Vec3 lateral{forward.z, 0.0F, -forward.x};
-            const float steeringStep = std::max(0.0F, tuning_.slideSteeringAcceleration) * input.magnitude * fixedDeltaSeconds;
-            const float sideStep = dotHorizontal(direction, lateral) * steeringStep;
-            const float brakingStep = std::max(0.0F, -dotHorizontal(direction, forward)) * steeringStep;
-            const auto heading = normalizedOrZero(horizontalVelocity(state.velocity) + lateral * sideStep);
-            const float newSpeed = std::max(0.0F, speed - tuning_.slideFriction * fixedDeltaSeconds - brakingStep);
-            state.velocity.x = heading.x * newSpeed;
-            state.velocity.z = heading.z * newSpeed;
-        }
+        steerSlide(state, input, tuning_, fixedDeltaSeconds);
     } else if (state.mode == MovementMode::Dashing && hasMoveInput) {
         const auto desired = direction * std::max(horizontalSpeed(state.velocity), tuning_.sprintSpeed);
         state.velocity = approachHorizontalVelocity(
@@ -468,23 +252,7 @@ PlayerMovementState MovementSystem::simulateForSweep(
         command.doubleJumpPressed ||
         (command.jumpPressed && canUseAirJump);
     if (command.jumpPressed && state.mode == MovementMode::WallRunning) {
-        const auto tangent = state.wallRunTangent;
-        const auto normal = normalizedOrZero(state.wallRunNormal);
-        state.velocity =
-            (tangent * (tuning_.wallRunSpeed * 0.74F)) +
-            (normal * tuning_.wallJumpImpulse) +
-            novacore::math::Vec3{0.0F, tuning_.doubleJumpImpulse, 0.0F};
-        state.wallRunTimeRemaining = 0.0F;
-        state.wallRunContactGraceRemaining = 0.0F;
-        state.wallRunDetachCooldownRemaining = tuning_.wallRunDetachCooldownSeconds;
-        state.jumpBufferRemaining = 0.0F;
-        state.doubleJumpBufferRemaining = 0.0F;
-        state.coyoteTimeRemaining = 0.0F;
-        state.groundJumpAvailable = false;
-        state.hasDoubleJump = true;
-        state.hasWallRunContact = false;
-        triggerWallJumpDetach(state.tech);
-        state.mode = MovementMode::Airborne;
+        jumpFromWall(state, tuning_);
     } else if (wantsAirJump && canUseAirJump) {
         throwHoloStep(state, facing);
         state.hasDoubleJump = false;
@@ -494,13 +262,7 @@ PlayerMovementState MovementSystem::simulateForSweep(
     } else if (bufferedJump && canUseGroundJump) {
         state.velocity.y = tuning_.jumpVelocity;
         if (state.mode == MovementMode::Sliding) {
-            const auto slideDirection = normalizedOrZero(horizontalVelocity(state.velocity));
-            const float boostedSpeed = std::min(
-                tuning_.slideMaxSpeed,
-                horizontalSpeed(state.velocity) + tuning_.slideJumpBoost);
-            state.velocity.x = slideDirection.x * boostedSpeed;
-            state.velocity.z = slideDirection.z * boostedSpeed;
-            state.slideTimeRemaining = 0.0F;
+            boostSlideJump(state, input, tuning_);
         }
         state.jumpBufferRemaining = 0.0F;
         state.doubleJumpBufferRemaining = 0.0F;
@@ -584,63 +346,7 @@ PlayerMovementState MovementSystem::applyWallRunContact(
     float fixedDeltaSeconds) const {
     fixedDeltaSeconds = std::clamp(fixedDeltaSeconds, 0.0F, 1.0F / 30.0F);
     const auto input = horizontalInput(command.move);
-    const bool contactGraceActive =
-        state.mode == MovementMode::WallRunning &&
-        state.wallRunContactGraceRemaining > 0.0F &&
-        state.wallRunNormal.lengthSquared() > 0.0001F &&
-        state.wallRunTangent.lengthSquared() > 0.0001F;
-    const bool usableContact = contact.available || contactGraceActive;
-    const auto requestedNormal = normalizedOrZero(contact.available ? contact.normal : state.wallRunNormal);
-    const auto tangent = normalizedOrZero(contact.available ? contact.tangent : state.wallRunTangent);
-    const float signedTangentSpeed = dotHorizontal(state.velocity, tangent);
-    const float movementSpeed = horizontalSpeed(state.velocity);
-    const float outwardSpeed = dotHorizontal(state.velocity, requestedNormal);
-    const bool enteringWallRun = state.mode != MovementMode::WallRunning;
-    const bool hasWallRunInput = input.magnitude > 0.12F || movementSpeed >= tuning_.wallRunEntryMinSpeed;
-    const bool entryVelocityAllowed = !enteringWallRun ||
-        (std::abs(signedTangentSpeed) >= tuning_.wallRunEntryMinSpeed && outwardSpeed <= tuning_.wallRunMaxOutwardSpeed);
-    const bool wantsWallRun = usableContact &&
-        tangent.lengthSquared() > 0.0001F &&
-        state.wallRunDetachCooldownRemaining <= 0.0F &&
-        hasWallRunInput &&
-        entryVelocityAllowed &&
-        state.position.y >= tuning_.wallRunMinHeight &&
-        state.mode != MovementMode::Grounded &&
-        state.mode != MovementMode::Sliding &&
-        state.mode != MovementMode::Mantling;
-
-    if (!wantsWallRun) {
-        if (state.mode == MovementMode::WallRunning) {
-            stopGravityBoots(state.tech);
-            state.wallRunDetachCooldownRemaining = std::max(
-                state.wallRunDetachCooldownRemaining,
-                tuning_.wallRunDetachCooldownSeconds * 0.50F);
-            state.mode = MovementMode::Airborne;
-        }
-        state.hasWallRunContact = false;
-        return state;
-    }
-
-    state.mode = MovementMode::WallRunning;
-    state.hasWallRunContact = true;
-    state.wallRunNormal = requestedNormal;
-    state.wallRunTangent = signedTangentSpeed < 0.0F ? tangent * -1.0F : tangent;
-    if (contact.available) {
-        state.wallRunContactGraceRemaining = tuning_.wallRunContactGraceSeconds;
-    }
-    if (enteringWallRun) {
-        triggerWallRunGravityTech(state.tech, state.wallRunNormal);
-        accelerateWallRun(state, tuning_, fixedDeltaSeconds);
-    } else {
-        keepGravityBootsActive(state.tech, state.wallRunNormal);
-    }
-    if (state.wallRunTimeRemaining <= 0.0F) {
-        state.wallRunTimeRemaining = tuning_.wallRunMaxDurationSeconds;
-    }
-
-    state.hasDoubleJump = true;
-    state.groundJumpAvailable = false;
-    state.lastHorizontalSpeed = horizontalSpeed(state.velocity);
+    resolveWallRun(state, input, contact, tuning_, fixedDeltaSeconds);
     return state;
 }
 
