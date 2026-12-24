@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nemisis/player/PlayerAnimation.hpp"
+#include "nemisis/player/StudioPlayback.hpp"
 #include "nemisis/player/PlayerHandConstraints.hpp"
 
 #include "novacore/animation/AnimationRuntime.hpp"
@@ -71,6 +72,7 @@ class PlayerSkeletalAnimator final {
     [[nodiscard]] bool samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
                                   ProjectRifleAim aim = {}, PlayerGripPose grip = PlayerGripPose::Standard,
                                   std::optional<ObserverGaitRoot> observerRoot = std::nullopt);
+    void previewStudioTake(float deltaSeconds);
     [[nodiscard]] bool skinPose(const PlayerHandTargets* handTargets = nullptr,
                                 SkinningOutput output = SkinningOutput::Vertices);
     [[nodiscard]] const novacore::assets::GltfMeshData& bindMesh(PlayerMeshPart part) const;
@@ -139,6 +141,8 @@ class PlayerSkeletalAnimator final {
     std::vector<novacore::animation::Mat4> companionPalette_;
     bool cpuVerticesCurrent_ = false;
     bool hasCompanion_ = false;
+    studio::ArmTake studioTake_;
+    bool studioFrame_ = false;
     bool samplePending_ = false;
     novacore::animation::AnimationRuntime runtime_;
     PlayerHandConstraintRig handRig_{};

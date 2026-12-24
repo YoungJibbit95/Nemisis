@@ -134,6 +134,7 @@ public:
     void onFrame(const novacore::core::FrameContext& context) override;
     [[nodiscard]] bool shouldQuit() const override;
     [[nodiscard]] bool isHeadless() const override;
+    [[nodiscard]] bool restartSavedMap() const { return restartSavedMap_; }
 
 private:
     [[nodiscard]] std::string_view presentedWeaponId() const;
@@ -342,6 +343,8 @@ private:
     std::unique_ptr<ui::InterfaceFont> interfaceFont_;
     std::unique_ptr<ui::MenuArtwork> menuArtwork_;
 #endif
+    studio::MapWatch savedMap_;
+    bool restartSavedMap_ = false;
     bool uiQuitRequested_ = false;
     bool authoredVulkanSmokePassed_ = false;
     bool uiConfirmReleasePending_ = false;

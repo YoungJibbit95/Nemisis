@@ -199,6 +199,8 @@ void GameApp::stopAssetImport() {
 }
 
 void GameApp::onStartup() {
+    if (!options_.authoredMap.empty() || !options_.prototypeLayout.empty())
+        savedMap_.start(options_.authoredMap.empty() ? options_.prototypeLayout : options_.authoredMap);
     if (options_.profileMatch) {
         // The captured six-second window fits without growth at 165 presents/s.
         constexpr std::size_t reservedSamples = 2048;
@@ -1063,6 +1065,17 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
         }
     }
 
+    // Restrict authoring overrides to interactive local M4 play. Do not
+    // change simulation, network replicas, smoke tests or deterministic replays.
+    if (projectRig && usesProjectRifleReady() && !matchRequested() &&
+        !options_.authoredVulkanSmoke && !options_.prototypeLayoutSmoke &&
+        !options_.scriptedReference() && !options_.runDeploymentSmoke && !options_.runMenuFlowSmoke &&
+        !options_.profileRange && !options_.profileMatch &&
+        (!options_.authoredMap.empty() || !options_.prototypeLayout.empty() ||
+         (options_.fullGame && greyboxWorld_.authored))) {
+        skeletalArmsAnimator_.previewStudioTake(animationDelta);
+    }
+
     bool armsSampled = projectRig;
     if (!projectRig) {
         using player::CharacterAnimationClip;
@@ -1201,6 +1214,29 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
 }
 
 void GameApp::onFrame(const novacore::core::FrameContext& context) {
+    // Only the standalone --map loop can rebuild the complete scene. Validate
+    // first so an unfinished or rejected save never tears down a valid run.
+    if ((!options_.authoredMap.empty() || !options_.prototypeLayout.empty()) &&
+        !options_.authoredVulkanSmoke && !options_.prototypeLayoutSmoke && !matchRequested() &&
+        !shouldQuit() && savedMap_.poll(options_.authoredMap.empty() ? options_.prototypeLayout : options_.authoredMap)) {
+        try {
+            if (!options_.authoredMap.empty()) {
+                auto candidate = std::make_unique<dev::GreyboxWorld>();
+                if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, *candidate))
+                    throw std::runtime_error(*error);
+                if (candidate->id == "aurelia-relief-study") throw std::runtime_error("Study map has no collision");
+            } else {
+                auto candidate = dev::loadPrototypeWorld(*options_.prototype, options_.prototypeLayout);
+                if (auto error = world::loadStudioMeshInstances(candidate.studioObjects, assetCatalog_, candidate.authoredMeshes))
+                    throw std::runtime_error(*error);
+            }
+            novacore::core::logInfo("studio", "Map saved, restarting the local playtest at spawn");
+            restartSavedMap_ = uiQuitRequested_ = true;
+            return;
+        } catch (const std::exception& error) {
+            novacore::core::logInfo("studio", std::string("Keeping current map: ") + error.what());
+        }
+    }
     using Clock = std::chrono::steady_clock;
     const bool fixedFacilityProfile = options_.facilityProfileTicks != 0;
     const auto frameStart = (options_.profileRange || options_.profileMatch) ? Clock::now() : Clock::time_point{};

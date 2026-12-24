@@ -1,0 +1,28 @@
+# Studio to local play
+
+Start from the Nemisis checkout. Use **Aurelia - Playtest.cmd** on Windows or
+`sh Launch/Studio-Playtest.sh` on a Unix host with a working native Vulkan build.
+The optional first argument selects a different saved map. CLion uses the same
+flow with the project as working directory and `--map configs/maps/aurelia-study.world.json`.
+Keep the checkout, maps and personal StudioClips together. Builds do not publish personal takes.
+
+1. Open First Person in Studio using the cooked M4 arms. Capture a pose, change
+   a joint, set keys and choose **Save as new take** with a fresh name.
+2. With the M4 equipped, the newest compatible `StudioClips/take-*/motion.nct`
+   loops automatically. A running preview checks about once per second.
+   Explicit joint tracks override normal hand solving on those joints.
+   Untouched joints continue using gameplay motion. A static edit holds its pose.
+   Move a take out of the library to fall back to the previous one, or move
+   the whole library aside for normal gameplay. Source meshes are unchanged.
+3. Save the **same file** in the map editor. The standalone playtest checks the
+   settled file and starts a fresh local session at spawn, rebuilding physics
+   and rendering. Invalid maps leave the current session running. Save As
+   requires starting that other file. Main-menu sessions load maps on entry.
+
+Use matching engine pins, the playtest-vulkan preset (project FPS cook and hand
+IK enabled) and the project root on both computers. On macOS a native Vulkan
+setup and the build dependencies are required. This is a source workflow,
+not a prebuilt Mac application. For an alternate build use NEMISIS_GAME.
+For CPU verification run nemisis_player_skeletal_animator_tests. The optional
+`--studio-cook /absolute/build/project-fps-candidate` check requires an empty
+scratch working directory and verifies a wrist edit on the cooked arm/body rig.
