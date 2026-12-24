@@ -9,6 +9,7 @@ const samplesByServer = new Map();
 let entries = [];
 let servers = [];
 let activeMap = null;
+let serverMap = null;
 let activeServer = null;
 let busy = false;
 let closed = false;
@@ -69,11 +70,16 @@ async function selectMap(entry) {
   activeMap = entry;
   byId("map-title").textContent = entry.title;
   byId("map-category").textContent = entry.category;
-  const mode = byId("mode");
-  const previous = mode.value;
-  mode.replaceChildren(...Object.keys(entry.modes).map((id) => new Option(modes[id], id)));
-  if (entry.modes[previous]) mode.value = previous;
-  setTeam();
+  // The atlas can preview a solo world without losing the host configuration.
+  if (Object.keys(entry.modes).length && serverMap !== entry) {
+    serverMap = entry;
+    byId("server-map").value = entry.id;
+    const mode = byId("mode");
+    const previous = mode.value;
+    mode.replaceChildren(...Object.keys(entry.modes).map((id) => new Option(modes[id], id)));
+    if (entry.modes[previous]) mode.value = previous;
+    setTeam();
+  }
   controls();
   const image = byId("map-preview");
   const requestId = ++previewRequest;
@@ -94,7 +100,7 @@ async function selectMap(entry) {
 }
 
 function setTeam(preferred) {
-  const sizes = activeMap?.modes[byId("mode").value] ?? [];
+  const sizes = serverMap?.modes[byId("mode").value] ?? [];
   const team = byId("team");
   const from = Number(team.value);
   const keep = preferred ?? from;
@@ -125,14 +131,12 @@ function updateSeats() {
 
 function controls() {
   const blocked = busy || closed || !activeMap;
-  const hostable = !!activeMap && Object.keys(activeMap.modes).length > 0;
-  byId("setup").disabled = blocked || !hostable;
-  byId("create-heading").textContent = hostable ? "Create a server" : "Solo playtest";
-  byId("solo-play").hidden = !activeMap || hostable;
-  byId("solo-play").disabled = blocked;
-  byId("play-map").hidden = !hostable;
-  byId("setup").hidden = !hostable;
-  byId("solo-note").hidden = !activeMap || hostable;
+  const solo = activeMap && activeMap !== serverMap;
+  byId("setup").disabled = blocked || !serverMap;
+  byId("solo-note").hidden = !solo;
+  byId("play-map").textContent = solo ? "Start playtest" : "Play selected map";
+  byId("play-map").classList.toggle("primary", !!solo);
+  byId("play-map").classList.toggle("secondary", !solo);
   byId("play-map").disabled = blocked;
   byId("open-game").disabled = blocked;
   byId("join").disabled = busy || closed || !activeServer?.joinable;
@@ -177,7 +181,7 @@ function displayServer() {
   const seconds = row ? row.remaining : Number(byId("seconds").value);
   byId("dashboard-heading").textContent = row ? "Server dashboard" : "Match preview";
   byId("current-server").textContent = row ? `${row.map} · ${row.mode} · ${row.team}v${row.team}` :
-    capacity ? "Proposed lineup · server offline" : "Solo session · server offline";
+    serverMap ? serverMap.title + " · Proposed lineup" : "Solo session";
   byId("players").textContent = row ? `${row.players} / ${row.humanSlots}` : capacity ? capacity - bots : 1;
   byId("bots").textContent = row?.bots ?? (capacity ? bots : "—");
   byId("round-clock").textContent = row || (capacity && seconds >= 1 && seconds <= 3600) ?
@@ -328,7 +332,9 @@ async function refresh() {
   if (!entries.length) {
     entries = data.maps;
     byId("map-count").textContent = `${entries.length} maps`;
-    selectMap(entries.find((entry) => entry.id === data.defaults.map) ?? entries[0]);
+    const available = entries.filter(entry => Object.keys(entry.modes).length);
+    byId("server-map").replaceChildren(...available.map(entry => new Option(entry.title, entry.id)));
+    selectMap(available.find(entry => entry.id === data.defaults.map) ?? available[0] ?? entries[0]);
     byId("mode").value = data.defaults.mode;
     setTeam(data.defaults.team);
     setBots(data.defaults.bots);
@@ -407,7 +413,7 @@ async function action(actionName, data = {}) {
 function start(kind) {
   if (!byId("score").reportValidity() || !byId("seconds").reportValidity()) return;
   action(kind, {
-    map: activeMap.id,
+    map: serverMap.id,
     mode: byId("mode").value,
     team: Number(byId("team").value),
     bots: Number(byId("bot-count").value),
@@ -424,7 +430,14 @@ function switchTab(console) {
   if (!console) drawHistory();
 }
 
-byId("solo-play").addEventListener("click", () => action("map", { id: activeMap.id }));
+byId("server-map").addEventListener("change", (event) => {
+  const selected = entries.find(entry => entry.id === event.target.value);
+  if (!selected) return;
+  byId("map-search").value = "";
+  selectMap(selected);
+  renderMaps();
+  byId("map-list").querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+});
 byId("seconds").addEventListener("input", displayServer);
 byId("map-search").addEventListener("input", renderMaps);
 byId("mode").addEventListener("change", () => setTeam());

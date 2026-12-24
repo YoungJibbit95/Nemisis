@@ -77,7 +77,11 @@ def check_web(service):
         auth = {"Authorization": f"Bearer {web.token}"}
         write = {**auth, "Origin": web.origin, "Content-Type": "application/json"}
         try:
-            assert b"Local Match" in request("GET", "/")
+            layout = request("GET", "/")
+            assert b"Local Match" in layout
+            setup = layout.split(b'<fieldset id="setup"', 1)[1].split(b"</fieldset>", 1)[0]
+            for field in ("server-map", "mode", "team", "bot-count"):
+                assert f'<select id="{field}"'.encode() in setup
             assert b"fetch" in request("GET", "/app.js")
             assert b"grid-template-columns" in request("GET", "/style.css")
             request("GET", "/api/state", status=403)
