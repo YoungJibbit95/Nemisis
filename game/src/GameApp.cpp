@@ -317,10 +317,9 @@ void GameApp::onStartup() {
     }
 #endif
 
-    cameraEntity_ = world_.createEntity();
-    world_.addComponent(cameraEntity_, novacore::ecs::NameComponent{"main_camera"});
-    world_.addComponent(cameraEntity_, novacore::ecs::TransformComponent{});
-    world_.addComponent(cameraEntity_, novacore::ecs::CameraComponent{});
+    cameraEntity_ = world_.reference(world_.createWith(
+        novacore::ecs::NameComponent{"main_camera"},
+        novacore::ecs::TransformComponent{}, novacore::ecs::CameraComponent{}));
 
     if (weapons_.weaponCount() == 0) {
         weapons_.registerPrototypeLoadout();
@@ -1461,6 +1460,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
                 settings_.video.atmosphericEffectsEnabled);
         }
+        devConsole_.applySky(frameInfo);
         projectFPSBodySubmitted_ |= latestDevRangeRenderStats_.projectFPSBodyActive;
         projectFPSArmsSubmitted_ |= latestDevRangeRenderStats_.projectFPSArmsActive;
         if (options_.projectFPSPreview) { ++projectFPSRenderFrames_; }
@@ -2703,7 +2703,8 @@ void GameApp::ensureLocalPlayer() {
         : activeLoadout_.weaponId;
     spawnDesc.position = greyboxWorld_.playerSpawn;
     rebuildActiveAttachmentSummary();
-    localPlayerEntity_ = player::spawnLocalPlayer(world_, spawnDesc, &activeAttachmentBuild_.effectiveWeapon);
+    localPlayerEntity_ = world_.reference(
+        player::spawnLocalPlayer(world_, spawnDesc, &activeAttachmentBuild_.effectiveWeapon));
     localCommandQueue_.clear();
     predictionHistory_.clear();
     localSnapshotInterpolator_.clear();

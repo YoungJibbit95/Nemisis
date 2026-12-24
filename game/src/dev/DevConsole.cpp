@@ -23,6 +23,8 @@ constexpr bool weatherAvailable = false;
 constexpr UiRect sceneTab{850, 121, 190, 28}, renderTab{1044, 121, 190, 28};
 #endif
 constexpr UiRect weatherTab{1120, 121, 114, 28};
+constexpr UiRect skyButton{850, 502, 384, 40};
+constexpr UiRect skyRow(int index) { return {850, 161.F + index*44.F,384,40}; }
 constexpr UiRect rainRow{850, 161, 384, 88}, snowRow{850, 257, 384, 88};
 constexpr UiRect dryRow{850, 361, 384, 40}, configRow{850, 407, 384, 40};
 constexpr float trackLeft = 910, trackWidth = 264;
@@ -95,6 +97,7 @@ void targetLines(render::RenderFrameInfo& frame, const DebugTargetState& target)
 }
 
 void DevConsole::switchPage() {
+    skyRow_ = -1;
     drag_.reset();
     if (selected_ < Occlusion) selected_ += pageSize;
     else if (selected_ < Rain) selected_ = weatherAvailable ? Rain : selected_ - pageSize;
@@ -106,6 +109,11 @@ void DevConsole::change(int direction) {
     if (selected_ == Reset || selected_ == ResetRender) {
         values_.fill(0);
         weather_.followConfig();
+        solar_.restore();
+        return;
+    }
+    if (selected_ == SkyPage) {
+        skyRow_ = SolarPreview::Mode;
         return;
     }
     if (selected_ >= Rain) {
@@ -124,7 +132,7 @@ void DevConsole::change(int direction) {
 SurfaceLevels DevConsole::advanceWeather(double seconds, SurfaceLevels config, SurfaceStatus status) {
     if (!weatherAvailable || (status == SurfaceStatus::Live && values_[Textures] == 2))
         status = SurfaceStatus::MaterialsOff;
-    return weather_.advance(seconds, config, status);
+    return weather_.advance(seconds, solar_.advance(seconds, config, status), status);
 }
 
 bool DevConsole::updateWeatherPointer(ui::MenuPointerState p) {
@@ -135,6 +143,11 @@ bool DevConsole::updateWeatherPointer(ui::MenuPointerState p) {
     }
     if (p.primaryPressed) {
         drag_.reset();
+        if (inside(p, skyButton)) {
+            selected_ = SkyPage;
+            change(1);
+            return true;
+        }
         if (inside(p, dryRow) || inside(p, configRow)) {
             selected_ = inside(p, dryRow) ? Dry : Follow;
             change(1);
@@ -176,7 +189,23 @@ bool DevConsole::update(const novacore::platform::InputActionMap& actions, ui::M
     if (pointer.primaryPressed && (inside(pointer, sceneTab) || inside(pointer, renderTab) ||
                                    (weatherAvailable && inside(pointer, weatherTab)))) {
         drag_.reset();
+        skyRow_ = -1;
         selected_ = inside(pointer, sceneTab) ? HitZones : inside(pointer, renderTab) ? Occlusion : Rain;
+        return true;
+    }
+    if (skyRow_ >= 0) {
+        if (pressed(MenuUp)) skyRow_ = (skyRow_ + SolarPreview::Count - 1) % SolarPreview::Count;
+        if (pressed(MenuDown)) skyRow_ = (skyRow_ + 1) % SolarPreview::Count;
+        if (pointer.primaryPressed) {
+            for (int i = 0; i < SolarPreview::Count; ++i) {
+                if (inside(pointer, skyRow(i))) {
+                    skyRow_ = i;
+                    changeSky(pointer.x < 1050 ? -1 : 1);
+                    break;
+                }
+            }
+        } else if (pressed(MenuLeft)) changeSky(-1);
+        else if (pressed(MenuRight) || pressed(MenuConfirm)) changeSky(1);
         return true;
     }
     if (selected_ >= Rain && updateWeatherPointer(pointer)) return true;
@@ -246,7 +275,50 @@ void DevConsole::apply(novacore::render::RenderFrameInfo& frame, const DevTarget
     }
 }
 
+void DevConsole::changeSky(int direction) {
+    if (skyRow_ == SolarPreview::Surfaces) {
+        skyRow_ = -1;
+        selected_ = Rain;
+        return;
+    }
+    if (skyRow_ == SolarPreview::Restore || skyRow_ == SolarPreview::Front) weather_.followConfig();
+    solar_.adjust(skyRow_, direction);
+}
+
+void DevConsole::drawSky(ui::UiCanvas& canvas) const {
+    char time[12], rate[24], duration[24];
+    std::snprintf(time, sizeof(time), "%02d:%02d", solar_.minutes() / 60, solar_.minutes() % 60);
+    std::snprintf(rate, sizeof(rate), "%d min/day", solar_.speed() / 60);
+    std::snprintf(duration, sizeof(duration), "%d sec", solar_.blend());
+    const std::array<const char*, SolarPreview::Count> labels{
+        "Lighting", "Local solar time", "Day length", "Weather front", "Next transition",
+        "Preview clock", "Reset sky & layers", "Surface controls"};
+    const std::array<const char*, SolarPreview::Count> values{
+        solar_.enabled() ? "Solar" : "Authored", time, solar_.speed() ? rate : "Fixed sun", solar_.front(),
+        solar_.blend() ? duration : "Cut", solar_.paused() ? "Frozen" : "Running", "Restore", "Back"};
+    for (int i = 0; i < SolarPreview::Count; ++i) {
+        const UiRect row = skyRow(i);
+        const bool selected = i == skyRow_;
+        canvas.roundedRect(row, 5, selected ? active : recessed);
+        canvas.text(row.x + 12, row.y + 13, 1.30F, ink, labels[i]);
+        if (i < SolarPreview::Restore) canvas.text(1029, row.y + 13, 1.26F, muted, "<");
+        canvas.text(1060, row.y + 13, 1.28F, selected ? iris : ink, values[i]);
+        canvas.text(1208, row.y + 13, 1.26F, muted, ">");
+    }
+    const auto& sample = solar_.current();
+    char report[56];
+    std::snprintf(report, sizeof(report), "Sun %+.1f deg    Cloud %.0f%%    Haze %.0f%%",
+        sample.elevationDegrees, sample.weather.cloudCover * 100.F, sample.weather.haze * 100.F);
+    canvas.text(856, 531, 1.18F, solar_.active() ? iris : muted,
+        solar_.active() ? report : solar_.enabled() ? "Preview requires local map and effects" : "Using authored sky");
+    canvas.text(856, 568, 1.15F, muted, "Left / Right    Change time in 15 min steps");
+}
+
 void DevConsole::drawWeather(ui::UiCanvas& canvas) const {
+    if (skyRow_ >= 0) {
+        drawSky(canvas);
+        return;
+    }
     const auto slider = [&](UiRect r, SurfaceLayer layer, int index, const char* label, ui::UiColor tint) {
         const bool focused = selected_ == index;
         const float target = weather_.target(layer), current = weather_.current(layer);
@@ -292,8 +364,7 @@ void DevConsole::drawWeather(ui::UiCanvas& canvas) const {
     const bool live = weather_.status() == SurfaceStatus::Live;
     canvas.rect({856, 472, 6, 12}, live ? iris : ui::UiColor{1.F,.64F,.24F,1.F});
     canvas.text(872, 471, 1.38F, ink, status);
-    canvas.text(856, 504, 1.15F, muted, "Drag the marker or use Left / Right");
-    canvas.text(856, 524, 1.15F, muted, "Bars show the current surface levels");
+    button(skyButton, SkyPage, "Sky & daylight", solar_.enabled() ? "SOLAR" : "OPEN");
     canvas.rect({851, 554, 382, 1}, border);
     canvas.text(856, 568, 1.16F, muted, "Session only    /    Tab changes page");
 }

@@ -128,7 +128,51 @@ void testDeveloperWeather() {
     key(keys::F2);
     pointer(1190, 217, true, false);
     expect(levels().rainFilm == .5F, "reopening cannot resume an abandoned drag");
+    pointer(1090, 522);
+    pointer(1190, 180);
+    levels();
+    frame = {};
+    frame.worldMeshes.resize(2);
+    frame.worldMeshes[1].skyPanorama = true;
+    console.applySky(frame);
+    expect(frame.worldMeshes.size() == 1 && frame.resetTemporalHistory && frame.sky.enabled,
+           "solar preview replaces the panorama and clears stale history");
+    frame = {};
+    pointer(1170, 224);
+    levels();
+    console.applySky(frame);
+    console.draw(frame, {}, false, false);
+    expect(shows("18:00") && frame.resetTemporalHistory, "quarter-hour seek and explicit history cut");
+    for (const auto& text : frame.debugTexts) {
+        const auto bounds = ui::UiCanvas::measureText(text.text, text.scale);
+        expect(text.x >= 836 && text.x + bounds.width <= 1248 && text.y >= 66 && text.y + bounds.height <= 601,
+               "solar preview labels stay inside the developer panel");
+    }
+    pointer(1170, 268);
+    pointer(1170, 312);
+    pointer(1170, 312);
+    pointer(1170, 312);
+    levels(9);
+    const auto storm = levels(1);
+    frame = {};
+    console.applySky(frame);
+    expect(storm.rainFilm > .9F && !frame.resetTemporalHistory, "front drives authorized surfaces continuously");
+    key(keys::Down);
+    key(keys::Down);
+    key(keys::Enter);
+    levels(5);
+    frame = {};
+    console.applySky(frame);
+    const auto freeze = frame.sky.cloudSeconds;
+    levels(2);
+    console.applySky(frame);
+    expect(frame.sky.cloudSeconds == freeze, "freeze stops cloud transport");
     const auto match = console.advanceWeather(0, {.25F,.7F}, dev::SurfaceStatus::Match);
+    frame = {};
+    frame.worldMeshes.resize(1);
+    frame.worldMeshes[0].skyPanorama = true;
+    console.applySky(frame);
+    expect(frame.worldMeshes.size() == 1 && frame.resetTemporalHistory, "match keeps authored panorama");
     expect(match.rainFilm == 0 && match.snowCover == 0, "entering a match cancels both levels immediately");
 #else
     expect(first.rainFilm == 0 && first.snowCover == 0 && !shows("WEATHER") && shows("Hit volumes"),

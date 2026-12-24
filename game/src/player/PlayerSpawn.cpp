@@ -5,6 +5,7 @@
 #include "novacore/ecs/Components.hpp"
 
 #include <string>
+#include <utility>
 
 namespace nemisis::player {
 
@@ -12,23 +13,13 @@ novacore::ecs::EntityId spawnLocalPlayer(
     novacore::ecs::World& world,
     const LocalPlayerSpawnDesc& desc,
     const weapons::WeaponDefinition* activeWeapon) {
-    const auto entity = world.createEntity();
     const std::string activeWeaponId = activeWeapon != nullptr ? activeWeapon->id : desc.activeWeaponId;
 
     novacore::ecs::TransformComponent transform{};
     transform.position = desc.position;
 
-    world.addComponent(entity, novacore::ecs::NameComponent{"local_player"});
-    world.addComponent(entity, transform);
-    world.addComponent(entity, PlayerIdentityComponent{desc.playerId, desc.teamIndex, desc.displayName});
-    world.addComponent(entity, LocalPlayerComponent{true});
-    world.addComponent(entity, PlayerLoadoutComponent{activeWeaponId, {}});
-    world.addComponent(entity, PlayerHealthComponent{});
-    world.addComponent(entity, PlayerViewComponent{});
-    world.addComponent(entity, PlayerNetworkComponent{});
     movement::PlayerMovementState movementState{};
     movementState.position = desc.position;
-    world.addComponent(entity, movementState);
 
     weapons::WeaponRuntimeState weaponState{};
     weaponState.weaponId = activeWeaponId;
@@ -36,9 +27,31 @@ novacore::ecs::EntityId spawnLocalPlayer(
         weaponState.weaponId = activeWeapon->id;
         weaponState.ammoInMagazine = activeWeapon->magazineSize;
     }
-    world.addComponent(entity, weaponState);
+    return world.createWith(
+        novacore::ecs::NameComponent{"local_player"}, transform,
+        PlayerIdentityComponent{desc.playerId, desc.teamIndex, desc.displayName},
+        LocalPlayerComponent{true}, PlayerLoadoutComponent{activeWeaponId, {}},
+        PlayerHealthComponent{}, PlayerViewComponent{}, PlayerNetworkComponent{},
+        std::move(movementState), std::move(weaponState));
+}
 
-    return entity;
+bool mirrorLocalPlayer(
+    novacore::ecs::World& world, novacore::ecs::EntityRef target,
+    const movement::PlayerMovementState& movement, const PlayerViewComponent& view,
+    const weapons::WeaponRuntimeState& weapon, const PlayerHealthComponent& health) {
+    using namespace novacore::ecs;
+    return world.with<Write<movement::PlayerMovementState>, Write<PlayerViewComponent>,
+                      Write<weapons::WeaponRuntimeState>, Write<PlayerHealthComponent>,
+                      Write<TransformComponent>>(target,
+        [&](EntityRef, auto& motion, auto& look, auto& equipment, auto& vitality, auto& transform) {
+            // Validate the entire destination first. The string copy in the
+            // equipment state is the only potentially allocating assignment.
+            equipment = weapon;
+            motion = movement;
+            look = view;
+            vitality = health;
+            transform.position = movement.position;
+        });
 }
 
 } // namespace nemisis::player

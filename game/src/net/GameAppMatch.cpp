@@ -3,6 +3,7 @@
 #include "../player/locomotion/TraversalContacts.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "nemisis/player/PlayerSpawn.hpp"
 #include "nemisis/ui/UiCanvas.hpp"
 #include "novacore/ecs/Components.hpp"
 #include "novacore/core/Log.hpp"
@@ -246,11 +247,9 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
         confirmedCameraTravel_ = player::confirmedCameraTravel(predictedSweep, previousFeet, motion, previousCrouch);
         supportWall_ = player::confirmedSupportWall(greyboxWorld_, predictedSweep, motion);
     }
-    *world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_) = motion;
-    *world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_) = actor.view;
-    *world_.getComponent<weapons::WeaponRuntimeState>(localPlayerEntity_) = actor.weapon;
-    *world_.getComponent<player::PlayerHealthComponent>(localPlayerEntity_) = actor.health;
-    world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_)->position = motion.position;
+    if (!player::mirrorLocalPlayer(world_, localPlayerEntity_, motion, actor.view, actor.weapon, actor.health)) {
+        throw std::runtime_error("Local match player no longer has a complete presentation state");
+    }
     const bool resetPose = roundStarted || (oldState.health.eliminated && !actor.health.eliminated);
     if (resetPose) {
         player::resetCameraRig(cameraRig_);
