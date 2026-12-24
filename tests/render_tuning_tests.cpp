@@ -234,6 +234,13 @@ void testSurfaceWeather() {
         {"env_aur_canopy_red", {{1,0,0},{2,.2F,.5F}}}};
     expect(nemisis::world::outdoorExposure(objects, bounds) == std::vector<std::uint8_t>{1,0,0,1,0,0,0,0},
            "exposure follows instance order, texture overrides and shelter");
+    const std::vector<WorldObject> streets{
+        {"g","Public ground",{0,-.2F,0},WorldBox{{150,.2F,114},true},"stone"},
+        {"c","Covered",{0,-.1F,0},WorldBox{{1,.1F,1},true},"tile"},
+        {"p","Path",{12,-.1F,0},WorldBox{{1,.1F,1},true},"tile"},
+        {"r","Awning",{0,4,0},WorldBox{{2,.2F,3},false},"tile"}};
+    expect(nemisis::world::outdoorExposure(streets, {}) == std::vector<std::uint8_t>{1,0,1,0},
+           "street remains exposed while small covered slabs and roofs stay dry");
     const std::vector<WorldObject> awning{
         {"roof","Awning",{0,4,0},WorldMeshInstance{"env_aur_canopy_red",{0,90,0},{2,1,1}},"fabric"},
         {"i","Beneath offset roof",{0,0,-5},deck},

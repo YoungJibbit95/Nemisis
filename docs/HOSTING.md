@@ -7,7 +7,17 @@
 3. **Start server** assigns a port automatically and lists the match. Choose **Join selected**, or start the game separately and use **Modes → Local Servers**.
 4. Select the match and choose **Stop server** when done. If a listing is missing, verify that the host still runs and that both programs use the same user profile.
 
-Discovery covers the local computer. Use the explicit network instructions below for other machines. Aurelia is a separate world playtest. The local host menu offers Outer Facility, Dev Range, Helion and Nysa.
+Discovery covers the local computer. Use the explicit network instructions below for other machines. The local host menu offers Outer Facility, Dev Range, Helion, Nysa and Aurelia.
+
+### Aurelia on Windows or macOS
+
+Use **LocalMatch.cmd** or **LocalMatch.app** from the checkout. Choose **Aurelia**, **Duel** with one bot or **Team Deathmatch** with three bots, then **Host + play**. To join later use **Start server** and open the local server list in the game. The port is assigned automatically. The server imports the same authored map as the game. Use the project root as working directory when starting a server manually, so it can resolve the catalog and assets.
+
+```sh
+./build/playtest-vulkan/nemisis_match_server --match-server=0 --bind=127.0.0.1 --round=aurelia,tdm,2,20,300 --match-bots=3
+```
+
+For local weather previews open **F2 → Weather** on a solo map. Rain and snow presets drive both the sky and falling particles. The two sliders independently edit the film and accumulated snow. Select Dry to clear them or Config to restore the map settings. Online matches keep their shared presentation.
 
 <p align="center"><img src="branding/documentation.svg" alt="Project Nemisis technical documentation" width="1040"></p>
 

@@ -48,8 +48,10 @@ inline bool read(const fs::path& path, Listing& s) {
         s.port && s.port <= 65535 && s.team && s.team <= 6 && s.bots < 2 * s.team &&
         s.humans <= 2 * s.team - s.bots && s.score && s.score <= 10000 &&
         s.seconds && s.seconds <= 3600 && s.remaining <= s.seconds &&
-        (s.map == "outer-facility" || s.map == "dev-range" || s.map == "helion" || s.map == "nysa") &&
-        (s.mode == "tdm" || (s.mode == "duel" && s.team == 1)) &&
+        (s.map == "outer-facility" || s.map == "dev-range" || s.map == "helion" || s.map == "nysa" ||
+         s.map == "aurelia") &&
+        ((s.mode == "tdm" && (s.map != "aurelia" || s.team == 2)) ||
+         (s.mode == "duel" && s.team == 1)) &&
         (s.state == "waiting" || s.state == "playing" || s.state == "finished");
 }
 

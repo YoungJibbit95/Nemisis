@@ -231,11 +231,12 @@ std::optional<MatchCommandMessage> decodeMatchCommands(const std::vector<std::ui
     return out;
 }
 std::vector<std::uint8_t> encodeMatch(const MatchFrame &frame, unsigned slot, std::uint64_t token) {
+    if (frame.rules.map == MatchMap::Aurelia && !validMatchRules(frame.rules)) return {};
     const unsigned count = 2 * frame.rules.teamSize;
     if (!count || count > maxMatchPlayers || slot >= count)
         return {};
     novacore::net::PacketWriter w;
-    const bool lore = matchPrototype(frame.rules.map) != nullptr;
+    const bool lore = matchUsesLayoutFingerprint(frame.rules.map);
     if (lore != (frame.layoutFingerprint != 0))
         return {};
     header(w, snapshotType, lore);
@@ -302,7 +303,7 @@ std::optional<MatchMessage> decodeMatch(const std::vector<std::uint8_t> &b) {
     if (!header(r, snapshotType, lore) || !r.readU64(out.token) || !out.token || !r.readU8(slot) ||
         !r.readU8(phase) || phase > 2 || !r.readU8(interrupted) || interrupted > 1 ||
         (interrupted && phase != static_cast<unsigned>(MatchPhase::Finished)) || !r.readU32(f.tick) ||
-        !r.readU32(f.remaining) || !r.readU8(map) || map > static_cast<std::uint8_t>(MatchMap::Nysa) ||
+        !r.readU32(f.remaining) || !r.readU8(map) ||
         !r.readU8(mode) || mode > 1 || !r.readU8(team) || !team || 2 * team > maxMatchPlayers ||
         slot >= 2 * team || !r.readU32(f.rules.scoreLimit) || !r.readU32(f.rules.durationTicks) ||
         (lore && (!r.readU64(f.layoutFingerprint) || !f.layoutFingerprint)) || !r.readU32(f.teamScores[0]) ||
@@ -314,7 +315,7 @@ std::optional<MatchMessage> decodeMatch(const std::vector<std::uint8_t> &b) {
     f.rules.map = static_cast<MatchMap>(map);
     f.rules.mode = static_cast<MatchMode>(mode);
     f.rules.teamSize = team;
-    if ((matchPrototype(f.rules.map) != nullptr) != lore || !validMatchRules(f.rules))
+    if (matchUsesLayoutFingerprint(f.rules.map) != lore || !validMatchRules(f.rules))
         return {};
     auto payload = r.readByteSpan(size);
     auto packet = payload ? deserializeSnapshotPacket({payload->begin(), payload->end()}) : std::nullopt;

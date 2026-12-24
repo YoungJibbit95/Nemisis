@@ -150,7 +150,10 @@ void DevConsole::change(int direction) {
             weather_.followConfig();
             solar_.preset(selected_ - ClearDay);
             previewEffects_ = true;
-        } else weather_.step(selected_ == Rain ? SurfaceLayer::Rain : SurfaceLayer::Snow, direction);
+        } else {
+            previewEffects_ = true;
+            weather_.step(selected_ == Rain ? SurfaceLayer::Rain : SurfaceLayer::Snow, direction);
+        }
         return;
     }
 #ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
@@ -165,6 +168,24 @@ SurfaceLevels DevConsole::advanceWeather(double seconds, SurfaceLevels config, S
     if (status == SurfaceStatus::Live && values_[Textures] == 2)
         status = SurfaceStatus::MaterialsOff;
     return weather_.advance(seconds, solar_.advance(seconds, config, status), status);
+}
+
+// Surface sliders change accumulated water and snow independently of falling
+// precipitation. A front owns the air, including an explicit dry "After rain".
+void DevConsole::appendPrecipitation(novacore::render::RenderFrameInfo& frame) const {
+#if defined(NOVACORE_RENDER_HAS_PRECIPITATION)
+    if (!solar_.active() || !frame.camera3D.enabled) return;
+    const auto& state = solar_.current().weather;
+    if (!(state.precipitation > 0.F)) return;
+    using Kind = novacore::render::RenderAtmosphericEffectKind;
+    const bool snow = state.snow > state.wetness;
+    frame.atmosphericEffects.push_back({
+        .kind = snow ? Kind::Snow : Kind::Rain, .position = frame.camera3D.position,
+        .halfExtents = {6.F, 4.F, 6.F}, .intensity = state.precipitation,
+        .seconds = solar_.seconds(), .seed = 0x51c4u});
+#else
+    (void)frame;
+#endif
 }
 
 bool DevConsole::updateWeatherPointer(ui::MenuPointerState p) {
@@ -206,6 +227,7 @@ bool DevConsole::updateWeatherPointer(ui::MenuPointerState p) {
     }
     if (!drag_) return false;
     const float fraction = std::clamp((p.x - trackLeft) / trackWidth, 0.F, 1.F);
+    previewEffects_ = true;
     weather_.set(*drag_, std::round(fraction * 100.F) / 100.F);
     if (!p.primaryDown) drag_.reset();
     return true;
@@ -266,6 +288,7 @@ bool DevConsole::update(const novacore::platform::InputActionMap& actions, ui::M
             !(pointer.primaryPressed || pointer.primaryDown || pointer.primaryReleased)) timeDrag_ = false;
         if (timeDrag_) {
             const float fraction = std::clamp((pointer.x - clockTrack.x) / clockTrack.width, 0.F, 1.F);
+            previewEffects_ = true;
             solar_.seek(static_cast<int>(std::lround(95 * fraction)));
             skyRow_ = SolarPreview::Time;
             timeDrag_ = pointer.primaryDown;
@@ -416,7 +439,7 @@ void DevConsole::changeSky(int direction) {
     }
     if (skyRow_ == SolarPreview::Restore || skyRow_ == SolarPreview::Front) weather_.followConfig();
     solar_.adjust(skyRow_, direction);
-    if (!solar_.enabled()) previewEffects_ = false;
+    previewEffects_ = solar_.enabled();
 }
 
 void DevConsole::drawSky(ui::UiCanvas& canvas) const {
@@ -502,11 +525,11 @@ void DevConsole::drawWeather(ui::UiCanvas& canvas) const {
     const char* status = "";
     switch (weather_.status()) {
     case SurfaceStatus::Live: status = "Outdoor surfaces active"; break;
-    case SurfaceStatus::LocalMapRequired: status = "Load a local authored map"; break;
+    case SurfaceStatus::LocalMapRequired: status = "Load a local map"; break;
     case SurfaceStatus::Match: status = "Unavailable in matches"; break;
     case SurfaceStatus::EffectsOff: status = "FX off / pick a preset to preview"; break;
     case SurfaceStatus::MaterialsOff: status = "Material textures disabled"; break;
-    case SurfaceStatus::NoReceivers: status = "Sky only / no exposed surfaces"; break;
+    case SurfaceStatus::NoReceivers: status = "Sky + air / no exposed surfaces"; break;
     }
     const bool live = weather_.status() == SurfaceStatus::Live;
     canvas.rect({856, 472, 6, 12}, live ? iris : ui::UiColor{1.F,.64F,.24F,1.F});

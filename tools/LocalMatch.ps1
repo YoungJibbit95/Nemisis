@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Menu','Start','List','Stop','Join','Host')][string]$Action='Menu',
-    [ValidateSet('outer-facility','dev-range','helion','nysa')][string]$Map='outer-facility',
+    [ValidateSet('outer-facility','dev-range','helion','nysa','aurelia')][string]$Map='outer-facility',
     [ValidateSet('duel','tdm')][string]$Mode='duel',
     [ValidateRange(1,6)][int]$Team=1,
     [ValidateRange(0,11)][int]$Bots=1,
