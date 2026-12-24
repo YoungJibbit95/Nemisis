@@ -82,6 +82,10 @@ void testInvalidGraphicsChoicesPreserveFallback() {
     fallback.video.materialAnisotropy = 8;
     fallback.video.worldQuality = nemisis::settings::WorldQuality::Quality;
     novacore::core::ConfigDocument document;
+    fallback.video.hdrScalePercent = 80;
+    fallback.video.shadowDistanceMeters = 60;
+    document.set("video.hdr_scale_percent", "120");
+    document.set("video.shadow_distance_m", "15.5");
     document.set("video.shadow_method", "unknown");
     document.set("video.world_quality", "unknown");
     document.set("video.shadow_resolution", "1024.5");

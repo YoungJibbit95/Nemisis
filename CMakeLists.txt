@@ -465,6 +465,7 @@ target_link_libraries(nemisis_player_first_person_rig_tests PRIVATE Novacore::En
 add_test(NAME nemisis_player_first_person_rig_tests COMMAND nemisis_player_first_person_rig_tests)
 
 add_executable(nemisis_render_tuning_tests
+    game/src/settings/GameSettings.cpp
     game/src/render/RenderTuning.cpp
     game/src/render/ShowcaseAtmosphere.cpp
     tests/render_tuning_tests.cpp

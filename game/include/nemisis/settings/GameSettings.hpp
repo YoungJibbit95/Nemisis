@@ -39,6 +39,12 @@ struct GameplaySettings final {
 };
 
 enum class ShadowMethod { SceneDefault, Off, Contact, Sun, SunAndContact };
+enum class GraphicsPreset { Default, Performance, High, Ultra, Custom };
+inline constexpr std::array kGraphicsPresets{
+    GraphicsPreset::Default, GraphicsPreset::Performance, GraphicsPreset::High, GraphicsPreset::Ultra};
+inline constexpr std::array<std::uint32_t, 7> kHdrScalePercents{0, 50, 60, 70, 80, 90, 100};
+inline constexpr std::array<std::uint32_t, 5> kShadowDistances{0, 15, 25, 40, 60};
+
 enum class WorldQuality { Standard, Balanced, Quality };
 inline constexpr std::array kWorldQualityLevels{
     WorldQuality::Standard, WorldQuality::Balanced, WorldQuality::Quality};
@@ -74,8 +80,13 @@ struct VideoSettings final {
     bool ssrEnabled = true;
     bool indirectLightEnabled = true;
     bool reducedMotion = false;
+    std::uint32_t hdrScalePercent = 0; // 0 uses the chosen world profile's scale.
+    std::uint32_t shadowDistanceMeters = 0; // 0 preserves the scene's receiver radius.
     bool operator==(const VideoSettings&) const = default;
 };
+
+void applyGraphicsPreset(VideoSettings& video, GraphicsPreset preset);
+[[nodiscard]] GraphicsPreset graphicsPreset(const VideoSettings& video);
 
 struct GameSettings final {
     MouseSettings mouse{};

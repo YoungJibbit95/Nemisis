@@ -37,6 +37,8 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.video.menuSafeArea = .84F;
     snapshot.settings.video.bloomEnabled = false;
     snapshot.settings.video.shadowMethod = nemisis::settings::ShadowMethod::Sun;
+    snapshot.settings.video.hdrScalePercent = 70;
+    snapshot.settings.video.shadowDistanceMeters = 40;
     snapshot.settings.video.shadowResolution = 2048;
     snapshot.settings.video.fxaaEnabled = true;
     snapshot.settings.video.gtaoEnabled = false;

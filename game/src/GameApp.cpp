@@ -602,6 +602,8 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     const auto acknowledgedCommands = loopbackBridge_.processClientAcks(localCommandQueue_);
     net::PredictionReconciliationResult predictionReconciliation{};
 
+    // This branch only runs outside Facility matches. Keep the shared config pristine.
+    const movement::MovementSystem localMotor{devConsole_.localMovement(movement_.tuning())};
     auto movementCommand = command;
     auto* view = world_.getComponent<player::PlayerViewComponent>(localPlayerEntity_);
     if (view != nullptr) {
@@ -616,7 +618,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
         const auto previousCrouchFraction = movementState->crouchFraction;
         const auto& collisionWorld = physicsProps_ ? physicsProps_->collisionWorld() : staticCollision_;
         const auto forward = view ? player::viewVectors(*view).forward : novacore::math::Vec3{0, 0, 1};
-        collisionSample = movement::stepFacilityMotor(*movementState, movement_, greyboxWorld_,
+        collisionSample = movement::stepFacilityMotor(*movementState, localMotor, greyboxWorld_,
             collisionWorld, movementCommand, forward, static_cast<float>(context.fixedDeltaSeconds));
         confirmedCameraTravel_ = player::confirmedCameraTravel(
             collisionSample, previousFeet, *movementState, previousCrouchFraction);
@@ -649,7 +651,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     if (movementState && devRangeSession_.drill.variant == dev::DevRangeDrillVariant::MovementLab) {
         const auto previousStage = devRangeSession_.drill.courseStage;
         dev::advanceDevRangeCourse(devRangeSession_.drill, *movementState, movementCommand, collisionSample,
-            movement_.tuning().sprintSpeed, static_cast<float>(context.fixedDeltaSeconds));
+            localMotor.tuning().sprintSpeed, static_cast<float>(context.fixedDeltaSeconds));
         if (previousStage != devRangeSession_.drill.courseStage) {
             std::ostringstream result;
             result << "tick=" << context.tickIndex << " course=" << dev::devRangeCourseInstruction(devRangeSession_.drill.courseStage)
@@ -1219,6 +1221,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         if (context.frameIndex >= 2400) interactionProbe_.inRange(actions_, menuPointer, menu_);
         if (interactionProbe_.complete) uiQuitRequested_ = true;
     }
+    const bool interactiveLocal = !matchRequested() && !facilityMatch_ && !window_.isHeadless() &&
+        !options_.scriptedReference() && !options_.cameraSurvey() && !options_.prototypeColonySurvey &&
+        !options_.prototypeLayoutSmoke && !options_.authoredVulkanSmoke && !options_.profileRange &&
+        !options_.profileMatch && !options_.facilityProfileTicks && !options_.runInteractionProbe &&
+        !options_.runPrivateMatchSmoke && !options_.runDeploymentSmoke && !options_.runMenuFlowSmoke &&
+        !options_.matchCombatCheck && !options_.matchRespawnCheck && !options_.profileMatchCombat &&
+        !options_.a1MatchPresentation && !options_.uiShowcase;
+    devConsole_.setLocalMovement(interactiveLocal ? &movement_.tuning() : nullptr);
     const bool consoleInput = !options_.scriptedReference() &&
         devConsole_.update(actions_, menuPointer, previousScreen == ui::GameScreen::MainMenu);
     if (consoleInput && !devConsole_.isOpen()) uiConfirmReleasePending_ = true;
@@ -1375,10 +1385,15 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     }
     if (options_.runInteractionProbe && lobbyVisible) interactionProbe_.stageReady = true;
     const bool showWorld = !lobbyVisible && (menu_.gameplayActive() || menu_.trainingPaused());
+    // A deliberate local preset can preview effects with training FX off.
+    // Keep the persisted settings and the match presentation untouched.
+    const bool weatherPreview = showWorld && greyboxWorld_.authored && !matchRequested() &&
+        devConsole_.previewEffects() && !settings_.video.atmosphericEffectsEnabled;
     const auto weather = devConsole_.advanceWeather(context.deltaSeconds,
         {renderTuning_.rainFilm, renderTuning_.snowCover},
         dev::surfaceStatus(showWorld && greyboxWorld_.authored, matchRequested(),
-                           settings_.video.atmosphericEffectsEnabled, greyboxWorld_.authoredMeshes.hasOutdoorReceivers));
+                           settings_.video.atmosphericEffectsEnabled || weatherPreview,
+                           greyboxWorld_.authoredMeshes.hasOutdoorReceivers));
     const bool nysaWalkthrough = !options_.prototypeLayout.empty() && greyboxWorld_.id == "nysa" &&
         !matchRequested() && !options_.cameraSurvey();
     if (!lobbyVisible) frameInfo.clearColor = showWorld ? devSandbox_.clearColor() : menu_.clearColor();
@@ -1472,11 +1487,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         if (nysaWalkthrough || nysaLocalPlay) {
             render::applyNysaWalkthrough(frameInfo, greyboxWorld_.studioObjects.objects,
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
-                greyboxWorld_.night, settings_.video.atmosphericEffectsEnabled);
+                greyboxWorld_.night, settings_.video.atmosphericEffectsEnabled || weatherPreview);
         } else if (greyboxWorld_.authored && !matchRequested()) {
             render::applyShowcaseAtmosphere(frameInfo, greyboxWorld_.id, greyboxWorld_.authoredMeshes.instances,
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
-                settings_.video.atmosphericEffectsEnabled);
+                settings_.video.atmosphericEffectsEnabled || weatherPreview);
         }
         devConsole_.applySky(frameInfo);
         projectFPSBodySubmitted_ |= latestDevRangeRenderStats_.projectFPSBodyActive;
@@ -1536,7 +1551,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     const bool practiceTargets = menu_.gameplayActive() && !matchRequested() && !greyboxWorld_.prototype && !greyboxWorld_.authored;
     const auto* privateFrame = facilityMatch_ && facilityMatch_->isPrivateMatch() ? &facilityMatch_->authoritative() : nullptr;
     const auto originalLineCount = frameInfo.worldLines.size();
-    render::applyVideoSettings(frameInfo, settings_.video, showWorld || lobbyVisible, !matchRequested(), backendStats.linearHdrActive);
+    auto frameVideo = settings_.video;
+    frameVideo.atmosphericEffectsEnabled |= weatherPreview;
+    render::applyVideoSettings(frameInfo, frameVideo, showWorld || lobbyVisible, !matchRequested(), backendStats.linearHdrActive);
     if (greyboxWorld_.authored && !greyboxWorld_.authoredMeshes.instances.empty())
         frameInfo.materialTexturesEnabled = true;
     if (menu_.debugOverlayEnabled() && menu_.debugPage() == ui::DebugPage::Rendering) {

@@ -23,6 +23,23 @@ public:
     static constexpr std::array speeds{0, 60, 300, 1200, 3600};
     static constexpr std::array blends{0, 2, 8, 20, 40};
 
+    void seek(int quarter) {
+        hour_ = .25 * std::clamp(quarter, 0, 95);
+        enabled_ = cut_ = true;
+    }
+
+    // Instant looks remain useful with a frozen clock. Keep the chosen
+    // duration for the next animated change from the daylight page.
+    void preset(int index) {
+        constexpr std::array weather{0, 2, 3, 4, 1, 0};
+        constexpr std::array hours{12., 7., 14., 11., 18.5, 0.};
+        if (index < 0 || index >= static_cast<int>(hours.size())) return;
+        seek(static_cast<int>(hours[index] * 4));
+        front_ = weather[index];
+        speed_ = 0;
+        transition_ = {fronts[front_], fronts[front_], seconds_, 0, sample().sky.cloudSeconds};
+    }
+
     void adjust(int row, int direction) {
         const auto step = [direction](int i, std::size_t count) {
             const int n = static_cast<int>(count);
@@ -42,9 +59,9 @@ public:
         case Front: {
             const auto prior = sample();
             front_ = step(front_, fronts.size());
-            transition_ = {prior.weather, fronts[front_], seconds_, static_cast<double>(blends[blend_]),
+            transition_ = {prior.weather, fronts[front_], seconds_, paused_ ? 0. : static_cast<double>(blends[blend_]),
                            prior.sky.cloudSeconds};
-            if (!enabled_ || !blends[blend_]) cut_ = true;
+            if (!enabled_ || paused_ || !blends[blend_]) cut_ = true;
             enabled_ = true;
             break;
         }
@@ -57,7 +74,8 @@ public:
 
     SurfaceLevels advance(double dt, SurfaceLevels config, SurfaceStatus status) {
         // Lack of receiving meshes must not turn off the sky.
-        active_ = enabled_ && (status == SurfaceStatus::Live || status == SurfaceStatus::NoReceivers);
+        active_ = enabled_ && (status == SurfaceStatus::Live || status == SurfaceStatus::NoReceivers ||
+                               status == SurfaceStatus::MaterialsOff);
         if (!active_) return config;
         if (!paused_ && std::isfinite(dt) && dt > 0) {
             seconds_ += dt;
