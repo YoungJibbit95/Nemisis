@@ -207,6 +207,8 @@ DevRenderTuning devRenderTuningFromConfig(
 void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video) {
     renderer.linearHdr = video.worldQuality != settings::WorldQuality::Standard;
     renderer.linearHdrScale = video.worldQuality == settings::WorldQuality::Balanced ? 0.80F : 1.0F;
+    if (renderer.linearHdr && video.hdrScalePercent)
+        renderer.linearHdrScale = static_cast<float>(video.hdrScalePercent) / 100.F;
     renderer.materialBlockCompression = renderer.linearHdr;
     renderer.materialStreamImagesPerFrame = renderer.linearHdr ? 12U : 0U;
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
@@ -236,6 +238,7 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
 #if defined(NOVACORE_RENDER_HAS_GTAO)
     if (!frame.lighting.contactShadowsEnabled || !video.gtaoEnabled) frame.gtaoStrength = 0.0F;
 #endif
+    if (video.shadowDistanceMeters) frame.directionalShadows.distance = static_cast<float>(video.shadowDistanceMeters);
     if (video.shadowResolution) frame.directionalShadows.resolution = video.shadowResolution;
     frame.worldMeshFrustumCulling &= video.frustumCullingEnabled;
     frame.worldBoxFrustumCulling &= video.frustumCullingEnabled;

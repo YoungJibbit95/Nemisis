@@ -48,6 +48,35 @@ std::string_view worldQualityId(WorldQuality quality) {
     return "standard";
 }
 
+void applyGraphicsPreset(VideoSettings& video, GraphicsPreset preset) {
+    if (preset == GraphicsPreset::Custom) return;
+    // Leave accessibility, memory limits, streaming and local weather under user control.
+    const VideoSettings defaults{};
+    const bool low = preset == GraphicsPreset::Performance;
+    const bool ultra = preset == GraphicsPreset::Ultra;
+    const bool standard = preset == GraphicsPreset::Default;
+    video.worldQuality = standard ? defaults.worldQuality : ultra ? WorldQuality::Quality : WorldQuality::Balanced;
+    video.hdrScalePercent = low ? 60U : 0U;
+    video.shadowMethod = standard ? defaults.shadowMethod : low ? ShadowMethod::Off : ShadowMethod::SunAndContact;
+    video.shadowResolution = ultra ? 2048U : preset == GraphicsPreset::High ? 1024U : 0U;
+    video.shadowDistanceMeters = 0;
+    video.materialAnisotropy = standard ? defaults.materialAnisotropy : low ? 1U : ultra ? 16U : 8U;
+    video.frustumCullingEnabled = video.meshRangeCullingEnabled = true;
+    video.temporalEnabled = true;
+    video.fxaaEnabled = false;
+    video.bloomEnabled = video.skyReflectionsEnabled = video.gtaoEnabled = !low;
+    video.ssrEnabled = video.indirectLightEnabled = !low;
+}
+
+GraphicsPreset graphicsPreset(const VideoSettings& video) {
+    for (const auto preset : kGraphicsPresets) {
+        auto candidate = video;
+        applyGraphicsPreset(candidate, preset);
+        if (candidate == video) return preset;
+    }
+    return GraphicsPreset::Custom;
+}
+
 GameSettings gameSettingsFromConfig(
     const novacore::core::ConfigDocument& document,
     GameSettings fallback) {
@@ -84,6 +113,8 @@ GameSettings gameSettingsFromConfig(
         const auto method = std::ranges::find(kShadowMethods, *id, shadowMethodId);
         if (method != kShadowMethods.end()) video.shadowMethod = *method;
     }
+    video.hdrScalePercent = videoNumberOr(document, "video.hdr_scale_percent", video.hdrScalePercent, kHdrScalePercents);
+    video.shadowDistanceMeters = videoNumberOr(document, "video.shadow_distance_m", video.shadowDistanceMeters, kShadowDistances);
     video.shadowResolution = videoNumberOr(document, "video.shadow_resolution", video.shadowResolution, kShadowResolutions);
     video.fxaaEnabled = boolOr(document, "video.fxaa_enabled", video.fxaaEnabled);
     video.gtaoEnabled = boolOr(document, "video.gtao_enabled", video.gtaoEnabled);

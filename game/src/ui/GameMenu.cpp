@@ -79,7 +79,7 @@ constexpr std::array<unsigned,9> kSettingGroups{0,0,1,0,1,1,2,2,1};
 enum class GraphicsSetting {
     Shadows, ShadowResolution, AntiAliasing, ImageBudget, Bloom, Anisotropy,
     FrustumCulling, MeshRangeCulling, SkyReflections, TrainingFog, TrainingAtmosphere,
-    WorldQuality, Gtao, Temporal, ScreenReflections, IndirectLight, ReduceMotion,
+    WorldQuality, Gtao, Temporal, ScreenReflections, IndirectLight, ReduceMotion, Preset, HdrScale, ShadowDistance,
 };
 
 struct GraphicsEntry final {
@@ -126,7 +126,13 @@ constexpr std::array kGraphicsEntries{
     GraphicsEntry{GraphicsSetting::IndirectLight, "Indirect lighting", "Add diffuse light bounced from the environment."},
     GraphicsEntry{GraphicsSetting::ReduceMotion, "Reduce motion", "Hold the lobby camera and use instant menu transitions."},
     GraphicsEntry{GraphicsSetting::WorldQuality, "World rendering",
-        "Restart for HDR, temporal AA and reflections. Balanced renders at 80%, Quality at 100%."},
+        "Restart for HDR, temporal AA and reflections. Default scales are 80% and 100%."},
+    GraphicsEntry{GraphicsSetting::Preset, "Graphics preset",
+        "Replace image and lighting settings. Restart for full effect. Keeps your texture budget."},
+    GraphicsEntry{GraphicsSetting::HdrScale, "HDR render scale",
+        "Lower the world resolution for fewer shaded pixels. HUD stays native. Restart to apply."},
+    GraphicsEntry{GraphicsSetting::ShadowDistance, "Sun shadow distance",
+        "A wider radius covers more ground but softens nearby shadows. Requires sun shadows."},
 };
 
 constexpr UiRect kGraphicsBack{1004, 192, 230, 33};
@@ -163,6 +169,19 @@ std::string_view shadowMethodLabel(settings::ShadowMethod method) {
 std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSettings& video) {
     const auto stateLabel = [](bool enabled) { return enabled ? "On" : "Off"; };
     switch (entry.setting) {
+    case GraphicsSetting::Preset:
+        switch (settings::graphicsPreset(video)) {
+        case settings::GraphicsPreset::Default: return "Default";
+        case settings::GraphicsPreset::Performance: return "Performance";
+        case settings::GraphicsPreset::High: return "High";
+        case settings::GraphicsPreset::Ultra: return "Ultra";
+        case settings::GraphicsPreset::Custom: return "Custom";
+        }
+        return "Custom";
+    case GraphicsSetting::HdrScale:
+        return video.hdrScalePercent ? std::to_string(video.hdrScalePercent) + "%" : "Profile";
+    case GraphicsSetting::ShadowDistance:
+        return video.shadowDistanceMeters ? std::to_string(video.shadowDistanceMeters) + " m" : "Map default";
     case GraphicsSetting::Shadows: return std::string(shadowMethodLabel(video.shadowMethod));
     case GraphicsSetting::ShadowResolution:
         return video.shadowResolution ? std::to_string(video.shadowResolution) : "Map default";
@@ -923,6 +942,9 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
         };
         const auto [count, selected] = [&] {
             switch (option.setting) {
+            case GraphicsSetting::Preset: return step(settings::kGraphicsPresets, settings::graphicsPreset(video));
+            case GraphicsSetting::HdrScale: return step(settings::kHdrScalePercents, video.hdrScalePercent);
+            case GraphicsSetting::ShadowDistance: return step(settings::kShadowDistances, video.shadowDistanceMeters);
             case GraphicsSetting::Shadows: return step(settings::kShadowMethods, video.shadowMethod);
             case GraphicsSetting::ShadowResolution: return step(settings::kShadowResolutions, video.shadowResolution);
             case GraphicsSetting::ImageBudget: return step(settings::kMaterialImageBudgetsMiB, video.materialImageBudgetMiB);
@@ -969,7 +991,10 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
     if (entry.setting == GraphicsSetting::Gtao && (video.shadowMethod == settings::ShadowMethod::Off ||
         video.shadowMethod == settings::ShadowMethod::Sun))
         addText(frame, 932, 485, 1.16F, kMuted, "Requires contact shadows");
-    if (entry.setting == GraphicsSetting::WorldQuality) {
+    if (entry.setting == GraphicsSetting::HdrScale && video.worldQuality == settings::WorldQuality::Standard)
+        addText(frame, 932, 485, 1.16F, kMuted, "Requires Balanced or Quality");
+    if (entry.setting == GraphicsSetting::WorldQuality || entry.setting == GraphicsSetting::HdrScale ||
+        entry.setting == GraphicsSetting::Preset) {
         std::string status = backend.linearHdrActive ? "Linear HDR" : "Standard";
         if (backend.worldRenderWidth && backend.worldRenderHeight)
             status += "   " + std::to_string(backend.worldRenderWidth) + " x " + std::to_string(backend.worldRenderHeight);
@@ -1836,6 +1861,16 @@ void GameMenu::adjustCurrentValue(
             case GraphicsSetting::ScreenReflections: video.ssrEnabled = !video.ssrEnabled; break;
             case GraphicsSetting::ReduceMotion: video.reducedMotion = !video.reducedMotion; break;
             case GraphicsSetting::IndirectLight: video.indirectLightEnabled = !video.indirectLightEnabled; break;
+            case GraphicsSetting::Preset:
+                settings::applyGraphicsPreset(video,
+                    cycleChoice(settings::kGraphicsPresets, settings::graphicsPreset(video), direction));
+                break;
+            case GraphicsSetting::HdrScale:
+                video.hdrScalePercent = cycleChoice(settings::kHdrScalePercents, video.hdrScalePercent, direction);
+                break;
+            case GraphicsSetting::ShadowDistance:
+                video.shadowDistanceMeters = cycleChoice(settings::kShadowDistances, video.shadowDistanceMeters, direction);
+                break;
             case GraphicsSetting::WorldQuality:
                 video.worldQuality = cycleChoice(settings::kWorldQualityLevels, video.worldQuality, direction);
                 break;

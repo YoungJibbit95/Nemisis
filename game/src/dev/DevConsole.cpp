@@ -23,10 +23,17 @@ constexpr bool weatherAvailable = false;
 constexpr UiRect sceneTab{850, 121, 190, 28}, renderTab{1044, 121, 190, 28};
 #endif
 constexpr UiRect weatherTab{1120, 121, 114, 28};
+constexpr UiRect lightTab{684,114,144,40}, statsTab{684,162,144,40};
+constexpr UiRect movementButton{684, 66, 144, 40};
+constexpr UiRect movementRow(int index) { return {850, 157.F + index*49.F, 384, 45}; }
+constexpr float movementLeft = 865, movementWidth = 354;
 constexpr UiRect skyButton{850, 502, 384, 40};
 constexpr UiRect skyRow(int index) { return {850, 161.F + index*44.F,384,40}; }
 constexpr UiRect rainRow{850, 161, 384, 88}, snowRow{850, 257, 384, 88};
-constexpr UiRect dryRow{850, 361, 384, 40}, configRow{850, 407, 384, 40};
+constexpr UiRect dryRow{850, 361, 99, 40}, configRow{850, 407, 99, 40};
+constexpr std::array looks{"Clear", "Mist", "Rain", "Snow", "Sunset", "Night"};
+constexpr UiRect lookRow(int i) { return {953.F + 95 * (i % 3), 361.F + 46 * (i / 3), 91, 40}; }
+constexpr UiRect clockTrack{858, 552, 368, 34};
 constexpr float trackLeft = 910, trackWidth = 264;
 constexpr ui::UiColor surface{.043F,.055F,.057F,.965F};
 constexpr ui::UiColor recessed{.12F,.14F,.14F,.96F};
@@ -41,14 +48,19 @@ constexpr std::array names{"Hit volumes", "Mesh shader", "Material textures", "S
                            "Height fog", "Bloom", "GPU pass times", "Restore scene settings",
     "GTAO", "Temporal AA", "Screen reflections", "Indirect light", "Hi-Z visibility",
     "GPU compaction", "Multi-draw", "Frustum culling", "Restore scene settings"};
-constexpr std::array<std::array<const char*,5>,18> values{{
-    {"Off","On"}, {"Lit","World normals","Base colour"}, {"Scene","On","Off"},
-    {"Scene","Off","512","1024","2048"}, {"Scene","Off"}, {"Scene","Off"}, {"Scene","Off"},
-    {"Off","On"}, {"Reset"},
-    {"Scene","Off"},{"Scene","Off"},{"Scene","Off"},{"Scene","Off"},
-    {"Scene","Off"},{"Scene","Off"},{"Scene","Off"},{"Scene","Off"},{"Reset"}
+constexpr std::array<std::array<const char*,6>,18> values{{
+    {"Off","On"}, {"Lit","World normals","Base colour","Roughness","Metallic","Material AO"}, {"Scene","On","Off"},
+    {"Scene","Off","512","1024","2048"}, {"Scene","Off"}, {"Scene","Off","Light","Dense"},
+    {"Scene","Off","Soft","Strong"}, {"Off","On"}, {"Reset"},
+    {"Scene","Off","Low","High"},{"Scene","Off","On"},{"Scene","Off","Low","High"},{"Scene","Off","Low","High"},
+    {"Scene","Off","On"},{"Scene","Off","On"},{"Scene","Off","On"},{"Scene","Off","On"},{"Reset"}
 }};
-constexpr std::array counts{2,3,3,5,2,2,2,2,1, 2,2,2,2,2,2,2,2,1};
+#ifdef NOVACORE_RENDER_HAS_PBR_INSPECTION
+constexpr int shaderCount=6;
+#else
+constexpr int shaderCount=3;
+#endif
+constexpr std::array counts{2,shaderCount,3,5,2,4,4,2,1, 4,3,4,4,3,3,3,3,1};
 constexpr int pageSize = 9;
 
 bool inside(ui::MenuPointerState p, UiRect r) {
@@ -99,7 +111,16 @@ void targetLines(render::RenderFrameInfo& frame, const DebugTargetState& target)
 void DevConsole::switchPage() {
     skyRow_ = -1;
     drag_.reset();
-    if (selected_ < Occlusion) selected_ += pageSize;
+    timeDrag_=false;
+    if (inspector_.visible()) {
+        if (!inspector_.stats()) inspector_.show(true);
+        else { inspector_.close(); selected_ = HitZones; }
+    } else if (movementRow_ >= 0) {
+        leaveMovement();
+        inspector_.show(false);
+    } else if (preview_.enabled() && selected_ >= (weatherAvailable ? Rain : Occlusion)) {
+        movementRow_ = 0;
+    } else if (selected_ < Occlusion) selected_ += pageSize;
     else if (selected_ < Rain) selected_ = weatherAvailable ? Rain : selected_ - pageSize;
     else selected_ = HitZones;
 }
@@ -108,18 +129,28 @@ void DevConsole::change(int direction) {
     static_assert(Count == 2 * pageSize && Count == counts.size() && Count == names.size());
     if (selected_ == Reset || selected_ == ResetRender) {
         values_.fill(0);
+        inspector_.clear();
         weather_.followConfig();
         solar_.restore();
+        previewEffects_ = false;
         return;
     }
     if (selected_ == SkyPage) {
+        timeDrag_ = false;
         skyRow_ = SolarPreview::Mode;
         return;
     }
     if (selected_ >= Rain) {
-        if (selected_ == Dry) weather_.dry();
-        else if (selected_ == Follow) weather_.followConfig();
-        else weather_.step(selected_ == Rain ? SurfaceLayer::Rain : SurfaceLayer::Snow, direction);
+        if (selected_ == Dry || selected_ == Follow) {
+            solar_.restore();
+            previewEffects_ = false;
+            if (selected_ == Dry) weather_.dry();
+            else weather_.followConfig();
+        } else if (selected_ >= ClearDay && selected_ <= Night) {
+            weather_.followConfig();
+            solar_.preset(selected_ - ClearDay);
+            previewEffects_ = true;
+        } else weather_.step(selected_ == Rain ? SurfaceLayer::Rain : SurfaceLayer::Snow, direction);
         return;
     }
 #ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
@@ -130,7 +161,8 @@ void DevConsole::change(int direction) {
 }
 
 SurfaceLevels DevConsole::advanceWeather(double seconds, SurfaceLevels config, SurfaceStatus status) {
-    if (!weatherAvailable || (status == SurfaceStatus::Live && values_[Textures] == 2))
+    if (!weatherAvailable) return {};
+    if (status == SurfaceStatus::Live && values_[Textures] == 2)
         status = SurfaceStatus::MaterialsOff;
     return weather_.advance(seconds, solar_.advance(seconds, config, status), status);
 }
@@ -142,6 +174,14 @@ bool DevConsole::updateWeatherPointer(ui::MenuPointerState p) {
         return false;
     }
     if (p.primaryPressed) {
+        for (int i = 0; i < static_cast<int>(looks.size()); ++i) {
+            if (inside(p, lookRow(i))) {
+                drag_.reset();
+                selected_ = ClearDay + i;
+                change(1);
+                return true;
+            }
+        }
         drag_.reset();
         if (inside(p, skyButton)) {
             selected_ = SkyPage;
@@ -176,12 +216,16 @@ bool DevConsole::update(const novacore::platform::InputActionMap& actions, ui::M
     using namespace input::actions;
     if (pressed(input::actions::DevConsole) || (!open_ && mainMenu && inside(pointer,launcher) && pointer.primaryPressed)) {
         open_ = !open_;
+        movementDrag_ = timeDrag_ = false;
+        inspector_.release();
         drag_.reset();
         return true;
     }
     if (!open_) return false;
     if (pressed(MenuBack) || (inside(pointer,closeButton) && pointer.primaryPressed)) {
         open_ = false;
+        movementDrag_ = timeDrag_ = false;
+        inspector_.release();
         drag_.reset();
         return true;
     }
@@ -190,10 +234,43 @@ bool DevConsole::update(const novacore::platform::InputActionMap& actions, ui::M
                                    (weatherAvailable && inside(pointer, weatherTab)))) {
         drag_.reset();
         skyRow_ = -1;
+        inspector_.close();
+        timeDrag_=false;
+        leaveMovement();
         selected_ = inside(pointer, sceneTab) ? HitZones : inside(pointer, renderTab) ? Occlusion : Rain;
         return true;
     }
+    if (preview_.enabled() && pointer.primaryPressed && (inside(pointer,lightTab) || inside(pointer,statsTab))) {
+        leaveMovement();
+        drag_.reset(); timeDrag_=false; skyRow_=-1;
+        inspector_.show(inside(pointer,statsTab));
+        return true;
+    }
+    if (preview_.enabled() && pointer.primaryPressed && inside(pointer, movementButton)) {
+        inspector_.close();
+        timeDrag_=false;
+        drag_.reset();
+        skyRow_ = -1;
+        movementRow_ = 0;
+        movementDrag_ = false;
+        return true;
+    }
+    if (inspector_.visible()) { inspector_.update(actions,pointer); return true; }
+    if (movementRow_ >= 0) {
+        updateMovement(actions, pointer);
+        return true;
+    }
     if (skyRow_ >= 0) {
+        if (pointer.primaryPressed) timeDrag_ = inside(pointer, clockTrack);
+        if (!pointer.available || !std::isfinite(pointer.x) ||
+            !(pointer.primaryPressed || pointer.primaryDown || pointer.primaryReleased)) timeDrag_ = false;
+        if (timeDrag_) {
+            const float fraction = std::clamp((pointer.x - clockTrack.x) / clockTrack.width, 0.F, 1.F);
+            solar_.seek(static_cast<int>(std::lround(95 * fraction)));
+            skyRow_ = SolarPreview::Time;
+            timeDrag_ = pointer.primaryDown;
+            return true;
+        }
         if (pressed(MenuUp)) skyRow_ = (skyRow_ + SolarPreview::Count - 1) % SolarPreview::Count;
         if (pressed(MenuDown)) skyRow_ = (skyRow_ + 1) % SolarPreview::Count;
         if (pointer.primaryPressed) {
@@ -219,7 +296,7 @@ bool DevConsole::update(const novacore::platform::InputActionMap& actions, ui::M
         for (int row = from; row < from + pageSize; ++row) {
             if (inside(pointer,rowBounds(row))) {
                 selected_ = row;
-                change(1);
+                change(pointer.x >= 1109 && pointer.x < 1130 ? -1 : 1);
                 break;
             }
         }
@@ -228,7 +305,7 @@ bool DevConsole::update(const novacore::platform::InputActionMap& actions, ui::M
 }
 
 void DevConsole::apply(novacore::render::RenderFrameInfo& frame, const DevTargetRangeState* targets,
-                       const net::MatchFrame* match, unsigned localSlot) const {
+                       const net::MatchFrame* match, unsigned localSlot) {
     if (values_[Textures]) {
         frame.materialTexturesEnabled = values_[Textures] == 1;
         if (!frame.materialTexturesEnabled) frame.skyEnvironmentReflectionsEnabled = false;
@@ -238,29 +315,31 @@ void DevConsole::apply(novacore::render::RenderFrameInfo& frame, const DevTarget
         if (frame.directionalShadows.enabled) frame.directionalShadows.resolution = 512U << (values_[ShadowMap]-2);
     }
     if (values_[Lights]) frame.lighting.pointLightCount = 0;
-    if (values_[Fog]) frame.lighting.heightFog.density = 0;
-    if (values_[Bloom]) frame.bloomStrength = 0;
-    if (values_[Timings]) {
-        frame.gpuTimingEnabled = true;
-        frame.cpuTimingEnabled = true;
-    }
-    if (values_[Occlusion]) frame.gtaoStrength = 0;
-    if (values_[Taa]) frame.temporalResolve = false;
-    if (values_[Reflections]) frame.screenReflectionStrength = 0;
-    if (values_[Bounce]) frame.indirectLightingStrength = 0;
-    if (values_[HiZ]) frame.gpuMeshHiZ = false;
-    if (values_[Compaction]) frame.gpuMeshCompaction = false;
-    if (values_[MultiDraw]) {
-        frame.gpuMeshMultiDraw = false;
-        frame.gpuMeshCompaction = false;
-    }
-    if (values_[Culling]) {
-        frame.worldBoxFrustumCulling = frame.worldMeshFrustumCulling = false;
-        frame.gpuMeshHiZ = false;
-    }
+    if (values_[Fog]) frame.lighting.heightFog.density =
+        values_[Fog]==1 ? 0.F : values_[Fog]==2 ? .009F : .035F;
+    if (values_[Bloom]) frame.bloomStrength=values_[Bloom]==1 ? 0.F : values_[Bloom]==2 ? .2F : .75F;
+    if (values_[Timings]) frame.gpuTimingEnabled=frame.cpuTimingEnabled=true;
+    if (values_[Occlusion]) frame.gtaoStrength=values_[Occlusion]==1 ? 0.F : values_[Occlusion]==2 ? .3F : .95F;
+    if (values_[Taa]) frame.temporalResolve=values_[Taa]==2;
+    if (values_[Reflections]) frame.screenReflectionStrength=
+        values_[Reflections]==1 ? 0.F : values_[Reflections]==2 ? .35F : 1.F;
+    if (values_[Bounce]) frame.indirectLightingStrength=values_[Bounce]==1 ? 0.F : values_[Bounce]==2 ? .3F : 1.F;
+    if (values_[Culling]) frame.worldBoxFrustumCulling=frame.worldMeshFrustumCulling=values_[Culling]==2;
+    if (values_[HiZ]) frame.gpuMeshHiZ=values_[HiZ]==2;
+    if (values_[Compaction]) frame.gpuMeshCompaction=values_[Compaction]==2;
+    if (values_[MultiDraw]) frame.gpuMeshMultiDraw=values_[MultiDraw]==2;
+    if (values_[Compaction]==2 && !values_[MultiDraw]) frame.gpuMeshMultiDraw=true;
+    if (values_[HiZ]==2 || values_[Compaction]==2 || values_[MultiDraw]==2) frame.gpuDrivenMeshes=true;
+    if (!frame.gpuMeshMultiDraw) frame.gpuMeshCompaction=false;
+    if (!frame.worldMeshFrustumCulling) frame.gpuMeshHiZ=false;
+    inspector_.apply(frame,open_);
 #ifdef NOVACORE_RENDER_HAS_DEBUG_VIEW
     using novacore::render::RenderDebugView;
-    constexpr std::array modes{RenderDebugView::Lit, RenderDebugView::WorldNormals, RenderDebugView::BaseColor};
+    constexpr std::array modes{RenderDebugView::Lit, RenderDebugView::WorldNormals, RenderDebugView::BaseColor
+#ifdef NOVACORE_RENDER_HAS_PBR_INSPECTION
+        ,RenderDebugView::Roughness,RenderDebugView::Metallic,RenderDebugView::Occlusion
+#endif
+    };
     frame.debugView = modes[values_[Shader]];
 #endif
     if (!values_[HitZones]) return;
@@ -275,6 +354,60 @@ void DevConsole::apply(novacore::render::RenderFrameInfo& frame, const DevTarget
     }
 }
 
+void DevConsole::updateMovement(const novacore::platform::InputActionMap& actions, ui::MenuPointerState p) {
+    constexpr int reset = MovementPreview::count;
+    using namespace input::actions;
+    const auto pressed = [&](std::string_view id) { return actions.stateOrDefault(id).pressed; };
+    if (!p.available || !std::isfinite(p.x) || !std::isfinite(p.y) ||
+        (!p.primaryPressed && !p.primaryDown && !p.primaryReleased)) {
+        movementDrag_ = false;
+    } else if (p.primaryPressed) {
+        movementDrag_ = false;
+        for (int i = 0; i <= reset; ++i) {
+            if (!inside(p, movementRow(i))) continue;
+            movementRow_ = i;
+            if (i == reset) preview_.reset();
+            else movementDrag_ = p.y >= movementRow(i).y + 21;
+            break;
+        }
+    }
+    if (movementDrag_) {
+        preview_.setFraction(movementRow_, (p.x - movementLeft) / movementWidth);
+        if (!p.primaryDown) movementDrag_ = false;
+        return;
+    }
+    if (pressed(MenuUp)) movementRow_ = (movementRow_ + reset) % (reset + 1);
+    if (pressed(MenuDown)) movementRow_ = (movementRow_ + 1) % (reset + 1);
+    if (movementRow_ == reset) {
+        if (pressed(MenuConfirm)) preview_.reset();
+    } else if (pressed(MenuLeft)) preview_.nudge(movementRow_, -1);
+    else if (pressed(MenuRight) || pressed(MenuConfirm)) preview_.nudge(movementRow_, 1);
+}
+
+void DevConsole::drawMovement(ui::UiCanvas& canvas) const {
+    for (int i = 0; i <= MovementPreview::count; ++i) {
+        const auto row = movementRow(i);
+        const bool focus = i == movementRow_;
+        canvas.roundedRect(row, 4, focus ? active : recessed);
+        if (i == MovementPreview::count) {
+            canvas.text(row.x + 14, row.y + 16, 1.30F, focus ? iris : ink, "Reset movement to config");
+            break;
+        }
+        const float value = preview_.value(i);
+        char number[24];
+        std::snprintf(number, sizeof(number), "%.2f", value);
+        canvas.text(row.x + 14, row.y + 7, 1.25F, ink, MovementPreview::sliders[i].name);
+        canvas.text(1150, row.y + 7, 1.25F, preview_.edited(i) ? iris : muted, number);
+        const float length = preview_.fraction(i, value) * movementWidth;
+        canvas.rect({movementLeft, row.y + 31, movementWidth, 4}, surface);
+        if (length > 0) canvas.rect({movementLeft, row.y + 31, length, 4}, focus ? iris : muted);
+        canvas.rect({movementLeft + preview_.marker(i)*movementWidth - 1, row.y + 27, 2, 12}, ink);
+        canvas.roundedRect({movementLeft + length - 5, row.y + 26, 10, 14}, 3, iris);
+    }
+    canvas.text(853, 558, 1.10F, ink, "Local session only    /    White mark = config");
+    canvas.text(853, 577, 1.10F, muted, "Drag or use arrows    /    Tab changes page");
+}
+
 void DevConsole::changeSky(int direction) {
     if (skyRow_ == SolarPreview::Surfaces) {
         skyRow_ = -1;
@@ -283,6 +416,7 @@ void DevConsole::changeSky(int direction) {
     }
     if (skyRow_ == SolarPreview::Restore || skyRow_ == SolarPreview::Front) weather_.followConfig();
     solar_.adjust(skyRow_, direction);
+    if (!solar_.enabled()) previewEffects_ = false;
 }
 
 void DevConsole::drawSky(ui::UiCanvas& canvas) const {
@@ -311,7 +445,13 @@ void DevConsole::drawSky(ui::UiCanvas& canvas) const {
         sample.elevationDegrees, sample.weather.cloudCover * 100.F, sample.weather.haze * 100.F);
     canvas.text(856, 531, 1.18F, solar_.active() ? iris : muted,
         solar_.active() ? report : solar_.enabled() ? "Preview requires local map and effects" : "Using authored sky");
-    canvas.text(856, 568, 1.15F, muted, "Left / Right    Change time in 15 min steps");
+    canvas.rect({858, 556, 368, 6}, recessed);
+    const float x = 858 + 368 * std::min(1.F, solar_.minutes() / 1425.F);
+    if (x > 858) canvas.rect({858, 556, x - 858, 6}, iris);
+    canvas.rect({x - 3, 551, 6, 16}, ink);
+    canvas.text(858, 574, 1.15F, muted, "00:00");
+    canvas.text(999, 574, 1.15F, ink, "Drag time");
+    canvas.text(1180, 574, 1.15F, muted, "23:45");
 }
 
 void DevConsole::drawWeather(ui::UiCanvas& canvas) const {
@@ -325,7 +465,7 @@ void DevConsole::drawWeather(ui::UiCanvas& canvas) const {
         canvas.roundedRect(r, 3, focused ? active : recessed);
         if (focused) canvas.rect({r.x, r.y + 4, 2, r.height - 8}, iris);
         canvas.text(r.x + 14, r.y + 12, 1.55F, ink, label);
-        canvas.text(r.x + 151, r.y + 15, 1.12F, muted, weather_.overridden(layer) ? "MANUAL" : "CONFIG");
+        canvas.text(r.x + 151, r.y + 15, 1.12F, muted, weather_.overridden(layer) ? "MANUAL" : solar_.active() ? "SKY" : "CONFIG");
         char readout[32];
         std::snprintf(readout, sizeof(readout), "SET %3ld%%", std::lround(100.F * target));
         canvas.text(r.x + 270, r.y + 12, 1.55F, focused ? iris : ink, readout);
@@ -350,23 +490,30 @@ void DevConsole::drawWeather(ui::UiCanvas& canvas) const {
         canvas.text(r.x + 14, r.y + 13, 1.42F, ink, label);
         canvas.text(r.x + 260, r.y + 15, 1.15F, focused ? iris : muted, hint);
     };
-    button(dryRow, Dry, "Reset to dry", "BOTH 0%");
-    button(configRow, Follow, "Follow render config", "BOTH AUTO");
+    const auto chip = [&](UiRect r, int index, const char* text) {
+        const bool focused = selected_ == index;
+        canvas.roundedRect(r, 4, focused ? active : recessed);
+        canvas.text(r.x + 12, r.y + 13, 1.35F, focused ? iris : ink, text);
+    };
+    chip(dryRow, Dry, "Dry");
+    chip(configRow, Follow, "Restore");
+    for (int i = 0; i < static_cast<int>(looks.size()); ++i)
+        chip(lookRow(i), ClearDay + i, looks[i]);
     const char* status = "";
     switch (weather_.status()) {
     case SurfaceStatus::Live: status = "Outdoor surfaces active"; break;
     case SurfaceStatus::LocalMapRequired: status = "Load a local authored map"; break;
     case SurfaceStatus::Match: status = "Unavailable in matches"; break;
-    case SurfaceStatus::EffectsOff: status = "Training weather disabled"; break;
+    case SurfaceStatus::EffectsOff: status = "FX off / pick a preset to preview"; break;
     case SurfaceStatus::MaterialsOff: status = "Material textures disabled"; break;
-    case SurfaceStatus::NoReceivers: status = "No exposed surfaces on this map"; break;
+    case SurfaceStatus::NoReceivers: status = "Sky only / no exposed surfaces"; break;
     }
     const bool live = weather_.status() == SurfaceStatus::Live;
     canvas.rect({856, 472, 6, 12}, live ? iris : ui::UiColor{1.F,.64F,.24F,1.F});
     canvas.text(872, 471, 1.38F, ink, status);
-    button(skyButton, SkyPage, "Sky & daylight", solar_.enabled() ? "SOLAR" : "OPEN");
+    button(skyButton, SkyPage, "Sky & daylight", solar_.enabled() ? solar_.front() : "OPEN");
     canvas.rect({851, 554, 382, 1}, border);
-    canvas.text(856, 568, 1.16F, muted, "Session only    /    Tab changes page");
+    canvas.text(856, 568, 1.16F, muted, previewEffects_ ? "Local FX preview   /   Restore to exit" : "Presets set sky + layers   /   Local only");
 }
 
 void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::render::RenderBackendFrameStats& stats,
@@ -392,18 +539,30 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
         canvas.roundedRect(closeButton,3,recessed);
         canvas.text(closeButton.x+9,closeButton.y+8,1.22F,muted,"Esc");
         canvas.line(panel.x+15,panel.y+50,panel.x+panel.width-15,panel.y+50,border);
-        const bool weather = selected_ >= Rain;
-        const bool second = selected_ >= Occlusion && !weather;
-        canvas.rect(sceneTab, second || weather ? recessed : active);
+        const bool tuning = movementRow_ >= 0 || inspector_.visible();
+        if (preview_.enabled()) {
+            const auto tab = [&](UiRect r, bool on, const char* name) {
+                canvas.roundedRect(r,4,on ? active : surface);
+                canvas.text(r.x+12,r.y+13,1.25F,on ? iris : ink,name);
+            };
+            tab(movementButton,movementRow_>=0,"MOVEMENT");
+            tab(lightTab,inspector_.visible() && !inspector_.stats(),"LIGHTING");
+            tab(statsTab,inspector_.visible() && inspector_.stats(),"FRAME STATS");
+        }
+        const bool weather = !tuning && selected_ >= Rain;
+        const bool second = !tuning && selected_ >= Occlusion && !weather;
+        canvas.rect(sceneTab, second || weather || tuning ? recessed : active);
         canvas.rect(renderTab, second ? active : recessed);
-        canvas.text(sceneTab.x+15, sceneTab.y+8, 1.28F, second || weather ? muted : iris, "SCENE");
+        canvas.text(sceneTab.x+15, sceneTab.y+8, 1.28F, second || weather || tuning ? muted : iris, "SCENE");
         canvas.text(renderTab.x+15, renderTab.y+8, 1.28F, second ? iris : muted, "RENDER PIPELINE");
         if (weatherAvailable) {
             canvas.rect(weatherTab, weather ? active : recessed);
             canvas.text(weatherTab.x+15, weatherTab.y+8, 1.28F, weather ? iris : muted, "WEATHER");
         }
-        if (weather) {
-            drawWeather(canvas);
+        if (weather || tuning) {
+            if (inspector_.visible()) inspector_.draw(canvas,stats);
+            else if (tuning) drawMovement(canvas);
+            else drawWeather(canvas);
             canvas.appendToRenderFrame(frame);
             ui::fitInterfaceCanvas(frame,stats,firstRect,firstLine,firstText);
             return;
@@ -417,6 +576,10 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
                 if (row == Reflections) value = stats.screenReflectionsActive ? "Scene / on" : "Scene / off";
                 if (row == Bounce) value = stats.indirectLightingActive ? "Scene / on" : "Scene / off";
             }
+            if (!stats.linearHdrActive && values_[row]>=2 && (row==Taa || row==Reflections || row==Bounce))
+                value="Needs HDR";
+            if ((row==Compaction && values_[MultiDraw]==1) || (row==HiZ && values_[Culling]==1))
+                value="Blocked";
             if (row == HitZones && !canInspectActors) value = "Range / private";
 #ifndef NOVACORE_RENDER_HAS_DEBUG_VIEW
             if (row == Shader) value = "Lit only";
@@ -460,7 +623,8 @@ void DevConsole::draw(novacore::render::RenderFrameInfo& frame, const novacore::
             canvas.text(r.x+34,r.y+13,1.42F,ink,names[row]);
             const float valueX = r.x+r.width-125;
             canvas.roundedRect({valueX,r.y+8,116,24},2,surface);
-            canvas.text(valueX+8,r.y+15,1.15F,focus ? iris : muted,value);
+            if (counts[row]>1) canvas.text(valueX+4,r.y+15,1.06F,muted,"<");
+            canvas.text(valueX+21,r.y+15,1.04F,focus ? iris : muted,value);
         }
         const float footer = panel.y+panel.height-42;
         canvas.rect({panel.x+15,footer-5,panel.width-30,1},border);

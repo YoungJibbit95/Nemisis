@@ -555,6 +555,31 @@ void testVideoSettingsUseRenderedFrameContracts() {
 #if defined(NOVACORE_RENDER_HAS_ATMOSPHERIC_EFFECTS)
     authored.atmosphericEffects.emplace_back();
 #endif
+    {
+        using namespace nemisis::settings;
+        auto choice = video;
+        novacore::render::RendererCreateInfo startup;
+        auto preview = authored;
+        applyGraphicsPreset(choice, GraphicsPreset::Performance);
+        nemisis::render::applyVideoStartupSettings(startup, choice);
+        nemisis::render::applyVideoSettings(preview, choice, true, true, startup.linearHdr);
+        expect(startup.linearHdr && startup.linearHdrScale == .6F && preview.temporalResolve &&
+            !preview.directionalShadows.enabled && !preview.lighting.contactShadowsEnabled &&
+            preview.screenReflectionStrength == 0 && preview.indirectLightingStrength == 0,
+            "performance reduces pixel count and disables expensive lighting");
+        applyGraphicsPreset(choice, GraphicsPreset::Ultra);
+        choice.shadowDistanceMeters = 60;
+        nemisis::render::applyVideoStartupSettings(startup, choice);
+        nemisis::render::applyVideoSettings(preview, choice, true, true, startup.linearHdr);
+        expect(startup.linearHdrScale == 1.F && preview.directionalShadows.enabled &&
+            preview.directionalShadows.distance == 60.F && preview.directionalShadows.resolution == 2048 &&
+            preview.screenReflectionStrength > 0, "ultra supports a wider sun shadow radius");
+        applyGraphicsPreset(choice, GraphicsPreset::Default);
+        expect(choice == video, "default preset restores original rendering settings");
+        choice.hdrScalePercent = 50;
+        nemisis::render::applyVideoStartupSettings(startup, choice);
+        expect(!startup.linearHdr && startup.linearHdrScale == 1.F, "standard remains native");
+    }
     auto defaults = authored;
     nemisis::render::applyVideoSettings(defaults, video, true, true);
     expect(defaults.directionalShadows.enabled && defaults.directionalShadows.resolution == 256 &&

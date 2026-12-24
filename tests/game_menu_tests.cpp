@@ -40,6 +40,91 @@ void release(novacore::platform::InputActionMap& actions) {
     actions.update(snapshot);
 }
 
+void testMovementPreview() {
+    using namespace nemisis;
+    namespace keys = input::key_codes;
+    auto actions = input::createDefaultActionMap();
+    dev::DevConsole console;
+    const auto key = [&](std::uint16_t code) {
+        press(actions, code);
+        expect(console.update(actions, {}, false), "movement consumes navigation");
+        release(actions);
+    };
+    const auto click = [&](float x, float y, bool start = true) {
+        expect(console.update(actions, {x,y,true,true,start,false}, false), "movement owns drag");
+    };
+    movement::MovementTuning base;
+    base.gravity = -24;
+    console.setLocalMovement(&base);
+    key(keys::F2);
+    click(704, 81);
+    click(865, 190);
+    expect(console.localMovement(base).gravity == -36, "left bound");
+    click(1300, 237, false);
+    key(keys::Escape);
+    key(keys::F2);
+    click(865, 190, false);
+    expect(console.localMovement(base).gravity == -10, "clamped drag and close cancels capture");
+    key(keys::Down);
+    key(keys::Right);
+    expect(console.localMovement(base).jumpVelocity > base.jumpVelocity, "keyboard edits jump");
+    click(980, 520);
+    expect(console.localMovement(base).gravity == -24 &&
+           console.localMovement(base).jumpVelocity == base.jumpVelocity, "restore configured values");
+    key(keys::Tab);
+    novacore::render::RenderFrameInfo light;
+    console.apply(light,nullptr,nullptr,0);
+    click(1215,176);
+    console.apply(light,nullptr,nullptr,0);
+    expect(light.sky.exposure==3.F,"lighting slider reaches the extracted frame");
+    click(870,176);
+    light.sky.exposure=.77F;
+    console.apply(light,nullptr,nullptr,0);
+    expect(light.sky.exposure==.77F,"clearing override follows live scene");
+    key(keys::Tab);
+    console.apply(light,nullptr,nullptr,0);
+    expect(light.cpuTimingEnabled && light.gpuTimingEnabled,"stats request timings");
+    key(keys::Tab);
+    key(keys::Tab);
+#ifdef NOVACORE_RENDER_HAS_SURFACE_WEATHER
+    key(keys::Tab);
+#endif
+    key(keys::Tab);
+    key(keys::Right);
+    expect(console.localMovement(base).gravity == -23.5F, "Tab reaches movement from scene");
+    console.setLocalMovement(nullptr);
+    expect(console.localMovement(base).gravity == -24, "leaving local play clears movement edits");
+}
+
+void testDeveloperRenderModes() {
+    using namespace nemisis;
+    auto actions=input::createDefaultActionMap();
+    dev::DevConsole console;
+    press(actions,input::key_codes::F2);
+    expect(console.update(actions,{},false),"F2 opens");
+    release(actions);
+    const auto click = [&](float x,float y) { expect(console.update(actions,{x,y,true,true,true,false},false),"F2 click"); };
+    novacore::render::RenderFrameInfo frame;
+#ifdef NOVACORE_RENDER_HAS_PBR_INSPECTION
+    for(int i=0;i<5;++i) click(1190,219);
+    console.apply(frame,nullptr,nullptr,0);
+    expect(frame.debugView==novacore::render::RenderDebugView::Occlusion,"PBR material inspection");
+#endif
+    click(1080,135);
+    for(int i=0;i<8;++i) for(int j=0;j<2;++j) click(1190,170.F+i*44.F);
+    console.apply(frame,nullptr,nullptr,0);
+    expect(frame.gtaoStrength>0 && frame.screenReflectionStrength>0 && frame.indirectLightingStrength>0 &&
+           frame.temporalResolve && frame.gpuDrivenMeshes && frame.gpuMeshHiZ &&
+           frame.gpuMeshMultiDraw && frame.gpuMeshCompaction,"render overrides can enable disabled scene features");
+    click(1118,434);
+    console.apply(frame,nullptr,nullptr,0);
+    expect(!frame.gpuMeshMultiDraw && !frame.gpuMeshCompaction,"disabled multi-draw blocks compaction");
+    click(1190,520);
+    frame={};
+    console.apply(frame,nullptr,nullptr,0);
+    expect(!frame.temporalResolve && frame.gtaoStrength==0 && !frame.gpuDrivenMeshes,"restore frame defaults");
+}
+
 void testDeveloperWeather() {
     using namespace nemisis;
     namespace keys = input::key_codes;
@@ -167,6 +252,29 @@ void testDeveloperWeather() {
     levels(2);
     console.applySky(frame);
     expect(frame.sky.cloudSeconds == freeze, "freeze stops cloud transport");
+    pointer(1170, 312);
+    expect(levels().snowCover > .9F, "new fronts take effect even with the clock frozen");
+    pointer(1060, 565);
+    pointer(765, 210, false, false);
+    levels();
+    frame = {};
+    console.applySky(frame);
+    console.draw(frame, {}, false, false);
+    expect(shows("00:00") && frame.resetTemporalHistory, "clock drag clamps outside its track");
+
+    pointer(1170, 133);
+    pointer(1180, 380);
+    expect(console.previewEffects() && levels().rainFilm > .9F, "rain preset replaces manual and frozen settings");
+    const auto skyOnly = console.advanceWeather(1, {}, dev::SurfaceStatus::NoReceivers);
+    frame = {};
+    console.applySky(frame);
+    expect(skyOnly.rainFilm == 0 && frame.sky.dynamicDaylight, "local sky works without exposed surfaces");
+    pointer(932, 427);
+    expect(!console.previewEffects() && levels().rainFilm == .25F, "restore returns to authored config");
+    pointer(980, 426);
+    expect(levels().snowCover > .9F, "snow preset applies both layers and sky");
+    frame = {};
+    console.applySky(frame);
     const auto match = console.advanceWeather(0, {.25F,.7F}, dev::SurfaceStatus::Match);
     frame = {};
     frame.worldMeshes.resize(1);
@@ -919,6 +1027,19 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
         shows("Linear HDR   1536 x 864"), "native selection keeps the actual startup resolution visible");
     click(430, 372);
     expect(settings.video.worldQuality == settings::WorldQuality::Standard, "the standard path remains selectable");
+    click(430, 414);
+    expect(shows("Performance") && settings.video.hdrScalePercent == 60 &&
+        settings.video.reducedMotion && settings.video.frustumCullingEnabled,
+        "performance saves 60 percent scale and preserves accessibility");
+    click(430, 414);
+    click(430, 414);
+    expect(shows("Ultra") && settings.video.shadowResolution == 2048 &&
+        settings.video.materialAnisotropy == 16 && settings.video.hdrScalePercent == 0,
+        "ultra restores full resolution and higher filtering");
+    click(430, 456);
+    click(430, 498);
+    expect(shows("Custom") && settings.video.hdrScalePercent == 50 && settings.video.shadowDistanceMeters == 15,
+        "manual overrides identify a custom configuration");
     click(1120, 205);
     expect(menu.selectedIndex() == 7 && shows("GAME PREFERENCES"), "video back returns to preferences");
 }
@@ -1395,7 +1516,9 @@ static void testLocalBrowser() {
 
 int main() {
     testLocalBrowser();
+    testDeveloperRenderModes();
     testDeveloperWeather();
+    testMovementPreview();
     testLobbyParty();
     testTrainingPauseReturnsToTheLoadedRange();
     testTrainingPauseRoutesAndFocus();

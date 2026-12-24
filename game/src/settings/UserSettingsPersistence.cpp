@@ -146,6 +146,8 @@ std::string serializeUserSettingsSnapshot(const UserSettingsSnapshot& snapshot) 
     stream << "    \"menu_safe_area\": " << snapshot.settings.video.menuSafeArea << ",\n";
     stream << "    \"bloom_enabled\": " << boolText(snapshot.settings.video.bloomEnabled) << ",\n";
     stream << "    \"shadow_method\": " << quoted(shadowMethodId(snapshot.settings.video.shadowMethod)) << ",\n";
+    stream << "    \"hdr_scale_percent\": " << snapshot.settings.video.hdrScalePercent << ",\n";
+    stream << "    \"shadow_distance_m\": " << snapshot.settings.video.shadowDistanceMeters << ",\n";
     stream << "    \"shadow_resolution\": " << snapshot.settings.video.shadowResolution << ",\n";
     stream << "    \"fxaa_enabled\": " << boolText(snapshot.settings.video.fxaaEnabled) << ",\n";
     stream << "    \"gtao_enabled\": " << boolText(snapshot.settings.video.gtaoEnabled) << ",\n";
