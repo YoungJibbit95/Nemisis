@@ -3,6 +3,8 @@
 #include "FacilityMatchCodec.hpp"
 #include "MatchCommandQueue.hpp"
 #include "LobbyPresence.hpp"
+#include "PrivateMatch.hpp"
+#include "nemisis/net/LocalServers.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -85,13 +87,16 @@ struct RoundStats {
 
 class HostedRound {
 public:
-    HostedRound(Socket& socket, MatchArena& arena, const MatchRules& rules, bool diagnostic)
-        : socket_(socket), arena_(arena), peers_(rules.teamSize * 2), diagnostic_(diagnostic) {
+    HostedRound(Socket& socket, MatchArena& arena, const MatchRules& rules, bool diagnostic,
+                unsigned bots, local::Advertisement& listing, const std::string& id)
+        : socket_(socket), arena_(arena), peers_(rules.teamSize * 2), diagnostic_(diagnostic),
+          humanCount_(rules.teamSize * 2 - bots), listing_(listing), id_(id) {
         arena_.clearRewindHistory();
         frame_.rules = rules;
         frame_.layoutFingerprint = arena_.layoutFingerprint();
         frame_.remaining = rules.durationTicks;
         for (unsigned i = 0; i < peers_.size(); ++i) arena_.spawn(frame_.players[i], i);
+        if (bots) bots_ = std::make_unique<MatchBots>(arena_, frame_);
     }
 
     void run() {
@@ -116,12 +121,23 @@ public:
                 }
             }
             if (frame_.phase == MatchPhase::Waiting &&
-                std::ranges::all_of(peers_, [](const Peer& peer) { return peer.token != 0 && peer.ready; })) {
+                std::ranges::all_of(std::span(peers_).first(humanCount_), [](const Peer& peer) { return peer.token != 0 && peer.ready; })) {
                 frame_.phase = MatchPhase::Playing;
                 if (diagnostic_) std::cout << "MATCH_ROSTER team0=" << peers_.size() / 2 << " team1=" << peers_.size() / 2
                     << " ready=" << peers_.size() << std::endl;
             }
 
+            if (!id_.empty() && (pulses % 30 == 0 || lastPhase_ != frame_.phase)) {
+                lastPhase_ = frame_.phase;
+                const auto& r = frame_.rules;
+                const auto humans = std::ranges::count_if(peers_, [](const Peer& p) { return p.token != 0; });
+                const auto state = frame_.phase == MatchPhase::Waiting ? "waiting" :
+                    frame_.phase == MatchPhase::Playing ? "playing" : "finished";
+                if (!listing_.update({id_, std::string(matchMapName(r.map)), modeName(r.mode), state,
+                        socket_.port(), r.teamSize, r.scoreLimit, r.durationTicks / 60,
+                        static_cast<unsigned>(peers_.size()) - humanCount_, static_cast<unsigned>(humans),
+                        (frame_.remaining + 59) / 60})) return;
+            }
             const bool simulated = frame_.phase == MatchPhase::Playing;
             if (simulated) simulate();
             const unsigned interval = frame_.phase == MatchPhase::Waiting ? 15U :
@@ -186,7 +202,7 @@ private:
         if (challenge == challenges_.end() || challenge->expires <= now ||
             decodeMatchAccept(bytes, frame_.layoutFingerprint != 0) != challenge->token) return;
         const auto vacant = std::ranges::find(peers_, std::uint64_t{0}, &Peer::token);
-        if (vacant == peers_.end()) return;
+        if (vacant == peers_.end() || vacant - peers_.begin() >= humanCount_) return;
         vacant->endpoint = source;
         vacant->token = challenge->token;
         vacant->lastSeen = now;
@@ -196,7 +212,15 @@ private:
     void simulate() {
         std::array<MatchInput, maxMatchPlayers> inputs{};
         for (unsigned i = 0; i < peers_.size(); ++i) {
-            inputs[i] = peers_[i].inputs.takeNext(frame_.players[i].acknowledged);
+            if (i < humanCount_) {
+                inputs[i] = peers_[i].inputs.takeNext(frame_.players[i].acknowledged);
+            } else {
+                // Bots occupy the trailing seats and never acquire network tokens.
+                auto command = bots_->botInput(i);
+                sanitizeMatchCommand(command);
+                command.tick = frame_.tick + 1;
+                inputs[i] = {command, frame_.tick};
+            }
         }
         const auto events = advanceMatch(arena_, frame_, std::span(inputs).first(peers_.size()));
         if (!diagnostic_) return;
@@ -225,7 +249,7 @@ private:
             static_assert(maxMatchPlayers <= 16);
             ++presenceSequence_;
             for (unsigned i = 0; i < peers_.size(); ++i)
-                if (peers_[i].token) admitted |= static_cast<std::uint16_t>(1U << i);
+                if (i >= humanCount_ || peers_[i].token) admitted |= static_cast<std::uint16_t>(1U << i);
         }
         for (unsigned i = 0; i < peers_.size(); ++i) {
             if (!peers_[i].token) continue;
@@ -250,24 +274,38 @@ private:
     std::uint64_t presenceSequence_ = 0;
     RoundStats stats_;
     bool diagnostic_;
+    unsigned humanCount_;
+    local::Advertisement& listing_;
+    const std::string& id_;
+    MatchPhase lastPhase_ = MatchPhase::Waiting;
+    std::unique_ptr<MatchBots> bots_;
 };
 }
 
-int runFacilityMatchServer(Endpoint bind, std::span<const MatchRules> rotation, bool singleRound) {
+int runFacilityMatchServer(Endpoint bind, std::span<const MatchRules> rotation, bool singleRound, unsigned bots) {
+    const bool loopback = bind == Endpoint::loopback(bind.port);
+    if (bots && !loopback) throw std::invalid_argument("Local bots require 127.0.0.1");
     if (rotation.empty()) throw std::invalid_argument("Empty match rotation");
     std::map<MatchMap, MatchArena> arenas;
     for (const auto& rules : rotation) {
         if (!validMatchRules(rules)) throw std::invalid_argument("Invalid match rules");
+        if (bots >= 2 * rules.teamSize) throw std::invalid_argument("Reserve at least one human seat per round");
         const auto entry = arenas.try_emplace(rules.map, rules.map).first;
         if (!entry->second.supports(rules))
             throw std::invalid_argument("Unsupported mode or team size for " + std::string(matchMapName(rules.map)));
     }
     Socket socket(bind);
+    std::string id;
+    if (loopback && !singleRound) {
+        std::random_device random;
+        for (int i = 0; i < 32; ++i) id += "0123456789abcdef"[random() % 16];
+    }
+    local::Advertisement listing(id);
     std::cout << "MATCH_LISTEN " << socket.port() << std::endl;
     do {
         for (const auto& rules : rotation) {
-            HostedRound(socket, arenas.at(rules.map), rules, singleRound).run();
-            if (singleRound) return 0;
+            HostedRound(socket, arenas.at(rules.map), rules, singleRound, bots, listing, id).run();
+            if (singleRound || listing.stopped) return 0;
         }
     } while (true);
 }
