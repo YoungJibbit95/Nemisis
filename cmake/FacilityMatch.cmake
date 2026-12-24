@@ -39,6 +39,9 @@ target_link_libraries(nemisis_game PRIVATE nemisis_match)
 add_executable(nemisis_match_server game/src/net/MatchServerMain.cpp)
 target_link_libraries(nemisis_match_server PRIVATE nemisis_match)
 nemisis_copy_mingw_runtime(nemisis_match_server)
+if(TARGET nemisis_latest_dev)
+    add_dependencies(nemisis_latest_dev nemisis_match_server)
+endif()
 
 # CLion/CTest may use the build directory as their working directory.
 # Ship only the four gameplay files needed by these two dedicated-server maps.

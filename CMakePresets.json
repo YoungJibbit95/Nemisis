@@ -173,7 +173,7 @@
     {
       "name": "playtest-vulkan",
       "configurePreset": "playtest-vulkan",
-      "targets": ["nemisis_game"]
+      "targets": ["nemisis_game", "nemisis_match_server"]
     },
     {
       "name": "local-debug-no-deps",

@@ -4,6 +4,16 @@
 
 The map count reflects the files in the local checkout.
 
+On a Mac with the project dependencies installed, run these commands from the Nemisis checkout. Keep the matching NovaCore checkout next to it. The playtest build preset includes the dedicated server.
+
+```sh
+cmake --preset playtest-vulkan
+cmake --build --preset playtest-vulkan
+open ./LocalMatch.app
+```
+
+If you use an existing custom build folder, run `python3 tools/launch_local_match.py --bin /path/to/build` instead.
+
 **Aurelia with bots** – Choose **Aurelia → Team Deathmatch → 2 per team → 3 bots → Host + play**. Confirm the map in the game. For a duel choose one bot. The first import of the city can take longer. Server and client must use the same map, collision data and assets. After saving a map in Studio, restart the server to reload it. Aurelia Relief Study is a separate solo map.
 
 1. Build **nemisis_match_server** and **nemisis_game** from the same revision. Install Python 3.10 or later. No Node or Tk installation is required.

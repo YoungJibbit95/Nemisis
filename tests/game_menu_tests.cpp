@@ -418,6 +418,13 @@ void testPrototypeSelection() {
     expect(!menu.aureliaSelected() && menu.consumePrivateMatchRequest() && menu.prototypePreview(),
         "private match clears Aurelia and selects its match map");
     menu.selectAurelia();
+    nemisis::dev::GreyboxWorld city;
+    city.authored = true;
+    city.id = "aurelia-study";
+    menu.setMatchWorld(city);
+    menu.showOuterFacility();
+    expect(menu.aureliaSelected() && menu.screenName() == "Aurelia" && !menu.prototypePreview(),
+           "server deployment names the authored world without copying it into a prototype");
     menu.setMatchWorld({});
     expect(!menu.aureliaSelected(), "server map selection clears Aurelia");
     menu.selectPrototype(&nemisis::dev::kPrototypeMaps.back());
