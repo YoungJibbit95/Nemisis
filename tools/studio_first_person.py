@@ -7,7 +7,8 @@ import shutil
 def prepare(root):
     source = root / "build/playtest-vulkan/project-fps-candidate"
     folder = root / "build/studio-fpv46"
-    assets = json.loads((root / "configs/assets/nemisis_assets.json").read_text(encoding="utf-8-sig"))
+    catalog = root / "configs/assets/nemisis_assets.json"
+    assets = json.loads(catalog.read_text(encoding="utf-8-sig"))
     folder.mkdir(parents=True, exist_ok=True)
     records = {row["id"]: row for row in assets["assets"]}
     for key, name in (("chr_project_male1", "arms_ready"), ("wpn_project_rifle_m4a1", "rifle_ready")):
@@ -31,7 +32,20 @@ def prepare(root):
                 if not dest.exists() or dest.stat().st_mtime_ns != image.stat().st_mtime_ns:
                     dest.parent.mkdir(exist_ok=True)
                     shutil.copy2(image, dest)
-    (folder / "assets.json").write_text(json.dumps(assets, indent=2), encoding="utf-8")
+    # Studio resolves the optional atlas next to the manifest by basename.
+    atlas = catalog.with_suffix(".thumbnails")
+    if atlas.is_file():
+        alias = folder / "assets.thumbnails"
+        if not alias.is_file() or alias.read_bytes() != atlas.read_bytes():
+            shutil.copy2(atlas, alias)
+    encoded = json.dumps(assets, indent=2)
+    (folder / "assets.json").write_text(encoded, encoding="utf-8")
+    # Also serve installed Studio shortcuts, which use the project catalog.
+    shared = root / "build/studio-first-person"
+    shared.mkdir(parents=True, exist_ok=True)
+    (shared / "assets.json").write_text(encoded, encoding="utf-8")
+    if atlas.is_file():
+        shutil.copy2(atlas, shared / "assets.thumbnails")
 
 
 if __name__ == "__main__":

@@ -67,7 +67,21 @@ def native_room(editor,game,out):
     def edit(wid):
         press_widget(wid,log,"construction-menu")
         press_widget(wid,log,"construction-room")
+        # Let the popup release mouse capture before sending the first
+        # button edge. X11 can otherwise deliver move and down in one frame.
+        def room_ready():
+            controls=latest_widgets(log)
+            return "construction-menu" in controls and controls.get("placement-menu")
+        toolbar=wait_for(room_ready)
+        xdo("mousemove","--window",wid,*start)
+        time.sleep(0.5)
         click(wid,*start)
+        # The room readout between Construction and Placement expands
+        # when the first corner is set. Check the transition, not pixel values.
+        def corner_set():
+            placement=room_ready()
+            return placement and placement[0]>toolbar[0]
+        wait_for(corner_set)
         xdo("mousemove","--window",wid,*end)
         time.sleep(0.5)
         snapshot(wid,out/"room-preview.png")
