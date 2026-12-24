@@ -32,6 +32,15 @@ class LandscapeCatalog(unittest.TestCase):
                     self.assertTrue(component and component.strip() == component)
                     self.assertNotIn("##", component)
 
+    def test_object_groups(self):
+        for record in self.records:
+            with self.subTest(asset=record["id"]):
+                labels = [tag[7:] for tag in record["tags"] if tag.startswith("object:")]
+                self.assertEqual(len(labels), 1)
+                self.assertRegex(labels[0], r"^[A-Z][a-z]+(?: [a-z]+)*$")
+                if "hedge" in record["tags"]:
+                    self.assertEqual(labels, ["Hedges"])
+
     def test_pack_identity(self):
         seen = set()
         for entry in self.records:
