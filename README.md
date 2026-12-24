@@ -2,13 +2,40 @@
 
 A first-person arena shooter built around chained movement, precise gunplay and team matches.
 
-[Playtest](#getting-started) · [Local matches](docs/HOSTING.md) · [Handbook](docs/wiki/Home.md) · [Roadmap](docs/recovery/ROADMAP.md) · [NovaCore](https://github.com/YoungJibbit95/Novacore-Engine)
+[Playtest](#getting-started) · [Host a match](docs/HOSTING.md) · [Handbook](docs/wiki/Home.md) · [Nemisis Wiki](https://github.com/YoungJibbit95/Nemisis/wiki) · [NovaCore Wiki](https://github.com/YoungJibbit95/Novacore-Engine/wiki)
 
-<a href="docs/screenshots/nysa-lab.webp"><img src="docs/screenshots/nysa-lab.webp" alt="The M4 service rifle facing the sample lab on Nysa-3" width="100%"></a>
+<a href="docs/screenshots/aurelia-loggia-ultra.png"><img src="docs/screenshots/aurelia-loggia-ultra.png" alt="The market stalls beneath the arches of the Aurelia loggia" width="100%"></a>
 
-<sub>Nysa-3 · Sample Lab  /  First-person development build</sub>
+<sub><strong>Aurelia · Market loggia</strong> &nbsp; / &nbsp; Vulkan · Ultra · Native 1920 × 1080 · Temporal AA · 16× anisotropic filtering · 2048² sun shadows</sub>
 
 <a href="https://github.com/YoungJibbit95/Nemisis/actions/workflows/ci.yml"><img alt="Headless CI" src="https://github.com/YoungJibbit95/Nemisis/actions/workflows/ci.yml/badge.svg"></a> <a href="https://github.com/YoungJibbit95/Nemisis/actions/workflows/physics.yml"><img alt="Dev Range physics workflow" src="https://github.com/YoungJibbit95/Nemisis/actions/workflows/physics.yml/badge.svg"></a>
+
+## From the market to the lake
+
+<table>
+<tr><td width="50%"><a href="docs/screenshots/aurelia-market-ultra.png"><img src="docs/screenshots/aurelia-market-ultra.png" alt="A fruit cart between the plaster walls and limestone columns of the market" width="100%"></a></td><td width="50%"><a href="docs/screenshots/aurelia-bridge-ultra.png"><img src="docs/screenshots/aurelia-bridge-ultra.png" alt="Ironwork and lanterns on the bridge through Aurelia park" width="100%"></a></td></tr>
+<tr><td>Mercato · 10:30</td><td>Park bridge · 15:30</td></tr>
+</table>
+
+The three scenes above use the in-engine survey camera with the HUD hidden. The 1536 MiB texture budget kept every visible material resident in these captures.
+
+Follow the arcade past the stalls, then step out into the park. The pillars break up sightlines at the market. By the lake, reeds and willow branches frame a longer view across the water.
+
+<table>
+<tr><td width="50%"><a href="docs/screenshots/aurelia-lake.webp"><img src="docs/screenshots/aurelia-lake.webp" alt="Looking across the lake beneath a willow in Aurelia" width="100%"></a></td><td width="50%"><a href="docs/screenshots/studio-aurelia.png"><img src="docs/screenshots/studio-aurelia.png" alt="The market fountain and striped stalls in the NovaCore Studio viewport, with hierarchy and asset drawer" width="100%"></a></td></tr>
+<tr><td><strong>In play</strong> · Lakeside path</td><td><strong>In Studio</strong> · Market square</td></tr>
+</table>
+
+[Explore Aurelia in Studio](docs/wiki/Aurelia-and-Studio.md) · [Launch the editor](docs/NOVACORE_STUDIO_LAUNCHER.md) · [First-person editing](docs/wiki/Movement-and-Weapons.md) · [Graphics & F2](docs/wiki/Graphics-and-Diagnostics.md)
+
+## Nysa-3 · Sample Lab
+
+<table>
+<tr><td width="50%"><a href="docs/screenshots/nysa-lab.webp"><img src="docs/screenshots/nysa-lab.webp" alt="Approaching the Sample Lab with the M4 held at the ready" width="100%"></a></td><td width="50%"><a href="docs/screenshots/nysa-vesper.png"><img src="docs/screenshots/nysa-vesper.png" alt="Looking down the Vesper sights into the Sample Lab doorway" width="100%"></a></td></tr>
+<tr><td><strong>M4 Service Rifle</strong> · Approach</td><td><strong>Vesper</strong> · Aiming down sights</td></tr>
+</table>
+
+**Play locally on Windows.** After building the client and server, open [LocalMatch.cmd](LocalMatch.cmd) and choose **Host + Play**. For a running host, open **Modes → Local Servers** and select **Join**. See [hosting](docs/HOSTING.md) for other connection methods.
 
 ## The game
 
@@ -27,17 +54,6 @@ A first-person arena shooter built around chained movement, precise gunplay and 
 
 
 <br>
-
-## Development preview
-
-<table>
-<tr><td width="50%"><a href="docs/screenshots/aurelia-loggia.webp"><img src="docs/screenshots/aurelia-loggia.webp" alt="Sunlight under the arches of the Aurelia market" width="100%"></a></td><td width="50%"><a href="docs/screenshots/aurelia-lake.webp"><img src="docs/screenshots/aurelia-lake.webp" alt="Aurelia park lake framed by willow branches" width="100%"></a></td></tr>
-<tr><td>Aurelia · The loggia</td><td>Aurelia · Lakeside path</td></tr>
-</table>
-
-The market uses short sightlines and covered walkways. Across the park, open water and dense planting put foliage, reflections and distant silhouettes in the same frame. These are Vulkan captures from development builds. The debug overlay is visible in the park study.
-
-**Play locally on Windows.** After building the client and server, open [LocalMatch.cmd](LocalMatch.cmd) and choose **Host + Play**. For a running host, open **Modes → Local Servers** and select **Join**. See [hosting](docs/HOSTING.md) for other connection methods.
 
 <details>
 <summary>Earlier menu and Outer Facility prototype</summary>
