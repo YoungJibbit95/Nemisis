@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nemisis · Local Match</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor">
+        <path d="M3 27V5h5l15 15V5h6v22h-5L9 12v15Z"/><path d="M12 5h8v8Z" opacity=".55"/>
+      </svg></span>
+      <div><p>NEMISIS</p><h1>Local Match</h1></div>
+    </div>
+    <div class="header-actions">
+      <span id="local-count" class="signal" aria-live="polite">Connecting</span>
+      <button id="open-game" class="button secondary" type="button">Launch game <span aria-hidden="true">↗</span></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel maps" aria-labelledby="maps-heading">
+      <header class="panel-heading"><h2 id="maps-heading">Map browser</h2><span id="map-count" class="muted"></span></header>
+      <label class="sr-only" for="map-search">Search maps</label>
+      <input id="map-search" type="search" placeholder="Search maps" autocomplete="off">
+      <div id="map-list" class="map-list"></div>
+      <button id="play-map" class="button secondary" type="button" disabled>Play selected map</button>
+    </section>
+
+    <section class="panel dashboard" aria-labelledby="dashboard-heading">
+      <header class="map-hero" aria-label="Selected map">
+        <div class="radar" aria-hidden="true"></div>
+        <img id="map-preview" alt="" hidden>
+        <p id="map-category" class="eyebrow"></p>
+        <h2 id="map-title">Choose a map</h2>
+      </header>
+      <header class="panel-heading telemetry-heading">
+        <div><h2 id="dashboard-heading">Server dashboard</h2><p id="current-server" class="muted">Select a local server</p></div>
+        <span id="phase" class="pill" hidden></span>
+      </header>
+      <div class="tabs" role="group" aria-label="Server data">
+        <button id="show-stats" class="tab" type="button" aria-pressed="true" aria-controls="statistics">Statistics</button>
+        <button id="show-console" class="tab" type="button" aria-pressed="false" aria-controls="console">Server console</button>
+      </div>
+      <div id="statistics">
+        <div class="metrics">
+          <div class="metric"><span>Players</span><strong id="players">—</strong></div>
+          <div class="metric"><span>Bots</span><strong id="bots">—</strong></div>
+          <div class="metric"><span>Round clock</span><strong id="round-clock">—</strong></div>
+        </div>
+        <div class="chart">
+          <div class="chart-heading"><h3 id="chart-title">Seat occupancy</h3><span class="muted" id="chart-range">Last 45 s</span></div>
+          <canvas id="history" role="img" aria-label="Recent human and bot seat occupancy"></canvas>
+          <div class="legend"><span>Humans</span><span>Bots</span></div>
+        </div>
+        <div class="round">
+          <h3>Last completed round</h3>
+          <p id="round-placeholder" class="muted">Round results appear after a match completes.</p>
+          <dl id="round-stats" hidden>
+            <div><dt>Points</dt><dd id="round-score"></dd></div>
+            <div><dt>Hits</dt><dd id="round-hits"></dd></div>
+            <div><dt>Tick p95</dt><dd id="round-p95"></dd></div>
+            <div><dt>Datagrams sent</dt><dd id="round-datagrams"></dd></div>
+          </dl>
+          <div id="scores" hidden></div>
+        </div>
+      </div>
+      <pre id="console" class="console" tabindex="0" aria-label="Server console output" hidden></pre>
+    </section>
+
+    <div class="sidebar">
+      <section class="panel create" aria-labelledby="create-heading">
+        <header class="panel-heading"><h2 id="create-heading">Create a server</h2></header>
+        <p id="solo-note" class="muted" hidden>Open this map directly in the game. Choose a map marked Server to host a match.</p>
+        <button class="button primary" id="solo-play" type="button" hidden>Start playtest</button>
+        <fieldset id="setup" disabled>
+          <legend class="sr-only">Match settings</legend>
+          <div class="settings">
+            <label class="wide">Mode<select id="mode"></select></label>
+            <label>Team size<select id="team"></select></label>
+            <label>Bots<select id="bot-count"></select></label>
+            <label>Score limit<input id="score" type="number" min="1" max="10000" value="10" required></label>
+            <label>Time (sec)<input id="seconds" type="number" min="1" max="3600" value="180" required></label>
+          </div>
+          <p id="seats" class="muted"></p>
+          <div class="host-buttons">
+            <button id="host" class="button primary" type="button">Host + play</button>
+            <button id="start" class="button secondary" type="button">Start server</button>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="panel servers" aria-labelledby="servers-heading">
+        <header class="panel-heading"><h2 id="servers-heading">Local servers</h2></header>
+        <div id="server-list" class="server-list"></div>
+        <div class="server-actions">
+          <button id="join" class="button primary" type="button" disabled>Join selected</button>
+          <button id="stop" class="button secondary" type="button" disabled>Stop server</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <p id="status" role="status">Servers also appear in the game under Modes → Local Servers.</p>
+    <button id="close" type="button" class="text-button">Close launcher</button>
+  </footer>
+</body>
+</html>

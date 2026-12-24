@@ -1,6 +1,25 @@
-# Local matches on Windows
+# Nemisis Local Match
 
-Build the **nemisis_match_server** and **nemisis_game** targets in the same checkout. Double-click **LocalMatch.cmd** in the project root. Choose **Create** to leave a server running, or **Host + play** to start a client too. The launcher checks common CLion output folders. For a custom build use the executable directory explicitly.
+![Electron window after a local 2v2 round, with player and bot occupancy and per-seat results](../docs/recovery/visual/private-match/local-match-desktop.png)
+
+The map count reflects the files in the local checkout.
+
+1. Build **nemisis_match_server** and **nemisis_game** from the same revision. Install Python 3.10 or later. No Node or Tk installation is required.
+2. Open **LocalMatch.cmd** on Windows or **LocalMatch.app** on macOS from the project checkout. The first launch downloads Electron 45.8.2 from the Electron GitHub release, verifies its SHA-256 digest and unpacks it in your user cache. Allow a minute for the initial download. Subsequent launches use that copy offline. The dashboard opens in its own Electron window. For nonstandard builds, use `LocalMatch.cmd -Bin "build/playtest-vulkan"` or `python3 tools/launch_local_match.py --bin /path/to/build`.
+3. Pick a map from the browser. Solo prototypes and local playtests use **Start playtest**. For a server map, choose the mode, team size and bot count. **Host + play** starts the dedicated server and opens the game in that match. **Start server** leaves it ready in the list. Use **Join selected**, or **Launch game** and choose the server from **Modes → Local Servers** in the game.
+4. Select a server and click **Stop server** when finished. Closing the launcher leaves servers running.
+
+The OS assigns the server's UDP port. The launcher and the game share the same loopback server listings. On Windows they live under `%LOCALAPPDATA%\Nemisis\LocalServers` and on macOS under `~/Nemisis/LocalServers`. Listings expire after four seconds without a heartbeat. Servers bind to IPv4 loopback, so both clients must run on the same machine and use the same local account. Launcher-created server logs are in the adjacent `LocalMatchLogs` folder.
+
+All four server maps support Duel (1v1). In Team Deathmatch, Outer Facility and Dev Range allow 1 through 6 seats per team, Helion allows 2 or 6 and Nysa-3 allows 2. Bots occupy seats that would otherwise wait for humans. A 2v2 with three bots waits for one human to confirm the map. Busy or full servers reopen their lobbies after the round.
+
+The browser includes both built-in arenas, seven stock prototype maps and the map files in `configs/maps`. Isometric previews use static map solids and a gold spawn marker. They omit dynamic props and may simplify large layouts. Relaunch the app to pick up newly added files. The match server does not expose a bot difficulty setting.
+
+The middle panel charts the selected server's recent human and bot occupancy from its heartbeat. For servers started by this app, it also shows the server console and the last round's points, hits, p95 tick work and datagrams after a round completes.
+
+### Command line
+
+Windows retains the PowerShell launcher and the `-Action`, `-Bin` and match switches.
 
 ```powershell
 .\LocalMatch.cmd -Action Start -Bin ".\cmake-build-release" -Map helion -Mode tdm -Team 2 -Bots 3 -Port 27120 -Score 20 -Seconds 300
@@ -9,8 +28,17 @@ Build the **nemisis_match_server** and **nemisis_game** targets in the same chec
 .\LocalMatch.cmd -Action Stop -Port 27120
 ```
 
-The same options work with `tools\LocalMatch.ps1`. For a normal CLion launch open **Game Modes → Local Servers**, select a **JOIN** row and click or press Enter. Rows show the map, UDP port, players (P), bots (B), team size and status. Select a row to see rules and time. The old direct shortcut still targets port 27015. A run configuration can also pass `--join-local=27120` to the game.
+The command-line actions default to port 27015. Pass `-Port 0` to **Start** or **Host** to ask the OS for a free port, then use the printed value for a scripted **Join** or **Stop**. A direct game run can also take `--join-local=27120`.
 
-All four maps support Duel with one player per team. In TDM, Outer Facility and Dev Range allow 1 through 6 per team, Helion allows 2 or 6 and Nysa allows 2. Bots occupy the last seats. A 2v2 with three bots starts as soon as the single human confirms the map. With two bots it waits for two humans. Playing and full rounds reject late admission. After a round the server reopens its lobby.
+On macOS, the same arguments work with `python3 tools/launch_local_match.py`. The app bundle is the launch shortcut for this checkout; keep it beside `tools` and `configs`. Its game and server targets must be native macOS builds.
 
-For direct CLion server launches, use e.g. `--bind=127.0.0.1 --match-server=27120 --round=helion,tdm,2,20,300 --match-bots=3`. Use the project root as working directory. Repeated rounds must each leave a human seat. All local launcher traffic uses IPv4 loopback. Servers advertise status to the current Windows user in `%LOCALAPPDATA%\Nemisis\LocalServers`. Listings expire after four seconds without a heartbeat. Use **Stop** before closing the session. Leaving the menu open is optional.
+### Verification
+
+Run the following commands from the checkout, substituting your actual build folder.
+
+~~~sh
+python3 tools/launch_local_match.py --install
+python3 tests/local_match_launcher_test.py --bin build/playtest-vulkan
+~~~
+
+The smoke test checks two local servers, automatic ports, a headless UDP match, round data, map previews and API access. It checks graphical launch arguments without opening the game. To verify the desktop path, open Local Match, choose Dev Range, Team Deathmatch, 2v2 and three bots. Start a server, check the listing, join, finish a round and check the per-slot chart. Then stop your server.

@@ -1,0 +1,9 @@
+{
+  "name": "nemisis-local-match",
+  "productName": "Nemisis Local Match",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": { "start": "electron ." },
+  "devDependencies": { "electron": "45.8.2" }
+}

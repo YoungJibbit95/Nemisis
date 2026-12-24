@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+root="$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)"
+
+# Finder does not inherit the user's interactive shell PATH.
+for python in /Library/Frameworks/Python.framework/Versions/Current/bin/python3 \
+              /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+    if [ -x "$python" ] && "$python" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+        if "$python" -Es -B "$root/tools/launch_local_match.py"; then
+            exit 0
+        fi
+        /usr/bin/osascript -e 'display alert "Nemisis Local Match" message "Local Match could not open. Keep the app in the Nemisis checkout and see tools/LocalMatch.md." as critical'
+        exit 1
+    fi
+done
+
+/usr/bin/osascript -e 'display alert "Nemisis Local Match" message "Install Python 3.10 or later, then reopen LocalMatch.app." as critical'
+exit 1
