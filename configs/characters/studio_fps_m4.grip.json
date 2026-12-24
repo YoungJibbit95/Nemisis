@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "characterAsset": "chr_project_male1",
+  "weaponAsset": "wpn_project_rifle_m4a1",
+  "handJoint": "socket_rifle_ready",
+  "weaponSocket": "socket_grip_r",
+  "clip": "",
+  "translation": [
+    0,
+    0,
+    0
+  ],
+  "rotationDegrees": [
+    0,
+    0,
+    0
+  ]
+}

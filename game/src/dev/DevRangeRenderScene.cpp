@@ -7,6 +7,7 @@
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
 #include "nemisis/player/PlayerView.hpp"
 #include "nemisis/player/VesperCellPose.hpp"
+#include "novacore/animation/GripProfile.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -255,6 +256,45 @@ struct FirstPersonCookedArmsRig final {
     result.alpha = 1;
     result.visible = true;
     return result;
+}
+
+// Only the local viewmodel owns the mesh lookup. Lobby and remote poses share
+// this evaluator but supply a marker catalog alone and keep the authored pose.
+[[nodiscard]] player::FirstPersonRigAttachment studioReadyCarry(
+    const DevRangeRenderSceneDesc& desc, const novacore::animation::Mat4& authoredMount) {
+    const auto hip = rigidChestAttachment(authoredMount);
+    if (!desc.projectFPSPreview || !desc.meshResources) {
+        return hip;
+    }
+
+    // Snapshot once at first use, including a missing or invalid file. Studio
+    // addresses the source M4, not the cooked ready-preview mesh alias.
+    static const auto correction = []() -> std::optional<novacore::animation::Mat4> {
+        novacore::animation::GripProfile profile;
+        if (novacore::animation::loadGripProfile("configs/characters/studio_fps_m4.grip.json", profile) ||
+            profile.characterAsset != "chr_project_male1" || profile.weaponAsset != "wpn_project_rifle_m4a1" ||
+            profile.handJoint != "socket_rifle_ready" || profile.weaponSocket != "socket_grip_r" ||
+            !profile.clip.empty()) {
+            return std::nullopt;
+        }
+        const auto within = [](novacore::math::Vec3 v, float limit) {
+            return std::abs(v.x) <= limit && std::abs(v.y) <= limit && std::abs(v.z) <= limit;
+        };
+        const auto t = profile.translation;
+        const auto r = profile.rotationDegrees;
+        if (!within(t, 0.06F) || !within(r, 12.0F) || (within(t, 0.F) && within(r, 0.F))) {
+            return std::nullopt;
+        }
+        return novacore::animation::gripCorrection(profile);
+    }();
+    if (!correction) {
+        return hip;
+    }
+
+    // Apply local metres after removing animated scale. The carry is already
+    // mounted, so do not invert the grip socket a second time.
+    return rigidChestAttachment(novacore::animation::multiply(
+        player::firstPersonAttachmentMatrix(hip), *correction));
 }
 
 [[nodiscard]] float firstPersonShotAmount(const DevRangePlayerRenderState& player, float duration) {
@@ -1498,7 +1538,7 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
         if (!sight) {
             throw std::runtime_error("Authored Project M4 sight marker is missing");
         }
-        auto aimedMount = projectWeaponAimMount(rigidChestAttachment(authoredMount), *sight, desc.player, eye, view, sightWeight);
+        auto aimedMount = projectWeaponAimMount(studioReadyCarry(desc, authoredMount), *sight, desc.player, eye, view, sightWeight);
         if (animation.reloadAlpha > 0.0F) {
             // Keep the exchange in the sampled shoulder frame. A camera-relative
             // mount pulled the wrist past its reach as the eye turned or pitched.
