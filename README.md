@@ -35,7 +35,7 @@ Follow the arcade past the stalls, then step out into the park. The pillars brea
 <tr><td><strong>M4 Service Rifle</strong> · Approach</td><td><strong>Vesper</strong> · Aiming down sights</td></tr>
 </table>
 
-**Play locally on Windows.** After building the client and server, open [LocalMatch.cmd](LocalMatch.cmd) and choose **Host + Play**. For a running host, open **Modes → Local Servers** and select **Join**. See [hosting](docs/HOSTING.md) for other connection methods.
+**Play locally.** With Python 3.10+ and a matching game and server build, open [LocalMatch.cmd](LocalMatch.cmd) on Windows or [LocalMatch.app](LocalMatch.app) on macOS and choose **Host + play**. You can also join a running host from **Modes → Local Servers** in the game. The first launch downloads Electron once. See [hosting](docs/HOSTING.md) for setup and other connection methods.
 
 ## The game
 
