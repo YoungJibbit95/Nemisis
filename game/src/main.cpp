@@ -81,9 +81,14 @@ int main(int argc, char** argv) {
 #endif
             // GameApp owns large fixed-size simulation buffers. Keep it off
             // the Windows executable's default thread stack in every profile.
-            auto game=std::make_unique<nemisis::game::GameApp>(options);
-            novacore::core::Application app({"nemisis_authored_map",60.0,smoke?120U:0U});
-            app.run(*game);
+            for (;;) {
+                auto game=std::make_unique<nemisis::game::GameApp>(options);
+                novacore::core::Application app({"nemisis_authored_map",60.0,smoke?120U:0U});
+                app.run(*game);
+                if (smoke || !game->restartSavedMap()) break;
+                // Destroy window, colliders, streaming state and GPU resources
+                // together before opening the same authored path again.
+            }
             return 0;
         } catch (const std::exception& error) {
             std::cerr << "Authored world playtest failed: " << error.what() << '\n'; return 1;

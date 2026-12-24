@@ -339,6 +339,8 @@ bool PlayerSkeletalAnimator::initializeShared(std::shared_ptr<const novacore::as
 }
 
 void PlayerSkeletalAnimator::reset() {
+    studioTake_ = {};
+    studioFrame_ = false;
     sourceMesh_ = {};
     skinnedMesh_ = {};
     animationAsset_ = {};
@@ -632,10 +634,20 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         }
         constrainedPoseReady_ = true;
     }
+    studioFrame_ = false;
     samplePending_ = true;
     stats_.poseReady = true;
     stats_.currentClip = activeClip_ != nullptr ? activeClip_->name : std::string{};
     return true;
+}
+
+void PlayerSkeletalAnimator::previewStudioTake(float deltaSeconds) {
+    if (!samplePending_ || !hasCompanion_ || !readyClip_ ||
+        !studioTake_.advance(deltaSeconds, primarySkinAsset_.skeleton, animationAsset_.skeleton,
+                             primaryPoseMap_, animationAsset_.clips)) return;
+    if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
+    studioTake_.apply(constrainedLocal_);
+    studioFrame_ = constrainedPoseReady_ = runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_);
 }
 
 bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, SkinningOutput output) {
@@ -702,6 +714,12 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
             errors_.push_back("Developer Rifle Ready hand constraints rejected the sampled pose");
             return false;
         }
+    }
+    // Grip solving can write the same wrists and fingers. Give explicit
+    // author keys priority, retaining the solution on all untouched joints.
+    if (studioFrame_ && stats_.handConstraints.applied()) {
+        studioTake_.apply(constrainedLocal_);
+        if (!runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_)) return false;
     }
     const auto& finalPose = constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose();
     if (!skinMeshes(finalPose, output)) {

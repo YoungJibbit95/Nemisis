@@ -6,6 +6,9 @@
 #include <cmath>
 #include <algorithm>
 #include <chrono>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -755,9 +758,103 @@ void testObserverLanding(int hz) {
     std::cout << "Observer landing hz=" << hz << " drop_m=" << drop << " foot_drift_m=" << std::sqrt(footDrift) << '\n';
 }
 
+void testStudioSaves() {
+    using namespace novacore::animation;
+    using namespace nemisis::studio;
+    MapWatch watch;
+    const Revision first{{},"world.json",12}, second{{},"world.json",13};
+    expect(!watch.changed(first) && !watch.changed(second) && watch.changed(second) &&
+           !watch.changed(second) && !watch.changed({}), "only a settled new map restarts once");
+    const std::string identity = "0 0 0 0 0 0 1 1 1 1";
+    const std::string header = "NOVA_TAKE 1 30 chr_project_male1 1\nwrist -1 " + identity + "\n";
+    const std::string keys = " 2\n0 0 " + identity + "\n0 30 1 0 0 0 0 0 1 1 1 1\nEND\n";
+    Skeleton rig;
+    rig.joints.push_back({"wrist",-1,{}});
+    const std::size_t map[]{0};
+    AnimationClip clip;
+    const auto parse = [&](const std::string& data) {
+        std::istringstream input(data);
+        return ArmTake::decode(input,rig,rig,map,{},clip);
+    };
+    expect(parse(header+"30 0"+keys) && clip.tracks.size()==1 &&
+           sampleVec3Track(clip.tracks.front().translation,0.5F,{}).x==0.5F,"linear studio key");
+    expect(parse(header+"30 1"+keys) && clip.tracks.size()==1 &&
+           sampleVec3Track(clip.tracks.front().translation,0.5F,{}).x==0,"stepped studio key");
+    expect(!parse(header+"30 0"+keys+"junk") && !parse(header+"30 0 8193") &&
+           !parse(header+"29 0"+keys) && !parse(header+"30 0"+keys.substr(0,20)) &&
+           !parse("NOVA_TAKE 1 30 chr_a1 1\\n"+header) && clip.tracks.size()==1,
+           "invalid takes cannot replace a good take");
+}
+
+// Optional production-cook check. Only run with an isolated, empty project root.
+void testStudioArmCook(const std::filesystem::path& cook) {
+    using namespace novacore;
+    using namespace nemisis::player;
+    namespace fs = std::filesystem;
+    assets::GltfMeshData arms, body;
+    assets::GltfAnimationAsset source;
+    PlayerSkeletalAnimator animator;
+    if (!assets::loadGltfMeshData(cook/"arms_ready.glb",arms).ok() || !arms.animationData ||
+        !assets::loadGltfMeshData(cook/"body_ready.glb",body).ok() ||
+        !assets::buildGltfAnimationAsset(*arms.animationData,0U,source).ok() ||
+        !animator.initialize(arms,&body) || source.clips.empty()) {
+        expect(false,"real Studio arm and companion import");
+        return;
+    }
+    const auto hand = animation::findJoint(source.skeleton,"DEF-hand.R");
+    const auto mapped = animation::findJoint(animator.skeleton(),"DEF-hand.R");
+    animation::LocalPose pose;
+    if (!hand || !mapped || !animation::sampleClip(source.clips.front(),source.skeleton,0,
+        animation::WrapMode::Clamp,pose) || !fs::create_directory("StudioClips")) {
+        expect(false,"isolated arm fixture");
+        return;
+    }
+    const fs::path folder="StudioClips/take-test";
+    fs::create_directory(folder);
+    std::ofstream file(folder/"motion.nct");
+    file << std::setprecision(9) << "NOVA_TAKE 2 30 chr_project_male1 " << pose.joints.size() << '\n';
+    const auto emit = [&](const animation::Transform& v) {
+        const auto q=v.rotation;
+        file << v.translation.x << ' ' << v.translation.y << ' ' << v.translation.z << ' '
+             << q.x << ' ' << q.y << ' ' << q.z << ' ' << q.w << ' '
+             << v.scale.x << ' ' << v.scale.y << ' ' << v.scale.z << '\n';
+    };
+    for (const auto& j : source.skeleton.joints) {
+        file << std::quoted(j.name) << ' ' << j.parent << ' ';
+        emit(j.bindLocal);
+    }
+    file << "0 0 " << std::quoted(source.clips.front().name) << "\n30 0 " << pose.joints.size()+1 << '\n';
+    for (std::size_t i=0;i<pose.joints.size();++i) {
+        file << i << " 0 ";
+        emit(pose.joints[i]);
+        if (i==*hand) {
+            file << i << " 15 ";
+            auto rotated=pose.joints[i];
+            rotated.rotation=animation::multiply(rotated.rotation,{0.04997917F,0,0,0.99875026F});
+            emit(rotated);
+        }
+    }
+    file << "END\n";
+    file.close();
+    if (animator.samplePose({},0.016F) && animator.globalPose()) {
+        const auto before=animator.globalPose()->joints[*mapped].values;
+        animator.previewStudioTake(0.5F);
+        expect(animator.skinPose(nullptr,SkinningOutput::JointPalettes) && animator.globalPose() &&
+               animator.globalPose()->joints[*mapped].values!=before,"Studio wrist reaches the shared skinned pose");
+    } else expect(false,"sample arm fixture");
+    fs::remove(folder/"motion.nct");
+    fs::remove(folder);
+    fs::remove("StudioClips");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
+    testStudioSaves();
+    if (argc == 3 && std::string_view(argv[1]) == "--studio-cook") {
+        testStudioArmCook(argv[2]);
+        return failures ? 1 : 0;
+    }
     for (int hz : {30, 60, 120}) testObserverLanding(hz);
     testCookedCharacterImportsAndAnimates();
     testCookedA1ObserverGroundedGait();
