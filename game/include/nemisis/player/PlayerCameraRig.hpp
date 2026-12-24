@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nemisis/movement/MovementSystem.hpp"
+#include "nemisis/player/PlayerMotion.hpp"
 #include "nemisis/player/PlayerComponents.hpp"
 #include "nemisis/weapons/WeaponTypes.hpp"
 
@@ -90,6 +91,9 @@ struct CameraRigState final {
     float previousVerticalVelocity = 0.0F;
     movement::MovementMode previousMovementMode = movement::MovementMode::Grounded;
     PlayerViewComponent previousAuthoredView{};
+    VelocityResponse inertia{};
+    float contactRollDegrees = 0.F;
+    float loadRollDegrees = 0.F;
 };
 
 void resetCameraRig(CameraRigState& state);

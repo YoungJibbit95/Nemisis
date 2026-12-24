@@ -310,6 +310,21 @@ target_include_directories(nemisis_input_command_tests
 target_link_libraries(nemisis_input_command_tests PRIVATE Novacore::Engine)
 add_test(NAME nemisis_input_command_tests COMMAND nemisis_input_command_tests)
 
+add_executable(nemisis_render_look_tests
+    game/src/input/InputBindings.cpp
+    game/src/input/InputCommandBuilder.cpp
+    game/src/input/GameplayInputBuffer.cpp
+    game/src/settings/GameSettings.cpp
+    game/src/player/PlayerView.cpp
+    game/src/player/PlayerFirstPersonRig.cpp
+    game/src/player/PlayerAnimation.cpp
+    game/src/player/locomotion/EquipmentMotion.cpp
+    tests/render_look_tests.cpp
+)
+target_include_directories(nemisis_render_look_tests PRIVATE game/include)
+target_link_libraries(nemisis_render_look_tests PRIVATE Novacore::Engine)
+add_test(NAME nemisis_render_look_tests COMMAND nemisis_render_look_tests)
+
 add_executable(nemisis_game_menu_tests
     game/src/dev/DebugTarget.cpp
     game/src/dev/DevConsole.cpp

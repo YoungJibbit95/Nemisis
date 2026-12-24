@@ -1,3 +1,4 @@
+#include "../game/src/player/FirstPersonElbow.hpp"
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "nemisis/player/PlayerHandConstraints.hpp"
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
@@ -829,7 +830,79 @@ void testWallWithdrawal(Fixture& fixture) {
     expect(sampleGap() < .001F, "no withdrawal without a solved contact");
 }
 
-enum class RifleRoute { Traversal, Brake, SprintToAim, FastAim };
+// Distances come from the solved deform chains, including the split Rigify
+// sleeve. Compare each distal joint in wrist coordinates so a fast magazine
+// movement is not mistaken for a finger popping out of the grip.
+struct ArmContinuity {
+    std::array<math::Vec3, 2> previousElbow{}, previousCuff{};
+    std::array<math::Vec3, 5> previousFingers{};
+    float elbowStep{}, fingerStep{}, cuffStep{}, maxPhase{}, fingerTravel{};
+    bool hadSample{};
+
+    void sample(const PlayerSkeletalAnimator& animator, bool project, float phase) {
+        const auto& skeleton = animator.skeleton();
+        const auto& pose = *animator.globalPose();
+        const auto bone = [&](const std::string& name) -> const animation::Mat4& {
+            return pose.joints.at(animation::findJoint(skeleton, name).value());
+        };
+        maxPhase = std::max(maxPhase, phase);
+        for (std::size_t side = 0; side < 2; ++side) {
+            const std::string suffix = side ? ".L" : ".R";
+            const auto elbow = animation::matrixTranslation(bone((project ? "DEF-forearm" : "lower_arm") + suffix));
+            const auto cuff = unit(animation::transformDirection(
+                bone((project ? "DEF-forearm" + suffix + ".001" : "lower_arm" + suffix)), {1, 0, 0}));
+            expect(animation::isFinite(elbow) && animation::isFinite(cuff), "finite solved arm landmarks");
+            if (hadSample) {
+                elbowStep = std::max(elbowStep, distance(elbow, previousElbow[side]));
+                cuffStep = std::max(cuffStep, distance(cuff, previousCuff[side]));
+            }
+            previousElbow[side] = elbow;
+            previousCuff[side] = cuff;
+        }
+        const auto& wrist = bone(project ? "DEF-hand.L" : "hand.L");
+        const auto frame = pose_detail::InverseBasis::from(wrist).value();
+        constexpr std::array digits{"index", "middle", "ring", "little", "thumb"};
+        for (std::size_t i = 0; i < digits.size(); ++i) {
+            const std::string prefix = project ? (i == 4 ? "DEF-" : "DEF-f_") : "";
+            const auto& segment = bone(prefix + (project && i == 3 ? "pinky" : digits[i]) + ".03.L");
+            const auto local = frame(animation::matrixTranslation(segment) - animation::matrixTranslation(wrist));
+            expect(animation::isFinite(local), "finite distal joint in wrist space");
+            if (hadSample) {
+                const float delta = distance(local, previousFingers[i]);
+                fingerStep = std::max(fingerStep, delta);
+                if (phase > .01F) fingerTravel += delta;
+            }
+            previousFingers[i] = local;
+        }
+        hadSample = true;
+    }
+
+    void verify(bool project, bool exchange) const {
+        expect(elbowStep < .205F && cuffStep < .72F, "a grip change cannot flip the elbow or roll the cuff in one tick");
+        expect(fingerStep < .010F, "walking and exchange share the same calibrated finger base");
+        if (exchange) expect(maxPhase > .93F && fingerTravel > .01F, "the route includes actual finger articulation");
+        std::cout << "arm_continuity " << (project ? "M4" : "Vesper") << " exchange=" << exchange
+                  << " elbow_m=" << elbowStep << " cuff_chord=" << cuffStep << " finger_local=" << fingerStep
+                  << " finger_travel=" << fingerTravel << " phase=" << maxPhase << '\n';
+    }
+};
+
+void testSwivelFrame() {
+    const math::Vec3 reach{0, 0, 1}, outside{1, 0, 0}, previous{0, -1, 0}, opposite{0, 1, 0};
+    for (const int hz : {30, 60, 120, 165, 240}) {
+        const auto step = pose_detail::limitSwivel(opposite, reach, previous, outside, 1.F / hz);
+        expect(step.x > 0.F && std::abs(step.y + std::cos(26.F / hz)) < 1.e-5F &&
+               std::abs(step.lengthSquared() - 1.F) < 1.e-5F, "a half turn opens outward at the same angular speed");
+    }
+    expect(distance(pose_detail::limitSwivel(opposite, reach, previous, outside, 0.F), opposite) < 1.e-6F &&
+           distance(pose_detail::limitSwivel(opposite, reach, reach, outside, .01F), opposite) < 1.e-6F,
+           "a seek or an axial prior cannot pin the new grip");
+    animation::Mat4 collapsed{};
+    collapsed.at(0, 0) = 0.F;
+    expect(!pose_detail::InverseBasis::from(collapsed), "reject a singular attachment basis");
+}
+
+enum class RifleRoute { Traversal, Brake, SprintToAim, FastAim, InterruptedAim, WalkingExchange };
 
 // Match the opening of --m4-handling-check and --a1-handling-check.
 // Brake repeats the same approach, then lets go without aiming.
@@ -840,6 +913,14 @@ PlayerInputCommand handlingInput(unsigned tick, RifleRoute route) {
     cmd.move.y = cmd.sprintHeld ? 1.F : 0.F;
     cmd.adsHeld = route != RifleRoute::Brake && tick >= 66 && tick < 98;
     cmd.fireHeld = cmd.adsHeld && tick >= 86 && tick < 94;
+    if (route == RifleRoute::InterruptedAim) {
+        cmd.adsHeld = tick >= 66 && (tick < 70 || (tick >= 73 && tick < 80) || tick >= 85);
+    } else if (route == RifleRoute::WalkingExchange) {
+        cmd.move.y = .7F;
+        cmd.adsHeld = cmd.sprintHeld = cmd.tacticalSprintHeld = false;
+        cmd.fireHeld = tick >= 57 && tick < 65;
+        cmd.reloadPressed = tick == 87;
+    }
     return cmd;
 }
 
@@ -940,8 +1021,12 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
     unsigned withoutRightWall = 0;
     const bool traversal = route == RifleRoute::Traversal;
     RifleDrawTrace draw;
+    ArmContinuity continuity;
+    const bool exchange = route == RifleRoute::WalkingExchange;
+    const bool trackArms = exchange || route == RifleRoute::InterruptedAim;
     if (!traversal) motion.position = {9.5F, 0.F, -19.F};
-    for (unsigned tick = 0; tick < (traversal ? 300U : 98U); ++tick) {
+    const unsigned duration = traversal ? 300U : exchange ? 270U : 98U;
+    for (unsigned tick = 0; tick < duration; ++tick) {
         const auto cmd = traversal ? dev::traversalCheckInput(tick, motion, p.view, camera, state)
                                    : handlingInput(tick, route);
         applyLook(p.view, cmd.look);
@@ -958,6 +1043,7 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
         request.adsHeld = cmd.adsHeld;
         request.sprinting = cmd.sprintHeld;
         request.triggerHeld = cmd.fireHeld;
+        request.reloadPressed = cmd.reloadPressed;
         request.movementSpeed = cameraRigHorizontalSpeed(motion.velocity);
         request.airborne = motion.mode == movement::MovementMode::Airborne;
         request.fixedDeltaSeconds = dt;
@@ -1005,6 +1091,14 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
                 return;
             }
         }
+        if (exchange && !body && pose.reloadAlpha > 0.F) {
+            const auto* field = scene.meshCatalog->findByAssetId(dev::kVesperAssetId);
+            if (!field || !field->meshData ||
+                !animator.applyVesperCup(*field->meshData, pose.reloadActionTime, pose.reloadAlpha)) {
+                expect(false, "Vesper cup follows the moving exchange");
+                return;
+            }
+        }
         const auto active = dev::evaluateFirstPersonPresentation(scene);
         if (active.weaponAssetId != (body ? dev::kProjectReadyWeaponAssetId : dev::kVesperAssetId) ||
             !active.rightGripWorld || !active.leftGripWorld) {
@@ -1025,7 +1119,8 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
             expect(contacts.reached[0] && contacts.reached[1] && !contacts.brace &&
                    contacts.residualMeters[0] < .001F && contacts.residualMeters[1] < .001F,
                    "both hands stay on the rifle through sprint, braking and recoil");
-            draw.sample(tick, scene, active, shot.fired);
+            if (trackArms) continuity.sample(animator, body != nullptr, pose.reloadActionTime);
+            else draw.sample(tick, scene, active, shot.fired);
             continue;
         }
         std::optional<float> triggerGap;
@@ -1054,7 +1149,8 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
         }
     }
     if (!traversal) {
-        draw.verify(body != nullptr, route);
+        if (trackArms) continuity.verify(body != nullptr, exchange);
+        else draw.verify(body != nullptr, route);
         return;
     }
     expect(withoutRightWall == 31U, "losing the second panel leaves the capture incomplete");
@@ -1064,7 +1160,8 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
 
 void testRifleCaptures(const nemisis::dev::DevRangeRenderSceneDesc& scene, const assets::GltfMeshData& arms,
                        const assets::GltfMeshData* body = nullptr) {
-    for (const auto route : {RifleRoute::Traversal, RifleRoute::Brake, RifleRoute::SprintToAim, RifleRoute::FastAim}) {
+    for (const auto route : {RifleRoute::Traversal, RifleRoute::Brake, RifleRoute::SprintToAim, RifleRoute::FastAim,
+                             RifleRoute::InterruptedAim, RifleRoute::WalkingExchange}) {
         testRifleCapture(scene, arms, body, route);
     }
 }
@@ -1312,6 +1409,7 @@ void testIrisTraversal() {
 #endif
 } // namespace
 int main() {
+    testSwivelFrame();
     testWallContactPolicy();
     Fixture fixture;
     const bool ready = fixture.initialize(); expect(ready, "actual M4 and filtered weighted arms import into one NovaCore rig");

@@ -1,5 +1,6 @@
 #include "nemisis/player/PlayerAnimation.hpp"
 #include "locomotion/TraversalMotion.hpp"
+#include "locomotion/CarryMotion.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -389,15 +390,19 @@ void buildSkeletonPose(CharacterAnimationFrame& frame, const CharacterAnimationI
         rotationDegrees(upperPitch * 0.25F, upperYaw * 0.20F, -frame.wallRunLean * 3.0F));
     setBone(frame.pose, CharacterBone::SpineUpper, CharacterBone::SpineLower, {0.0F, 0.18F, 0.0F},
         rotationDegrees(upperPitch * 0.35F, upperYaw * 0.34F, -frame.wallRunLean * 4.0F));
+    const auto load = motion::mountCarry(frame, 0.F);
     setBone(frame.pose, CharacterBone::Chest, CharacterBone::SpineUpper, {0.0F, 0.17F, 0.0F},
-        rotationDegrees(upperPitch * 0.40F, upperYaw * 0.46F, -frame.wallRunLean * 3.0F));
+        rotationDegrees(upperPitch * 0.40F + .5F * load.pitchDegrees,
+                        upperYaw * 0.46F + .55F * load.yawDegrees,
+                        -frame.wallRunLean * 3.0F + .5F * load.rollDegrees));
     setBone(frame.pose, CharacterBone::Neck, CharacterBone::Chest, {0.0F, 0.16F, 0.0F},
         rotationDegrees(aimPitch * 0.12F, aimYaw * 0.12F, frame.wallRunLean * 2.0F));
     setBone(frame.pose, CharacterBone::Head, CharacterBone::Neck, {0.0F, 0.14F, 0.0F},
         rotationDegrees(aimPitch * 0.08F, aimYaw * 0.08F, 0.0F));
 
     setBone(frame.pose, CharacterBone::ClavicleLeft, CharacterBone::Chest, {-0.12F, 0.10F, 0.0F},
-        rotationDegrees(0.0F, -8.0F * frame.adsAlpha, -3.0F));
+        rotationDegrees(.3F * load.pitchDegrees, -8.0F * frame.adsAlpha + .3F * load.yawDegrees,
+                        -3.0F + .35F * load.rollDegrees));
     setBone(frame.pose, CharacterBone::UpperArmLeft, CharacterBone::ClavicleLeft, {-0.18F, 0.0F, 0.0F},
         rotationDegrees(armSwing - (36.0F * frame.adsAlpha) - (35.0F * reloadArc) - (78.0F * mantle), 0.0F, -8.0F));
     setBone(frame.pose, CharacterBone::ForearmLeft, CharacterBone::UpperArmLeft, {-0.25F, 0.0F, 0.0F},
@@ -406,7 +411,8 @@ void buildSkeletonPose(CharacterAnimationFrame& frame, const CharacterAnimationI
         rotationDegrees(-8.0F * reloadArc, 0.0F, 12.0F * frame.energyPlatformAlpha));
 
     setBone(frame.pose, CharacterBone::ClavicleRight, CharacterBone::Chest, {0.12F, 0.10F, 0.0F},
-        rotationDegrees(0.0F, 8.0F * frame.adsAlpha, 3.0F));
+        rotationDegrees(.3F * load.pitchDegrees, 8.0F * frame.adsAlpha + .3F * load.yawDegrees,
+                        3.0F + .35F * load.rollDegrees));
     setBone(frame.pose, CharacterBone::UpperArmRight, CharacterBone::ClavicleRight, {0.18F, 0.0F, 0.0F},
         rotationDegrees(-armSwing - (32.0F * frame.adsAlpha) - (70.0F * mantle) - (3.0F * frame.fireAlpha), 0.0F, 8.0F));
     setBone(frame.pose, CharacterBone::ForearmRight, CharacterBone::UpperArmRight, {0.25F, 0.0F, 0.0F},
@@ -660,6 +666,7 @@ CharacterAnimationFrame updateCharacterAnimation(
     state.landBlend = approach(state.landBlend, landTarget, landBlendRate, dt);
     state.turnLean = approach(state.turnLean, turnTarget, 8.0F, dt);
 
+    motion::advanceCarry(state.carry, input, state.wallSide, dt);
     state.previousMode = input.movementMode;
     state.previousVerticalVelocity = finiteOr(input.velocity.y);
     state.previousMantleProgress01 = clamp01(input.mantleProgress01);
@@ -909,6 +916,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         (gaitSin * 1.2F * groundedStride) +
         (frame.turnLean * 4.0F);
 
+    motion::composeCarry(frame, state.carry, facingRight, facingForward);
     buildSkeletonPose(frame, input);
     return frame;
 }

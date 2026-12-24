@@ -620,9 +620,62 @@ void testTraversalViewEnvelopes() {
     expect(state.landingKick > 0, "a confirmed landing is consumed independently of the preview mode edge");
 }
 
+void testCameraLoad() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    CameraRigState state{};
+    CameraRigInput input{};
+    input.movementMode = movement::MovementMode::Airborne;
+    (void)updateCameraRig(state, input);
+    input.playerVelocity = {-5,0,0};
+    for (int tick = 0; tick < 5; ++tick) (void)updateCameraRig(state, input);
+    expect(state.loadRollDegrees > .22F && state.loadRollDegrees < .32F, "lateral load is bounded and camera relative");
+    const auto peak = state;
+    for (float scale : {0.F, 1.F}) {
+        state = peak;
+        input.visualMotionScale = scale;
+        input.weapon.adsAlpha = scale;
+        auto reference = state;
+        reference.rollDegrees -= reference.loadRollDegrees;
+        reference.loadRollDegrees = 0.F;
+        reference.inertia = {};
+        const auto actual = updateCameraRig(state, input);
+        const auto base = updateCameraRig(reference, input);
+        expect(state.loadRollDegrees == 0.F && std::abs(actual.rollDegrees - base.rollDegrees) < 1.e-6F,
+               "reduced motion or full ADS removes the load on this tick");
+        expect((actual.position - base.position).lengthSquared() == 0.F &&
+               actual.view.yawDegrees == base.view.yawDegrees && actual.view.pitchDegrees == base.view.pitchDegrees &&
+               actual.verticalFovDegrees == base.verticalFovDegrees,
+               "the extra bank never alters eye, look or FOV");
+    }
+
+    // Exact integration at the same physical time with different subdivisions.
+    // These are direct samples of the camera response, not changes to game Hz.
+    for (int hz : {60, 120, 165, 240, 0}) {
+        resetCameraRig(state);
+        input = {};
+        input.movementMode = movement::MovementMode::Airborne;
+        (void)updateCameraRig(state, input);
+        input.playerVelocity = {-5,0,0};
+        constexpr double irregular[] = {.005, .012, .027, .003, .008};
+        double remaining = 5. / 60.;
+        for (int i = 0; remaining > 1.e-9 && i < 40; ++i) {
+            const double dt = std::min(remaining, hz ? 1. / hz : irregular[i % 5]);
+            input.fixedDeltaSeconds = static_cast<float>(dt);
+            (void)updateCameraRig(state, input);
+            remaining -= dt;
+        }
+        expectNear(state.loadRollDegrees, peak.loadRollDegrees, 2.e-6F, "same load at the same physical instant");
+        input.fixedDeltaSeconds = 1.F / 60.F;
+        for (int i = 0; i < 60; ++i) (void)updateCameraRig(state, input);
+        expectNear(state.loadRollDegrees, 0.F, .00001F, "coasting damps the impulse completely");
+    }
+}
+
 } // namespace
 
 int main() {
+    testCameraLoad();
     testTraversalViewEnvelopes();
     testRenderCameraTravelReplaysOnlyConfirmedGroundMotion();
     testRenderCameraTravelResamplesClearFlight();

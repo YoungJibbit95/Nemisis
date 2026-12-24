@@ -846,9 +846,147 @@ void testTraversalTimingAndGripPriority() {
     }
 }
 
+// Compare identical fixed commands with repeated rendering, catch-up ticks
+// and late pose queries. The sample path must have no mutable history.
+void testCarryReplay() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    using Mode = movement::MovementMode;
+    constexpr int ticks = 150;
+    constexpr double irregular[] = {.003, .011, .044, .008, .016};
+    using Sample = std::array<float, 12>;
+    std::array<Sample, ticks> reference{};
+    for (int hz : {60, 120, 165, 240, 0}) {
+        CharacterAnimationState state{};
+        auto input = baseInput();
+        double credits = 0.;
+        int tick = 0;
+        int fire = 0;
+        int land = 0;
+        int wall = 0;
+        for (int frame = 0; frame < 750 && tick < ticks; ++frame) {
+            credits += 60. * (hz ? 1. / hz : irregular[frame % 5]);
+            while (credits >= 1. && tick < ticks) {
+                credits -= 1.;
+                input.velocity = tick < 10 ? novacore::math::Vec3{} :
+                    tick < 30 ? novacore::math::Vec3{0,0,4} : novacore::math::Vec3{0,0,8};
+                input.sprintHeld = tick >= 30 && tick < 50;
+                input.movementMode = Mode::Grounded;
+                if (tick >= 50 && tick < 60) {
+                    input.movementMode = Mode::Airborne;
+                    input.velocity.y = 6.F;
+                } else if (tick >= 60 && tick < 82) {
+                    input.movementMode = Mode::WallRunning;
+                } else if (tick >= 82 && tick < 111) {
+                    input.movementMode = Mode::Airborne;
+                    input.velocity = {-6, tick < 95 ? 6.F : -9.F, 6};
+                } else if (tick >= 111 && tick < 128) {
+                    input.movementMode = Mode::Sliding;
+                    input.velocity = {6,0,8};
+                } else if (tick >= 128) {
+                    input.velocity = {};
+                }
+                input.hasWallRunContact = input.movementMode == Mode::WallRunning;
+                input.movementTech.wallRunNormal = input.hasWallRunContact
+                    ? novacore::math::Vec3{-1,0,0} : novacore::math::Vec3{};
+                input.speed01 = std::min(1.F, std::hypot(input.velocity.x, input.velocity.z) / 8.6F);
+                input.adsHeld = tick >= 82 && tick <= 95;
+                input.weapon.adsAlpha = std::clamp(input.weapon.adsAlpha + (input.adsHeld ? .125F : -.125F), 0.F, 1.F);
+                input.weaponFired = tick == 89;
+                const auto f = updateCharacterAnimation(state, input);
+                const auto rifle = evaluateProjectWeaponMotion(f, input.weapon, weapons::WeaponClass::AssaultRifle,
+                                                               input.weapon.adsAlpha, 0.F);
+                const auto& chest = f.pose.bones[static_cast<std::size_t>(CharacterBone::Chest)].local.rotation;
+                const auto& arm = f.pose.bones[static_cast<std::size_t>(CharacterBone::ClavicleLeft)].local.rotation;
+                const Sample sample{rifle.position.x, rifle.position.y, rifle.position.z, rifle.pitchDegrees,
+                    rifle.yawDegrees, rifle.rollDegrees, chest.x, chest.y, arm.z, f.firstPersonArmsOffset.x,
+                    f.firstPersonBodyRollDegrees, projectWeaponChestFollowWeight(f, f.adsAlpha, 0.F)};
+                if (hz == 60) reference[tick] = sample;
+                expect(sample == reference[tick], "all carry, shoulder and mount channels replay at the same tick");
+                expect(f.simulationTick == static_cast<unsigned>(tick + 1), "one pose advance per command");
+                expect(f.carry.position.lengthSquared() < .05F * .05F && std::abs(f.carry.rollDegrees) < 5.F,
+                       "compound motion remains bounded through takeoff and reversal");
+                fire += hasCharacterAnimationEvent(f, CharacterAnimationEvent::Fire);
+                land += hasCharacterAnimationEvent(f, CharacterAnimationEvent::Land);
+                wall += hasCharacterAnimationEvent(f, CharacterAnimationEvent::WallRunStart);
+                if (tick == 78) expect(state.carry.wallLoad > .8F, "confirmed contact carries the wall-side shoulder");
+                if (tick == 89) expect(rifle.position.z < -.01F && rifle.pitchDegrees < -2.F &&
+                    rifle.rollDegrees == 0.F && rifle.yawDegrees == 0.F, "full ADS keeps immediate recoil only");
+                if (tick == 122) expect(state.carry.slideLoad > .95F && state.carry.wallLoad < .001F,
+                    "the slide takes the load after the wall hand releases");
+                ++tick;
+            }
+            const auto render = evaluateCharacterAnimation(state, input);
+            const auto again = evaluateCharacterAnimation(state, input);
+            expect(render.simulationTick == again.simulationTick &&
+                   (render.carry.position - again.carry.position).lengthSquared() == 0.F,
+                   "repeat sampling does not pump the weapon spring");
+        }
+        expect(tick == ticks && fire == 1 && land == 1 && wall == 1, "fixed route preserves event counts");
+    }
+}
+
+void testCarryInertia() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    CharacterAnimationState state{};
+    auto input = baseInput();
+    input.movementMode = movement::MovementMode::Airborne;
+    const auto rest = evaluate(state, input);
+    input.velocity = {5,0,6};
+    const auto accelerating = evaluate(state, input, 5);
+    expect(accelerating.carry.position.x < -.012F && accelerating.carry.position.z < -.015F,
+           "the fore-end trails both lateral and forward acceleration");
+    const auto displaced = evaluateProjectWeaponMotion(accelerating, input.weapon, weapons::WeaponClass::AssaultRifle, 0, 0);
+    auto noLoad = accelerating;
+    noLoad.carry = {};
+    const auto neutral = evaluateProjectWeaponMotion(noLoad, input.weapon, weapons::WeaponClass::AssaultRifle, 0, 0);
+    expect(nearlyEqual(displaced.position.x - neutral.position.x, -accelerating.carry.position.x) &&
+           nearlyEqual(displaced.position.z - neutral.position.z, accelerating.carry.position.z),
+           "the Project mount converts the camera axis exactly once");
+    expect(projectWeaponChestFollowWeight(accelerating, 0, 0) > projectWeaponChestFollowWeight(noLoad, 0, 0) &&
+           projectWeaponChestFollowWeight(accelerating, 1, 0) == 1.F,
+           "sampled shoulder catches a hip load without changing full aim");
+    const auto spine = static_cast<std::size_t>(CharacterBone::Chest);
+    const auto clavicle = static_cast<std::size_t>(CharacterBone::ClavicleRight);
+    expect(std::abs(accelerating.pose.bones[spine].local.rotation.y - rest.pose.bones[spine].local.rotation.y) > .001F &&
+           std::abs(accelerating.pose.bones[clavicle].local.rotation.y - rest.pose.bones[clavicle].local.rotation.y) > .001F,
+           "local chest and clavicle rotate with the load");
+    (void)evaluate(state, input, 55);
+    input.facingForward = {1,0,0};
+    input.facingRight = {0,0,-1};
+    const auto turn = evaluate(state, input);
+    expect(turn.carry.position.lengthSquared() < 1.e-10F, "looking around during coasting adds no fake acceleration");
+    input.velocity = {};
+    const auto brake = evaluate(state, input, 5);
+    const float forward = .021F * std::tanh(5.F / 6.F) - .006F * std::tanh(6.F / 5.F);
+    expect(brake.carry.position.x < -.012F && nearlyEqual(brake.carry.position.z, forward),
+           "braking resolves in the new view axes at the analytic peak");
+    resetCharacterAnimation(state);
+    input.velocity = {5,0,6};
+    const auto respawn = evaluate(state, input);
+    expect(respawn.carry.position.lengthSquared() == 0.F, "initial velocity seeds history after a reset");
+
+    // A render-time shot cue can precede the next fixed animation tick.
+    // Hold that tick fixed and compare the actual Project rifle mount.
+    input.movementMode = movement::MovementMode::Sliding;
+    const auto slide = evaluate(state, input, 15);
+    const auto pose = [&](float shot) {
+        return evaluateProjectWeaponMotion(slide, input.weapon, weapons::WeaponClass::AssaultRifle, 0.F, shot);
+    };
+    const auto riding = pose(0.F);
+    const auto firing = pose(1.F);
+    expect(riding.yawDegrees > 7.9F && nearlyEqual(riding.yawDegrees, firing.yawDegrees) &&
+           nearlyEqual(riding.rollDegrees, firing.rollDegrees) && nearlyEqual(riding.position.x, firing.position.x) &&
+           firing.pitchDegrees < riding.pitchDegrees && firing.position.z < riding.position.z,
+           "slide recoil starts immediately without releasing the barrel orientation");
+}
+
 } // namespace
 
 int main() {
+    testCarryReplay();
+    testCarryInertia();
     testReadyRifleWallContacts();
     testLandingLoadTransfer();
     testWallJumpAimAndLandingContinuity();

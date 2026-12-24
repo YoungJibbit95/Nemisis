@@ -321,9 +321,34 @@ void testLateralRecoilTranslationMatchesUnchangedWorldYaw() {
     }
 }
 
+void testRigLoad() {
+    using namespace nemisis::player;
+    auto input = baseInput();
+    const auto baseline = evaluateFirstPersonRig(input);
+    input.animation.carry = {{.012F,-.008F,-.014F}, .7F, -.8F, 1.6F};
+    const auto loaded = evaluateFirstPersonRig(input);
+    expectVecNear(loaded.weapon.position - baseline.weapon.position, {-.012F,-.008F,-.014F}, .00001F,
+                  "the A1 mount applies camera-right translation exactly once");
+    const auto gripSpan = [](const FirstPersonRigFrame& pose) {
+        const auto& left = firstPersonRigSocket(pose, FirstPersonRigSocket::LeftGrip);
+        const auto& right = firstPersonRigSocket(pose, FirstPersonRigSocket::RightGrip);
+        return (right.worldPosition - left.worldPosition).lengthSquared();
+    };
+    expectNear(gripSpan(loaded), gripSpan(baseline), .00001F, "load preserves the distance between rigid grips");
+    input.adsAlpha = 1.F;
+    const auto sight = evaluateFirstPersonRig(input);
+    input.animation.carry = {};
+    const auto aimed = evaluateFirstPersonRig(input);
+    expectVecNear(sight.weapon.position, aimed.weapon.position, .00001F, "ADS excludes all new mount translation");
+    expectVecNear(firstPersonRigSocket(sight, FirstPersonRigSocket::Muzzle).worldPosition,
+                  firstPersonRigSocket(aimed, FirstPersonRigSocket::Muzzle).worldPosition, .00001F,
+                  "ADS excludes all new muzzle rotation");
+}
+
 } // namespace
 
 int main() {
+    testRigLoad();
     testRigBuildsStableSkeletonHierarchy();
     testAdsMovesWeaponAndHandsTowardSightline();
     testLookDownRevealsBodyWithoutLiftingItIntoCamera();

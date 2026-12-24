@@ -177,6 +177,12 @@ class PlayerSkeletalAnimator final {
     PlayerSkeletalAnimatorStats stats_;
     std::vector<std::string> warnings_;
     std::vector<std::string> errors_;
+
+    // The last committed free grip, in arm model space. Sampling and querying
+    // sockets never publish new history. No camera or world contact is cached.
+    std::optional<std::array<novacore::math::Vec3, 2>> previousGripPoles_;
+    PlayerGripPose sampledGrip_ = PlayerGripPose::Standard;
+    float gripDelta_ = 0.F;
 };
 
 } // namespace nemisis::player
