@@ -99,6 +99,7 @@ public:
     }
 
     [[nodiscard]] bool enabled() const { return enabled_; }
+    [[nodiscard]] float seconds() const { return static_cast<float>(std::fmod(seconds_, 120.)); }
     [[nodiscard]] bool paused() const { return paused_; }
     [[nodiscard]] bool active() const { return active_; }
     [[nodiscard]] int minutes() const { return static_cast<int>(hour_ * 60) % 1440; }

@@ -8,6 +8,7 @@
 #include "nemisis/weapons/WeaponMetrics.hpp"
 #include "nemisis/weapons/WeaponSimulation.hpp"
 #include "nemisis/weapons/WeaponSystem.hpp"
+#include "nemisis/world/AuthoredWorld.hpp"
 #include "novacore/net/BitStream.hpp"
 
 #include <algorithm>
@@ -20,12 +21,32 @@
 namespace nemisis::net {
 namespace {
 constexpr float stepSeconds = 1.0F / 60.0F;
-constexpr std::array<std::string_view, 4> mapSlugs{"outer-facility", "dev-range", "helion", "nysa"};
+constexpr std::array<std::string_view, 5> mapSlugs{"outer-facility", "dev-range", "helion", "nysa", "aurelia"};
+constexpr unsigned aureliaTeamSize = 2;
+
+LoreMatchLayout aureliaLayout() {
+    // Market approach and eastern passage, interleaved by team. Feet and yaw
+    // are intentionally independent of the Studio map's solo arrival marker.
+    return {{
+        {{0.0F, 0.0F, -13.0F}, 65.0F}, {{14.0F, 0.0F, -6.0F}, -115.0F},
+        {{-3.0F, 0.0F, -15.0F}, 75.0F}, {{13.0F, 0.0F, -10.0F}, -105.0F},
+    }, 1, aureliaTeamSize};
+}
 
 dev::GreyboxWorld loadMatchWorld(MatchMap map) {
     if (map == MatchMap::OuterFacility) return dev::createOuterFacilityWorld();
     if (map == MatchMap::DevRange) return dev::createDevRangeGreyboxWorld();
     if (const auto* prototype = matchPrototype(map)) return dev::loadPrototypeWorld(*prototype);
+    if (map == MatchMap::Aurelia) {
+        assets::GameAssetCatalog catalog;
+        const auto loaded = catalog.loadFromJson("configs/assets/nemisis_assets.json");
+        if (!loaded.ok())
+            throw std::runtime_error("Aurelia match asset catalog: " + loaded.errors.front());
+        dev::GreyboxWorld authored;
+        if (const auto error = world::loadAuthoredWorld(kAureliaMatchMapPath, catalog, authored))
+            throw std::runtime_error("Aurelia match map: " + *error);
+        return authored;
+    }
     throw std::invalid_argument("Unknown match map");
 }
 
@@ -58,6 +79,17 @@ std::uint64_t fingerprint(const dev::GreyboxWorld& world, const LoreMatchLayout&
         layout.writeU8(static_cast<std::uint8_t>(box.rampDirection));
         layout.writeFloat(box.stepOverrideHeight);
     }
+    for (const auto& collider : matchExtraColliders(world)) {
+        if (!collider.blocksMovement) continue;
+        writeId(collider.id);
+        layout.writeU8(static_cast<std::uint8_t>(collider.kind));
+        writeVector(collider.center);
+        writeVector(collider.halfExtents);
+        layout.writeU8(static_cast<std::uint8_t>(collider.rampDirection));
+        layout.writeFloat(collider.stepOverrideHeight);
+        writeVector(collider.velocity);
+        layout.writeFloat(collider.yawDegrees);
+    }
     std::uint64_t hash = 14695981039346656037ULL;
     for (const auto byte : layout.finish()) hash = (hash ^ byte) * 1099511628211ULL;
     return hash ? hash : 1; // Zero identifies maps using the original wire format.
@@ -80,6 +112,10 @@ const dev::PrototypeMap* matchPrototype(MatchMap map) {
     return found == dev::kPrototypeMaps.end() ? nullptr : &*found;
 }
 
+bool matchUsesLayoutFingerprint(MatchMap map) {
+    return map == MatchMap::Helion || map == MatchMap::Nysa || map == MatchMap::Aurelia;
+}
+
 bool validMatchRules(const MatchRules& rules, const LoreMatchLayout* layout) {
     if (matchMapName(rules.map).empty()) return false;
     if (!rules.scoreLimit || rules.scoreLimit > 10'000 || !rules.durationTicks || rules.durationTicks > 60 * 60 * 60)
@@ -87,6 +123,8 @@ bool validMatchRules(const MatchRules& rules, const LoreMatchLayout* layout) {
     switch (rules.mode) {
     case MatchMode::Duel: return rules.teamSize == 1 && (!layout || rules.teamSize == layout->duelTeamSize);
     case MatchMode::TeamDeathmatch: {
+        if (rules.map == MatchMap::Aurelia)
+            return rules.teamSize == aureliaTeamSize && (!layout || rules.teamSize == layout->tdmTeamSize);
         if (!matchPrototype(rules.map)) return rules.teamSize >= 1 && rules.teamSize <= maxMatchPlayers / 2;
         return (rules.teamSize == 2 || (rules.map == MatchMap::Helion && rules.teamSize == 6)) &&
             (!layout || rules.teamSize <= layout->tdmTeamSize);
@@ -98,18 +136,23 @@ bool validMatchRules(const MatchRules& rules, const LoreMatchLayout* layout) {
 MatchArena::MatchArena(MatchMap map)
     : map_(map), world_(loadMatchWorld(map)),
       collision_(dev::buildGreyboxPhysicsWorld(world_)) {
-    if (world_.prototype) {
-        loreLayout_ = loadLoreMatchLayout(*world_.prototype);
-        for (std::size_t slot = 0; slot < loreLayout_->spawns.size(); ++slot) {
-            const auto& spawn = loreLayout_->spawns[slot];
+    if (map_ == MatchMap::Aurelia) layout_ = aureliaLayout();
+    else if (world_.prototype) layout_ = loadLoreMatchLayout(*world_.prototype);
+    if (layout_) {
+        for (std::size_t slot = 0; slot < layout_->spawns.size(); ++slot) {
+            const auto& spawn = layout_->spawns[slot];
             dev::GreyboxCollisionQuery query;
             query.position = query.previousPosition = spawn.position;
+            if (map_ == MatchMap::Aurelia) {
+                query.enableGroundSnap = false;
+                query.enableStepUp = false;
+            }
             const auto contact = dev::resolveGreyboxPlayerCollision(world_, collision_, query);
             if (!contact.grounded || contact.ceilingHit || (contact.position - spawn.position).lengthSquared() > 0.0001F)
                 throw InvalidMatchSpawn("Invalid team spawn in map collision: " + world_.id +
                     " team=" + std::to_string(slot % 2 + 1) + " slot=" + std::to_string(slot / 2 + 1));
         }
-        layoutFingerprint_ = fingerprint(world_, *loreLayout_);
+        layoutFingerprint_ = fingerprint(world_, *layout_);
     }
     weapons::WeaponSystem registry;
     registry.registerPrototypeLoadout();
@@ -118,15 +161,15 @@ MatchArena::MatchArena(MatchMap map)
 }
 
 bool MatchArena::supports(const MatchRules& rules) const {
-    return rules.map == map_ && validMatchRules(rules, loreLayout_ ? &*loreLayout_ : nullptr);
+    return rules.map == map_ && validMatchRules(rules, layout_ ? &*layout_ : nullptr);
 }
 
 void MatchArena::spawn(Duelist& actor, unsigned slot) const {
     constexpr std::array<float, maxMatchPlayers / 2> lateralOffsets{0, -2, 2, -4, 4, 6};
     const unsigned team = slot % 2;
     actor.movement = {};
-    if (loreLayout_) {
-        const auto& spawn = loreLayout_->spawns.at(slot);
+    if (layout_) {
+        const auto& spawn = layout_->spawns.at(slot);
         actor.movement.position = spawn.position;
         actor.view = {spawn.yawDegrees, 0.0F};
     } else {
@@ -194,6 +237,30 @@ void MatchArena::record(const MatchFrame& frame) {
     }
 }
 
+float MatchArena::obstructionDistance(const weapons::ShotTraceResult& shot) const {
+    float distance = dev::traceDevRangeShot({}, shot, world_.primitives).distanceMeters;
+    for (const auto& collider : matchExtraColliders(world_)) {
+        if (!collider.blocksMovement) continue;
+        // Use the same yaw-local frame as the movement collider and the same
+        // slab test as the legacy solid cover.
+        const float angle = collider.yawDegrees * (std::numbers::pi_v<float> / 180.0F);
+        const float cosine = std::cos(angle), sine = std::sin(angle);
+        const auto local = [=](novacore::math::Vec3 vector) -> novacore::math::Vec3 {
+            return {cosine * vector.x - sine * vector.z, vector.y,
+                sine * vector.x + cosine * vector.z};
+        };
+        auto ray = shot;
+        ray.origin = local(shot.origin - collider.center);
+        ray.direction = local(shot.direction);
+        ray.rangeMeters = distance;
+        dev::GreyboxPrimitive box;
+        box.halfExtents = collider.halfExtents;
+        box.blocksMovement = true;
+        distance = dev::traceDevRangeShot({}, ray, {&box, 1}).distanceMeters;
+    }
+    return distance;
+}
+
 void MatchArena::resolveShot(MatchFrame& frame, unsigned shooter, const weapons::ShotTraceResult& shot,
                              std::uint32_t viewedTick) const {
     const auto playerCount = frame.rules.teamSize * 2;
@@ -209,7 +276,7 @@ void MatchArena::resolveShot(MatchFrame& frame, unsigned shooter, const weapons:
 
     // Trace the static map once. Transform the ray into each historical model's
     // yaw and crouch scale; retain the ray parameter in world metres.
-    auto nearestDistance = dev::traceDevRangeShot({}, shot, world_.primitives).distanceMeters;
+    auto nearestDistance = obstructionDistance(shot);
     std::optional<unsigned> nearestPlayer;
     player::DamageZone nearestZone{};
     dev::DebugTargetState humanoid;

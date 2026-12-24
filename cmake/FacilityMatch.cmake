@@ -1,4 +1,7 @@
 add_library(nemisis_match STATIC
+    game/src/world/AuthoredWorld.cpp
+    game/src/world/AuthoredMeshes.cpp
+    game/src/assets/GameAssetCatalog.cpp
     game/src/dev/OuterFacility.cpp
     game/src/dev/DevTargetRange.cpp
     game/src/dev/DebugTarget.cpp
@@ -36,6 +39,9 @@ target_link_libraries(nemisis_game PRIVATE nemisis_match)
 add_executable(nemisis_match_server game/src/net/MatchServerMain.cpp)
 target_link_libraries(nemisis_match_server PRIVATE nemisis_match)
 nemisis_copy_mingw_runtime(nemisis_match_server)
+if(TARGET nemisis_latest_dev)
+    add_dependencies(nemisis_latest_dev nemisis_match_server)
+endif()
 
 # CLion/CTest may use the build directory as their working directory.
 # Ship only the four gameplay files needed by these two dedicated-server maps.
@@ -48,12 +54,14 @@ foreach(map IN ITEMS helion nysa)
     endforeach()
 endforeach()
 
-foreach(suite IN ITEMS match_rules match_codec match_lobby_timeout private_match slide_slope)
+foreach(suite IN ITEMS aurelia_match match_rules match_codec match_lobby_timeout private_match slide_slope)
     add_executable(nemisis_${suite}_tests tests/${suite}_tests.cpp)
     target_link_libraries(nemisis_${suite}_tests PRIVATE nemisis_match)
     nemisis_copy_mingw_runtime(nemisis_${suite}_tests)
     add_test(NAME nemisis_${suite}_tests COMMAND nemisis_${suite}_tests)
 endforeach()
+
+set_tests_properties(nemisis_aurelia_match_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 add_executable(nemisis_movement_trace
@@ -75,6 +83,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_facility_duel.py"
             "$<TARGET_FILE:nemisis_game>" "$<TARGET_FILE:nemisis_match_server>")
     set_tests_properties(nemisis_dedicated_facility_duel PROPERTIES TIMEOUT 40)
+    add_test(NAME nemisis_aurelia_local_match
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_local_match.py"
+            "$<TARGET_FILE:nemisis_match_server>")
+    set_tests_properties(nemisis_aurelia_local_match PROPERTIES TIMEOUT 240)
     add_test(NAME nemisis_local_servers
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_servers.py"
             "$<TARGET_FILE:nemisis_match_server>")

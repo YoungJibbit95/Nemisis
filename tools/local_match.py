@@ -18,6 +18,7 @@ MAPS = {
     "dev-range": "Dev Range",
     "helion": "Helion",
     "nysa": "Nysa-3",
+    "aurelia": "Aurelia",
 }
 MODES = {"duel": "Duel", "tdm": "Team Deathmatch"}
 PROTOTYPES = {
@@ -57,14 +58,17 @@ def map_catalog():
         title = {"aurelia-study": "Aurelia", "aurelia-relief-study": "Aurelia Relief Study"}.get(
             slug, slug.replace("-", " ").title())
         relative = file.relative_to(ROOT).as_posix()
-        authored.append(MapEntry(relative, title, "Local playtest", ("--map", relative), file))
+        if relative == "configs/maps/aurelia-study.world.json":
+            built_in.append(MapEntry("aurelia", title, "Server + solo", ("--map", relative), file))
+        else:
+            authored.append(MapEntry(relative, title, "Local playtest", ("--map", relative), file))
     return built_in + authored
 
 
 def team_sizes(map_id, mode):
     if mode == "duel":
         return (1,)
-    return {"helion": (2, 6), "nysa": (2,)}.get(map_id, (1, 2, 3, 4, 5, 6))
+    return {"helion": (2, 6), "nysa": (2,), "aurelia": (2,)}.get(map_id, (1, 2, 3, 4, 5, 6))
 
 
 @dataclass(frozen=True)
@@ -205,7 +209,7 @@ class LocalMatch:
             ], out)
         ready = False
         try:
-            end = time.monotonic() + 10
+            end = time.monotonic() + (40 if rules.map_id == "aurelia" else 10)
             actual = 0
             while time.monotonic() < end and host.poll() is None:
                 if not actual:

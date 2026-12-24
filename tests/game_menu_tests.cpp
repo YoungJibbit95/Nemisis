@@ -265,6 +265,14 @@ void testDeveloperWeather() {
     pointer(1170, 133);
     pointer(1180, 380);
     expect(console.previewEffects() && levels().rainFilm > .9F, "rain preset replaces manual and frozen settings");
+#if defined(NOVACORE_RENDER_HAS_PRECIPITATION)
+    frame = {};
+    frame.camera3D.enabled = true;
+    console.appendPrecipitation(frame);
+    expect(frame.atmosphericEffects.size() == 1 &&
+           frame.atmosphericEffects.front().kind == novacore::render::RenderAtmosphericEffectKind::Rain,
+           "F2 rainstorm produces falling rain");
+#endif
     const auto skyOnly = console.advanceWeather(1, {}, dev::SurfaceStatus::NoReceivers);
     frame = {};
     console.applySky(frame);
@@ -275,12 +283,22 @@ void testDeveloperWeather() {
     expect(levels().snowCover > .9F, "snow preset applies both layers and sky");
     frame = {};
     console.applySky(frame);
+#if defined(NOVACORE_RENDER_HAS_PRECIPITATION)
+    frame.camera3D.enabled = true;
+    console.appendPrecipitation(frame);
+    expect(frame.atmosphericEffects.size() == 1 &&
+           frame.atmosphericEffects.front().kind == novacore::render::RenderAtmosphericEffectKind::Snow,
+           "F2 snowfall produces drifting snow");
+#endif
     const auto match = console.advanceWeather(0, {.25F,.7F}, dev::SurfaceStatus::Match);
     frame = {};
     frame.worldMeshes.resize(1);
     frame.worldMeshes[0].skyPanorama = true;
     console.applySky(frame);
     expect(frame.worldMeshes.size() == 1 && frame.resetTemporalHistory, "match keeps authored panorama");
+    frame.camera3D.enabled = true;
+    console.appendPrecipitation(frame);
+    expect(frame.atmosphericEffects.empty(), "no preview precipitation in authoritative play");
     expect(match.rainFilm == 0 && match.snowCover == 0, "entering a match cancels both levels immediately");
 #else
     expect(first.rainFilm == 0 && first.snowCover == 0 && !shows("WEATHER") && shows("Hit volumes"),
@@ -400,6 +418,13 @@ void testPrototypeSelection() {
     expect(!menu.aureliaSelected() && menu.consumePrivateMatchRequest() && menu.prototypePreview(),
         "private match clears Aurelia and selects its match map");
     menu.selectAurelia();
+    nemisis::dev::GreyboxWorld city;
+    city.authored = true;
+    city.id = "aurelia-study";
+    menu.setMatchWorld(city);
+    menu.showOuterFacility();
+    expect(menu.aureliaSelected() && menu.screenName() == "Aurelia" && !menu.prototypePreview(),
+           "server deployment names the authored world without copying it into a prototype");
     menu.setMatchWorld({});
     expect(!menu.aureliaSelected(), "server map selection clears Aurelia");
     menu.selectPrototype(&nemisis::dev::kPrototypeMaps.back());

@@ -29,6 +29,7 @@ public:
     movement::MovementTuning localMovement(const movement::MovementTuning& config) const {
         return preview_.apply(config);
     }
+    void appendPrecipitation(novacore::render::RenderFrameInfo& frame) const;
     void applySky(novacore::render::RenderFrameInfo& frame) { solar_.apply(frame); }
     void apply(novacore::render::RenderFrameInfo& frame, const DevTargetRangeState* targets,
                const net::MatchFrame* privateMatch, unsigned localSlot);

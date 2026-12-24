@@ -1440,7 +1440,7 @@ void GameMenu::selectAurelia() {
 }
 
 void GameMenu::setMatchWorld(const dev::GreyboxWorld& world) {
-    aureliaSelected_ = false;
+    aureliaSelected_ = world.authored && world.id == "aurelia-study";
     prototypePreview_ = world.prototype ? world : dev::GreyboxWorld{};
 }
 

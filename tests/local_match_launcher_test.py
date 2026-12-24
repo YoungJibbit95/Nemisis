@@ -92,21 +92,23 @@ def check_web(service):
             request("GET", "/atlas/%2e%2e%2fAGENTS.md", headers=auth, status=404)
             request("GET", "/atlas/nysa", status=403)
             assert b"<svg" in request("GET", "/atlas/nysa", headers=auth)
-            assert b"<svg" in request("GET", "/atlas/configs%2Fmaps%2Faurelia-study.world.json", headers=auth)
+            assert b"<svg" in request("GET", "/atlas/aurelia", headers=auth)
             payload = json.loads(request("GET", "/api/state", headers=auth))
             maps = {entry["id"]: entry for entry in payload["maps"]}
             assert maps["nysa"]["modes"]["tdm"] == [2]
             assert not maps["kairon"]["modes"]
             assert set(maps) == {entry.id for entry in map_catalog()}
             assert {"outer-facility", "dev-range", "helion", "nysa", "boreas", "kairon", "khepra",
-                    "orison", "umbra", "configs/maps/aurelia-study.world.json"} <= maps.keys()
+                    "orison", "umbra", "aurelia"} <= maps.keys()
+            assert maps["aurelia"]["modes"] == {"duel": [1], "tdm": [2]}
+            assert "configs/maps/aurelia-study.world.json" not in maps
             request("POST", "/api/action", {"action": "start", "map": "kairon", "mode": "duel",
                     "team": 1, "bots": 1, "score": 10, "seconds": 180}, write, status=400)
-            start = {"action": "start", "map": "nysa", "mode": "tdm",
+            start = {"action": "start", "map": "aurelia", "mode": "tdm",
                      "team": 2, "bots": 3, "score": 10, "seconds": 180}
             id_ = json.loads(request("POST", "/api/action", start, write))["id"]
             row, = service.listings()
-            assert row.id == id_ and row.joinable
+            assert row.id == id_ and row.joinable and row.rules.map_id == "aurelia"
             assert b"MATCH_LISTEN" in request("GET", f"/api/server/{id_}", headers=auth)
             with patch.object(service, "play") as play:
                 request("POST", "/api/action", {"action": "join", "id": id_}, write)

@@ -1423,11 +1423,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     const bool showWorld = !lobbyVisible && (menu_.gameplayActive() || menu_.trainingPaused());
     // A deliberate local preset can preview effects with training FX off.
     // Keep the persisted settings and the match presentation untouched.
-    const bool weatherPreview = showWorld && greyboxWorld_.authored && !matchRequested() &&
+    const bool weatherPreview = showWorld && !matchRequested() &&
         devConsole_.previewEffects() && !settings_.video.atmosphericEffectsEnabled;
     const auto weather = devConsole_.advanceWeather(context.deltaSeconds,
         {renderTuning_.rainFilm, renderTuning_.snowCover},
-        dev::surfaceStatus(showWorld && greyboxWorld_.authored, matchRequested(),
+        dev::surfaceStatus(showWorld, matchRequested(),
                            settings_.video.atmosphericEffectsEnabled || weatherPreview,
                            greyboxWorld_.authoredMeshes.hasOutdoorReceivers));
     const bool nysaWalkthrough = !options_.prototypeLayout.empty() && greyboxWorld_.id == "nysa" &&
@@ -1530,6 +1530,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 settings_.video.atmosphericEffectsEnabled || weatherPreview);
         }
         devConsole_.applySky(frameInfo);
+        devConsole_.appendPrecipitation(frameInfo);
         projectFPSBodySubmitted_ |= latestDevRangeRenderStats_.projectFPSBodyActive;
         projectFPSArmsSubmitted_ |= latestDevRangeRenderStats_.projectFPSArmsActive;
         if (options_.projectFPSPreview) { ++projectFPSRenderFrames_; }
@@ -1589,6 +1590,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     const auto originalLineCount = frameInfo.worldLines.size();
     auto frameVideo = settings_.video;
     frameVideo.atmosphericEffectsEnabled |= weatherPreview;
+    if (showWorld && !matchRequested() && devConsole_.previewEffects()) frameVideo.trainingFogEnabled = true;
     render::applyVideoSettings(frameInfo, frameVideo, showWorld || lobbyVisible, !matchRequested(), backendStats.linearHdrActive);
     if (greyboxWorld_.authored && !greyboxWorld_.authoredMeshes.instances.empty())
         frameInfo.materialTexturesEnabled = true;
@@ -2812,7 +2814,7 @@ void GameApp::enterPlayableMap(const dev::GreyboxWorld* matchWorld) {
         pendingAurelia_.reset();
         novacore::core::logInfo("game", "Aurelia deployment: spawn=" + greyboxWorld_.playerSpawnId +
             " authored_meshes=" + std::to_string(greyboxWorld_.authoredMeshes.instances.size()));
-    } else if (!greyboxWorld_.authored) {
+    } else if (matchWorld || !greyboxWorld_.authored) {
         greyboxWorld_ = matchWorld ? *matchWorld : (menu_.screen() == ui::GameScreen::OuterFacility
             ? (menu_.prototypePreview() ? *menu_.prototypePreview() : dev::createOuterFacilityWorld()) : dev::createDevRangeGreyboxWorld());
         greyboxWorld_.night = options_.prototypeNight;

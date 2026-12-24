@@ -67,12 +67,31 @@ namespace exposure {
     for (const auto& o : objects) {
         const auto* mesh = std::get_if<WorldMeshInstance>(&o.data);
         if (!mesh) {
-            if (std::holds_alternative<WorldBox>(o.data) && !o.textureAssetId.empty())
-                result.push_back(0); // Mixed-exposure street slabs need a finer mask.
+            if (const auto* box = std::get_if<WorldBox>(&o.data); box && !o.textureAssetId.empty()) {
+                // Continuous terrain spans many roofs. A single awning must
+                // not mask an entire street. Exclude walls and upper floors.
+                const auto h = box->halfExtents;
+                const bool terrain = std::abs(o.position.y + h.y) <= .15F &&
+                    h.x > h.y && h.z > h.y && h.x >= 1.F && h.z >= 1.F;
+                const bool street = terrain && h.x >= 10.F && h.z >= 10.F;
+                bool open = terrain;
+                if (terrain && !street) {
+                    for (const auto& roof : cover) {
+                        if (roof.height > o.position.y + h.y &&
+                            std::abs(roof.p.x-o.position.x) <= roof.half.x + h.x &&
+                            std::abs(roof.p.z-o.position.z) <= roof.half.z + h.z) {
+                            open = false;
+                            break;
+                        }
+                    }
+                }
+                result.push_back(open ? 1 : 0);
+            }
             continue;
         }
         const std::string_view id = mesh->assetId;
-        bool exposed = id.starts_with("env_aur_prato_") || id.starts_with("env_aur_bosco_") ||
+        bool exposed = id.starts_with("env_botany_meadow_") ||
+            id.starts_with("env_aur_prato_") || id.starts_with("env_aur_bosco_") ||
             id.starts_with("env_aur_erba_") || id.starts_with("env_aur_selva_") ||
             id.starts_with("env_aur_giardino_bridge_") || id == "env_aur_rione_selciato" ||
             id == "env_aur_rione_cordolo" || id == "env_aur_passeggio_panca" ||

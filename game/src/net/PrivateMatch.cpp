@@ -1,6 +1,5 @@
 #include "PrivateMatch.hpp"
 #include "MatchSimulation.hpp"
-#include "nemisis/dev/DevTargetRange.hpp"
 #include "nemisis/player/PlayerCameraRig.hpp"
 #include "nemisis/player/PlayerView.hpp"
 #include <algorithm>
@@ -68,22 +67,29 @@ struct MatchBots::Navigation {
             for (int x = 0; x < width; ++x)
                 if (x == 0 || z == 0 || x == width - 1 || z == height - 1)
                     open[index(x, z)] = 0;
-        for (const auto& box : world.primitives) {
-            if (!box.blocksMovement || box.center.y + box.halfExtents.y < .35F ||
-                box.center.y - box.halfExtents.y > 1.7F)
-                continue;
+        const auto markBlocked = [&](Vec3 center, Vec3 half, float yaw) {
+            if (center.y + half.y < .35F || center.y - half.y > 1.7F) return;
+            const float angle = yaw * (std::numbers::pi_v<float> / 180.0F);
+            const float cosine = std::cos(angle), sine = std::sin(angle);
+            // Conservatively enclose the oriented footprint on the routing grid.
+            const float halfX = std::abs(cosine) * half.x + std::abs(sine) * half.z;
+            const float halfZ = std::abs(sine) * half.x + std::abs(cosine) * half.z;
             const auto lower = [&](float v, float ext, int offset) {
                 return static_cast<int>(std::ceil((v - ext - .65F) / spacing)) + offset;
             };
             const auto upper = [&](float v, float ext, int offset) {
                 return static_cast<int>(std::floor((v + ext + .65F) / spacing)) + offset;
             };
-            for (int z = std::max(1, lower(box.center.z, box.halfExtents.z, originZ));
-                 z <= std::min(height - 2, upper(box.center.z, box.halfExtents.z, originZ)); ++z)
-                for (int x = std::max(1, lower(box.center.x, box.halfExtents.x, originX));
-                     x <= std::min(width - 2, upper(box.center.x, box.halfExtents.x, originX)); ++x)
+            for (int z = std::max(1, lower(center.z, halfZ, originZ));
+                 z <= std::min(height - 2, upper(center.z, halfZ, originZ)); ++z)
+                for (int x = std::max(1, lower(center.x, halfX, originX));
+                     x <= std::min(width - 2, upper(center.x, halfX, originX)); ++x)
                     open[index(x, z)] = 0;
-        }
+        };
+        for (const auto& box : world.primitives)
+            if (box.blocksMovement) markBlocked(box.center, box.halfExtents, 0.0F);
+        for (const auto& collider : matchExtraColliders(world))
+            if (collider.blocksMovement) markBlocked(collider.center, collider.halfExtents, collider.yawDegrees);
         const auto home = frame.players[0].movement.position, away = frame.players[1].movement.position;
         const Vec3 middle = (home + away) * .5F;
         const std::array goals{home, away, middle + Vec3{0, 0, 9}, middle - Vec3{0, 0, 9}};
@@ -188,7 +194,7 @@ player::PlayerInputCommand MatchBots::botInput(unsigned slot) {
             ray.origin = origin;
             ray.direction = direction;
             ray.rangeMeters = range;
-            if (dev::traceDevRangeShot({}, ray, arena_.world().primitives).distanceMeters + .02F < range)
+            if (arena_.obstructionDistance(ray) + .02F < range)
                 continue;
             target = static_cast<int>(i);
             closest = range;

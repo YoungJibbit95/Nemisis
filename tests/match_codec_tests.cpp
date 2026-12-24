@@ -150,6 +150,22 @@ int main() {
         decodeMatchReady(loreReady, lore.layoutFingerprint ^ 1) ||
         decodeMatchReady(loreReady) || decodeMatchReady(encodeMatchReady(123), lore.layoutFingerprint))
         return 14;
+    auto aurelia = lore;
+    aurelia.rules.map = MatchMap::Aurelia;
+    aurelia.rules.teamSize = 2;
+    const auto cityBytes = encodeMatch(aurelia, 3, 123);
+    const auto city = decodeMatch(cityBytes);
+    if (!city || cityBytes[0] != 6 || city->frame.rules.map != MatchMap::Aurelia ||
+        city->frame.layoutFingerprint != aurelia.layoutFingerprint || city->slot != 3 ||
+        !encodeMatch(aurelia, 4, 123).empty())
+        return 17;
+    aurelia.layoutFingerprint = 0;
+    if (!encodeMatch(aurelia, 0, 123).empty())
+        return 18;
+    aurelia.layoutFingerprint = 17;
+    aurelia.rules.teamSize = 3;
+    if (!encodeMatch(aurelia, 0, 123).empty())
+        return 19;
     std::cout << "Match codec bytes: " << bytes.size() << '\n';
     return 0;
 }
