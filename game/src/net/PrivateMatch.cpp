@@ -26,7 +26,7 @@ Vec3 eye(const Duelist& actor) {
 
 // Ground routes share four distance fields across all seats. Build them once
 // from the same static collision boxes used by the character motor.
-struct PrivateMatch::Navigation {
+struct MatchBots::Navigation {
     static constexpr float spacing = 1.25F;
     int originX, originZ, width, height;
     std::vector<unsigned char> open;
@@ -141,8 +141,13 @@ PrivateMatch::PrivateMatch(const MatchRules& rules) : arena_(rules.map) {
     frame_.layoutFingerprint = arena_.layoutFingerprint();
     for (unsigned i = 0; i < 2 * rules.teamSize; ++i) {
         arena_.spawn(frame_.players[i], i);
-        bots_[i].goal = 1 - i % 2;
     }
+    bots_ = std::make_unique<MatchBots>(arena_, frame_);
+}
+
+MatchBots::~MatchBots() = default;
+MatchBots::MatchBots(const MatchArena& arena, const MatchFrame& frame) : arena_(arena), frame_(frame) {
+    for (unsigned i = 0; i < frame.rules.teamSize * 2; ++i) bots_[i].goal = 1 - i % 2;
     nav_ = std::make_unique<Navigation>(arena_.world(), frame_);
 }
 PrivateMatch::~PrivateMatch() = default;
@@ -150,7 +155,7 @@ void PrivateMatch::ready() {
     if (frame_.phase == MatchPhase::Waiting)
         frame_.phase = MatchPhase::Playing;
 }
-player::PlayerInputCommand PrivateMatch::botInput(unsigned slot) {
+player::PlayerInputCommand MatchBots::botInput(unsigned slot) {
     player::PlayerInputCommand input{};
     auto& bot = bots_[slot];
     const auto& self = frame_.players[slot];
@@ -235,7 +240,7 @@ void PrivateMatch::tick(player::PlayerInputCommand input, std::uint32_t viewedTi
     std::array<MatchInput, maxMatchPlayers> inputs{};
     const unsigned count = 2 * frame_.rules.teamSize;
     for (unsigned slot = 0; slot < count; ++slot) {
-        auto command = slot == 0 ? input : botInput(slot);
+        auto command = slot == 0 ? input : bots_->botInput(slot);
         sanitizeMatchCommand(command);
         command.tick = frame_.tick + 1;
         inputs[slot] = {command, slot == 0 ? viewedTick : frame_.tick};

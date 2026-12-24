@@ -58,6 +58,7 @@ std::optional<MatchRules> parseRound(std::string_view value) {
 
 std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, std::string& joinHost,
                                        std::uint16_t& joinPort) {
+    std::optional<std::uint32_t> bots;
     bool singleRound = false;
     bool combatClient = false;
     auto runProbe = runFacilityMatchProbe;
@@ -76,6 +77,13 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
             }
             serverPort = static_cast<std::uint16_t>(port);
             singleRound = argument.starts_with("--match-test-server=");
+        } else if (argument.starts_with("--match-bots=")) {
+            std::uint32_t count = 0;
+            if (bots || !parseBounded(argument.substr(13), count, 0, maxMatchPlayers - 1)) {
+                std::cerr << "Expected --match-bots=0..11 once\n";
+                return 2;
+            }
+            bots = count;
         } else if (argument.starts_with("--round=")) {
             const auto rules = parseRound(argument.substr(8));
             if (!rules || rotation.size() >= 64) {
@@ -116,8 +124,8 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
         return 2;
     }
     if (dedicated && !serverPort && !probe) serverPort = 27015;
-    if (!serverPort && (bindAddress || !rotation.empty())) {
-        std::cerr << "--bind and --round require a match server\n";
+    if (!serverPort && (bots || bindAddress || !rotation.empty())) {
+        std::cerr << "--match-bots, --bind and --round require a match server\n";
         return 2;
     }
     try {
@@ -131,7 +139,7 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
                 rotation.emplace_back();
                 if (singleRound) rotation.front().scoreLimit = 2;
             }
-            return nemisis::net::runFacilityMatchServer(*bind, rotation, singleRound);
+            return nemisis::net::runFacilityMatchServer(*bind, rotation, singleRound, bots.value_or(0));
         }
         if (probe) return runProbe(*probe);
     } catch (const std::invalid_argument& error) {

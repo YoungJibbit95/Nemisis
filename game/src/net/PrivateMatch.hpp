@@ -2,6 +2,26 @@
 #include "nemisis/net/FacilityMatch.hpp"
 
 namespace nemisis::net {
+class MatchBots final {
+  public:
+    MatchBots(const MatchArena& arena, const MatchFrame& frame);
+    ~MatchBots();
+    player::PlayerInputCommand botInput(unsigned slot);
+
+  private:
+    struct Navigation;
+    struct Bot {
+        int target = -1;
+        unsigned goal = 0;
+        std::uint32_t seen = 0, acquired = 0, life = 0;
+        novacore::math::Vec3 lastSeen{};
+    };
+    const MatchArena& arena_;
+    const MatchFrame& frame_;
+    std::unique_ptr<Navigation> nav_;
+    std::array<Bot, maxMatchPlayers> bots_{};
+};
+
 class PrivateMatch final {
   public:
     explicit PrivateMatch(const MatchRules& rules);
@@ -16,17 +36,8 @@ class PrivateMatch final {
     void tick(player::PlayerInputCommand input, std::uint32_t viewedTick, dev::GreyboxCollisionResult* sweep);
 
   private:
-    struct Navigation;
-    struct Bot {
-        int target = -1;
-        unsigned goal = 0;
-        std::uint32_t seen = 0, acquired = 0, life = 0;
-        novacore::math::Vec3 lastSeen{};
-    };
-    player::PlayerInputCommand botInput(unsigned slot);
     MatchArena arena_;
     MatchFrame frame_;
-    std::unique_ptr<Navigation> nav_;
-    std::array<Bot, maxMatchPlayers> bots_{};
+    std::unique_ptr<MatchBots> bots_;
 };
 } // namespace nemisis::net

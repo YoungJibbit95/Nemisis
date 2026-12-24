@@ -1315,7 +1315,42 @@ void testLobbyParty() {
 
 } // namespace
 
+static void testLocalBrowser() {
+    using namespace nemisis;
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() /
+        ("nemisis-browser-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    if (!fs::create_directory(root)) { expect(false, "isolated local directory"); return; }
+    const auto record = [&](char ch, const char* data) {
+        const std::string id(32, ch);
+        const auto path = root / (id + ".live");
+        std::ofstream(path) << "NEM1 " << id << ' ' << data;
+        return path;
+    };
+    const auto open = record('a', "30201 helion tdm 2 20 180 3 0 waiting 180");
+    const auto full = record('b', "30200 dev-range duel 1 4 25 1 1 playing 10");
+    const auto stale = record('c', "30202 nysa duel 1 5 25 1 0 waiting 25");
+    fs::last_write_time(stale, fs::file_time_type::clock::now() - std::chrono::seconds(10));
+    const auto invalid = record('d', "70000 helion duel 1 10 25 0 0 waiting 25");
+    auto rows = net::local::discover(root);
+    expect(rows.size() == 2 && !rows[0].open() && rows[1].open(), "fresh valid loopback listings, sorted by port");
+    auto actions = input::createDefaultActionMap();
+    settings::GameSettings settings;
+    auto loadout = weapons::defaultPrototypeLoadout();
+    weapons::AttachmentRegistry attachments;
+    ui::GameMenu menu;
+    menu.showMainMenu(ui::MenuTab::Gamemodes);
+    menu.refreshLocalServers(root);
+    menu.update(actions, settings, loadout, attachments, {730,260,true,true,true,false});
+    expect(!menu.consumeLocalDuelRequest(), "a live round cannot be joined");
+    menu.update(actions, settings, loadout, attachments, {730,318,true,true,true,false});
+    expect(menu.consumeLocalDuelRequest() && menu.localServerPort() == 30201 && !menu.consumeLocalDuelRequest(),
+           "one join request for the selected advertised port");
+    for (auto file : {open, full, stale, invalid, root}) fs::remove(file);
+}
+
 int main() {
+    testLocalBrowser();
     testDeveloperWeather();
     testLobbyParty();
     testTrainingPauseReturnsToTheLoadedRange();

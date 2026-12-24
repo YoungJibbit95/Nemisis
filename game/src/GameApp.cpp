@@ -1241,11 +1241,12 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     } else
 #endif
     if (!consoleInput) {
+        menu_.refreshLocalServers();
         menu_.update(actions_, settings_, activeLoadout_, attachmentRegistry_, menuPointer, canReturnToLobby);
     }
     if (menu_.consumeLocalDuelRequest()) {
         options_.matchHost = "127.0.0.1";
-        options_.localMatchPort = 27015;
+        options_.localMatchPort = menu_.localServerPort();
     } else if (menu_.consumePrivateMatchRequest()) {
         privateMap_ = net::parseMatchMap(menu_.prototypePreview()->prototype->slug);
     } else if (matchRequested() && menu_.screen() == ui::GameScreen::MainMenu) {
@@ -2847,8 +2848,10 @@ void GameApp::advanceMenuFlowSmoke(const novacore::core::FrameContext& context) 
         stage = 8;
     } else if (frame < 44U) {
         stage = 9;
-    } else if (frame < 54U) {
+    } else if (frame < 49U) {
         stage = 10;
+    } else if (frame < 54U) {
+        stage = 12;
     } else {
         stage = 11;
     }
@@ -2907,6 +2910,11 @@ void GameApp::advanceMenuFlowSmoke(const novacore::core::FrameContext& context) 
     case 11:
         menu_.showMainMenu();
         label = "main_menu/return";
+        break;
+    case 12:
+        menu_.showMainMenu(ui::MenuTab::Gamemodes);
+        menu_.refreshLocalServers();
+        label = "main_menu/local_servers";
         break;
     default:
         break;

@@ -5,6 +5,7 @@
 #include "nemisis/dev/DevSandbox.hpp"
 #include "nemisis/dev/GreyboxWorld.hpp"
 #include "nemisis/player/PlayerProfile.hpp"
+#include "nemisis/net/LocalServers.hpp"
 #include "nemisis/settings/GameSettings.hpp"
 #include "nemisis/weapons/WeaponAttachments.hpp"
 
@@ -92,6 +93,8 @@ public:
     void showTeamDeathmatch();
     void showControl();
     bool consumeLocalDuelRequest();
+    [[nodiscard]] std::uint16_t localServerPort() const { return localServerPort_; }
+    void refreshLocalServers(const std::filesystem::path& root = {});
     bool consumePrivateMatchRequest();
     void showDuelConnectionError();
     void showAureliaLoadError();
@@ -182,6 +185,9 @@ private:
     bool vulkanGraphicsAvailable_ = false;
     bool quitRequested_ = false;
     bool localDuelRequested_ = false;
+    std::uint16_t localServerPort_ = 27015;
+    std::vector<net::local::Listing> localServers_;
+    std::chrono::steady_clock::time_point nextLocalPoll_{};
     bool privateMatchRequested_ = false;
     dev::GreyboxWorld prototypePreview_;
     bool aureliaSelected_ = false;

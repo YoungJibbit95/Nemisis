@@ -58,7 +58,7 @@ private:
     std::unique_ptr<PrivateMatch> local_;
 };
 int runFacilityMatchServer(novacore::net::DatagramEndpoint bind,
-    std::span<const MatchRules> rotation, bool singleRound);
+    std::span<const MatchRules> rotation, bool singleRound, unsigned bots = 0);
 int runFacilityMatchProbe(novacore::net::DatagramEndpoint remote);
 std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated,
     std::string& joinHost, std::uint16_t& joinPort);
