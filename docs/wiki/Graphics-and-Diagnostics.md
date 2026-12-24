@@ -7,7 +7,7 @@
 * **Lighting** adjusts scene lighting. **Frame Stats** distinguishes CPU and GPU work. **Render Pipeline** exposes available GPU culling, draw and post-processing overrides. Some controls depend on renderer support.
 * **Movement** adjusts gravity, jumps, acceleration and friction in local play. The white mark shows the configured value. Reset before comparing runs. Multiplayer simulation remains authoritative.
 
-The gallery used 1536 MiB of material image memory. Check the fallback and budget counters before judging surface quality. A 1024 MiB test on the same development map exhausted that budget.
+The gallery used a 1536 MiB material image budget. Check the fallback and budget counters before judging surface quality. A 1024 MiB test on the same development map exhausted that budget.
 
 Open F2 in a local world. Compare the material and shadow settings under **Scene**, then inspect ambient occlusion, temporal resolve, reflections and indirect light in **Render Pipeline**. Returning to the scene value restores the underlying configuration. Hit volumes need targets or a private match.
 

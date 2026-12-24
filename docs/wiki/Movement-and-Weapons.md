@@ -1,6 +1,6 @@
 # Movement and weapons
 
-Open **NovaCore - First Person.cmd** in the Launch folder after building the project rig, or use the prepared Studio tab.
+After building the project rig, open **NovaCore - First Person.cmd** in the Launch folder to edit the arms directly. For both rigs in one session, open regular Studio with the secondary catalog prepared.
 
 ## First-person controls
 
