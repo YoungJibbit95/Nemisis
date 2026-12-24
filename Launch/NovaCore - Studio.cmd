@@ -5,8 +5,19 @@ set "probe="
 if /i "%~1"=="-Probe" set "probe=--studio-probe --studio-smoke"
 pushd "%~dp0.." || exit /b 2
 set "app=build/playtest-vulkan/Novacore-Engine/novacore_world_editor.exe"
+if /i "%~1"=="-Installed" set "app=%LOCALAPPDATA%\Programs\NovaCore Studio\current\Novacore-Engine\novacore_world_editor.exe"
 if not exist "%app%" goto missing
 if not exist "build/playtest-vulkan/nemisis_game.exe" goto missing
+rem Keep probe arguments untouched. Interactive launches use the optional tail for the FP catalog.
+if defined probe goto launch
+if not exist "build\playtest-vulkan\project-fps-candidate\arms_ready.glb" goto launch
+if not exist "build\playtest-vulkan\project-fps-candidate\rifle_ready.glb" goto launch
+"%SystemRoot%\System32\where.exe" /q py.exe || goto launch
+rem Older Studio versions reject unknown options.
+"%app%" --help | "%SystemRoot%\System32\findstr.exe" /L /C:"--first-person-manifest" >nul
+if errorlevel 1 goto launch
+py -3 -B tools\studio_first_person.py && set "probe=--first-person-manifest build/studio-fpv46/assets.json"
+:launch
 "%app%" --studio-ui --workspace world --project-root . --map configs/maps/nysa-sample-bay.world.json --asset-manifest configs/assets/nemisis_assets.json --game build/playtest-vulkan/nemisis_game.exe --studio-layout build/playtest-vulkan/NovaCore_World_Editor.ini %probe%
 set "result=%errorlevel%"
 goto finish
@@ -17,5 +28,5 @@ set "result=2"
 popd
 if "%result%"=="0" exit /b 0
 echo World Studio exited with code %result%.
-if not defined probe pause
+if /i not "%~1"=="-Probe" pause
 exit /b %result%
