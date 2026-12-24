@@ -1,6 +1,18 @@
 # Nemisis Project Status
 
-## Latest Block - Atmospheric Range, Viewmodel Depth, Surface Textures, And Network Physics
+## Playtest update · December 2026
+
+| Area | Integrated changes | Where to start |
+| --- | --- | --- |
+| Aurelia | [Foliage](https://github.com/YoungJibbit95/Nemisis/pull/214), [myrtle](https://github.com/YoungJibbit95/Nemisis/pull/217) and the [loggia, shops and walkable routes](https://github.com/YoungJibbit95/Nemisis/pull/218) | [Author a world](AUTHORED_WORLD_PLAYTEST.md) |
+| Movement | [Momentum through traversal transitions](https://github.com/YoungJibbit95/Nemisis/pull/222) | [Movement](04_PLAYER_MOVEMENT.md) |
+| First person | [Traversal rig](https://github.com/YoungJibbit95/Nemisis/pull/215) and [weapon handling](https://github.com/YoungJibbit95/Nemisis/pull/219) | [Animation](05_PLAYER_CHARACTER_ANIMATION.md) |
+| Studio | [Launch integration](https://github.com/YoungJibbit95/Nemisis/pull/216) and [playtest workflow](https://github.com/YoungJibbit95/Nemisis/pull/220) | [Studio launcher](NOVACORE_STUDIO_LAUNCHER.md) |
+| Multiplayer | [Local server discovery and bot console](https://github.com/YoungJibbit95/Nemisis/pull/224) | [Hosting](HOSTING.md) |
+
+The [runtime pin](https://github.com/YoungJibbit95/Nemisis/pull/221) controls which engine features a clean build sees. Follow [viewmodel motion](https://github.com/YoungJibbit95/Nemisis/pull/223), [Windows installation](https://github.com/YoungJibbit95/Nemisis/pull/225), [daylight and atomic spawns](https://github.com/YoungJibbit95/Nemisis/pull/226) and the [M4 workspace](https://github.com/YoungJibbit95/Nemisis/pull/227) for work tested in integrated development builds. See the [playtest handbook](wiki/Home.md) before comparing different builds.
+
+## Earlier work · Atmospheric Range, Viewmodel Depth, Surface Textures, And Network Physics
 
 - Upgraded the Vulkan Dev Range with a camera-oriented atmospheric sky, sun disc, haze/cloud controls, soft contact shadows for grounded actors/props, UV-driven material shading, and a dedicated first-person depth layer for weapons and arms.
 - Added deterministic 128x128 weapon-polymer and movement-panel PBR texture sets (base color, normal, metallic/roughness, emissive) plus a reproducible asset generator and texture manifest.
@@ -8,7 +20,7 @@
 - Integrated NovaCore's expanded capsule/KCC behavior and server-authoritative replication primitives while preserving fixed-tick gameplay and headless compatibility.
 - Disabled normal world-debug lines in the playable render profile; explicit debug/test scene descriptors can still enable them.
 
-## Latest Block - Runtime Skeletal Animation, Corrected Assets, And Movement Feel
+## Earlier work · Runtime Skeletal Animation, Corrected Assets, And Movement Feel
 
 - Added a real NovaCore-backed skeletal animation path for cooked glTF skins: joint hierarchies, authored clip playback, crossfades, sockets, CPU skinning, and dynamic Vulkan vertex resources are now live in `nemisis_game`.
 - The local A1 operator and first-person arms now play cooked `idle`/`walk`/`aim` clips instead of presenting static T-poses; the full local world model remains excluded from the first-person camera.
@@ -19,7 +31,7 @@
 - Regenerated prototype map assets with root/snap/cover/ramp/target sockets and the humanoid collision marker; added initial weapon/environment PBR material definitions.
 - Verified 37/37 Nemisis tests and the direct Vulkan Dev Range smoke path with two dynamic skeletal mesh resources.
 
-## Latest Block - Renderer Sky Pass And Dev Range Sky Fallback Cleanup
+## Earlier work · Renderer Sky Pass And Dev Range Sky Fallback Cleanup
 
 - Wired a new NovaCore renderer-owned sky pass into the Dev Range render scene so the sky is submitted before depth-tested world geometry instead of relying on the broken large GLB skybox mesh.
 - Added configurable Dev Range sky tuning for enable state, zenith/horizon/ground colors, horizon height, gradient power, and exposure through `configs/render/dev_range_render.json`.
@@ -27,7 +39,7 @@
 - Added per-mesh material fallback profiles for imported weapons, characters, environments, and props so the current descriptor-free GLB path can tune rim/specular/contrast/saturation response per asset family.
 - Updated the Assets debug page telemetry so sky draws, world boxes, mesh submissions, material fallback profile counts, and upload queue state can be checked from the compact in-game overlay.
 
-## Latest Block - Timed Dev Range Drills, TTK Panel Data, And Recoil-Control Scoring
+## Earlier work · Timed Dev Range Drills, TTK Panel Data, And Recoil-Control Scoring
 
 - Added a timed Dev Range drill layer on top of the existing multi-lane target range with a 60-second active window, score, best score, hits, misses, eliminations, perfect lane clears, and completion feedback.
 - Added per-lane drill breakdowns that track shots fired, hits, eliminations, damage dealt, latest distance, latest measured TTK, best TTK, and live target-window hit quality.
@@ -37,7 +49,7 @@
 - Added regression coverage for timed drill completion/reset, lane TTK measurement, recoil-control scoring, Dev Sandbox drill telemetry, and HUD drill/TTK/control/lane rendering.
 - Verified `cmake --build --preset windows-msvc-debug --config Debug` and `ctest --test-dir build/windows-msvc-debug -C Debug --output-on-failure` with 33/33 passing tests.
 
-## Latest Block - Character Animation Backbone And First-Person Viewmodel Rig
+## Earlier work · Character Animation Backbone And First-Person Viewmodel Rig
 
 - Added a new `nemisis::player::PlayerAnimation` subsystem with persistent animation state, movement-driven clip selection, procedural locomotion phase, ADS/reload/fire blends, wallrun lean, mantle reach, double-jump energy-platform cue alpha, and first-person/third-person pose offsets.
 - Wired the animation state through `GameApp` fixed ticks after movement, weapon, and camera-rig simulation so each rendered Dev Range frame receives the same authoritative animation sample as gameplay telemetry.
@@ -50,7 +62,7 @@
 - Expanded Dev Range render scene tests to cover animated first-person mesh counts and the camera-rig rule that hides only the full local third-person body while keeping FP weapon/body/arms visible.
 - Verified `cmake --build --preset windows-msvc-debug` and Nemisis `ctest --test-dir build/windows-msvc-debug -C Debug --output-on-failure` with 33/33 passing tests.
 
-## Latest Block - Responsive Play HUD, KCC Jump Reliability, Wallrun Grace, And Viewmodel Upright Pass
+## Earlier work · Responsive Play HUD, KCC Jump Reliability, Wallrun Grace, And Viewmodel Upright Pass
 
 - Rebuilt the live Dev Range HUD into a cleaner playable layout: compact range strip at top center, player health bottom-left, loadout/ammo/weapon state bottom-right, centered hit feedback, and no more large target-lane/dummy debug panel in the normal gameplay view.
 - Added a resolution-aware HUD layout layer that reads the active swapchain size, preserves the 16:9 virtual canvas, honors menu safe area/HUD scale, and scales crosshair, panels, progress bars, and text consistently across window sizes.
@@ -63,7 +75,7 @@
 - Added regression coverage for same-tick landing jump buffering, wallrun contact grace/detach cooldown, new wallrun tuning config values, and the corrected upright/forward-facing first-person weapon transforms.
 - Verified `cmake --build --preset windows-msvc-debug --config Debug`, Nemisis `ctest` 32/32, and NovaCore `ctest` 1/1.
 
-## Latest Block - Fixed-Tick Input, Higher Movement, Weapon Mounts, And Mesh Lighting
+## Earlier work · Fixed-Tick Input, Higher Movement, Weapon Mounts, And Mesh Lighting
 
 - Added `GameplayInputBuffer` so one-frame jump, slide, reload, pickup, and weapon-switch edges captured during render frames survive until the next fixed gameplay tick.
 - Raised the base jump profile to the requested 1.75x jump-height target with `jump_velocity` 7.35, lighter gravity at -22.0, longer jump buffering, stronger double-jump impulse, and explicit `double_jump.buffer_time`.
@@ -76,7 +88,7 @@
 - Added regression coverage for fixed-tick input buffering, buffered double-jump reliability, per-weapon Project asset rotations, ADS sightline movement, and expanded render tuning.
 - Verified `cmake --build --preset windows-msvc-debug`, Nemisis `ctest` 32/32, NovaCore build, and NovaCore smoke test 1/1.
 
-## Latest Block - Project Asset Integration, First-Person Cleanup, And Movement Reliability
+## Earlier work · Project Asset Integration, First-Person Cleanup, And Movement Reliability
 
 - Moved the user-provided character and weapon GLBs from `Project/Assets` into `Nemisis/assets/project_assets` and updated their metadata/catalog paths to repo-local runtime paths.
 - Copied `skybox1.glb` into `assets/project_assets`, cataloged it as `env_project_skybox1`, added metadata, and rendered it as a first-pass large GLB sky environment in the Dev Range.
