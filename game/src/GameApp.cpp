@@ -1592,7 +1592,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     render::applyVideoSettings(frameInfo, frameVideo, showWorld || lobbyVisible, !matchRequested(), backendStats.linearHdrActive);
     if (greyboxWorld_.authored && !greyboxWorld_.authoredMeshes.instances.empty())
         frameInfo.materialTexturesEnabled = true;
-    if (menu_.debugOverlayEnabled() && menu_.debugPage() == ui::DebugPage::Rendering) {
+    if (menu_.debugOverlayEnabled() && menu_.gameplayActive()) {
         frameInfo.gpuTimingEnabled = true;
         frameInfo.cpuTimingEnabled = true;
     }
@@ -1642,6 +1642,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     auto renderTimer = measureMatchPhase(matchProfile_.cpu.rendererWallMs);
     renderer_.beginFrame(frameInfo);
     renderer_.endFrame();
+    menu_.recordDebugFrame();
     if (greyboxWorld_.authored&&!greyboxWorld_.authoredMeshes.instances.empty()&&renderer_.meshResourceStats().failedResources)
         throw std::runtime_error("Authored map mesh GPU upload failed; inspect renderer diagnostics");
     if ((options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke) && !authoredVulkanSmokePassed_) {

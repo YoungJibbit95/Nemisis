@@ -249,8 +249,45 @@ void renderPlaceholderMode(novacore::render::RenderFrameInfo& frame, GameScreen 
     addText(frame, 100.0F, 352.0F, 2.0F, palette::Accent, "This screen already uses loading, tab shell, and gamepad menu navigation.");
 }
 
+void renderFramePacing(novacore::render::RenderFrameInfo& frame, const HudLayout& layout,
+                       const FramePacing& stats, const novacore::render::RenderBackendFrameStats& backend,
+                       float x, float y) {
+    const auto ink=palette::TextSecondary;
+    const auto hot=palette::Warning;
+    const auto good=palette::Success;
+    addHudPanel(frame,layout,x,y,364.F,100.F,10.F,palette::Accent,true);
+    const auto text=[&](float dx,float dy,float size,auto color,std::string value) {
+        addHudText(frame,layout,x+dx,y+dy,size,color,std::move(value));
+    };
+    if (!stats.shown) {
+        text(14,14,.91F,ink,"FPS  /  SAMPLING FRAME TIMES");
+        return;
+    }
+    text(14,10,1.14F,stats.mean<=FramePacing::budget?good:hot,std::to_string(std::lround(stats.fps))+" FPS");
+    text(14,33,.88F,ink,fixedTwo(stats.mean)+" MS AVG");
+    const auto top=y+10.F, bottom=y+46.F;
+    const auto level=[&](double ms) {
+        return bottom-static_cast<float>(std::min(ms/16.667,1.0))*(bottom-top);
+    };
+    const auto target=level(FramePacing::budget);
+    addHudLine(frame,layout,x+144,target,x+349,target,{.53F,.74F,.8F,.65F});
+    // Two pixels per completed interval, newest on the right.
+    for (std::size_t i=0;i<std::min<std::size_t>(stats.count,103);++i) {
+        const auto ms=stats.recent(i);
+        const float u=x+349-2*static_cast<float>(i);
+        addHudLine(frame,layout,u,bottom,u,level(ms),ms<=FramePacing::budget?good:hot);
+    }
+    text(14,55,.75F,ink,"P99 "+fixedTwo(stats.p99)+"   MAX "+fixedTwo(stats.peak)+" MS");
+    text(224,55,.75F,stats.late?hot:good,">6.06  "+std::to_string(stats.late)+"/"+std::to_string(stats.shown));
+    const auto& g=backend.gpuTimings;
+    const auto& c=backend.cpuTimings;
+    text(14,77,.75F,ink,"CPU BACKEND "+(c.measured?fixedTwo(c.backendMs):std::string("--"))+" MS");
+    text(195,77,.75F,ink,"GPU WORLD "+(g.submittedFrame?fixedTwo(g.worldMs):std::string("--"))+" MS");
+}
+
 void renderDebugOverlay(
     novacore::render::RenderFrameInfo& frame,
+    const FramePacing& framePacing,
     DebugPage debugPage,
     std::string_view debugPageName,
     std::string_view screenName,
@@ -265,6 +302,7 @@ void renderDebugOverlay(
     const HudLayout& layout) {
     const float x = layout.safeInsetX;
     const float y = layout.safeInsetY;
+    renderFramePacing(frame,layout,framePacing,backendFrameStats,x,y+172.F);
     addHudPanel(frame, layout, x, y, 364.0F, 166.0F, 10.0F, palette::Accent, true);
     addHudText(frame, layout, x + 14.0F, y + 13.0F, 1.08F, {0.76F, 0.98F, 0.12F, 1.0F}, "DEBUG " + std::string(debugPageName));
     addHudText(frame, layout, x + 256.0F, y + 13.0F, 0.78F, palette::TextSecondary, "TAB PAGE");

@@ -12,6 +12,7 @@
 #include "novacore/platform/InputAction.hpp"
 #include "novacore/render/Renderer.hpp"
 
+#include "nemisis/ui/FramePacing.hpp"
 #include <array>
 #include <cstddef>
 #include <optional>
@@ -126,6 +127,10 @@ public:
     [[nodiscard]] bool loadingPlayableMap() const;
     [[nodiscard]] GameScreen loadingTarget() const { return loadingTarget_; }
     [[nodiscard]] bool debugOverlayEnabled() const;
+    void recordDebugFrame() {
+        if (debugOverlayEnabled_ && gameplayActive()) framePacing_.record(FramePacing::Clock::now());
+        else if (framePacing_.previous) framePacing_={};
+    }
     [[nodiscard]] DebugPage debugPage() const;
     [[nodiscard]] float loadingProgress() const;
     [[nodiscard]] std::size_t selectedIndex() const;
@@ -193,6 +198,7 @@ private:
     bool aureliaSelected_ = false;
     void cyclePrototype(int direction);
     std::optional<MatchError> matchError_;
+    FramePacing framePacing_;
     bool debugOverlayEnabled_ = true;
 };
 

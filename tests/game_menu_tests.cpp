@@ -476,6 +476,18 @@ void testDebugToggle() {
     auto actions = nemisis::input::createDefaultActionMap();
     nemisis::ui::GameMenu menu;
 
+    nemisis::ui::FramePacing stats;
+    auto now=nemisis::ui::FramePacing::Clock::time_point{};
+    stats.record(now);
+    stats.record(now);
+    expect(!stats.count,"first frame and duplicate timestamp are not samples");
+    for (int i=0;i<240;++i) stats.record(now+=std::chrono::milliseconds(i<237?5:25));
+    stats.summarize();
+    expect(stats.count==240 && stats.p99==25 && stats.late==3 && stats.peak==25 &&
+           stats.fps>190 && stats.fps<191,"weighted FPS, 165 Hz misses and nearest-rank p99");
+    for (int i=0;i<240;++i) stats.record(now+=std::chrono::milliseconds(4));
+    stats.summarize();
+    expect(stats.late==0 && stats.recent(239)==4 && stats.fps==250,"frame history wraps");
     expect(menu.debugOverlayEnabled(), "debug overlay starts enabled");
     press(actions, nemisis::input::key_codes::F1);
     menu.update(actions);
