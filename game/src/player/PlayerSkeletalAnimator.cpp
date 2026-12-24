@@ -545,7 +545,11 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         stats_.upperBodyWeight = 1;
     }
     const bool rifleGrip = grip == PlayerGripPose::RifleSupport;
-    const auto* rifleExchange = rifleGrip && frame.reloadAlpha > 0.F
+    // A released support hand can carry a reload blend without owning
+    // an exchange track. Only a live or retained action has a clip phase.
+    const bool hasExchangePhase = frame.upperBodyClip == CharacterAnimationClip::Reload ||
+                                  frame.reloadActionTime > 0.F;
+    const auto* rifleExchange = rifleGrip && hasExchangePhase && frame.reloadAlpha > 0.F
         ? animationAsset_.findClip("Project M4 Exchange Grip") : nullptr;
     const auto* gripClip = grip == PlayerGripPose::Sidearm ? sidearmGripClip_ :
         rifleGrip ? armedIdleClip_ : nullptr;
