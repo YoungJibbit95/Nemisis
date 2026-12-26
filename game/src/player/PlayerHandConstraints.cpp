@@ -192,6 +192,56 @@ float wallTurnWeight(float sideFacing, float clearance, float glove, float reach
     return turn * room;
 }
 
+struct WallReach {
+    WallBracePose pose;
+    float viewWeight;
+};
+
+std::optional<WallReach> evaluateWallReach(
+    const SupportWall& wall, const UniformFrame& world, math::Vec3 shoulderWorld,
+    float reach, bool project, std::size_t side) {
+    const auto n = wall.normal;
+    const bool xFace = std::abs(n.x) == 1.F && n.y == 0.F && n.z == 0.F;
+    const bool zFace = std::abs(n.z) == 1.F && n.y == 0.F && n.x == 0.F;
+    const float mirror = side == 1 ? 1.F : -1.F;
+    const auto toModel = animation::conjugate(world.rotation);
+    const auto away = animation::rotate(toModel, n);
+    const float sideFacing = -away.x * mirror;
+    if ((!xFace && !zFace) || sideFacing <= kWallSideLimit || !animation::isFinite(wall.center) ||
+        !animation::isFinite(wall.halfExtents)) return std::nullopt;
+    const auto up = math::Vec3{0, 1, 0};
+    const auto tangent = cross(up, n) * mirror;
+    const auto depth = xFace ? wall.halfExtents.x : wall.halfExtents.z;
+    const auto clearance = (dot(shoulderWorld - wall.center, n) - depth) / world.scale;
+    if (!(depth > 0.F && clearance > 0.F && reach > kLengthEpsilon)) return std::nullopt;
+    const auto forward = animation::rotate(toModel, tangent);
+    // Wrist to the furthest weighted glove vertex along the palm normal.
+    // A1's hands have different geometry. Iris has a mirrored pair.
+    const float glove = project ? .038F : (side == 1 ? .041F : .047F);
+    // Draw the wrist back along the wall to preserve flexion. An open palm
+    // near the lip follows it down so the weighted fingers stay on the face.
+    const auto top = (wall.center.y + wall.halfExtents.y - shoulderWorld.y) / world.scale;
+    const float lift = project ? std::clamp(top - .22F, -.34F, -.045F) : .062F;
+    const auto across = away * (glove - clearance) + animation::rotate(toModel, up) * lift;
+    const float spare = .88F * .88F * reach * reach - across.lengthSquared();
+    const float along = std::sqrt(std::max(.14F * .14F, spare));
+    const auto offset = forward * std::min((project ? .78F : .70F) * reach, along) + across;
+    const auto pad = shoulderWorld + animation::rotate(world.rotation, offset) * world.scale - wall.center;
+    const float span = xFace ? wall.halfExtents.z : wall.halfExtents.x;
+    const float lateral = (span - std::abs(dot(pad, tangent))) / world.scale;
+    const float vertical = (wall.halfExtents.y - std::abs(pad.y)) / world.scale;
+    const float verticalFade = project ? smooth((vertical - .18F) / .035F) : smooth((vertical - .195F) / .08F);
+    const float weight = wall.weight * std::min(verticalFade, smooth((lateral - .195F) / .08F)) *
+        smooth((.97F - std::sqrt(offset.lengthSquared()) / reach) / .08F);
+    const float rake = project ? (side == 1 ? 1.12F : 1.40F) : .76F / .65F;
+    const auto fingers = animation::rotate(toModel, tangent * rake + up);
+    // The trigger elbow hangs down. Tuck the support elbow toward the ribs.
+    const float tuck = project ? (side == 1 ? .78F : .10F) : .42F;
+    const auto bend = away * tuck + animation::rotate(toModel, up) * -1.F;
+    return WallReach{{side, offset, fingers, away * -1.F, bend, weight},
+                     wallTurnWeight(sideFacing, clearance, glove, reach)};
+}
+
 } // namespace
 
 bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animation::Skeleton& skeleton,
@@ -199,10 +249,10 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
                            math::Vec3& position, math::Quat& rotation, math::Vec3& pole, animation::LocalPose& local,
                            PlayerHandConstraintResult& result) {
     const bool throwing = targets.platformThrowAlpha > 0.F;
-    bool bracing = !throwing && targets.supportWall && targets.supportWall->weight > 0.F;
-    const bool withdrawing = targets.withdrawal && targets.withdrawal->side == side &&
+    const bool tryWall = !throwing && targets.supportWall && targets.supportWall->weight > 0.F;
+    const bool canWithdraw = targets.withdrawal && targets.withdrawal->side == side &&
         !throwing && targets.slideAlpha <= 0.F && targets.allowWallWithdrawal;
-    if (!bracing && !withdrawing && (side == 0 || (!throwing && !(targets.slideAlpha > 0.F)))) return false;
+    if (!tryWall && !canWithdraw && (side == 0 || (!throwing && !(targets.slideAlpha > 0.F)))) return false;
     UniformFrame world;
     if (!frameFromMatrix(targets.armsWorld, world)) return false;
     const auto shoulder = animation::matrixTranslation(base.joints[arm.shoulder]);
@@ -213,73 +263,23 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
     const float mirror = side == 1 ? 1.F : -1.F;
     math::Vec3 offset, fingers, palm, bend;
     float weight, extension = 1.F;
-    if (bracing) {
-        const auto& wall = *targets.supportWall;
-        const auto n = wall.normal;
-        const bool xFace = std::abs(n.x) == 1.F && n.y == 0.F && n.z == 0.F;
-        const bool zFace = std::abs(n.z) == 1.F && n.y == 0.F && n.x == 0.F;
-        const auto toModel = animation::conjugate(world.rotation);
-        const auto away = animation::rotate(toModel, n);
-        const float sideFacing = -away.x * mirror;
-        if ((!xFace && !zFace) || sideFacing <= kWallSideLimit || !animation::isFinite(wall.center) ||
-            !animation::isFinite(wall.halfExtents)) return false;
-        const auto up = math::Vec3{0, 1, 0};
-        const auto tangent = cross(up, n) * mirror;
-        const auto start = animation::transformPoint(targets.armsWorld, shoulder);
-        const auto depth = xFace ? wall.halfExtents.x : wall.halfExtents.z;
-        const auto clearance = (dot(start - wall.center, n) - depth) / world.scale;
-        if (!(depth > 0.F && clearance > 0.F && reach > kLengthEpsilon)) return false;
-        const auto forward = animation::rotate(toModel, tangent);
-        // Wrist to the furthest weighted glove vertex along the palm normal.
-        // A1's hands have different geometry. Iris has a mirrored pair.
-        const float glove = project ? .038F : (side == 1 ? .041F : .047F);
-        // On the outside of the wall-run corridor, draw the wrist back along
-        // the wall to preserve elbow flexion before fading an unreachable goal.
-        // As the runner rises, skim below the lip with an open palm. A fixed
-        // height would send the fingers over the edge and curl them mid-run.
-        const auto top = (wall.center.y + wall.halfExtents.y - start.y) / world.scale;
-        const float lift = project ? std::clamp(top - .22F, -.34F, -.045F) : .062F;
-        const auto across = away * (glove - clearance) + animation::rotate(toModel, up) * lift;
-        const float spare = .88F * .88F * reach * reach - across.lengthSquared();
-        const float along = std::sqrt(std::max(.14F * .14F, spare));
-        offset = forward * std::min((project ? .78F : .70F) * reach, along) + across;
-        const auto pad = start + animation::rotate(world.rotation, offset) * world.scale - wall.center;
-        const float span = xFace ? wall.halfExtents.z : wall.halfExtents.x;
-        // Fade out before the spread fingers leave the finite face or the arm
-        // locks straight. A distant or backside face preserves the original grip.
-        const float lateral = (span - std::abs(dot(pad, tangent))) / world.scale;
-        const float vertical = (wall.halfExtents.y - std::abs(pad.y)) / world.scale;
-        const float verticalFade = project ? smooth((vertical - .18F) / .035F) : smooth((vertical - .195F) / .08F);
-        weight = wall.weight * std::min(verticalFade, smooth((lateral - .195F) / .08F)) *
-            smooth((.97F - std::sqrt(offset.lengthSquared()) / reach) / .08F);
-        // The two hands arrive with different pronation from the carry.
-        // Guide the right elbow down, tuck the left toward the ribs, and
-        // lead with the fingertips instead of rolling through the wrist.
-        const float rake = project ? (side == 1 ? 1.12F : 1.40F) : .76F / .65F;
-        fingers = animation::rotate(toModel, tangent * rake + up);
-        palm = away * -1.F;
-        const float tuck = project ? (side == 1 ? .78F : .10F) : .42F;
-        bend = away * tuck + animation::rotate(toModel, up) * -1.F;
-        // A glove can pass the top edge before the feet leave the wall.
-        // Start the same timed release as a wall jump, without renewing
-        // the cached contact after the hand has left the panel.
-        if (withdrawing && weight < targets.withdrawal->weight) {
-            bracing = false;
-        } else {
-            // A panel can stay valid through a turn. Apply the view weight
-            // after the release decision so looking around cannot repeatedly
-            // trigger a timed withdrawal.
-            weight *= wallTurnWeight(sideFacing, clearance, glove, reach);
-        }
-    }
-    if (!bracing && withdrawing) {
-        const auto& pose = *targets.withdrawal;
+    const auto wall = tryWall
+        ? evaluateWallReach(*targets.supportWall, world, animation::transformPoint(targets.armsWorld, shoulder),
+                            reach, project, side)
+        : std::nullopt;
+    // Feet can turn onto the next face or stay on an edge past the hand's
+    // reach. Finish the previous brace in shoulder space when that happens.
+    // View fading is applied afterward so head turns don't restart the timer.
+    const bool bracing = wall && (!canWithdraw || wall->pose.weight >= targets.withdrawal->weight);
+    const bool withdrawing = !bracing && canWithdraw;
+    if (bracing || withdrawing) {
+        const auto& pose = bracing ? wall->pose : *targets.withdrawal;
         offset = pose.offset;
         fingers = pose.fingers;
         palm = pose.palm;
         bend = pose.bend;
-        weight = pose.weight;
-    } else if (!bracing && throwing) {
+        weight = pose.weight * (bracing ? wall->viewWeight : 1.F);
+    } else if (side == 1 && throwing) {
         // Draw in at the ribs, snap down and forward, then let the fingers
         // trail the wrist as the hand returns to the support socket.
         const float phase = targets.platformThrowPhase;
@@ -292,13 +292,15 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
         palm = {-.45F + .42F * cast, -1.F, 0};
         bend = {.48F, -1.F, -.18F};
         extension = .48F + .52F * smooth((phase - .23F) / .21F) - .22F * recover;
-    } else if (!bracing) {
+    } else if (side == 1 && targets.slideAlpha > 0.F) {
         weight = targets.slideAlpha;
         offset = math::Vec3{.155F, -.32F, .84F} * reach;
         fingers = {.54F, -.06F, 1.F};
         palm = {-.12F, -1.F, 0};
         bend = {.78F, -1.F, -.16F};
         extension = .91F;
+    } else {
+        return false;
     }
     if (!std::isfinite(weight) || weight <= 0.F || !unit(fingers, fingers) ||
         !unit(palm - fingers * dot(palm, fingers), palm)) return false;

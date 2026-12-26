@@ -828,6 +828,27 @@ void testWallWithdrawal(Fixture& fixture) {
     expect(sampleGap() < .001F, "rejected panel never activates a brace");
     targets.supportWall.reset();
     expect(sampleGap() < .001F, "no withdrawal without a solved contact");
+
+    // The feet can detect a replacement face before the old hand has
+    // cleared the previous one. An opposite panel that's outside the
+    // arm's reach must release it on the same path as an absent panel.
+    panel.halfExtents.z = 2.F;
+    targets.supportWall = panel;
+    previous = sampleGap();
+    expect(previous > .15F, "the actual arms brace again before a face change");
+    const auto moved = animation::matrixTranslation(targets.armsWorld);
+    targets.supportWall = SupportWall{moved + math::Vec3{-1.2F, 0, 0}, {.1F, 1.F, 2.F}, {1.F, 0, 0}, 1.F};
+    float step = 0.F;
+    for (int tick = 0; tick < 8; ++tick) {
+        const float gap = sampleGap();
+        if (tick == 0) step = previous - gap;
+        expect(gap >= 0.F && gap < previous && previous - gap < .15F,
+               "an ineligible replacement panel cannot interrupt the returning palm");
+        expect(!animator.stats().handConstraints.brace, "an ineligible replacement cannot renew the brace");
+        previous = gap;
+    }
+    expect(previous < .001F, "the replaced-panel return ends on the real M4 grip");
+    std::cout << "M4 replacement panel first-step grip gap change=" << step << " m\n";
 }
 
 // Distances come from the solved deform chains, including the split Rigify
