@@ -196,8 +196,16 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
                 assets/processed/normalized/project_assets/wpn_project_rifle_m4a1.glb
         VERBATIM)
     add_custom_target(nemisis_project_rifle_ready DEPENDS "${project_fps_candidate_dir}/ready_assets.json")
+    set(nemisis_fps_root "${CMAKE_BINARY_DIR}")
+    if(NOVACORE_PORTABLE_SHADERS)
+        if(NOT TARGET novacore_shaders OR NOT MINGW OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+            message(FATAL_ERROR "The Windows package requires MinGW x64 and a working Vulkan shader compiler")
+        endif()
+        set(nemisis_fps_root ".")
+        target_compile_definitions(nemisis_game PRIVATE NEMISIS_PACKAGED_GAME=1)
+    endif()
     target_compile_definitions(nemisis_game PRIVATE NEMISIS_PROJECT_FPS_PREVIEW=1
-        NEMISIS_PROJECT_FPS_BUILD_ROOT="${CMAKE_BINARY_DIR}")
+        NEMISIS_PROJECT_FPS_BUILD_ROOT="${nemisis_fps_root}")
     add_custom_target(nemisis_stage_project_fps_preview
         COMMAND "${CMAKE_COMMAND}" "-DSOURCE=${project_fps_candidate_dir}"
                 "-DDEST=$<TARGET_FILE_DIR:nemisis_game>/project-fps-candidate"
