@@ -1,12 +1,19 @@
-#include "nemisis/world/AuthoredWorld.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
+#include "nemisis/world/AuthoredWorld.hpp"
+#include "novacore/assets/GltfDocument.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
+#include <initializer_list>
 #include <iostream>
+#include <iterator>
+#include <map>
+#include <numbers>
+#include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -39,20 +46,186 @@ void objectLimit() {
         loaded.primitives.size() == kAuthoredPlaytestObjectLimit - 1, "over-limit map changed the running world");
 }
 
-const GreyboxPrimitive& box(const GreyboxWorld& world, const std::string& key) {
+const GreyboxPrimitive* box(const GreyboxWorld& world, const std::string& key) {
     const auto* part = findPrimitive(world,key);
     check(part && part->blocksMovement, "missing " + key);
-    return *part;
+    return part;
 }
 
 std::string location(Vec3 p) {
     return std::to_string(p.x) + ", " + std::to_string(p.y) + ", " + std::to_string(p.z);
 }
 
+// Collect the actual flat portions of each sweep at their resolved heights.
+// Coalesce successive ticks so a long street pays for each mesh only once.
+struct Lane {
+    std::string name;
+    Vec3 center;
+    Vec3 tangent;
+    Vec3 half;
+    Vec3 bounds;
+
+    Vec3 local(Vec3 p) const {
+        p = p - center;
+        return {p.x*tangent.x + p.z*tangent.z, p.y, p.z*tangent.x - p.x*tangent.z};
+    }
+};
+
+struct WalkSurvey {
+    const PhysicsWorld& physics;
+    std::vector<Lane> lanes;
+
+    void record(const std::string& id, Vec3 a, Vec3 b, float trim) {
+        const auto delta = b-a;
+        const float length = std::hypot(delta.x, delta.z);
+        if (length < .001F) return;
+        const auto axis = delta * (1.F / length);
+        constexpr float radius = kPlayerCapsuleRadius;
+        const Vec3 half{.5F*length+radius, .5F*(kPlayerStandingHeight-trim), radius};
+        const Vec3 center = (a+b)*.5F + Vec3{0, trim+half.y, 0};
+        const Vec3 bounds{std::abs(axis.x)*half.x + std::abs(axis.z)*radius, half.y,
+                          std::abs(axis.z)*half.x + std::abs(axis.x)*radius};
+        lanes.push_back({id, center, axis, half, bounds});
+    }
+};
+
+// Separating axes of the triangle and the oriented swept lane. A triangle
+// can pass through the lane with all three of its vertices outside.
+bool intersectsLane(Vec3 a, Vec3 b, Vec3 c, Vec3 half) {
+    auto outside = [](float x, float y, float z, float extent) {
+        return (x > extent && y > extent && z > extent) ||
+               (x < -extent && y < -extent && z < -extent);
+    };
+    if (outside(a.y,b.y,c.y,half.y) || outside(a.z,b.z,c.z,half.z) ||
+        outside(a.x,b.x,c.x,half.x)) return false;
+    auto separates = [&](Vec3 axis) {
+        const float r = half.x*std::abs(axis.x) + half.y*std::abs(axis.y) + half.z*std::abs(axis.z);
+        auto dot = [&](Vec3 p) { return axis.x*p.x + axis.y*p.y + axis.z*p.z; };
+        return outside(dot(a), dot(b), dot(c), r);
+    };
+    const auto u = b-a, v = c-a;
+    if (separates({u.y*v.z-u.z*v.y,u.z*v.x-u.x*v.z,u.x*v.y-u.y*v.x})) return false;
+    for (const auto edge : {u,v,c-b}) {
+        if (separates({0,-edge.z,edge.y}) || separates({edge.z,0,-edge.x}) ||
+            separates({-edge.y,edge.x,0})) return false;
+    }
+    return true;
+}
+
+struct Bounds {
+    Vec3 low, high;
+
+    void include(Vec3 p) {
+        low = {std::min(p.x,low.x),std::min(p.y,low.y),std::min(p.z,low.z)};
+        high = {std::max(p.x,high.x),std::max(p.y,high.y),std::max(p.z,high.z)};
+    }
+
+    bool overlaps(const Lane& lane) const {
+        const auto lo = lane.center-lane.bounds, hi = lane.center+lane.bounds;
+        return hi.x >= low.x && lo.x <= high.x && hi.z >= low.z && lo.z <= high.z &&
+               hi.y >= low.y && lo.y <= high.y;
+    }
+};
+
+// Group nearby faces in the cooked index order. An entire storey can then
+// be rejected without transforming every vertex for every individual step.
+struct MeshBounds {
+    static constexpr std::size_t batch = 64 * 3;
+    Bounds whole{};
+    std::vector<Bounds> groups;
+
+    explicit MeshBounds(const novacore::assets::GltfPrimitiveData& prim) {
+        check(!prim.indices.empty() && prim.indices.size()%3 == 0, "missing GLB triangles");
+        for (std::size_t i = 0; i < prim.indices.size(); ++i) {
+            const auto v = prim.positions.at(prim.indices[i]);
+            if (i%batch == 0) groups.push_back({v,v});
+            groups.back().include(v);
+            whole.include(v);
+        }
+    }
+};
+
+struct Placement {
+    Vec3 origin, scale;
+    float c, s;
+
+    explicit Placement(const novacore::world::WorldObject& object) : origin(object.position) {
+        const auto& mesh = std::get<novacore::world::WorldMeshInstance>(object.data);
+        check(mesh.rotationDegrees.x == 0 && mesh.rotationDegrees.z == 0, "tilted " + object.id);
+        const float angle = mesh.rotationDegrees.y * (std::numbers::pi_v<float>/180.F);
+        scale = mesh.scale;
+        c = std::cos(angle);
+        s = std::sin(angle);
+    }
+
+    Vec3 point(Vec3 p) const {
+        const auto x = p.x*scale.x, z = p.z*scale.z;
+        return origin + Vec3{c*x+s*z,p.y*scale.y,c*z-s*x};
+    }
+
+    Bounds apply(Bounds box) const {
+        const auto center = point((box.low+box.high)*.5F);
+        const auto h = (box.high-box.low)*.5F;
+        const Vec3 r{std::abs(c*h.x*scale.x)+std::abs(s*h.z*scale.z),
+                     std::abs(h.y*scale.y),
+                     std::abs(s*h.x*scale.x)+std::abs(c*h.z*scale.z)};
+        return {center-r,center+r};
+    }
+};
+
+void checkVisualClearance(const GreyboxWorld& world, const WalkSurvey& survey) {
+    // A wide, thin face across the stairwell has no vertex inside the lane.
+    // Conversely, a slanted face beside it can overlap the bounding box only.
+    constexpr Vec3 unit{1,1,1};
+    check(intersectsLane({-4,0,-4},{4,0,-4},{0,0,4},unit), "missed spanning face");
+    check(!intersectsLane({.4F,0,2},{2,0,.4F},{2,0,2},unit), "false corner collision");
+    // Surface boxes have independent KCC and layout checks. Test imported GLBs,
+    // including nonblocking scenery, with the same scale and yaw as the game.
+    std::set<std::string_view> boxes;
+    for (const auto& p : world.primitives) boxes.insert(p.id);
+    std::map<const novacore::assets::GltfPrimitiveData*, MeshBounds> cache;
+    std::vector<const Lane*> nearby;
+    std::size_t tested = 0;
+    for (const auto& object : world.authoredMeshes.instances) {
+        if (boxes.contains(object.id)) continue;
+        const Placement placement(object);
+        const auto& mesh = std::get<novacore::world::WorldMeshInstance>(object.data);
+        for (const auto& prim : world.authoredMeshes.assets.at(mesh.assetId)->primitives) {
+            const auto& bounds = cache.try_emplace(&prim, prim).first->second;
+            const auto whole = placement.apply(bounds.whole);
+            nearby.clear();
+            for (const auto& lane : survey.lanes)
+                if (whole.overlaps(lane)) nearby.push_back(&lane);
+            if (nearby.empty()) continue;
+            for (std::size_t j = 0; j < bounds.groups.size(); ++j) {
+                const auto group = placement.apply(bounds.groups[j]);
+                const auto first = j*MeshBounds::batch;
+                const auto end = std::min(first+MeshBounds::batch, prim.indices.size());
+                for (const auto* lane : nearby) {
+                    if (!group.overlaps(*lane)) continue;
+                    auto vertex = [&](std::size_t i) {
+                        return lane->local(placement.point(prim.positions[prim.indices[i]]));
+                    };
+                    for (auto i = first; i < end; i += 3) {
+                        ++tested;
+                        if (intersectsLane(vertex(i),vertex(i+1),vertex(i+2),lane->half))
+                            throw std::runtime_error(object.id + " obstructs " + lane->name +
+                                " near " + location(lane->center) + ", triangle " + std::to_string(i/3));
+                    }
+                }
+            }
+        }
+    }
+    check(tested > 0, "no visual geometry checked");
+    std::cout << survey.lanes.size() << " level segments, " << tested << " GLB triangle tests\n";
+}
+
 // Advance the standing capsule horizontally. Height must come entirely from
 // the game sweep, including the turn between flights and the descent.
-void walk(const GreyboxWorld& world, const PhysicsWorld& physics, const std::string& id,
-          Vec3& feet, Vec3 target) {
+void walk(const GreyboxWorld& world, WalkSurvey& survey, const std::string& id,
+          Vec3& feet, Vec3 target, float trim = .12F) {
+    const auto start = feet;
+    auto level = feet;
     auto delta = target - feet;
     delta.y = 0;
     const int steps = std::max(1, static_cast<int>(std::ceil(novacore::math::length(delta) / 0.125F)));
@@ -62,16 +235,36 @@ void walk(const GreyboxWorld& world, const PhysicsWorld& physics, const std::str
         query.previousPosition = feet;
         query.position = feet + step;
         query.useSweep = true;
-        const auto result = resolveGreyboxPlayerCollision(world, physics, query);
+        const auto result = resolveGreyboxPlayerCollision(world, survey.physics, query);
         if (!result.grounded || result.ceilingHit ||
             std::abs(result.position.y - feet.y) > query.maxStepHeight + 0.005F) {
             throw std::runtime_error(id + " lost clearance/support at " + location(feet) +
                 " toward " + location(target) + " on " + result.lastPrimitiveId);
         }
+        // A sweep can slide around a narrow post and end near the target.
+        // Require the whole lane to remain open, including its inside corners.
+        auto drift = result.position - (start + step * static_cast<float>(i + 1));
+        drift.y = 0;
+        if (novacore::math::length(drift) > .06F)
+            throw std::runtime_error(id + " diverted at " + location(feet) +
+                " toward " + location(target) + " by " + result.sweepPrimitiveId);
+        if (std::abs(result.position.y - feet.y) > 0.001F) {
+            survey.record(id, level, feet, trim);
+            level = result.position;
+        }
         feet = result.position;
     }
+    survey.record(id, level, feet, trim);
     if (novacore::math::length(feet - target) > 0.06F)
         throw std::runtime_error(id + " stopped at " + location(feet) + " expected " + location(target));
+}
+
+void roundTrip(const GreyboxWorld& world, WalkSurvey& survey,
+               const std::string& name, std::initializer_list<Vec3> path) {
+    auto feet = *path.begin();
+    for (const auto& target : path) walk(world, survey, name, feet, target);
+    for (auto it = std::rbegin(path); it != std::rend(path); ++it)
+        walk(world, survey, name, feet, *it);
 }
 
 // An open path can still pass if cover was dropped by the runtime importer.
@@ -98,11 +291,11 @@ void checkMarketCover(const GreyboxWorld& world, const PhysicsWorld& physics) {
 
 // Two market lanes, both cross passages, the arcade and the shop flanks.
 // Heights are surveyed floor levels. The KCC must actually step up and down.
-void checkMarketPaths(const GreyboxWorld& world, const PhysicsWorld& physics) {
+void checkMarketPaths(const GreyboxWorld& world, WalkSurvey& survey) {
     auto checkPath = [&](const std::string& name, const std::vector<Vec3>& path) {
         auto feet = path.front();
         auto advance = [&](Vec3 target) {
-            walk(world, physics, name, feet, target);
+            walk(world, survey, name, feet, target);
             // The Pensione floor is only 5 cm high, below the general walk tolerance.
             if (std::abs(feet.y - target.y) > 0.01F)
                 throw std::runtime_error(name + " wrong floor height at " + location(target));
@@ -198,12 +391,57 @@ void checkMarketPaths(const GreyboxWorld& world, const PhysicsWorld& physics) {
         {48.13F, 0, -72.55F}, {45, 0, -69.83F}, {45, 0, -66.4F}});
 }
 
+// Follow the twelve street links from verify_vicoli, including the turns
+// into the park and both flanks of the central market.
+void checkStreetPaths(const GreyboxWorld& world, WalkSurvey& survey) {
+    roundTrip(world, survey, "Fioraio terrace", {{-55.5F,0,-23.05F}, {-51,0,-23.05F}});
+    roundTrip(world, survey, "Pietra frontage", {{-50.5F,0,42.25F}, {-45.5F,0,42.25F}});
+    roundTrip(world, survey, "Colomba frontage", {{-50.25F,0,29}, {-50.25F,0,41.5F}});
+    roundTrip(world, survey, "Lino frontage", {{-54.05F,0,-61.75F}, {-54.05F,0,-46}});
+    roundTrip(world, survey, "Fioraio", {
+        {-26,0,0}, {-30,0,0}, {-30,0,-6.5F}, {-45,0,-6.5F}, {-50,0,-7},
+        {-50,0,-13}, {-56,0,-14.5F}, {-56,0,-23.5F}, {-62,0,-23.5F}});
+    roundTrip(world, survey, "Osteria", {
+        {-26,0,0}, {-28,0,4}, {-32,0,5}, {-34,0,7}, {-45,0,7},
+        {-57,0,7}, {-58.75F,0,6}, {-62,0,6}});
+    roundTrip(world, survey, "Vetrai", {
+        {19,0,0}, {25,0,0}, {25,0,-4}, {35.5F,0,-4}, {35.5F,0,-9},
+        {48,0,-9}, {48,0,0}, {56,0,0}});
+    roundTrip(world, survey, "Spezie", {
+        {19,0,0}, {19,0,5.6F}, {28,0,5.9F}, {32,0,7}, {35.5F,0,8.5F},
+        {48,0,8.5F}, {48,0,0}, {56,0,0}});
+    roundTrip(world, survey, "Seta", {
+        {0,0,-82}, {5,0,-79}, {15,0,-74}, {15,0,-54}, {6,0,-54},
+        {6,0,-49}, {1,0,-47}, {-4,0,-46.5F}, {-6,0,-45}, {-6,0,-32},
+        {5,0,-30}, {5,0,-16}, {0,0,-13}});
+    roundTrip(world, survey, "Lino", {
+        {0,0,-82}, {-4.5F,0,-79}, {-4.5F,0,-58}, {-13.5F,0,-58}, {-24,0,-56},
+        {-37,0,-60}, {-54.5F,0,-62}, {-54.5F,0,-46}, {-63,0,-43}});
+    roundTrip(world, survey, "Campana", {
+        {0,0,-82}, {-5,0,-78}, {-5,0,-75.5F}, {-30,0,-75.5F}, {-42,0,-76},
+        {-42,0,-62}, {-38,0,-61}, {-37,0,-46}, {-54,0,-46}, {-63,0,-43}});
+    roundTrip(world, survey, "Copista", {
+        {0,0,-82}, {14,0,-82}, {15,0,-71}, {33,0,-67}, {33,0,-53},
+        {44,0,-49}, {47,0,-39}, {47,0,-32}, {48,0,-20}, {56,0,-20}});
+    roundTrip(world, survey, "Pietra", {
+        {0,0,82}, {-4,0,86}, {-34.5F,0,85}, {-34.5F,0,63.5F}, {-40.3F,0,63.5F},
+        {-40.3F,0,53}, {-38,0,43}, {-51,0,42}, {-60,0,40}});
+    roundTrip(world, survey, "Colomba", {
+        {0,0,82}, {-3,0,74}, {-6,0,68}, {-18,0,67}, {-18,0,63.5F},
+        {-24,0,63.5F}, {-23.5F,0,52.5F}, {-37.1F,0,52.5F}, {-37.1F,0,29}, {-52,0,29},
+        {-60,0,30}});
+    roundTrip(world, survey, "Stampa", {
+        {0,0,82}, {4,0,77}, {26,0,77}, {26,0,74}, {29.5F,0,64},
+        {48,0,61.5F}, {61,0,62}, {61,0,49}, {67,0,47}, {69,0,42}});
+    roundTrip(world, survey, "Legno", {
+        {0,0,82}, {5,0,74}, {6,0,60}, {7.5F,0,55}, {32.4F,0,55},
+        {32.4F,0,44}, {48,0,44}, {48,0,30}, {48,0,20}, {56,0,20}});
+}
+
 // Probe both directions at walking height, including the turns off the bridge.
-void checkParkPaths(const GreyboxWorld& world, const PhysicsWorld& physics) {
-    auto checkPath = [&](const std::string& name, const std::vector<Vec3>& path) {
-        auto feet = path.front();
-        for (const auto& target : path) walk(world, physics, name, feet, target);
-        for (auto it = path.rbegin(); it != path.rend(); ++it) walk(world, physics, name, feet, *it);
+void checkParkPaths(const GreyboxWorld& world, WalkSurvey& survey) {
+    auto checkPath = [&](const std::string& name, std::initializer_list<Vec3> path) {
+        roundTrip(world, survey, name, path);
     };
     checkPath("Fontana west", {
         {-143, 0, 43}, {-109, 0, 43}, {-103, 0, 43}});
@@ -217,7 +455,7 @@ void checkParkPaths(const GreyboxWorld& world, const PhysicsWorld& physics) {
     checkPath("Lungolago", {
         {-80, 0, -66}, {-80, 0, -51}, {-80, 0, -7}});
     checkPath("Pergola", {
-        {-97, .24F, -28}, {-97, 0, -35.6F}, {-97, 0, -43},
+        {-97, .24F, -28}, {-97, .16F, -35.6F}, {-97, 0, -43},
         {-93, 0, -43}, {-93, 0, -51},
         {-80, 0, -51}});
     checkPath("East promenade", {
@@ -233,8 +471,54 @@ void checkParkPaths(const GreyboxWorld& world, const PhysicsWorld& physics) {
         {-143, 0, 65}, {-57, 0, 65}});
 }
 
+// Two players can pass here without weaving around furniture. Shift both
+// coordinates of a corner so the side lanes continue through the bend.
+void checkParkLanes(const GreyboxWorld& world, WalkSurvey& survey) {
+    for (const float d : {-.9F, 0.F, .9F}) {
+        const auto lane = [&](const std::string& label, std::initializer_list<Vec3> route) {
+            roundTrip(world, survey, label + " offset " + std::to_string(d), route);
+        };
+        lane("Edicole", {{-143.18F+d,0,-67}, {-143.18F+d,0,65}});
+        lane("Rosa and Limone", {{-57.65F+d,0,-67}, {-57.65F+d,0,65}});
+        lane("North gravel", {{-143,0,-67+d}, {-57,0,-67+d}});
+        lane("South gravel", {{-143,0,65+d}, {-57,0,65+d}});
+        lane("Lakeside", {{-80+d,0,-67}, {-80+d,0,-6}});
+        lane("Pergola to lake", {
+            {-97,0,-43+d}, {-93+d,0,-43+d}, {-93+d,0,-51+d}, {-80,0,-51+d}});
+        lane("Bridge to pavilion", {
+            {-97+d,0,-43}, {-97+d,.08F,-36.3F}, {-97+d,.16F,-35.7F},
+            {-97+d,.24F,-29}, {-97+d,.16F,-22.3F}, {-97+d,.08F,-21.7F},
+            {-97+d,0,-11+d}, {-89+d,0,-11+d}, {-89+d,0,d}, {-95,0,d}});
+        lane("Fountain garden", {
+            {-96+d,0,17}, {-96+d,0,29+d}, {-109+d,0,29+d}, {-109+d,0,43+d}, {-143,0,43+d}});
+        lane("Fountain terrace", {{-109,0,43+d}, {-101.5F,0,43+d}});
+        // The columns and bench narrow the stone terrace by 12 cm per side.
+        const float gap = 11.22F + d * (.78F / .9F);
+        lane("Belvedere", {
+            {-143,0,12+d}, {-109,0,12+d}, {-104,0,gap}, {-96,.36F,gap},
+            {-88,0,gap}, {-83,0,12+d}, {-57.65F,0,12+d}});
+        lane("Cafe door", {{-62,0,-35+d}, {-54.5F,.067F,-35+d}});
+        lane("Osteria gate", {
+            {-62,0,6+d}, {-58.75F,0,6+d}, {-57,0,7+d}, {-45,0,7+d}});
+        lane("Fioraio gate", {{-62,0,-23.5F+d}, {-55,0,-23.5F+d}});
+    }
+}
+
+void checkGalleriaStairs(const GreyboxWorld& world, WalkSurvey& survey) {
+    // Both flights used to lose support on the way down. Ascend from the
+    // street, turn onto the mosaic balcony, then walk the same route back.
+    for (const float side : {-1.F, 1.F}) {
+        for (const float offset : {-1.1F, 0.F, 1.1F}) {
+            const float z = side * (31.2F + offset);
+            roundTrip(world, survey, "Galleria stairs at z=" + std::to_string(z), {
+                {57,0,z}, {61.28F,.70F,z}, {69.4F,3.15F,z}, {72,3.5F,z},
+                {72,3.7F,side*36}, {110,3.7F,side*36}});
+        }
+    }
+}
+
 void checkArcadeWall(const GreyboxWorld& world, const PhysicsWorld& physics) {
-    const auto& facade = box(world, "obj-0451"); // North arcade, east of the entrance.
+    const auto& facade = *box(world, "obj-0451"); // North arcade, east of the entrance.
     const float z = facade.center.z + facade.halfExtents.z + kPlayerCapsuleRadius + .05F;
     for (int step = -12; step <= 12; ++step) {
         GreyboxCollisionQuery query{};
@@ -249,15 +533,25 @@ void checkArcadeWall(const GreyboxWorld& world, const PhysicsWorld& physics) {
     }
 }
 
-void staircase(const GreyboxWorld& world, const PhysicsWorld& physics,
-               const std::string& id, int levels) {
+void housePassage(const GreyboxWorld& world, WalkSurvey& survey,
+                  const novacore::world::WorldObject& object) {
+    const Placement placement(object);
+    const auto waypoint = [&](float x, float z) { return placement.point({x,0,z}); };
+    roundTrip(world, survey, object.id + " shop", {
+        waypoint(-2.72F,-5.7F), waypoint(-2.72F,-3.14F), waypoint(-3.15F,-3.14F),
+        waypoint(-3.15F,2.6F), waypoint(3.15F,2.6F), waypoint(3.15F,3.14F),
+        waypoint(2.72F,3.14F), waypoint(2.72F,5.7F)});
+}
+
+void staircase(const GreyboxWorld& world, WalkSurvey& survey,
+               const std::string& id, int levels, float offset) {
     std::vector<Vec3> route;
     for (int level = 0; level < levels; ++level) {
         const auto key = id + "-stair-" + std::to_string(level) + "-";
-        const auto& first = box(world, key + "a-0");
-        const auto& last = box(world, key + "b-6");
-        const auto& landing = box(world, key + "landing");
-        auto axis = first.center - box(world, key + "a-1").center;
+        const auto& first = *box(world, key + "a-0");
+        const auto& last = *box(world, key + "b-6");
+        const auto& landing = *box(world, key + "landing");
+        auto axis = first.center - box(world, key + "a-1")->center;
         axis.y = 0;
         axis = axis * (1.0F / novacore::math::length(axis));
         auto lower = first.center + axis * 1.05F;
@@ -267,12 +561,14 @@ void staircase(const GreyboxWorld& world, const PhysicsWorld& physics,
         auto turn = landing.center;
         turn.y += landing.halfExtents.y;
         const Vec3 lateral = {(last.center.x-first.center.x)*0.5F,0,(last.center.z-first.center.z)*0.5F};
-        route.insert(route.end(), {lower,turn-lateral,turn+lateral,upper});
+        const Vec3 shift = lateral * (offset / novacore::math::length(lateral));
+        route.insert(route.end(), {lower+shift,turn-lateral+shift,turn+lateral+shift,upper+shift});
     }
     auto feet = route.front();
-    for (const auto& target : route) walk(world,physics,id,feet,target);
-    for (auto it = route.rbegin(); it != route.rend(); ++it) walk(world,physics,id,feet,*it);
-    std::cout << id << " up and down " << levels << " storeys\n";
+    // At a step edge the nose of the next tread enters the foot allowance.
+    // Casa rises are at most 27 cm with another 3 cm of oak and brass trim.
+    for (const auto& target : route) walk(world,survey,id,feet,target,.30F);
+    for (auto it = route.rbegin(); it != route.rend(); ++it) walk(world,survey,id,feet,*it,.30F);
 }
 } // namespace
 
@@ -289,18 +585,26 @@ int checkAurelia(const char* root) {
         const auto physics = buildGreyboxPhysicsWorld(world);
         checkArcadeWall(world, physics);
         checkMarketCover(world, physics);
-        checkMarketPaths(world, physics);
-        checkParkPaths(world, physics);
+        WalkSurvey survey{physics, {}};
+        checkStreetPaths(world, survey);
+        checkMarketPaths(world, survey);
+        checkParkPaths(world, survey);
+        checkParkLanes(world, survey);
+        checkGalleriaStairs(world, survey);
         int houses = 0;
         int storeys = 0;
         for (const auto& object : world.authoredMeshes.instances) {
             const auto& mesh = std::get<novacore::world::WorldMeshInstance>(object.data);
             if (!mesh.assetId.starts_with("env_aur_casa_")) continue;
             const int levels = mesh.assetId == "env_aur_casa_fioraio" ? 3 : 2;
-            staircase(world,physics,object.id,levels);
+            housePassage(world, survey, object);
+            for (const float offset : {-.24F, 0.F, .24F})
+                staircase(world,survey,object.id,levels,offset);
+            std::cout << object.id << " up and down " << levels << " storeys, three lanes\n";
             ++houses;
             storeys += levels;
         }
+        checkVisualClearance(world, survey);
         check(houses == 10 && storeys == 25, "missing public staircases");
         return 0;
     } catch (const std::exception& e) {

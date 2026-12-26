@@ -14,11 +14,11 @@ from verify_vicoli import intersects
 
 EXPECTED = {
     "env_aur_casa_osteria": (
-        "890d17c27c767daf5da622b68f4501802a1058337edff75082fd80a821ea9b8d",
+        "fefaa29ee67424df611e56036d72c8783e356d2f31450768dd01c9ed66e2be51",
         "49661b7101ce4e80a658c6ab26fa3888e1760ee357d27cb58c51eac7e512b757",
     ),
     "env_aur_casa_fioraio": (
-        "e98698b63e73bf8036d87758cc59206b8d504429240e4551778cbc136a52f580",
+        "fa73d04692b60a55bf0848a1773ac2bfaeec7c9dc40ba62434c59e2fba39d7fd",
         "ec1dbf98a7ff5d78d150c58d1dbbac3fabf334f67748fe328180b7ab9e65302c",
     ),
 }

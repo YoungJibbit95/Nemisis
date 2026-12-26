@@ -28,13 +28,16 @@ def grid_coordinate(value):
 def box_masks(objects):
     boxes = []
     for o in objects:
-        # Movable furniture and open stairwells do not describe the tiled floor.
-        # Exclude the full 10 x 9 m Casa footprint, including its open portals.
-        if o.get("assetId") in ("env_aur_casa_osteria", "env_aur_casa_fioraio"):
+        # Mask the actual paving, not the movable furniture above it. Casa
+        # footprints include open portals. The stone mats have a 4 m module.
+        if o.get("assetId") in (
+            "env_aur_casa_osteria", "env_aur_casa_fioraio", "env_aur_rione_selciato"
+        ):
             x, _, z = o["position"]
             sx, _, sz = o["scale"]
             a = math.radians(o["rotationDegrees"][1])
-            boxes.append((x, z, 5 * sx, 4.5 * sz, math.cos(a), math.sin(a)))
+            hx, hz = (2, 2) if o["assetId"] == "env_aur_rione_selciato" else (5, 4.5)
+            boxes.append((x, z, hx * sx, hz * sz, math.cos(a), math.sin(a)))
             continue
         if o["kind"] != "box" or o["id"] in ("obj-0001", "obj-0006"):
             continue

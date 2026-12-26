@@ -195,6 +195,23 @@ def transom(f, m):
     m.solid(f"head-{f.side}", (x, 2.72, 0), (0.284, 0.501, 2.008))
 
 
+def string_course(wall):
+    """Mitred underside, ashlar fascia and bevelled cap at the first floor."""
+    # Each edge ends at the neighbouring facade's matching diagonal.
+    # Keep the original cornice silhouette without capping the stairwell.
+    def edge(y, depth):
+        half = wall.length / 2 + depth
+        return [(-half, STORY + y, depth), (half, STORY + y, depth)]
+
+    inner = edge(-0.08, 0)
+    fascia = edge(-0.08, 0.13)
+    lip = edge(0.07, 0.17)
+    top = edge(0.126, 0)
+    wall.face(inner + fascia[::-1], "ashlar")
+    wall.face(fascia + lip[::-1], "ashlar")
+    wall.face(lip + top[::-1], "stone")
+
+
 def shell(m):
     style = STYLES[m.style]
     w, d, levels = HOUSES[style]
@@ -208,7 +225,9 @@ def shell(m):
             transom(f, m)
         else:
             portal(f, m)
-    roof(walls, style)
+    roof(walls, style, open_stairwell=True)
+    for wall in walls:
+        string_course(wall)
     # Portal glazing is already in the room. Street indices are local to the shell.
     base_index = len(m.positions)
     for row in vertices:
