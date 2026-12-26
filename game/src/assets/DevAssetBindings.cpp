@@ -70,6 +70,7 @@ constexpr std::array<std::string_view, 17> kOuterFacilityAssets{
     const std::filesystem::path& runtimeRoot,
     const std::filesystem::path& assetPath) {
     const auto direct = runtimeRoot / assetPath;
+#if !defined(NEMISIS_PACKAGED_GAME)
     if (std::filesystem::exists(direct)) {
         return direct;
     }
@@ -92,6 +93,7 @@ constexpr std::array<std::string_view, 17> kOuterFacilityAssets{
         }
         cursor = parent;
     }
+#endif
 
     return direct;
 }

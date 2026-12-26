@@ -2,6 +2,18 @@
   "version": 6,
   "configurePresets": [
     {
+      "name": "windows-portable",
+      "displayName": "Nemisis - Windows x64 distribution",
+      "inherits": "playtest-vulkan",
+      "cacheVariables": {
+        "NEMISIS_LATEST_DEV_PROFILE": "OFF",
+        "NOVACORE_BUILD_WORLD_EDITOR": "OFF",
+        "NOVACORE_REQUIRE_EDITOR_NATIVE": "OFF",
+        "NOVACORE_PORTABLE_SHADERS": "ON",
+        "NEMISIS_COPY_RUNTIME_DATA": "OFF"
+      }
+    },
+    {
       "name": "playtest-vulkan",
       "displayName": "Nemisis - Latest Dev (Vulkan Release)",
       "generator": "Ninja",
