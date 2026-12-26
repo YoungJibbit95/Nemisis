@@ -1517,6 +1517,80 @@ void testLobbyParty() {
 
 } // namespace
 
+static void testManualServers() {
+    using namespace nemisis;
+    using Edit = novacore::platform::TextEdit;
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() /
+        ("nemisis-address-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    if (!fs::create_directory(root)) { expect(false, "temporary address directory"); return; }
+    auto actions = input::createDefaultActionMap();
+    settings::GameSettings settings;
+    auto loadout = weapons::defaultPrototypeLoadout();
+    weapons::AttachmentRegistry attachments;
+    ui::GameMenu menu;
+    const auto click = [&](float x, float y) {
+        menu.update(actions, settings, loadout, attachments, {x,y,true,true,true,false});
+    };
+    menu.showMainMenu(ui::MenuTab::Gamemodes);
+    menu.refreshLocalServers(root);
+    click(143,425);
+    expect(menu.editingServer(), "Server List gives the address field keyboard focus");
+    menu.editServer({Edit::Kind::Insert, "192.0.2.7:65536"});
+    click(330,374);
+    expect(!menu.consumeLocalDuelRequest() && menu.editingServer(), "out-of-range port cannot initiate a connection");
+    menu.editServer({Edit::Kind::Backspace});
+    menu.editServer({Edit::Kind::Insert, "4"});
+    for (const bool replace : {false,true}) {
+        menu.pasteServer("192.168.100.100:12345");
+        if (replace) menu.editServer({Edit::Kind::SelectAll});
+        menu.editServer({Edit::Kind::Insert, replace?"x":"6"});
+        click(104,380);
+        click(335,379);
+        press(actions,input::key_codes::Enter);
+        menu.update(actions,settings,loadout,attachments);
+        release(actions);
+        expect(menu.editingServer() && !menu.consumeLocalDuelRequest(),
+               "rejected insert cannot add or connect to a stale destination");
+    }
+    menu.editServer({Edit::Kind::Insert, "192.0.2.7:65534"});
+    click(107,380);
+    click(107,380);
+    ui::ServerList disk;
+    disk.load(root);
+    expect(disk.saved == std::vector<std::string>{"192.0.2.7:65534"}, "favorites persist and deduplicate");
+    click(486,284);
+    expect(menu.wantsServerPaste(), "only a paste action requests the clipboard");
+    menu.pasteServer("not an address");
+    click(330,374);
+    expect(!menu.consumeLocalDuelRequest(), "invalid clipboard cannot connect to previous destination");
+    menu.editServer({Edit::Kind::Paste});
+    menu.pasteServer("  192.0.2.4:30701\r\n");
+    click(330,374);
+    expect(menu.matchHost()=="192.0.2.4" && menu.localServerPort()==30701 &&
+           menu.consumeLocalDuelRequest() && !menu.consumeLocalDuelRequest() && !menu.editingServer(),
+           "manual connect submits exactly one remote destination");
+    menu.showMainMenu(ui::MenuTab::Gamemodes);
+    click(143,425);
+    menu.editServer({Edit::Kind::SelectAll});
+    menu.editServer({Edit::Kind::Insert, "bad"});
+    click(687,271);
+    expect(menu.consumeLocalDuelRequest() && menu.matchHost()=="192.0.2.7" && menu.localServerPort()==65534,
+           "saved server click uses the saved destination");
+    menu.showMainMenu(ui::MenuTab::Gamemodes);
+    click(143,425);
+    click(1119,270);
+    click(144,577);
+    click(118,241);
+    expect(menu.consumeLocalDuelRequest() && menu.matchHost()=="127.0.0.1" && menu.localServerPort()==27015,
+           "local shortcut restores loopback after remote connections");
+    ui::ServerList empty;
+    empty.load(root);
+    expect(empty.saved.empty(), "removal survives restart");
+    fs::remove(root/"favorites.txt");
+    fs::remove(root);
+}
+
 static void testLocalBrowser() {
     using namespace nemisis;
     namespace fs = std::filesystem;
@@ -1552,6 +1626,7 @@ static void testLocalBrowser() {
 }
 
 int main() {
+    testManualServers();
     testLocalBrowser();
     testDeveloperRenderModes();
     testDeveloperWeather();

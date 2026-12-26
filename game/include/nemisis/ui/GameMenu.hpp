@@ -6,6 +6,7 @@
 #include "nemisis/dev/GreyboxWorld.hpp"
 #include "nemisis/player/PlayerProfile.hpp"
 #include "nemisis/net/LocalServers.hpp"
+#include "nemisis/ui/ServerList.hpp"
 #include "nemisis/settings/GameSettings.hpp"
 #include "nemisis/weapons/WeaponAttachments.hpp"
 
@@ -95,6 +96,11 @@ public:
     void showControl();
     bool consumeLocalDuelRequest();
     [[nodiscard]] std::uint16_t localServerPort() const { return localServerPort_; }
+    [[nodiscard]] const std::string& matchHost() const { return matchHost_; }
+    [[nodiscard]] bool editingServer() const { return serverList_.open; }
+    void editServer(const novacore::platform::TextEdit& event) { if (editingServer()) serverList_.edit(event); }
+    void pasteServer(std::string_view text) { if (editingServer()) serverList_.paste(text); }
+    [[nodiscard]] bool wantsServerPaste() const { return editingServer() && serverList_.pasteRequested; }
     void refreshLocalServers(const std::filesystem::path& root = {});
     bool consumePrivateMatchRequest();
     void showDuelConnectionError();
@@ -191,6 +197,9 @@ private:
     bool quitRequested_ = false;
     bool localDuelRequested_ = false;
     std::uint16_t localServerPort_ = 27015;
+    std::string matchHost_ = "127.0.0.1";
+    ServerList serverList_;
+    void updateServerList(const novacore::platform::InputActionMap& actions, MenuPointerState pointer);
     std::vector<net::local::Listing> localServers_;
     std::chrono::steady_clock::time_point nextLocalPoll_{};
     bool privateMatchRequested_ = false;

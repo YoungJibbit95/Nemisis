@@ -87,6 +87,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_local_match.py"
             "$<TARGET_FILE:nemisis_match_server>")
     set_tests_properties(nemisis_aurelia_local_match PROPERTIES TIMEOUT 240)
+    if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_test(NAME nemisis_direct_join
+            COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/direct_join.py"
+                "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE:nemisis_game>")
+        set_tests_properties(nemisis_direct_join PROPERTIES TIMEOUT 90)
+    endif()
     add_test(NAME nemisis_local_servers
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_servers.py"
             "$<TARGET_FILE:nemisis_match_server>")

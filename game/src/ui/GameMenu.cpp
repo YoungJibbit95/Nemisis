@@ -668,7 +668,7 @@ void illuminated(novacore::render::RenderFrameInfo& frame,UiRect r) {
 }
 
 void addTopTabs(novacore::render::RenderFrameInfo& frame, MenuTab selectedTab) {
-    constexpr std::array names{"PLAY","MODES","LOADOUT","OPERATOR","SETTINGS","ACCOUNT"};
+    constexpr std::array names{"PLAY","MULTIPLAYER","LOADOUT","OPERATOR","SETTINGS","ACCOUNT"};
     for (std::size_t i=0; i<kTabs.size(); ++i) {
         const auto r=tabRect(i);
         const bool active=kTabs[i]==selectedTab;
@@ -678,7 +678,7 @@ void addTopTabs(novacore::render::RenderFrameInfo& frame, MenuTab selectedTab) {
         }
         constexpr std::array glyphs{Symbol::Deploy,Symbol::Squad,Symbol::Case,Symbol::Identity,Symbol::Settings,Symbol::Interface};
         icon(frame,glyphs[i],r.x+12,r.y+10,15,active?kIvory:kMuted);
-        addText(frame,r.x+37,r.y+11,1.63F,active?kIvory:kMuted,names[i]);
+        addText(frame,r.x+37,r.y+11,i==1?1.18F:1.63F,active?kIvory:kMuted,names[i]);
     }
 }
 
@@ -748,7 +748,7 @@ void renderPlayTab(
     const weapons::AttachmentBuildSummary& buildSummary, const dev::GreyboxWorld* prototype, bool aurelia) {
     glass(frame, kPlayModes, kInk, kEdge, 4);
     glass(frame, kPlayDuel, kInk, kLime, 4);
-    addText(frame, kPlayModes.x + 14, kPlayModes.y + 11, 1.32F, kIvory, "GAME MODES");
+    addText(frame, kPlayModes.x + 14, kPlayModes.y + 11, 1.32F, kIvory, "MULTIPLAYER");
     addText(frame, kPlayDuel.x + 14, kPlayDuel.y + 11, 1.32F, kIvory, "JOIN LOCAL DUEL");
     const bool helion = prototype && prototype->prototype->slug == "helion";
     const std::string destination = aurelia ? "Aurelia" : (prototype ? std::string(prototype->prototype->title) : "Outer Facility");
@@ -782,6 +782,52 @@ std::size_t firstServer(std::size_t selected) {
 
 constexpr UiRect kServerNext{1064, 578, 146, 40};
 
+constexpr UiRect kServerList{66,402,500,44};
+constexpr UiRect kAddress{66,264,369,49};
+constexpr UiRect kPaste{446,264,120,49};
+constexpr UiRect kAddServer{66,356,179,46};
+constexpr UiRect kConnect{258,356,308,46};
+constexpr UiRect kBackServers{66,556,174,42};
+
+UiRect savedAddress(std::size_t i) { return {619,257+61.F*i,460,49}; }
+UiRect forgetAddress(std::size_t i) { return {1089,257+61.F*i,112,49}; }
+
+void renderServerList(novacore::render::RenderFrameInfo& frame, const ServerList& list) {
+    auto button = [&](UiRect r, std::string label, bool primary=false) {
+        if (primary) illuminated(frame,r);
+        else glass(frame,r,kInk,kEdge,5);
+        addText(frame,r.x+16,r.y+16,1.65F,primary?kLime:kIvory,std::move(label));
+    };
+    addText(frame,66,220,2.25F,kIvory,"SERVER LIST");
+    addText(frame,360,225,1.34F,kMuted,"DIRECT  /  IPv4");
+    glass(frame,kAddress,kInk,kLime,5);
+    if (list.selected) addRect(frame,76,275,346,26,{.24F,.35F,.085F,.85F});
+    addText(frame,82,281,1.85F,list.input.empty()?kMuted:kIvory,
+            list.input.empty()?"IP address or IP:port":list.input+(list.selected?"":"|"));
+    button(kPaste,"PASTE");
+    addText(frame,68,326,1.32F,list.notice.empty()?kMuted:palette::Warning,
+        list.notice.empty()?"Default port 27015    /    Ctrl + V to paste":list.notice);
+    button(kAddServer,"ADD SERVER");
+    button(kConnect,"CONNECT      /      ENTER",true);
+    addText(frame,67,449,1.52F,kIvory,"PLAY WITH FRIENDS");
+    addText(frame,67,479,1.46F,kMuted,"Copy the address from the host's LocalMatch app.");
+    addText(frame,67,506,1.46F,kMuted,"Add it here or connect once without saving.");
+    button(kBackServers,"BACK   /   ESC");
+    addText(frame,619,220,2.25F,kIvory,"SAVED SERVERS");
+    addText(frame,1122,225,1.5F,kLime,std::to_string(list.saved.size())+" / 5");
+    if (list.saved.empty()) {
+        glass(frame,{619,257,582,114},kInk,kEdge,6);
+        addText(frame,639,283,1.85F,kIvory,"No saved addresses");
+        addText(frame,639,323,1.46F,kMuted,"Choose Add server to keep a shortcut here.");
+    }
+    for (std::size_t i=0;i<list.saved.size();++i) {
+        const auto row=savedAddress(i);
+        button(row,list.saved[i]);
+        addText(frame,row.x+366,row.y+17,1.5F,kLime,"JOIN");
+        button(forgetAddress(i),"REMOVE");
+    }
+}
+
 void renderGamemodesTab(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex,
                         const std::vector<net::local::Listing>& servers) {
     addSelectableRow(frame, 66, 222, 500, "Direct connect", "127.0.0.1:27015", selectedIndex == 0U);
@@ -796,7 +842,7 @@ void renderGamemodesTab(novacore::render::RenderFrameInfo& frame, std::size_t se
         addText(frame, 625, 346, 1.5F, kLime, "Choose a map, bots and a free port.");
         return;
     }
-    const auto first = firstServer(selectedIndex);
+    const auto first = selectedIndex==3+servers.size()?0:firstServer(selectedIndex);
     for (auto i = first; i < std::min(first + 6, servers.size()); ++i) {
         const auto& s = servers[i];
         const auto rect = menuRowRect(MenuTab::Gamemodes, i + 3);
@@ -1153,7 +1199,7 @@ void renderMainMenuShell(
     const weapons::AttachmentRegistry& attachments,
     const weapons::AttachmentBuildSummary& attachmentSummary,
     const player::AccountStats& accountStats, const dev::GreyboxWorld* prototype, bool aurelia,
-    const std::vector<net::local::Listing>& servers) {
+    const std::vector<net::local::Listing>& servers, const ServerList& list) {
     addRect(frame,0,0,1280,70,{.007F,.010F,.014F,.965F});
     addLine(frame,0,70,1280,70,kEdge);
     if (tab!=MenuTab::Play && tab!=MenuTab::Character) addRect(frame,0,71,1280,589,{.008F,.012F,.022F,.72F});
@@ -1171,7 +1217,7 @@ void renderMainMenuShell(
     glass(frame,{977,20,252,36},kInk,kEdge,5);
     addText(frame,1026,31,1.45F,kIvory,shortId(accountStats.accountName,17));
     addText(frame,1160,32,1.28F,kLime,"LV  "+std::to_string(accountStats.level));
-    constexpr std::array headings{"NEMISIS","GAME MODES","WEAPON LOADOUT","OPERATOR","SETTINGS","ACCOUNT"};
+    constexpr std::array headings{"NEMISIS","MULTIPLAYER","WEAPON LOADOUT","OPERATOR","SETTINGS","ACCOUNT"};
     addText(frame,56,105,1.36F,kMuted,tab==MenuTab::Play?"P R O J E C T":"P R O J E C T    N E M I S I S");
     addText(frame,54,132,tab==MenuTab::Play?6.75F:4.7F,kIvory,headings[static_cast<std::size_t>(tab)]);
     if (tab==MenuTab::Play) {
@@ -1193,7 +1239,12 @@ void renderMainMenuShell(
         renderPlayTab(frame, selectedIndex, attachmentSummary, prototype, aurelia);
         break;
     case MenuTab::Gamemodes:
-        renderGamemodesTab(frame, selectedIndex, servers);
+        if (list.open) renderServerList(frame,list);
+        else {
+            const bool browsing=selectedIndex==3+servers.size();
+            renderGamemodesTab(frame, selectedIndex, servers);
+            addSelectableRow(frame,kServerList.x,kServerList.y,kServerList.width,"Server List","ADD IP  /  JOIN",browsing);
+        }
         break;
     case MenuTab::Loadout:
         renderLoadoutTab(frame, selectedIndex, loadout, attachments, attachmentSummary);
@@ -1297,6 +1348,10 @@ void GameMenu::update(
     const bool pointerMoved = previousPointer_.available &&
         (pointer.x != previousPointer_.x || pointer.y != previousPointer_.y);
     previousPointer_ = pointer;
+    if (serverList_.open) {
+        updateServerList(actions,pointer);
+        return;
+    }
     if (!pointer.available || !pointer.primaryDown || pointer.primaryPressed || tab_!=MenuTab::Settings) activeSlider_=-1;
     if (trainingPaused()) {
         updateTrainingPause(actions, settings, loadout, attachments, pointer, pointerMoved);
@@ -1513,7 +1568,7 @@ void GameMenu::appendRenderCommands(
     if (screen_ == GameScreen::Loading) {
         renderLoadingScreen(frame, loadingTarget_, loadingProgress_, attachmentSummary, prototypePreview(), aureliaSelected_);
     } else if (screen_ == GameScreen::MainMenu) {
-        renderMainMenuShell(frame, tab_, selectedIndex_, graphicsSettingsOpen_, loadout, attachments, attachmentSummary, accountStats, prototypePreview(), aureliaSelected_, localServers_);
+        renderMainMenuShell(frame, tab_, selectedIndex_, graphicsSettingsOpen_, loadout, attachments, attachmentSummary, accountStats, prototypePreview(), aureliaSelected_, localServers_, serverList_);
         if (tab_ == MenuTab::Play && (!frame.camera3D.enabled || frame.worldMeshes.empty())) {
             addText(frame, 509, 635, 1.16F, kMuted, "PREPARING LOBBY");
             const float phase = settings.video.reducedMotion ? 0.6F : 0.35F + 0.3F * std::sin(uiClock_ * 3.0F);
@@ -1527,7 +1582,9 @@ void GameMenu::appendRenderCommands(
                     focused.width, 3, {0.61F, 0.94F, 0.025F, shimmer + .35F});
         }
         if (tab_ == MenuTab::Gamemodes && matchError_ == MatchError::DuelServer) {
-            addText(frame, 68, 468, 1.8F, palette::Warning, "Local server unavailable. Start the server and join again.");
+            addText(frame, 68, 468, 1.5F, palette::Warning, matchHost_=="127.0.0.1"
+                ? "Local server unavailable. Start the server and join again."
+                : "Server unavailable. Check the IP, port and host.");
         } else if (tab_ == MenuTab::Play && matchError_) {
             glass(frame, {56, 628, 432, 28}, kInk, kEdge, 3);
             addText(frame, 66, 636, 1.4F, palette::Warning, *matchError_ == MatchError::AureliaLoad
@@ -1547,11 +1604,13 @@ void GameMenu::appendRenderCommands(
         renderSettingsTab(frame, selectedIndex_, settings, graphicsSettingsOpen_, vulkanGraphicsAvailable_, backendFrameStats);
     }
 
-    if (!settings.video.reducedMotion && focusAge_ < 1.F &&
+    if (!serverList_.open && !settings.video.reducedMotion && focusAge_ < 1.F &&
         (screen_ == GameScreen::MainMenu || trainingPaused())) {
         const auto focus = pausePage_ == PausePage::Actions
             ? UiRect{98, 287 + 64.0F * static_cast<float>(selectedIndex_), 402, 52}
-            : graphicsSettingsOpen_ ? graphicsSettingRect(selectedIndex_, selectedIndex_) : menuRowRect(tab_, selectedIndex_);
+            : graphicsSettingsOpen_ ? graphicsSettingRect(selectedIndex_, selectedIndex_)
+            : tab_==MenuTab::Gamemodes && selectedIndex_==3+localServers_.size()
+                ? kServerList : menuRowRect(tab_, selectedIndex_);
         if (focus.width > 0) {
             const float eased = 1.F - (1.F - focusAge_) * (1.F - focusAge_);
             addRect(frame, focus.x, focus.y + 2, focus.width * eased, 2, {0.7F, 1, .06F, 1 - eased});
@@ -1718,7 +1777,15 @@ void GameMenu::activateSelection(
         }
         break;
     case MenuTab::Gamemodes:
+        if (selectedIndex_==3+localServers_.size()) {
+            matchError_.reset();
+            serverList_.open=true;
+            serverList_.notice.clear();
+            serverList_.selected=!serverList_.input.empty();
+            return;
+        }
         if (selectedIndex_ == 0U || selectedIndex_ >= 3U) {
+            matchHost_="127.0.0.1";
             if (selectedIndex_ >= 3U) {
                 if (selectedIndex_ - 3 >= localServers_.size()) return;
                 const auto& server = localServers_[selectedIndex_ - 3];
@@ -1746,6 +1813,7 @@ void GameMenu::activateSelection(
 }
 
 void GameMenu::setScreen(GameScreen screen) {
+    serverList_.open=serverList_.pasteRequested=false;
     matchError_.reset();
     pausePage_ = PausePage::Closed;
     graphicsSettingsOpen_ = false;
@@ -1756,13 +1824,48 @@ void GameMenu::setScreen(GameScreen screen) {
     }
 }
 
+void GameMenu::updateServerList(const novacore::platform::InputActionMap& actions, MenuPointerState pointer) {
+    auto& list=serverList_;
+    const auto hit=[&](UiRect rect){return pointer.primaryPressed && pointerInside(pointer,rect);};
+    if (pressed(actions,input::actions::MenuBack) || hit(kBackServers)) {
+        list.open=false;
+        list.pasteRequested=false;
+        return;
+    }
+    if (hit(kPaste)) { list.pasteRequested=true; return; }
+    if (hit(kAddress)) { list.selected=!list.input.empty(); return; }
+    if (hit(kAddServer)) { list.add(); return; }
+    bool connect=hit(kConnect) || pressed(actions,input::actions::MenuConfirm);
+    for (std::size_t i=0;i<list.saved.size();++i) {
+        if (hit(forgetAddress(i))) { list.remove(i); return; }
+        if (hit(savedAddress(i))) {
+            list.input=list.saved[i];
+            connect=true;
+            break;
+        }
+    }
+    if (!connect || list.pasteRequested) return;
+    if (const auto endpoint=list.target()) {
+        matchHost_=endpoint->host();
+        localServerPort_=endpoint->port;
+        list.open=false;
+        selectPrototype(nullptr);
+        localDuelRequested_=true;
+        startLoading(GameScreen::OuterFacility);
+    }
+}
+
 void GameMenu::refreshLocalServers(const std::filesystem::path& root) {
     if (screen_ != GameScreen::MainMenu || tab_ != MenuTab::Gamemodes) return;
     const auto now = std::chrono::steady_clock::now();
     if (now < nextLocalPoll_) return;
     nextLocalPoll_ = now + std::chrono::milliseconds(600);
-    auto rows = net::local::discover(root.empty() ? net::local::directory() : root);
-    if (selectedIndex_ >= 3 && selectedIndex_ - 3 < localServers_.size()) {
+    const auto directory=root.empty()?net::local::directory():root;
+    serverList_.load(directory);
+    if (serverList_.open) return;
+    auto rows = net::local::discover(directory);
+    if (selectedIndex_==3+localServers_.size()) selectedIndex_=3+rows.size();
+    else if (selectedIndex_ >= 3 && selectedIndex_ - 3 < localServers_.size()) {
         const auto& id = localServers_[selectedIndex_ - 3].id;
         const auto found = std::ranges::find(rows, id, &net::local::Listing::id);
         selectedIndex_ = found == rows.end() ? 0 : 3 + static_cast<std::size_t>(found - rows.begin());
@@ -1799,6 +1902,7 @@ void GameMenu::startLoading(GameScreen target) {
 }
 
 void GameMenu::setTab(MenuTab tab) {
+    serverList_.open=serverList_.pasteRequested=false;
     matchError_.reset();
     activeSlider_=-1;
     graphicsSettingsOpen_ = false;
@@ -2032,13 +2136,19 @@ void GameMenu::updatePointer(
     }
     if (tab_ == MenuTab::Gamemodes && localServers_.size() > 6 && pointer.primaryPressed &&
         pointerInside(pointer, kServerNext)) {
-        const auto next = firstServer(selectedIndex_) + 6;
+        const auto next = (selectedIndex_==3+localServers_.size()?0:firstServer(selectedIndex_)) + 6;
         selectedIndex_ = 3 + (next < localServers_.size() ? next : 0);
         return;
     }
-    const auto itemCount = itemCountForTab();
+    if (tab_==MenuTab::Gamemodes && pointerInside(pointer,kServerList)) {
+        selectedIndex_=3+localServers_.size();
+        if (pointer.primaryPressed) activateSelection(settings,loadout,attachments);
+        return;
+    }
+    const auto itemCount = tab_==MenuTab::Gamemodes ? itemCountForTab()-1 : itemCountForTab();
     for (std::size_t index = 0; index < itemCount; ++index) {
-        if (tab_ == MenuTab::Gamemodes && index >= 3 && firstServer(index) != firstServer(selectedIndex_)) continue;
+        if (tab_ == MenuTab::Gamemodes && index >= 3 &&
+            firstServer(index) != (selectedIndex_==itemCount?0:firstServer(selectedIndex_))) continue;
         if (!pointerInside(pointer, menuRowRect(tab_, index))) {
             continue;
         }
@@ -2055,7 +2165,7 @@ std::size_t GameMenu::itemCountForTab() const {
     case MenuTab::Play:
         return 6U;
     case MenuTab::Gamemodes:
-        return 3U + localServers_.size();
+        return 4U + localServers_.size();
     case MenuTab::Loadout:
         return 1U + weapons::kAttachmentSlotCount;
     case MenuTab::Character:

@@ -1250,7 +1250,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     const bool wasTrainingPaused = menu_.trainingPaused();
     const bool canReturnToLobby = !options_.lockDevRange && options_.authoredMap.empty();
     const bool acceptingGameplayInput = menu_.gameplayActive() && !uiConfirmReleasePending_;
+    window_.setTextEntry(menu_.editingServer());
     window_.pollEvents(input_);
+    if (menu_.editingServer()) {
+        for (const auto& edit : window_.textEdits()) {
+            menu_.editServer(edit);
+            if (menu_.wantsServerPaste()) menu_.pasteServer(window_.clipboardText(64));
+        }
+    }
     if (!fixedFacilityProfile && !options_.scriptedReference()) { actions_.update(window_.inputSnapshot()); }
     auto menuPointer = buildMenuPointerState(window_, actions_);
     if (options_.runPrivateMatchSmoke) drivePrivateSmokeInput(menuPointer, context.frameIndex);
@@ -1267,7 +1274,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         !options_.matchCombatCheck && !options_.matchRespawnCheck && !options_.profileMatchCombat &&
         !options_.a1MatchPresentation && !options_.uiShowcase;
     devConsole_.setLocalMovement(interactiveLocal ? &movement_.tuning() : nullptr);
-    const bool consoleInput = !options_.scriptedReference() &&
+    const bool consoleInput = !menu_.editingServer() && !options_.scriptedReference() &&
         devConsole_.update(actions_, menuPointer, previousScreen == ui::GameScreen::MainMenu);
     if (consoleInput && !devConsole_.isOpen()) uiConfirmReleasePending_ = true;
     const bool activationHeld = actions_.stateOrDefault(input::actions::MenuConfirm).down ||
@@ -1291,9 +1298,10 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     if (!consoleInput) {
         menu_.refreshLocalServers();
         menu_.update(actions_, settings_, activeLoadout_, attachmentRegistry_, menuPointer, canReturnToLobby);
+        if (menu_.wantsServerPaste()) menu_.pasteServer(window_.clipboardText(64));
     }
     if (menu_.consumeLocalDuelRequest()) {
-        options_.matchHost = "127.0.0.1";
+        options_.matchHost = menu_.matchHost();
         options_.localMatchPort = menu_.localServerPort();
     } else if (menu_.consumePrivateMatchRequest()) {
         privateMap_ = net::parseMatchMap(menu_.prototypePreview()->prototype->slug);
