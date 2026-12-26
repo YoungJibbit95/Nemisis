@@ -72,6 +72,21 @@ class PlayerSkeletalAnimator final {
     [[nodiscard]] bool samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
                                   ProjectRifleAim aim = {}, PlayerGripPose grip = PlayerGripPose::Standard,
                                   std::optional<ObserverGaitRoot> observerRoot = std::nullopt);
+    // Discard the pending pose if this frame cannot resolve its equipment.
+    void abortSample() noexcept;
+    // Install before sampling. Missing sockets, missing resources and exceptions
+    // all release this frame's sample. A nested caller cannot discard its parent.
+    class AbortUnskinnedSample final {
+      public:
+        explicit AbortUnskinnedSample(PlayerSkeletalAnimator& animator) noexcept
+            : owner_(animator.samplePending_ ? nullptr : &animator) {}
+        ~AbortUnskinnedSample() { if (owner_) owner_->abortSample(); }
+        AbortUnskinnedSample(const AbortUnskinnedSample&) = delete;
+        AbortUnskinnedSample& operator=(const AbortUnskinnedSample&) = delete;
+
+      private:
+        PlayerSkeletalAnimator* owner_;
+    };
     void previewStudioTake(float deltaSeconds);
     [[nodiscard]] bool skinPose(const PlayerHandTargets* handTargets = nullptr,
                                 SkinningOutput output = SkinningOutput::Vertices);

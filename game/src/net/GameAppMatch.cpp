@@ -380,6 +380,7 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
     const auto pose = player::updateCharacterAnimation(visual.animation, input);
     std::optional<dev::FirstPersonPresentation> presentation;
     bool skinned = false;
+    const player::PlayerSkeletalAnimator::AbortUnskinnedSample abortOnExit{animator};
     if (options_.a1MatchPresentation) {
         const auto root = remotePlayback_.sample(slot);
         if (!animator.samplePose(pose, elapsed, {}, player::PlayerGripPose::Standard,

@@ -1043,6 +1043,7 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
     };
     const bool projectRig = usesProjectRig();
     auto& animator = options_.projectFPSPreview && !projectRig ? alternateArmsAnimator_ : skeletalArmsAnimator_;
+    const player::PlayerSkeletalAnimator::AbortUnskinnedSample abortOnExit{animator};
     auto armsAnimationFrame = latestCharacterAnimationFrame_;
     if (projectRig) {
         armsAnimationFrame.upperBodyAlpha = 0.0F;
