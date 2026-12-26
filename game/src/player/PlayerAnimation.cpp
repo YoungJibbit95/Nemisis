@@ -103,6 +103,10 @@ constexpr float kLandDurationSeconds = 0.24F;
         mode == movement::MovementMode::WallRunning;
 }
 
+[[nodiscard]] bool hasMeasuredSupport(const CharacterAnimationInput& input) {
+    return std::isfinite(input.landingSpeed) && input.landingSpeed >= 0.0F;
+}
+
 [[nodiscard]] bool isLoopingClip(CharacterAnimationClip clip) {
     return clip == CharacterAnimationClip::Idle ||
         clip == CharacterAnimationClip::Walk ||
@@ -189,7 +193,8 @@ constexpr float kLandDurationSeconds = 0.24F;
         }
         return CharacterAnimationClip::Airborne;
     }
-    if (state.landSeconds > 0.0F) {
+    // The full authored catch reads too heavy for a curb or shallow drop.
+    if (state.landSeconds > 0.0F && state.landStrength >= 0.55F) {
         return CharacterAnimationClip::Land;
     }
     if (input.crouchHeld) {
@@ -491,13 +496,24 @@ CharacterAnimationFrame updateCharacterAnimation(
     // traversal leaves that contact, let the existing pose weight release.
     state.landSeconds = groundedLike ? consumeTimer(state.landSeconds, dt) : 0.0F;
 
-    if (isAirborneLike(state.previousMode) && groundedLike) {
+    const bool measured = hasMeasuredSupport(input);
+    const bool landing = groundedLike && (measured ? input.landingSpeed > 0.0F : isAirborneLike(state.previousMode));
+    if (landing) {
         state.landSeconds = kLandDurationSeconds;
-        pushEvent(state, CharacterAnimationEvent::Land, 0.0F, clamp01(std::abs(state.previousVerticalVelocity) / 12.0F));
+        const float impactSpeed = measured ? input.landingSpeed : std::abs(state.previousVerticalVelocity);
+        const float impact = clamp01(impactSpeed / 12.0F);
+        state.landStrength = measured ? impact : 1.0F;
+        pushEvent(state, CharacterAnimationEvent::Land, 0.0F, impact);
     }
-    if (isGroundedLike(state.previousMode) && input.movementMode == movement::MovementMode::Airborne &&
+    // A buffered contact jump can begin without a grounded frame. The
+    // positive velocity change also identifies a real HoloStep lift.
+    const bool launch = isGroundedLike(state.previousMode) || (measured &&
+        (input.movementTech.wallJumpDetachTriggered ||
+         (state.previousVerticalVelocity <= 0.0F && input.velocity.y >= 0.5F)));
+    if (launch && input.movementMode == movement::MovementMode::Airborne &&
         input.velocity.y > 0.0F) {
-        pushEvent(state, CharacterAnimationEvent::JumpStart, 0.0F);
+        const float strength = measured ? clamp01(input.velocity.y / 8.0F) : 1.0F;
+        pushEvent(state, CharacterAnimationEvent::JumpStart, 0.0F, strength);
     }
     if (isAirborneLike(state.previousMode) && isAirborneLike(input.movementMode) &&
         state.previousVerticalVelocity > 0.0F && input.velocity.y <= 0.0F) {
@@ -601,7 +617,11 @@ CharacterAnimationFrame updateCharacterAnimation(
     const float slideTarget = input.movementMode == movement::MovementMode::Sliding ? 1.0F : 0.0F;
     const float airborneTarget = isAirborneLike(input.movementMode) ? 1.0F : 0.0F;
     const float crouchTarget = input.crouchHeld && isGroundedLike(input.movementMode) ? 1.0F : 0.0F;
-    const float landTarget = state.landSeconds > 0.0F ? 1.0F : 0.0F;
+    // Transfer the impulse to the shoulders and release it before the end
+    // of the stance. The authored clip can continue to settle the boots.
+    const float landAge = kLandDurationSeconds - state.landSeconds;
+    const float recovery = measured ? 1.0F - ease(landAge, 0.045F, 0.205F) : 1.0F;
+    const float landTarget = state.landSeconds > 0.0F ? state.landStrength * recovery : 0.0F;
     const float turnTarget = std::clamp(finiteOr(input.turnDeltaDegrees) / 35.0F, -1.0F, 1.0F);
 
     state.reloadBlend = approach(state.reloadBlend, reloadTarget, input.weapon.reloading ? 7.0F : 12.0F, dt);
@@ -797,6 +817,12 @@ CharacterAnimationFrame evaluateCharacterAnimation(
     const float wallRunLean = state.wallSide * frame.wallRunAlpha;
     const float crouch = frame.crouchAlpha;
     const float land = frame.landAlpha;
+    // A real impact loads the forearms less than the body. The aim pose
+    // shares the same camera ray and keeps most of that motion in the legs.
+    const float freeAim = 1.0F - frame.adsAlpha;
+    const bool measured = hasMeasuredSupport(input);
+    const float armImpact = measured ? landingCompression(frame) * freeAim : 0.0F;
+    const float weaponImpact = measured ? land * freeAim : land;
     frame.wallRunLean = wallRunLean;
 
     frame.firstPersonWeaponOffset =
@@ -806,7 +832,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         makeVec(0.012F, -0.055F, -0.025F) * crouch * freeWeapon +
         makeVec(wallRunLean * 0.030F, -0.026F * frame.wallRunAlpha, -0.024F * frame.wallRunAlpha) * freeWeapon +
         makeVec(0.044F, -0.085F + (mantleEase * 0.145F), -0.110F) * frame.mantleAlpha * freeWeapon +
-        makeVec(0.0F, -0.025F * land, 0.018F * land) +
+        makeVec(0.0F, -0.025F * weaponImpact, 0.018F * weaponImpact) +
         makeVec(0.0F, -0.120F * reloadArc, -0.018F * reloadArc) +
         makeVec(0.0F, 0.026F * frame.fireAlpha, -0.018F * frame.fireAlpha);
 
@@ -817,6 +843,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         makeVec(0.010F, -0.045F, -0.020F) * crouch * freeWeapon +
         makeVec(wallRunLean * 0.024F, -0.020F * frame.wallRunAlpha, -0.020F * frame.wallRunAlpha) * freeWeapon +
         makeVec(0.024F, -0.035F + (mantleEase * 0.175F), -0.045F) * frame.mantleAlpha +
+        makeVec(0.0F, -0.017F, 0.009F) * armImpact +
         makeVec(-0.048F * reloadArc, -0.110F * reloadArc, 0.0F) +
         makeVec(-0.040F * frame.energyPlatformAlpha, -0.035F * frame.energyPlatformAlpha, 0.030F * frame.energyPlatformAlpha);
 
@@ -858,7 +885,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         (6.8F * frame.slideAlpha * freeWeapon) -
         (2.5F * crouch * freeWeapon) -
         (7.0F * frame.mantleAlpha * freeWeapon) +
-        (2.0F * land) +
+        (2.0F * weaponImpact) +
         (9.0F * reloadArc) +
         (input.weapon.recoilPitchOffsetDegrees * 0.34F) -
         (frame.fireAlpha * 1.8F);
@@ -881,6 +908,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         (5.2F * frame.slideAlpha * freeWeapon) -
         (2.0F * crouch * freeWeapon) -
         (8.0F * frame.mantleAlpha * (1.0F - (mantleEase * 0.35F))) +
+        (1.5F * armImpact) +
         (8.0F * reloadArc) -
         (frame.energyPlatformAlpha * 7.5F) -
         (frame.fireAlpha * 1.2F);

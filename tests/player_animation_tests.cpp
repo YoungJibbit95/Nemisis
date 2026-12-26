@@ -9,7 +9,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <span>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -766,6 +768,68 @@ void testReadyRifleWallContacts() {
     }
 }
 
+void testMeasuredLandingAndRelaunch() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    using Mode = movement::MovementMode;
+    const auto run = [](float impact, bool ads) {
+        CharacterAnimationState state{};
+        auto input = baseInput();
+        input.weapon.adsAlpha = ads ? 1.F : 0.F;
+        input.movementMode = Mode::Airborne;
+        input.landingSpeed = 0.F;
+        input.velocity = {0, -6, 3};
+        (void)evaluate(state, input, 12);
+        input.movementMode = Mode::Grounded;
+        input.velocity.y = 0.F;
+        input.landingSpeed = impact;
+        auto frame = evaluate(state, input);
+        const auto begin = frame;
+        float peak = frame.landAlpha;
+        unsigned events = hasCharacterAnimationEvent(frame, CharacterAnimationEvent::Land);
+        input.landingSpeed = 0.F;
+        for (int tick = 0; tick < 14; ++tick) {
+            frame = evaluate(state, input);
+            peak = std::max(peak, frame.landAlpha);
+            events += hasCharacterAnimationEvent(frame, CharacterAnimationEvent::Land);
+        }
+        expect(events == (impact > 0.F ? 1U : 0U), "movement support publishes one landing edge");
+        expect(frame.landAlpha == 0.F, "the measured impact releases after the catch without a second dip");
+        return std::pair{begin, peak};
+    };
+    const auto [empty, emptyPeak] = run(0.F, false);
+    const auto [soft, softPeak] = run(2.4F, false);
+    const auto [hard, hardPeak] = run(10.8F, false);
+    const auto [steady, unusedPeak] = run(10.8F, true);
+    expect(emptyPeak == 0.F && empty.locomotionClip == CharacterAnimationClip::Walk &&
+           soft.locomotionClip == CharacterAnimationClip::Walk && hard.locomotionClip == CharacterAnimationClip::Land,
+           "only the hard measured contact selects the full authored catch");
+    const auto event = std::ranges::find(std::span(hard.events).first(hard.eventCount), CharacterAnimationEvent::Land,
+                                         &CharacterAnimationEventMarker::event);
+    expect(event != std::span(hard.events).first(hard.eventCount).end() && nearlyEqual(event->weight, .9F),
+           "impact marker strength uses the actual 10.8 m/s, not the previous 6 m/s sample");
+    expect(softPeak > 0.F && hardPeak > softPeak * 2.F && steady.landAlpha == hard.landAlpha,
+           "impact differentiates drops while aim leaves the physical weight transfer");
+    expect(hard.firstPersonArmsOffset.y < soft.firstPersonArmsOffset.y &&
+           steady.firstPersonArmsOffset.y > hard.firstPersonArmsOffset.y,
+           "held arms settle in proportion to impact and ease off while aimed");
+
+    CharacterAnimationState state{};
+    auto input = baseInput();
+    input.movementMode = Mode::Airborne;
+    input.landingSpeed = 0.F;
+    input.velocity.y = -4.F;
+    (void)evaluate(state, input);
+    input.velocity.y = 7.F;
+    const auto rebound = evaluate(state, input);
+    expect(rebound.locomotionClip == CharacterAnimationClip::Jump &&
+           hasCharacterAnimationEvent(rebound, CharacterAnimationEvent::JumpStart) &&
+           !hasCharacterAnimationEvent(rebound, CharacterAnimationEvent::Land),
+           "a same-tick buffered contact launch has a single immediate takeoff cue");
+    expect(!hasCharacterAnimationEvent(evaluate(state, input), CharacterAnimationEvent::JumpStart),
+           "following ascent does not replay the takeoff cue");
+}
+
 void testLandingLoadTransfer() {
     using namespace nemisis;
     using namespace nemisis::player;
@@ -887,6 +951,7 @@ void testCarryReplay() {
                     input.velocity = {};
                 }
                 input.hasWallRunContact = input.movementMode == Mode::WallRunning;
+                input.landingSpeed = tick == 111 ? 9.F : 0.F;
                 input.movementTech.wallRunNormal = input.hasWallRunContact
                     ? novacore::math::Vec3{-1,0,0} : novacore::math::Vec3{};
                 input.speed01 = std::min(1.F, std::hypot(input.velocity.x, input.velocity.z) / 8.6F);
@@ -989,6 +1054,7 @@ int main() {
     testCarryInertia();
     testReadyRifleWallContacts();
     testLandingLoadTransfer();
+    testMeasuredLandingAndRelaunch();
     testWallJumpAimAndLandingContinuity();
     testTraversalTimingAndGripPriority();
     testWallAndCastTiming();

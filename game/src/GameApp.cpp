@@ -863,7 +863,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             .cameraRollDegrees = cameraRig_.initialized ? cameraRig_.rollDegrees : 0.0F,
             .mantleProgress01 = mantleProgress01,
             .fixedDeltaSeconds = static_cast<float>(context.fixedDeltaSeconds),
-            .hasWallRunContact = movementState->hasWallRunContact,
+            .hasWallRunContact = movementState->hasWallRunContact && collisionSample.nearWallRunSurface,
             .adsHeld = command.adsHeld,
             .sprintHeld = command.sprintHeld,
             .tacticalSprintHeld = command.tacticalSprintHeld,
@@ -871,6 +871,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             .facingForward = animationView.horizontalForward,
             .facingRight = animationView.horizontalRight,
             .weaponFired = fireResult.fired,
+            .landingSpeed = movementState->landedThisTick ? movementState->lastLandingSpeed : 0.0F,
         };
         latestCharacterAnimationFrame_ = player::updateCharacterAnimation(characterAnimation_, animationInput);
         hasCharacterAnimationFrame_ = true;
