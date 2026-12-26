@@ -65,6 +65,10 @@ if(TARGET novacore_world_editor)
         "${CMAKE_CURRENT_SOURCE_DIR}/game/src/dev/GreyboxWorld.cpp")
     target_include_directories(novacore_world_editor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/game/include")
     target_compile_definitions(novacore_world_editor PRIVATE NOVACORE_EDITOR_PROJECT_MAP=1)
+    if(EXISTS "${NOVACORE_ENGINE_ROOT}/tools/world_editor/assets/SurfacePreview.hpp")
+        target_sources(novacore_world_editor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/game/src/world/StudioSurface.cpp")
+        target_compile_definitions(novacore_world_editor PRIVATE NOVACORE_EDITOR_PROJECT_SURFACES=1)
+    endif()
 endif()
 
 add_executable(nemisis_game
