@@ -1,5 +1,21 @@
 # Aurelia study assets
 
+## Riva
+
+The bridge lookout uses a stone pad with a dedicated grass exclusion. The
+bank is a separate editable mesh at the exact origin of the pond. Move
+both together. The gravel profile follows the 256 outer vertices of the
+water grid and falls below the ground at the bridge. Its three index
+streams share one vertex buffer and the Rock garden textures from Selva.
+The source and credit records stay embedded in the delivery metadata.
+
+Rebuild offline from the repository root with
+`py -3 -B -S tools/assets/aurelia/riva.py --output-root build/riva`.
+Run `py -3 -B -S tools/assets/aurelia/test_riva.py` and the full verifier.
+The native Aurelia walk includes the pergola shoulders and the side trip
+to the overlook in both directions. The original pond remains independently
+selectable as a water surface.
+
 The Poly Haven subset in the shared Nemisis catalog contains eleven independently placeable GLBs and five
 2K base colors for Studio box surfaces. The meshes retain their PBR images.
 The five box materials use original sRGB JPEGs and two aligned linear 1K

@@ -4964,6 +4964,25 @@
         "pbr",
         "object:Paving", "category:Props/Street"
       ]
+    },
+    {
+      "id": "env_aur_riva_ghiaia",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/riva.py",
+      "cooked": "assets/generated/aurelia/env_aur_riva_ghiaia.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1175960,
+      "tags": [
+        "environment",
+        "aurelia",
+        "nature",
+        "ground",
+        "pbr",
+        "cc0",
+        "object:Terrain",
+        "category:Nature/Ground"
+      ]
     }
   ]
 }
