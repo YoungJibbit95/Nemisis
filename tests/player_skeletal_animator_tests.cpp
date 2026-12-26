@@ -823,7 +823,7 @@ void testStudioSaves() {
 }
 
 // Optional production-cook check. Only run with an isolated, empty project root.
-void testStudioArmCook(const std::filesystem::path& cook) {
+void testStudioArmCook(const std::filesystem::path& cook, bool scaledChain = false) {
     using namespace novacore;
     using namespace nemisis::player;
     namespace fs = std::filesystem;
@@ -839,8 +839,12 @@ void testStudioArmCook(const std::filesystem::path& cook) {
     }
     const auto hand = animation::findJoint(source.skeleton,"DEF-hand.R");
     const auto mapped = animation::findJoint(animator.skeleton(),"DEF-hand.R");
+    const auto upper = animation::findJoint(source.skeleton,"DEF-upper_arm.L");
+    const auto elbow = animation::findJoint(source.skeleton,"DEF-forearm.L");
+    const auto mappedElbow = animation::findJoint(animator.skeleton(),"DEF-forearm.L");
     animation::LocalPose pose;
-    if (!hand || !mapped || !animation::sampleClip(source.clips.front(),source.skeleton,0,
+    if (!hand || !mapped || !upper || !elbow || !mappedElbow ||
+        !animation::sampleClip(source.clips.front(),source.skeleton,0,
         animation::WrapMode::Clamp,pose) || !fs::create_directory("StudioClips")) {
         expect(false,"isolated arm fixture");
         return;
@@ -859,24 +863,42 @@ void testStudioArmCook(const std::filesystem::path& cook) {
         file << std::quoted(j.name) << ' ' << j.parent << ' ';
         emit(j.bindLocal);
     }
-    file << "0 0 " << std::quoted(source.clips.front().name) << "\n30 0 " << pose.joints.size()+1 << '\n';
+    file << "0 0 " << std::quoted(source.clips.front().name) << "\n30 0 "
+         << pose.joints.size() + (scaledChain ? 6 : 3) << '\n';
     auto rotated = pose.joints[*hand];
     rotated.rotation = animation::multiply(rotated.rotation, {0.04997917F, 0, 0, 0.99875026F});
+    if (scaledChain) rotated.scale.y *= 1.5F;
+    auto bent = pose.joints[*elbow];
+    bent.rotation = animation::multiply(bent.rotation, {0, 0, 0.09983342F, 0.99500417F});
     for (std::size_t i=0;i<pose.joints.size();++i) {
         file << i << " 0 ";
         emit(pose.joints[i]);
-        if (i==*hand) {
+        const auto& name = source.skeleton.joints[i].name;
+        const bool right = scaledChain && (name=="DEF-upper_arm.R" || name=="DEF-forearm.R" || name=="DEF-forearm.R.001");
+        if (i==*hand || i==*elbow || i==*upper || right) {
             file << i << " 15 ";
-            emit(rotated);
+            auto key = i==*hand ? rotated : i==*elbow ? bent : pose.joints[i];
+            if (right && name=="DEF-upper_arm.R") key.scale.x *= 1.4F;
+            emit(key);
         }
     }
     file << "END\n";
     file.close();
+    const auto freeElbow = [&] {
+        if (!animator.globalPose()) return false;
+        const auto& joints = animator.globalPose()->joints;
+        const auto parent = animator.skeleton().joints[*mappedElbow].parent;
+        const auto expected = animation::multiply(joints[parent], animation::matrixFromTransform(bent));
+        for (std::size_t i = 0; i < expected.values.size(); ++i)
+            if (std::abs(expected.values[i] - joints[*mappedElbow].values[i]) > .00001F) return false;
+        return true;
+    };
     if (animator.samplePose({},0.016F) && animator.globalPose()) {
         const auto before=animator.globalPose()->joints[*mapped].values;
         animator.previewStudioTake(0.5F);
         expect(animator.skinPose(nullptr,SkinningOutput::JointPalettes) && animator.globalPose() &&
                animator.globalPose()->joints[*mapped].values!=before,"Studio wrist reaches the shared skinned pose");
+        expect(freeElbow(), "an unconstrained Studio arm retains its authored elbow");
 #if defined(NEMISIS_ENABLE_HAND_IK)
         // Hold both gameplay palm targets and the Studio playhead still.
         // The wrist key must survive the final solve in the new parent frame.
@@ -887,6 +909,21 @@ void testStudioArmCook(const std::filesystem::path& cook) {
             animator.socketTransform("socket_palm_l", targets.leftGripWorld)) {
             animator.previewStudioTake(0.F);
             animator.fitElbowPolesToHands(targets);
+            const auto contacts = [&] {
+                const auto& result = animator.stats().handConstraints;
+                for (std::size_t side = 0; side < 2; ++side) {
+                    animation::Mat4 palm;
+                    expect(animator.socketTransform(side ? "socket_palm_l" : "socket_palm_r", palm),
+                           "final Studio palm socket");
+                    const auto& goal = side ? targets.leftGripWorld : targets.rightGripWorld;
+                    const auto world = animation::transformPoint(targets.armsWorld, animation::matrixTranslation(palm));
+                    const auto error = std::sqrt((world - animation::matrixTranslation(goal)).lengthSquared());
+                    expect(std::abs(error - result.residualMeters[side]) < 1.e-6F,
+                           "reported residual matches the final Studio palm");
+                    if (error > .001F) expect(!result.reached[side] &&
+                        result.status == HandConstraintStatus::Unreachable, "a detached palm cannot report success");
+                }
+            };
             if (animator.skinPose(&targets, SkinningOutput::JointPalettes) && animator.globalPose() &&
                 animator.stats().handConstraints.applied()) {
                 const auto& joints = animator.globalPose()->joints;
@@ -895,7 +932,42 @@ void testStudioArmCook(const std::filesystem::path& cook) {
                 for (std::size_t i = 0; i < expected.values.size(); ++i)
                     expect(std::abs(expected.values[i] - joints[*mapped].values[i]) < .00001F,
                            "the authored Studio wrist wins over the rifle hand solve");
+                contacts();
+                expect(animator.stats().handConstraints.reached[1] && !freeElbow(),
+                       "upper arm and forearm keys feed the held rifle solve");
+                expect(!animator.stats().handConstraints.reached[0] &&
+                       animator.stats().handConstraints.orientationResidualDegrees[0] > .5F,
+                       "an explicit wrist override reports its real angular error");
             } else expect(false, "solve the Studio wrist with both real arms");
+            targets.projectSupportRelease = 1.F;
+            expect(animator.samplePose({}, .016F, {}, PlayerGripPose::RifleSupport), "sample open support fingers");
+            animator.previewStudioTake(0.F);
+            expect(animator.skinPose(&targets, SkinningOutput::JointPalettes) &&
+                   animator.stats().handConstraints.reached[1] && !freeElbow(),
+                   "opening fingers for a magazine target does not release the palm");
+            contacts();
+            if (scaledChain) {
+                // Nonuniform scale leaves the intermediate IK outside tolerance.
+                // The authored chain restores the exact requested right palm.
+                targets.projectSupportRelease = 0.F;
+                expect(animator.samplePose({}, .016F, {}, PlayerGripPose::RifleSupport), "sample authored chain");
+                animator.previewStudioTake(0.F);
+                const auto misses = animator.stats().unreachableHandFrameCount;
+                expect(animator.socketTransform("socket_palm_r", targets.rightGripWorld) &&
+                       animator.skinPose(&targets, SkinningOutput::JointPalettes), "solve authored palm target");
+                contacts();
+                const auto& result = animator.stats().handConstraints;
+                expect(result.reached[0] && result.reached[1] && result.status == HandConstraintStatus::Applied &&
+                       animator.stats().unreachableHandFrameCount == misses,
+                       "two final contacts supersede the intermediate IK miss");
+            }
+            targets.projectRifleGrip = false;
+            targets.projectSupportRelease = 0.F;
+            expect(animator.samplePose({}, .016F), "sample without a rifle grip");
+            animator.previewStudioTake(0.F);
+            expect(animator.skinPose(&targets, SkinningOutput::JointPalettes) && freeElbow(),
+                   "non-rifle arm retains the Studio elbow");
+            contacts();
         } else expect(false, "sample rifle hands before the Studio override");
 #endif
     } else expect(false,"sample arm fixture");
@@ -910,6 +982,9 @@ int main(int argc, char** argv) {
     testStudioSaves();
     if (argc == 3 && std::string_view(argv[1]) == "--studio-cook") {
         testStudioArmCook(argv[2]);
+#if defined(NEMISIS_ENABLE_HAND_IK)
+        testStudioArmCook(argv[2], true);
+#endif
         return failures ? 1 : 0;
     }
     for (int hz : {30, 60, 120}) testObserverLanding(hz);

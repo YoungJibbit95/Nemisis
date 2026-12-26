@@ -30,6 +30,51 @@ using pose_detail::cross;
 using pose_detail::dot;
 using pose_detail::unit;
 
+#if defined(NEMISIS_ENABLE_HAND_IK)
+// The two Project sleeves have nonuniform scale. Compare rigid rotations,
+// not the lengths or shear of the three palm axes.
+using PalmBasis = std::array<novacore::math::Vec3, 3>;
+[[nodiscard]] bool palmBasis(const novacore::animation::Mat4& m, PalmBasis& basis) {
+    auto& [x, y, z] = basis;
+    for (int i = 0; i < 3; ++i) basis[i] = {m.at(0, i), m.at(1, i), m.at(2, i)};
+    for (int pass = 0; pass < 12; ++pass) {
+        const auto det = dot(x, cross(y, z));
+        if (!(det > 0.F) || !std::isfinite(det)) return false;
+        const PalmBasis cofactor{cross(y, z), cross(z, x), cross(x, y)};
+        const auto norm = [](const PalmBasis& b) {
+            return dot(b[0], b[0]) + dot(b[1], b[1]) + dot(b[2], b[2]);
+        };
+        const auto scale = std::sqrt(std::sqrt(norm(cofactor) / norm(basis)) / det);
+        float error = 0.F;
+        for (int i = 0; i < 3; ++i) {
+            const auto next = basis[i] * (.5F * scale) + cofactor[i] * (.5F / (det * scale));
+            if (!novacore::animation::isFinite(next)) return false;
+            error = std::max(error, (next - basis[i]).lengthSquared());
+            basis[i] = next;
+        }
+        if (error < 1.e-12F) return true;
+    }
+    return false;
+}
+
+[[nodiscard]] bool measureStudioPalm(const novacore::animation::Mat4& palm,
+                                     const PlayerHandTargets& targets, std::size_t side,
+                                     PlayerHandConstraintResult& result) {
+    using namespace novacore::animation;
+    const auto& goal = side == 0 ? targets.rightGripWorld : targets.leftGripWorld;
+    PalmBasis actual, desired;
+    if (!palmBasis(multiply(targets.armsWorld, palm), actual) || !palmBasis(goal, desired)) return false;
+    float trace = 0.F;
+    for (int i = 0; i < 3; ++i) trace += dot(actual[i], desired[i]);
+    const auto offset = transformPoint(targets.armsWorld, matrixTranslation(palm)) - matrixTranslation(goal);
+    result.residualMeters[side] = std::sqrt(offset.lengthSquared());
+    result.orientationResidualDegrees[side] = std::acos(std::clamp(.5F * (trace - 1.F), -1.F, 1.F)) * 57.29578F;
+    if (!std::isfinite(result.residualMeters[side])) return false;
+    result.reached[side] = result.residualMeters[side] <= .001F && result.orientationResidualDegrees[side] <= .5F;
+    return true;
+}
+#endif
+
 // The older walk/run clips key the clavicles in bind pose. At the end of
 // a stride that puts a full shoulder swing into the short fade to armed idle.
 // Carry some of the weight of the rifle throughout the stride. Both ends of
@@ -722,6 +767,44 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
             handRig_, animationAsset_.skeleton, constrainedPoseReady_ ? constrainedLocal_ : runtime_.localPose(),
             constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose(), *handTargets, constrainedLocal_,
             constrainedGlobal_, runtime_.globalPoseEvaluator());
+        if (studioFrame_ && stats_.handConstraints.applied()) {
+            // Anchor drags key the upper arm and forearm. They already fed
+            // the solve above. Replaying those absolute keys would detach
+            // a held palm. Project reload moves the target to the magazine,
+            // so opening the fingers does not free the arm. Direct wrist
+            // edits can break the grip. Traversal owns its separate contact.
+            const auto solved = constrainedLocal_;
+            studioTake_.apply(constrainedLocal_);
+            std::array<bool, 2> overridden{};
+            for (std::size_t side = 0; side < handRig_.arms.size(); ++side) {
+                const auto& arm = handRig_.arms[side];
+                const auto& brace = stats_.handConstraints.brace;
+                const bool contact = (brace && brace->side == side) ||
+                    (handTargets->withdrawal && handTargets->withdrawal->side == side) ||
+                    (side == 1 && (handTargets->slideAlpha > 0.F || handTargets->platformThrowAlpha > 0.F));
+                const bool wristKey = novacore::animation::matrixFromTransform(constrainedLocal_.joints[arm.wrist]).values !=
+                                      novacore::animation::matrixFromTransform(solved.joints[arm.wrist]).values;
+                overridden[side] = !contact && (!handTargets->projectRifleGrip || wristKey);
+                if (overridden[side]) continue;
+                const auto cuff = animationAsset_.skeleton.joints[arm.wrist].parent;
+                constrainedLocal_.joints[arm.shoulder] = solved.joints[arm.shoulder];
+                constrainedLocal_.joints[arm.elbow] = solved.joints[arm.elbow];
+                constrainedLocal_.joints[cuff] = solved.joints[cuff];
+                constrainedLocal_.joints[arm.wrist] = solved.joints[arm.wrist];
+            }
+            bool valid = runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_);
+            for (std::size_t side = 0; valid && side < overridden.size(); ++side) {
+                if (!overridden[side]) continue;
+                novacore::animation::Mat4 palm;
+                valid = novacore::animation::evaluateSocket(animationAsset_.skeleton, constrainedGlobal_,
+                                                           handRig_.arms[side].socketIndex, palm) &&
+                        measureStudioPalm(palm, *handTargets, side, stats_.handConstraints);
+            }
+            auto& result = stats_.handConstraints;
+            if (!valid) result.status = HandConstraintStatus::Invalid;
+            else result.status = result.reached[0] && result.reached[1]
+                ? HandConstraintStatus::Applied : HandConstraintStatus::Unreachable;
+        }
         const auto& contacts = stats_.handConstraints;
         // A wall, slide or throw owns its own target and swivel. Do not feed
         // those poles into a subsequent free grip, even on withdrawal.
@@ -756,12 +839,6 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
             errors_.push_back("Developer Rifle Ready hand constraints rejected the sampled pose");
             return false;
         }
-    }
-    // Grip solving can write the same wrists and fingers. Give explicit
-    // author keys priority, retaining the solution on all untouched joints.
-    if (studioFrame_ && stats_.handConstraints.applied()) {
-        studioTake_.apply(constrainedLocal_);
-        if (!runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_)) return false;
     }
     const auto& finalPose = constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose();
     if (!skinMeshes(finalPose, output)) {
