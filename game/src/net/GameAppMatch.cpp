@@ -265,8 +265,9 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
         predictedSweep.swept && motion.landedThisTick ? motion.lastLandingSpeed : 0.0F});
     const auto facing = player::viewVectors(actor.view);
     player::CharacterAnimationInput animation{motion.velocity,motion.mode,motion.tech,actor.weapon,
-        camera.speed01,camera.rollDegrees,0.0F,1.0F/60.0F,motion.hasWallRunContact,command.adsHeld,
+        camera.speed01,camera.rollDegrees,0.0F,1.0F/60.0F,motion.hasWallRunContact && predictedSweep.nearWallRunSurface,command.adsHeld,
         command.sprintHeld,command.tacticalSprintHeld,motion.crouched,facing.horizontalForward,facing.horizontalRight};
+    animation.landingSpeed = predictedSweep.swept && motion.landedThisTick ? motion.lastLandingSpeed : 0.0F;
     animation.aimPitchDegrees = actor.view.pitchDegrees;
     animation.mantleProgress01 = std::clamp(
         motion.mantleProgressSeconds / std::max(.001F, movement_.tuning().mantleDurationSeconds), 0.0F, 1.0F);

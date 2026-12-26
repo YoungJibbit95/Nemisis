@@ -179,6 +179,9 @@ struct CharacterAnimationInput final {
     float aimPitchDegrees = 0.0F;
     float aimYawDegrees = 0.0F;
     bool weaponFired = false;
+    // Vertical speed immediately before confirmed support. Zero means no
+    // contact this tick, negative selects inference for previews/observers.
+    float landingSpeed = -1.0F;
 };
 
 struct CharacterAnimationState final {
@@ -215,6 +218,7 @@ struct CharacterAnimationState final {
     float upperBodyTransitionAlpha = 1.0F;
     float landSeconds = 0.0F;
     float landBlend = 0.0F;
+    float landStrength = 1.0F;
     float crouchBlend = 0.0F;
     float turnLean = 0.0F;
     float previousVerticalVelocity = 0.0F;

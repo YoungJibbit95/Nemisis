@@ -8,6 +8,7 @@
 #include "nemisis/weapons/WeaponSystem.hpp"
 #include "../game/src/dev/TraversalCheck.hpp"
 #include "../game/src/player/locomotion/TraversalContacts.hpp"
+#include "../game/src/player/locomotion/TraversalMotion.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1272,6 +1273,105 @@ void testVesperWallTurn(Fixture& f, int hz, float direction, bool left) {
 }
 
 #ifdef NEMISIS_PROJECT_FPS_CANDIDATE_ROOT
+void checkIrisResolvedLanding(const assets::GltfMeshData& arms, const assets::GltfMeshData& body,
+                              nemisis::dev::DevRangeRenderSceneDesc scene) {
+    using namespace nemisis;
+    constexpr float dt = 1.F / 60.F;
+    const auto* rifle = scene.meshCatalog->findByAssetId(dev::kProjectReadyWeaponAssetId);
+    if (!rifle || !rifle->meshData) {
+        expect(false, "Iris has a loaded rifle for the landing route");
+        return;
+    }
+    const auto& markers = rifle->meshData->nodeMarkers;
+    const auto sight = std::ranges::find(markers, "socket_ads_sight", &novacore::assets::GltfNodeMarker::name);
+    if (sight == markers.end()) {
+        expect(false, "the landed Iris has an authored sight");
+        return;
+    }
+    dev::GreyboxWorld world;
+    world.authored = true;
+    world.primitives.push_back({"deck", dev::GreyboxPrimitiveKind::Floor, {0, -.5F, 0}, {3, .5F, 3}, {}, true});
+    const auto collision = dev::buildGreyboxPhysicsWorld(world);
+    const movement::MovementSystem motor;
+    std::array<float, 2> peaks{};
+    for (int route = 0; route < 3; ++route) {
+        PlayerSkeletalAnimator animator;
+        if (!animator.initialize(arms, &body)) {
+            expect(false, "Iris resolves the weighted arms as part of the full operator");
+            return;
+        }
+        movement::PlayerMovementState motion;
+        motion.mode = movement::MovementMode::Airborne;
+        motion.position.y = .21F;
+        motion.velocity.y = route == 0 ? -1.F : -10.F;
+        motion.groundJumpAvailable = false;
+        CharacterAnimationState character{};
+        auto& p = scene.player;
+        p.adsAlpha = p.weapon.adsAlpha = route == 2 ? 1.F : 0.F;
+        float maxGrip = 0.F, maxSight = 0.F, peak = 0.F, measuredSpeed = 0.F;
+        int contacts = 0;
+        for (int tick = 0; tick < 25; ++tick) {
+            const auto sweep = movement::stepFacilityMotor(motion, motor, world, collision, {}, {0, 0, 1}, dt);
+            p.position = motion.position;
+            p.movementMode = motion.mode;
+            const float impact = motion.landedThisTick ? motion.lastLandingSpeed : 0.F;
+            p.animation = updateCharacterAnimation(character, {.velocity = motion.velocity,
+                .movementMode = motion.mode, .movementTech = motion.tech, .weapon = p.weapon,
+                .fixedDeltaSeconds = dt, .adsHeld = route == 2, .facingRight = {-1, 0, 0}, .landingSpeed = impact});
+            expect(hasCharacterAnimationEvent(p.animation, CharacterAnimationEvent::Land) == motion.landedThisTick,
+                   "the Iris landing marker follows the motor's single support edge");
+            if (motion.landedThisTick) {
+                expect(sweep.grounded, "the Iris impact comes from confirmed support");
+                ++contacts;
+                measuredSpeed = impact;
+            }
+            peak = std::max(peak, landingCompression(p.animation));
+            const ProjectRifleAim aim{
+                projectWeaponChestFollowWeight(p.animation, p.adsAlpha, 0),
+                projectRootWeight(p.animation) * p.animation.thirdPersonBodyPitchDegrees, 0};
+            animation::Mat4 eye, mount;
+            if (!animator.samplePose(p.animation, dt, aim, PlayerGripPose::RifleSupport) ||
+                !animator.socketTransform("socket_fps_eye", eye) || !animator.socketTransform("socket_rifle_ready", mount)) {
+                expect(false, "the Iris impact samples the anatomical eye and chest mount");
+                return;
+            }
+            const auto root = firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(p));
+            p.cameraPosition = animation::transformPoint(root, animation::matrixTranslation(eye));
+            p.rifleReadyMount = mount;
+            p.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
+            const auto held = dev::evaluateFirstPersonPresentation(scene);
+            if (!held.rightGripWorld || !held.leftGripWorld) {
+                expect(false, "the Iris impact provides both cooked palm targets");
+                return;
+            }
+            PlayerHandTargets target{root, *held.rightGripWorld, *held.leftGripWorld, {}, true};
+            animator.fitElbowPolesToHands(target);
+            animation::Mat4 solvedEye;
+            if (!animator.skinPose(&target, SkinningOutput::JointPalettes) ||
+                !animator.socketTransform("socket_fps_eye", solvedEye)) {
+                expect(false, "the final Iris pose contains the same eye and the solved hands");
+                return;
+            }
+            expect(near(eye, solvedEye), "landing grip IK leaves the sampled eye unchanged");
+            const auto& result = animator.stats().handConstraints;
+            expect(result.applied() && result.reached[0] && result.reached[1],
+                   "the landing pose solves both grips, including the first frame after contact");
+            maxGrip = std::max({maxGrip, result.residualMeters[0], result.residualMeters[1]});
+            const auto sightPosition = animation::transformPoint(held.weaponWorld, sight->worldPosition);
+            maxSight = std::max(maxSight, distance(sightPosition, p.cameraPosition + math::Vec3{0, 0, .14F}));
+        }
+        if (route < 2) peaks[route] = peak;
+        expect(contacts == 1 && measuredSpeed > 0.F && std::isfinite(peak),
+               "each real fall contributes exactly one measured impact");
+        expect(maxGrip <= .00101F && (route != 2 || maxSight < .001F),
+               "both palms and the ADS sight retain their authored alignment during load transfer");
+        std::cout << "IRIS_CONTACT route=" << route << " speed_mps=" << measuredSpeed << " compression=" << peak
+                  << " grip_m=" << maxGrip << " sight_m=" << maxSight << '\n';
+    }
+    expect(peaks[1] > 2.F * peaks[0] && peaks[0] > .05F,
+           "the fast landing loads the body more than the soft catch");
+}
+
 void testIrisTraversal() {
     namespace dev = nemisis::dev;
     const std::filesystem::path root{NEMISIS_PROJECT_FPS_CANDIDATE_ROOT};
@@ -1302,6 +1402,7 @@ void testIrisTraversal() {
     desc.player.activeWeaponId = desc.player.weapon.weaponId = "ar_01";
     desc.player.activeWeaponClass = nemisis::weapons::WeaponClass::AssaultRifle;
     testRifleCaptures(desc, arms, &body);
+    checkIrisResolvedLanding(arms, body, desc);
     using Clip = CharacterAnimationClip;
     struct Sample { Clip clip; float panelX; float phase; };
     math::Vec3 windup{};
