@@ -305,7 +305,7 @@ def elevation(f, style, floors):
         f.trim(x, 0.166, f.height - 0.208, f.height - 0.059, 0.263)
 
 
-def roof(walls, style):
+def roof(walls, style, *, open_stairwell=False):
     front = walls[0]
     w, d, h = front.length, front.span, front.height
 
@@ -344,6 +344,10 @@ def roof(walls, style):
         (h + 0.058, 0.112, 0.376, "oak"),
         (h + 0.17, 0.12, 0.43, "stone"),
     ]:
+        if open_stairwell and y < h - STORY:
+            # Casa has an open stairwell. Its facade supplies a mitred
+            # string course instead of running these slabs through the room.
+            continue
         block(0, 0, y, w + 2 * overhang, d + 2 * overhang, thick, material)
 
     # Hip roof. Both ends converge on the same pair of ridge points.

@@ -336,9 +336,9 @@ together, preserving the ID prefix. Check the metadata placement_recipe for
 the local stairs, collision boxes and waypoints. The current smallest X/Z
 scales are 0.90 and 0.8667. Recheck clearance after changing any scale.
 
-The nemisis_aurelia_walk CTest takes the actual standing capsule up and
-down all 25 floor connections. It also checks transactional failure above
-the new 6,144-object game limit. In the catalog, search for Passeggio to find
+The nemisis_aurelia_walk CTest takes the standing capsule through the shop
+doors and up and down all 25 floor connections. It checks transactional
+failure above the 8,192-object game limit. In the catalog, search for Passeggio to find
 the benches, lamps, amphorae, striped awnings, climbing vines, reeds and
 water lilies. In the World Editor search for Vicoli and Parco. Keep lily
 pads just above the pond surface and keep each seat with its two boxes.
@@ -350,7 +350,24 @@ short paving sections to avoid stretching the pattern. Mosaic inlays,
 drainage edging, door aprons and the street balustrades remain separate
 objects. Edit the path or its collision footprint before regenerating grass.
 The 1 m exclusion grid protects the water margin, mapped routes and
-ground-level solid boxes and tiled shop floors. It does not resolve every decorative mesh.
+ground-level solid boxes, tiled shop floors and the rotated Selciato paving.
+
+The same CPU test walks the twelve street links, market, park, bridge and
+both Galleria flights in both directions. Keep benches, their two solid
+parts and the paving under them together. The main park lanes are 90 cm
+either side of centre, with 78 cm on the narrower Belvedere terrace. Each
+bridge approach has two limestone treads leading to the 24 cm deck. Each
+gallery flight has nineteen 17.5 cm treads and a final rise to the landing.
+
+After each walk the test checks the recorded lanes against the indexed
+triangles of the imported near meshes, including foliage without collision.
+The visual test uses a conservative rectangular envelope above 12 cm of
+ground trim, or 30 cm for Casa stair noses. The movement sweeps use the
+full 42 cm radius and 1.80 m standing height. The Casa string course must
+wrap only the facade so that it leaves the first stairwell open. Regenerate
+both Casa models and their metadata together after changing the shell.
+Check the clearance fixtures separately with
+`py -3 -S -B tools/assets/aurelia/test_sentieri.py`.
 
 ~~~powershell
 py -3 -B tools/assets/aurelia/casa.py --output-root build/casa
