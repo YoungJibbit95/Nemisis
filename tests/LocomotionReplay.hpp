@@ -82,6 +82,15 @@ inline bool wallFrame() {
     m.hasDoubleJump = false;
     m = motor.applyWallRunContact(m, cmd, {true, {-1,0,0}, {0,0,1}}, step);
     if (!m.hasDoubleJump || !m.tech.wallRunArmTriggerPressed) return false;
+    // At the maximum permitted turn, the original forward wish is exactly
+    // diagonal to the new face. Keep the join even after its first tick.
+    auto seam = m;
+    for (unsigned i = 0; i < 2; ++i) {
+        seam = motor.simulate(seam, cmd, step);
+        seam = motor.applyWallRunContact(seam, cmd, {true, {-1,0,1}, {1,0,1}}, step);
+        if (seam.mode != Mode::WallRunning || seam.tech.wallRunArmTriggerPressed ||
+            !close(seam.lastHorizontalSpeed, 10.F)) return false;
+    }
     m = motor.simulate(m, cmd, step);
     // Oppositely wound socket on a shallow join, followed by one missed probe.
     m = motor.applyWallRunContact(m, cmd, {true, {-.8F,0,.6F}, {-.6F,0,-.8F}}, step);
@@ -315,15 +324,228 @@ inline bool slideEdges() {
     return false;
 }
 
+inline bool wallRelease(float side) {
+    const movement::MovementSystem motor;
+    auto world = deck(0);
+    world.primitives.push_back({"facade", Kind::Wall, {.7F * side, 2, 0}, {.2F, 2, 4}, {}, true});
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    State m;
+    m.position.y = 1.5F;
+    m.mode = Mode::Airborne;
+    m.velocity.z = motor.tuning().walkSpeed;
+    player::PlayerInputCommand cmd;
+    cmd.move.y = 1;
+    const auto first = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+    if (m.mode != Mode::WallRunning || !first.nearWallRunSurface) return false;
+    auto diagonal = m;
+    cmd.move = {-side, 1};
+    movement::stepFacilityMotor(diagonal, motor, world, physics, cmd, {0,0,1}, step);
+    if (diagonal.mode != Mode::WallRunning || diagonal.tech.wallRunArmTriggerPressed) return false;
+    auto jump = m;
+    cmd.move = {-side, 0};
+    const auto previous = m.velocity;
+    const auto hit = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+    if (!hit.nearWallRunSurface || m.mode != Mode::Airborne || m.hasWallRunContact ||
+        m.tech.gravityInvertersActive || m.tech.wallJumpDetachTriggered || m.position.x * side >= 0 ||
+        m.velocity.z > previous.z || !close(m.velocity.y, previous.y + motor.tuning().gravity * step)) return false;
+    // Still beside the face after cooldown with a fresh outward wish.
+    m.position.x = m.velocity.x = m.wallRunDetachCooldownRemaining = 0;
+    movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+    if (m.hasWallRunContact || m.tech.wallRunArmTriggerPressed) return false;
+    cmd.jumpPressed = true;
+    movement::stepFacilityMotor(jump, motor, world, physics, cmd, {0,0,1}, step);
+    if (!jump.tech.wallJumpDetachTriggered || !close(jump.velocity.x * side, -motor.tuning().wallJumpImpulse))
+        return false;
+
+    // A dash out of a low run is still in flight, even inside walking snap
+    // range. It must not grant a ground jump a third of a metre above the deck.
+    State descending;
+    descending.mode = Mode::Airborne;
+    descending.position.y = .4F;
+    descending.velocity = {0, -2, motor.tuning().walkSpeed};
+    cmd = {};
+    cmd.move.y = 1;
+    movement::stepFacilityMotor(descending, motor, world, physics, cmd, {0,0,1}, step);
+    if (descending.mode != Mode::WallRunning) return false;
+    const float fall = descending.position.y + (descending.velocity.y + motor.tuning().gravity * step) * step;
+    cmd.move = {-side, 0};
+    cmd.dashPressed = true;
+    const auto dash = movement::stepFacilityMotor(descending, motor, world, physics, cmd, {0,0,1}, step);
+    return !dash.grounded && descending.mode == Mode::Airborne && !descending.groundJumpAvailable &&
+        descending.dashCooldownRemaining > 0 && close(descending.position.y, fall);
+}
+
+inline bool wallGap(float side) {
+    const movement::MovementSystem motor;
+    auto world = deck(0);
+    world.primitives.push_back({"end", Kind::Wall, {.7F * side, 2, 0}, {.2F, 2, 4}, {}, true});
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    State m;
+    m.position = {0, 1, 3.8F};
+    m.mode = Mode::Airborne;
+    m.velocity.z = 4.2F;
+    player::PlayerInputCommand cmd;
+    cmd.move.y = 1;
+    unsigned missed = 0;
+    bool graceJump = false, expired = false;
+    for (unsigned tick = 0; tick < 16; ++tick) {
+        const auto previous = m.velocity;
+        const auto hit = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        if (hit.nearWallRunSurface) {
+            if (m.mode != Mode::WallRunning || missed) return false;
+            continue;
+        }
+        if (m.mode == Mode::Airborne) return graceJump && expired && !m.hasWallRunContact && !m.tech.gravityInvertersActive;
+        // Grace bridges a seam and still permits a jump. It cannot provide
+        // repeated powered strides once the probe has lost the facade.
+        if (++missed > 1 && (!close(m.velocity.x, previous.x) || !close(m.velocity.z, previous.z) ||
+            !close(m.velocity.y, previous.y + motor.tuning().gravity * step))) return false;
+        if (missed == 2 || m.wallRunContactGraceRemaining <= step) {
+            auto launch = m;
+            auto press = cmd;
+            press.jumpPressed = press.doubleJumpPressed = true;
+            movement::stepFacilityMotor(launch, motor, world, physics, press, {0,0,1}, step);
+            if (launch.mode != Mode::Airborne || launch.hasWallRunContact) return false;
+            if (missed == 2) {
+                graceJump = launch.tech.wallJumpDetachTriggered && launch.hasDoubleJump && !launch.holoStep.active;
+            } else {
+                expired = !launch.tech.wallJumpDetachTriggered && !launch.hasDoubleJump && launch.holoStep.active;
+            }
+        }
+    }
+    return false;
+}
+
+inline bool airOnlyOnDeck(float y) {
+    const movement::MovementSystem motor;
+    const auto world = deck(y);
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    State start;
+    start.position.y = y;
+    player::PlayerInputCommand cmd;
+    cmd.doubleJumpPressed = true;
+    for (unsigned i = 0; i < 2; ++i) {
+        const auto hit = movement::stepFacilityMotor(start, motor, world, physics, cmd, {0,0,1}, step);
+        if (!hit.grounded || start.mode != Mode::Grounded || start.landedThisTick || start.holoStep.active ||
+            start.doubleJumpBufferRemaining != 0 || !close(start.groundedTimeSeconds, (i + 1) * step)) return false;
+        cmd.doubleJumpPressed = false;
+    }
+    return true;
+}
+
+inline bool supportEdges(float y) {
+    const movement::MovementSystem motor;
+    const auto& tuning = motor.tuning();
+    auto world = deck(y);
+    world.primitives.front().halfExtents.z = 1;
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    for (bool slide : {false, true}) {
+        State m;
+        m.position = {0, y, 1.35F};
+        m.velocity.z = tuning.sprintSpeed;
+        player::PlayerInputCommand cmd;
+        cmd.move.y = 1;
+        cmd.sprintHeld = true;
+        cmd.slidePressed = slide;
+        const auto edge = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        if (edge.grounded || m.mode != Mode::Airborne || m.slideTimeRemaining != 0 ||
+            !close(m.coyoteTimeRemaining, tuning.coyoteTimeSeconds)) return false;
+        cmd.slidePressed = false;
+        for (int i = 1; i <= 6; ++i) {
+            if (i >= 5) {
+                auto launch = m;
+                auto press = cmd;
+                press.jumpPressed = press.doubleJumpPressed = true;
+                movement::stepFacilityMotor(launch, motor, world, physics, press, {0,0,1}, step);
+                if (i == 5 && (!close(launch.velocity.y, tuning.jumpVelocity + tuning.gravity * step) ||
+                    !launch.hasDoubleJump || launch.holoStep.active)) return false;
+                if (i == 6 && (launch.velocity.y >= 0 || launch.hasDoubleJump || !launch.holoStep.active)) return false;
+            }
+            movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        }
+        if (m.groundJumpAvailable || m.coyoteTimeRemaining != 0) return false;
+    }
+    return true;
+}
+
+inline bool bufferedHeadroom(float y) {
+    const movement::MovementSystem motor;
+    for (bool blocked : {false, true}) {
+        auto world = deck(y);
+        if (blocked) world.primitives.push_back({"beam", Kind::Cover,
+            {0, y + dev::kPlayerCrouchHeight + .104F, 0}, {4, .1F, 1}, {}, true});
+        const auto physics = dev::buildGreyboxPhysicsWorld(world);
+        State m;
+        m.position.y = y + .002F;
+        m.mode = Mode::Airborne;
+        m.hasDoubleJump = m.groundJumpAvailable = false;
+        m.crouched = true;
+        m.crouchFraction = 1.F;
+        m.velocity = {0, -1, 5};
+        m.jumpBufferRemaining = 2 * step;
+        player::PlayerInputCommand cmd;
+        cmd.crouchHeld = true;
+        const auto hit = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        if (!hit.grounded || m.landedThisTick != blocked || m.jumpBufferRemaining != 0 ||
+            m.mode != (blocked ? Mode::Grounded : Mode::Airborne) ||
+            !close(m.velocity.y, blocked ? 0.F : motor.tuning().jumpVelocity)) return false;
+        movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        if (m.landedThisTick || (blocked ? !close(m.position.y, y) : m.position.y <= y)) return false;
+    }
+    return true;
+}
+
+inline bool lowSlideJump(float y) {
+    const movement::MovementSystem motor;
+    const auto& tuning = motor.tuning();
+    for (float gap : {0.F, .004F, .006F, .08F}) {
+        auto world = deck(y);
+        world.primitives.push_back({"beam", Kind::Cover, {0, y + dev::kPlayerCrouchHeight + gap + .1F, 0},
+            {4, .1F, 1}, {}, true});
+        const auto physics = dev::buildGreyboxPhysicsWorld(world);
+        State m;
+        m.position.y = y;
+        m.velocity.z = tuning.walkSpeed;
+        player::PlayerInputCommand cmd;
+        cmd.slidePressed = true;
+        movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        cmd = {};
+        cmd.jumpPressed = cmd.doubleJumpPressed = true;
+        const auto before = m;
+        const auto hit = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        if (gap > .01F) {
+            if (!hit.ceilingHit || m.mode != Mode::Airborne || m.velocity.y != 0 ||
+                m.position.y <= y || m.position.y > y + gap || m.velocity.z <= before.velocity.z) return false;
+            continue;
+        }
+        const auto coast = before.velocity.z - tuning.slideFriction * step;
+        if (!hit.grounded || m.mode != Mode::Sliding || m.landedThisTick || !close(m.position.y, y) ||
+            !close(m.velocity.z, coast) || !close(m.position.z - before.position.z, coast * step) ||
+            m.jumpBufferRemaining != 0 || m.doubleJumpBufferRemaining != 0) return false;
+        for (unsigned i = 0; i < 14; ++i) {
+            player::PlayerInputCommand repeat;
+            repeat.jumpPressed = repeat.doubleJumpPressed = i < 6 && i % 2 == 1;
+            const auto follow = movement::stepFacilityMotor(m, motor, world, physics, repeat, {0,0,1}, step);
+            if (!follow.grounded || m.landedThisTick || m.mode != Mode::Sliding || m.velocity.y != 0 ||
+                !close(m.velocity.z, coast - tuning.slideFriction * step * (i + 1))) return false;
+        }
+        if (m.position.z <= 1 + dev::kPlayerCapsuleRadius) return false;
+        movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        if (m.mode != Mode::Airborne || m.velocity.y <= 0 || m.velocity.z < coast) return false;
+    }
+    return true;
+}
+
 // Compare the full local traversal payload, including cooldowns, contact
 // basis and one-shot tech cues. Also verify the actual command history
 // replay after delayed, encoded acknowledgements around jump and fire.
-enum class Route { Wall, Slide, Chain };
+enum class Route { Wall, Slide, Chain, Release };
 
 inline bool matchRoute(float side, Route route) {
     using namespace net;
     const bool slide = route == Route::Slide;
     const bool chain = route == Route::Chain;
+    const bool release = route == Route::Release;
     constexpr unsigned ticks = 100;
     constexpr std::array irregular{.004, .011, .038, .006, .015};
     MatchArena arena(MatchMap::DevRange);
@@ -342,25 +564,32 @@ inline bool matchRoute(float side, Route route) {
         self.view = {};
         auto local = self.movement;
         MatchCommandHistory history;
+        MatchCommandQueue server;
         history.reconcile(arena, self, frame.phase);
         novacore::core::FixedStepAccumulator clock({60., .25});
         std::vector<std::uint8_t> delayed;
-        unsigned entries = 0, slides = 0, shots = 0, replays = 0;
+        unsigned entries = 0, slides = 0, shots = 0, replays = 0, landings = 0;
         unsigned rampTouch = 0;
         for (unsigned present = 0; present < 600 && frame.tick < ticks; ++present) {
             clock.advance(hz ? 1. / hz : irregular[present % irregular.size()]);
             while (clock.shouldStep() && frame.tick < ticks) {
                 clock.consumeStep();
                 const unsigned tick = frame.tick + 1U;
-                std::array<MatchInput, 2> inputs{};
-                inputs[0].observedTick = tick - 1;
-                auto& cmd = inputs[0].command;
+                player::PlayerInputCommand cmd;
                 cmd.tick = tick;
                 cmd.move.y = tick < 36 ? 1.F : 0.F;
                 cmd.sprintHeld = tick < 30;
                 cmd.slidePressed = slide && tick == 20;
                 if (slide && tick >= 23 && tick <= 29) cmd.move = {side, 0};
                 cmd.jumpPressed = cmd.doubleJumpPressed = tick == 30 || (!slide && tick == 21);
+                if (release) {
+                    if (tick == 5) cmd.doubleJumpPressed = true;
+                    if (tick >= 30 && tick <= 45) {
+                        cmd.move = {side, 0};
+                        cmd.jumpPressed = cmd.doubleJumpPressed = tick == 38;
+                    }
+                    cmd.slideHeld = tick >= 64;
+                }
                 if (chain) {
                     // Launch, spend one HoloStep, try one redundant jump,
                     // catch the slope, carve inward and spring off the slide.
@@ -370,10 +599,22 @@ inline bool matchRoute(float side, Route route) {
                 }
                 cmd.adsHeld = tick >= 30;
                 cmd.fireHeld = tick == 31 || tick == 46;
-                const auto shot = history.predict(arena, cmd, tick - 1);
+                dev::GreyboxCollisionResult predicted, confirmed;
+                const auto shot = history.predict(arena, cmd, tick - 1, &predicted);
+                const auto batch = decodeMatchCommands(encodeMatchCommands(0, 1, history.resendBatch()));
+                if (!batch) return false;
+                server.receive(self.acknowledged, batch->inputs);
+                std::array<MatchInput, 2> inputs{};
+                inputs[0] = server.takeNext(self.acknowledged);
+                if (inputs[0].command.tick != tick || inputs[0].observedTick != tick - 1) return false;
                 const auto hit = movement::stepFacilityMotor(local, motor, arena.world(), physics,
                     player::commandRelativeToView(cmd, self.view), player::viewVectors(self.view).forward, step);
-                const auto events = advanceMatch(arena, frame, inputs);
+                const auto events = advanceMatch(arena, frame, inputs, &confirmed);
+                for (const auto* sample : {&predicted, &confirmed}) {
+                    if (sample->grounded != hit.grounded || sample->groundPrimitiveId != hit.groundPrimitiveId ||
+                        sample->wallPrimitiveId != hit.wallPrimitiveId || sample->ceilingHit != hit.ceilingHit ||
+                        sample->nearWallRunSurface != hit.nearWallRunSurface) return false;
+                }
                 const auto packet = encodeMatch(frame, 0, 1);
                 if (packet.empty() || events.fired[0] != shot.has_value()) return false;
                 if (hz == 60) reference[tick - 1] = packet;
@@ -394,6 +635,18 @@ inline bool matchRoute(float side, Route route) {
                 entries += local.tech.wallRunArmTriggerPressed;
                 slides += local.mode == Mode::Sliding;
                 shots += events.fired[0];
+                if (release) {
+                    if (tick == 5 && (!hit.grounded || local.mode != Mode::Grounded)) return false;
+                    if (tick == 30 && (local.velocity.x * side >= 0 || !hit.nearWallRunSurface)) return false;
+                    if (tick == 38 && !local.holoStep.active) return false;
+                    if (tick == 41 && !close(local.velocity.y, motor.tuning().doubleJumpImpulse)) return false;
+                    if (local.landedThisTick) {
+                        if (!hit.grounded || local.mode != Mode::Sliding) return false;
+                        if (hz == 60) std::cout << "WALL_RELEASE side=" << side << " land_tick=" << tick
+                            << " impact=" << local.lastLandingSpeed << " slide=" << local.lastHorizontalSpeed << '\n';
+                        ++landings;
+                    }
+                }
                 if (chain) {
                     const auto& tuning = motor.tuning();
                     const float speed = std::hypot(local.velocity.x, local.velocity.z);
@@ -414,13 +667,16 @@ inline bool matchRoute(float side, Route route) {
                     if (tick == 94 && (local.mode != Mode::Airborne || local.velocity.y <= 0.F ||
                         !close(speed, tuning.slideMaxSpeed) || local.slideTimeRemaining != 0.F)) return false;
                 }
-                if (tick == 30 && (local.mode != Mode::Airborne || local.tech.wallJumpDetachTriggered == slide))
+                const bool wallJump = !slide && !release;
+                if (tick == 30 && (local.mode != Mode::Airborne || local.tech.wallJumpDetachTriggered != wallJump))
                     return false;
             }
         }
         if (frame.tick != ticks || replays != 7 || shots != 2 || entries != (slide ? 0U : 1U)) return false;
         if (chain) {
             if (rampTouch < 86 || rampTouch > 88 || slides != 94 - rampTouch) return false;
+        } else if (release) {
+            if (landings != 1 || slides == 0) return false;
         } else if (slides != (slide ? 10U : 0U)) return false;
         if (hz == 60) std::cout << "LOCOMOTION_MATCH side=" << side << " route=" << int(route)
             << " ramp=" << rampTouch << " ticks=" << ticks << " clocks=5 delayed_ack=" << replays << '\n';
@@ -436,8 +692,14 @@ inline bool run() {
     for (float y : {0.F, 12.F, -8.F}) {
         check(wallToDeck(y), "wall impact to buffered slide");
         check(sprintOverStep(y), "one step signal across a raised support");
+        check(airOnlyOnDeck(y), "air-only input keeps support without a false landing");
+        check(supportEdges(y), "sprint / slide coyote boundary");
+        check(bufferedHeadroom(y), "buffered landing jump needs overhead clearance");
+        check(lowSlideJump(y), "slide launch needs headroom, real head bump keeps tangent");
     }
     for (float side : {-1.F, 1.F}) {
+        check(wallRelease(side), "outward steering releases without adding a wall jump");
+        check(wallGap(side), "wall grace is ballistic once contact is lost");
         check(angledImpact(Mode::Grounded, side), "sprint keeps speed along a rotated wall");
         check(angledImpact(Mode::Airborne, side), "airborne player keeps speed along a rotated wall");
         for (float y : {0.F, 12.F, -8.F}) {
@@ -448,6 +710,7 @@ inline bool run() {
         check(matchRoute(side, Route::Wall), "local / prediction / authority wall route");
         check(matchRoute(side, Route::Slide), "local / prediction / authority slide route");
         check(matchRoute(side, Route::Chain), "wall / step / ramp / slide / jump chain");
+        check(matchRoute(side, Route::Release), "steer away / HoloStep / landing slide after delayed ack");
     }
     check(wallFrame(), "heading continuity, grace, detach and fast jump");
     check(slideCycle(), "slide distance, expiry, low beam and repeated edge");

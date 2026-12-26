@@ -2,6 +2,8 @@
 
 #include "HorizontalMotion.hpp"
 
+#include <limits>
+
 namespace nemisis::movement::locomotion {
 
 inline void accelerateWallRun(PlayerMovementState& state, const MovementTuning& tuning, float dt) {
@@ -53,6 +55,13 @@ inline void jumpFromWall(PlayerMovementState& state, const MovementTuning& tunin
 // heading across a shallow join, but never turn a corner into a fresh entry.
 inline constexpr float minWallAlignment = 0.70710678F; // 45 degrees
 
+// Only an outward-dominant wish releases the boots. Include the 45-degree
+// join and diagonal keyboard input in the run after vector normalization.
+[[nodiscard]] inline bool steersOffWall(HorizontalInput input, novacore::math::Vec3 normal) {
+    constexpr float outwardThreshold = minWallAlignment + 2.F * std::numeric_limits<float>::epsilon();
+    return input.magnitude > .12F && dotHorizontal(input.direction, normal) > outwardThreshold;
+}
+
 inline void resolveWallRun(PlayerMovementState& state, HorizontalInput input, WallRunContact contact,
                            const MovementTuning& tuning, float dt) {
     const bool running = state.mode == MovementMode::WallRunning;
@@ -70,6 +79,7 @@ inline void resolveWallRun(PlayerMovementState& state, HorizontalInput input, Wa
     const float clearance = contact.groundClearance.value_or(state.position.y);
     const bool allowed = (contact.available || grace) && !contact.obstructed &&
         validFrame && continuous && speedAllowed && outward <= tuning.wallRunMaxOutwardSpeed &&
+        !steersOffWall(input, running ? state.wallRunNormal : normal) &&
         clearance >= tuning.wallRunMinHeight && state.wallRunDetachCooldownRemaining <= 0.F &&
         (input.magnitude > .12F || horizontalSpeed(state.velocity) >= tuning.wallRunEntryMinSpeed) &&
         (running || state.mode == MovementMode::Airborne || state.mode == MovementMode::Dashing);

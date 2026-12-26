@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace nemisis::movement {
 using namespace locomotion;
@@ -74,6 +75,9 @@ PlayerMovementState MovementSystem::simulateForSweep(
     state.slideCooldownRemaining = consumeCooldown(state.slideCooldownRemaining, fixedDeltaSeconds);
     state.slideTimeRemaining = consumeCooldown(state.slideTimeRemaining, fixedDeltaSeconds);
     state.slideBufferRemaining = consumeCooldown(state.slideBufferRemaining, fixedDeltaSeconds);
+    // Only a confirmed probe refreshes the full grace interval. A missed
+    // probe keeps the jump opportunity, but cannot power another stride.
+    const bool supportedByWall = state.wallRunContactGraceRemaining >= tuning_.wallRunContactGraceSeconds;
     state.wallRunTimeRemaining = consumeCooldown(state.wallRunTimeRemaining, fixedDeltaSeconds);
     state.wallRunContactGraceRemaining = consumeCooldown(state.wallRunContactGraceRemaining, fixedDeltaSeconds);
     state.wallRunDetachCooldownRemaining = consumeCooldown(state.wallRunDetachCooldownRemaining, fixedDeltaSeconds);
@@ -88,6 +92,13 @@ PlayerMovementState MovementSystem::simulateForSweep(
     state.coyoteTimeRemaining = isGroundedLike(state.mode)
         ? tuning_.coyoteTimeSeconds
         : consumeCooldown(state.coyoteTimeRemaining, fixedDeltaSeconds);
+    // At 60 Hz six subtractions from 100 ms leave a few nanoseconds. Do
+    // not let rounding turn the next air jump into a second ground launch.
+    if (state.mode == MovementMode::Airborne &&
+        state.coyoteTimeRemaining <= std::numeric_limits<float>::epsilon() * tuning_.coyoteTimeSeconds) {
+        state.coyoteTimeRemaining = 0.F;
+        state.groundJumpAvailable = false;
+    }
     if (state.mode == MovementMode::Grounded && (!legacyFloor || state.position.y <= 0.001F) && state.velocity.y <= 0.001F) {
         state.groundJumpAvailable = true;
         state.hasDoubleJump = true;
@@ -124,6 +135,11 @@ PlayerMovementState MovementSystem::simulateForSweep(
     }
     expireSlide(state, tuning_);
     expireWallRun(state, tuning_);
+    if (state.mode == MovementMode::WallRunning &&
+        ((!supportedByWall && state.wallRunContactGraceRemaining <= 0.F) ||
+         (!command.jumpPressed && steersOffWall(input, state.wallRunNormal)))) {
+        detachWallRun(state, tuning_.wallRunDetachCooldownSeconds * .5F);
+    }
     if (state.mode == MovementMode::Mantling) {
         const float duration = std::max(0.001F, tuning_.mantleDurationSeconds);
         state.mantleProgressSeconds = std::min(duration, state.mantleProgressSeconds + fixedDeltaSeconds);
@@ -214,7 +230,11 @@ PlayerMovementState MovementSystem::simulateForSweep(
             tuning_.dashSteeringAcceleration,
             fixedDeltaSeconds);
     } else if (state.mode == MovementMode::WallRunning) {
-        accelerateWallRun(state, tuning_, fixedDeltaSeconds);
+        if (supportedByWall) {
+            accelerateWallRun(state, tuning_, fixedDeltaSeconds);
+        } else {
+            state.velocity.y += tuning_.gravity * fixedDeltaSeconds;
+        }
     }
 
     // Starting a dash in free fall does not restore expired coyote support.
