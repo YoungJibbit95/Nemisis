@@ -21,6 +21,44 @@ Vec3 eye(const Duelist& actor) {
     return player::gameplayEyePosition(actor.movement.position, actor.movement.mode,
                                        actor.movement.crouchFraction);
 }
+struct BotProfile {
+    unsigned reaction, scan, burst, pause;
+    float turn, aimGain, spread, strafe, pace;
+};
+constexpr BotProfile profile(BotDifficulty level) {
+    // Times in 60 Hz ticks, turn in degrees per tick, movement as stick deflection.
+    switch (level) {
+    case BotDifficulty::Easy: return {32, 9, 13, 30, 2.15F, .105F, 3.8F, .22F, .72F};
+    case BotDifficulty::Hard: return {14, 4, 23, 14, 3.75F, .205F, 1.45F, .39F, .90F};
+    default: return {22, 6, 18, 21, 2.9F, .145F, 2.45F, .30F, .82F};
+    }
+}
+
+// Stable for one aim correction, independent of how many other seats are present.
+unsigned variation(unsigned slot, unsigned life, unsigned phase) {
+    unsigned v = (slot + 1U) * 0x9e3779b9U + life * 31U + phase;
+    v ^= v >> 16;
+    v *= 0x7feb352dU;
+    v ^= v >> 15;
+    return v;
+}
+Vec3 direction(Vec3 v) {
+    v.y = 0;
+    const float length = horizontal(v);
+    return length < .001F ? Vec3{} : v * (1.F / length);
+}
+unsigned firstGoal(unsigned slot) {
+    // Alternate direct pressure with a side approach for each pair of seats.
+    return (slot / 2) % 2 ? 2 + slot % 2 : 1 - slot % 2;
+}
+bool clear(const MatchArena& arena, Vec3 from, Vec3 to) {
+    weapons::ShotTraceResult ray{};
+    ray.origin = from;
+    ray.rangeMeters = novacore::math::length(to - from);
+    if (ray.rangeMeters < .01F) return false;
+    ray.direction = (to - from) * (1.F / ray.rangeMeters);
+    return arena.obstructionDistance(ray) + .02F >= ray.rangeMeters;
+}
 } // namespace
 
 // Ground routes share four distance fields across all seats. Build them once
@@ -31,6 +69,7 @@ struct MatchBots::Navigation {
     std::vector<unsigned char> open;
     std::array<std::vector<int>, 4> distance;
     std::array<int, 4> destinations{};
+    std::vector<const dev::GreyboxPrimitive*> panels;
 
     int index(int x, int z) const {
         return z * width + x;
@@ -86,13 +125,18 @@ struct MatchBots::Navigation {
                      x <= std::min(width - 2, upper(center.x, halfX, originX)); ++x)
                     open[index(x, z)] = 0;
         };
-        for (const auto& box : world.primitives)
-            if (box.blocksMovement) markBlocked(box.center, box.halfExtents, 0.0F);
+        for (const auto& box : world.primitives) {
+            if (!box.blocksMovement) continue;
+            markBlocked(box.center, box.halfExtents, 0.0F);
+            if (box.kind == dev::GreyboxPrimitiveKind::WallRunPanel) panels.push_back(&box);
+        }
         for (const auto& collider : matchExtraColliders(world))
             if (collider.blocksMovement) markBlocked(collider.center, collider.halfExtents, collider.yawDegrees);
         const auto home = frame.players[0].movement.position, away = frame.players[1].movement.position;
         const Vec3 middle = (home + away) * .5F;
-        const std::array goals{home, away, middle + Vec3{0, 0, 9}, middle - Vec3{0, 0, 9}};
+        const auto lane = direction(away - home);
+        const auto side = Vec3{-lane.z, 0, lane.x} * std::clamp(horizontal(away - home) * .55F, 6.F, 20.F);
+        const std::array goals{home, away, middle + side, middle - side};
         std::vector<int> queue;
         queue.reserve(open.size());
         for (unsigned g = 0; g < goals.size(); ++g) {
@@ -115,6 +159,27 @@ struct MatchBots::Navigation {
             }
         }
     }
+    // Approach a long face at a shallow angle. Only the regular motor can
+    // attach, reject an obstructed entry, or detach at the end of the panel.
+    Vec3 wallApproach(Vec3 feet, Vec3 velocity, Vec3 route) const {
+        for (const auto* box : panels) {
+            const auto half = box->halfExtents;
+            const auto delta = feet - box->center;
+            if (delta.y + 1.4F > half.y || delta.y + .5F < -half.y) continue;
+            const bool alongZ = half.z > half.x;
+            const Vec3 axis = alongZ ? Vec3{0,0,1} : Vec3{1,0,0};
+            const Vec3 normal = alongZ ? Vec3{1,0,0} : Vec3{0,0,1};
+            const auto side = dot(delta, normal);
+            const auto gap = std::abs(side) - (alongZ ? half.x : half.z) - dev::kPlayerCapsuleRadius;
+            if (gap < -.02F || gap > 1.15F || std::abs(dot(axis, velocity)) < 4.1F) continue;
+            const auto tangent = axis * std::copysign(1.F, dot(axis, velocity));
+            const auto along = dot(delta, tangent);
+            const auto extent = alongZ ? half.z : half.x;
+            if (along < -extent - .5F || along > extent - 2.F || dot(tangent, route) < .55F) continue;
+            return direction(tangent - normal * std::copysign(.28F, side));
+        }
+        return {};
+    }
     Vec3 step(Vec3 feet, unsigned& goal, unsigned slot) const {
         const int cell = nearest(feet);
         if (cell < 0)
@@ -133,7 +198,7 @@ struct MatchBots::Navigation {
                     chosen = ahead;
                 return position(chosen) - feet;
             }
-            goal = goal < 2 ? 2 + (slot / 2) % 2 : goal == 2 ? 3 : 1 - slot % 2;
+            goal = goal < 2 ? 2 + (slot / 2) % 2 : 1 - slot % 2;
         }
         return {};
     }
@@ -145,15 +210,14 @@ PrivateMatch::PrivateMatch(const MatchRules& rules) : arena_(rules.map) {
     frame_.rules = rules;
     frame_.remaining = rules.durationTicks;
     frame_.layoutFingerprint = arena_.layoutFingerprint();
-    for (unsigned i = 0; i < 2 * rules.teamSize; ++i) {
-        arena_.spawn(frame_.players[i], i);
-    }
+    arena_.startRoster(frame_);
     bots_ = std::make_unique<MatchBots>(arena_, frame_);
 }
 
 MatchBots::~MatchBots() = default;
-MatchBots::MatchBots(const MatchArena& arena, const MatchFrame& frame) : arena_(arena), frame_(frame) {
-    for (unsigned i = 0; i < frame.rules.teamSize * 2; ++i) bots_[i].goal = 1 - i % 2;
+MatchBots::MatchBots(const MatchArena& arena, const MatchFrame& frame, BotDifficulty difficulty)
+    : arena_(arena), frame_(frame), difficulty_(difficulty) {
+    for (unsigned i = 0; i < frame.rules.teamSize * 2; ++i) bots_[i].goal = firstGoal(i);
     nav_ = std::make_unique<Navigation>(arena_.world(), frame_);
 }
 PrivateMatch::~PrivateMatch() = default;
@@ -171,72 +235,147 @@ player::PlayerInputCommand MatchBots::botInput(unsigned slot) {
     if (bot.life != self.spawnTick) {
         bot = {};
         bot.life = self.spawnTick;
-        bot.goal = 1 - slot % 2;
+        bot.goal = firstGoal(slot);
     }
-    const auto feet = self.movement.position, origin = eye(self),
-               forward = player::viewVectors(self.view).forward;
-    if (tick % 6 == slot % 6) {
+    const auto tuning = profile(difficulty_);
+    const auto& motion = self.movement;
+    const auto feet = motion.position, origin = eye(self);
+    const auto forward = player::viewVectors(self.view).forward;
+    if (bot.target >= 0) {
+        const auto& other = frame_.players[bot.target];
+        if (other.health.eliminated || other.spawnTick != bot.targetLife) {
+            bot.target = -1;
+            bot.seen = 0;
+        }
+    }
+
+    // Sample the environment, then turn towards the remembered position.
+    // Avoid swapping targets for a one-step change in range.
+    if (tick % tuning.scan == slot % tuning.scan) {
         int target = -1;
-        float closest = 64.F;
+        float closest = 58.F;
         for (unsigned i = 1 - slot % 2; i < 2 * frame_.rules.teamSize; i += 2) {
             const auto& opponent = frame_.players[i];
-            if (opponent.health.eliminated)
-                continue;
-            const Vec3 torso = eye(opponent) - Vec3{0, .36F, 0};
-            const Vec3 offset = torso - origin;
+            if (opponent.health.eliminated) continue;
+            const auto torso = eye(opponent) - Vec3{0, .38F, 0};
+            const auto offset = torso - origin;
             const float range = novacore::math::length(offset);
-            if (range < .01F || range >= closest)
-                continue;
-            const auto direction = offset * (1.F / range);
-            if (range > 5.F && dot(direction, forward) < .25F)
-                continue;
-            weapons::ShotTraceResult ray{};
-            ray.origin = origin;
-            ray.direction = direction;
-            ray.rangeMeters = range;
-            if (arena_.obstructionDistance(ray) + .02F < range)
-                continue;
+            const float priority = range * (static_cast<int>(i) == bot.target ? .8F : 1.F);
+            if (range < .01F || range > 58.F || priority >= closest ||
+                dot(offset, forward) < .36F * range || !clear(arena_, origin, torso)) continue;
             target = static_cast<int>(i);
-            closest = range;
+            closest = priority;
             bot.lastSeen = torso;
         }
         if (target >= 0) {
-            if (target != bot.target)
+            if (target != bot.target) {
                 bot.acquired = tick;
+                bot.targetLife = frame_.players[target].spawnTick;
+            }
             bot.seen = tick;
         }
         bot.target = target;
     }
-    const bool engaged = bot.target >= 0 && !frame_.players[bot.target].health.eliminated;
-    const bool searching = bot.seen && tick - bot.seen < 45;
-    Vec3 travel = nav_->step(feet, bot.goal, slot);
-    if (engaged) {
-        const auto toward = bot.lastSeen - origin;
-        const float range = horizontal(toward);
-        const float side = ((tick / 54 + slot) % 2 ? 1.F : -1.F);
-        travel = range > .1F ? Vec3{toward.z * side, 0, -toward.x * side} * (.52F / range) : Vec3{};
-        if (range > 19.F)
-            travel = travel + toward * (.45F / range);
+    const bool engaged = bot.target >= 0;
+    const bool searching = !engaged && bot.seen && tick - bot.seen < 48;
+    const auto age = tick - bot.acquired;
+    const auto reaction = tuning.reaction + variation(slot, bot.life, bot.acquired) % 7;
+    const bool tracking = engaged && age >= reaction / 2;
+    const auto toward = bot.lastSeen - origin;
+    const float range = horizontal(toward);
+    const auto route = nav_->step(feet, bot.goal, slot);
+    const auto routeDir = direction(route);
+    const auto speed = horizontal(motion.velocity);
+    const bool grounded = motion.mode == movement::MovementMode::Grounded;
+    const bool transit = !engaged && !searching;
+    const bool sprint = transit && dot(forward, routeDir) > .86F &&
+        (tick + slot * 37U) % 220U < 64U;
+    Vec3 desired = routeDir * tuning.pace;
+    if (tracking) {
+        if (tick >= bot.nextStrafe) {
+            const auto seed = variation(slot, bot.life, tick);
+            bot.side = bot.side == 0 ? (seed & 1 ? 1.F : -1.F) : -bot.side;
+            bot.strafeUntil = tick + 37 + seed % 39;
+            bot.nextStrafe = bot.strafeUntil + 20 + (seed >> 8) % 35;
+        }
+        const auto heading = direction(toward);
+        const float side = tick < bot.strafeUntil ? bot.side * tuning.strafe : 0.F;
+        desired = Vec3{heading.z, 0, -heading.x} * side;
+        if (range > 15.F) desired = desired + heading * .48F;
+        if (range < 4.F) desired = desired - heading * .24F;
+    } else if (searching) {
+        desired = direction(toward) * .52F;
     }
-    const Vec3 aim = engaged || searching ? bot.lastSeen - origin : travel;
-    const float desiredYaw = std::atan2(aim.x, aim.z) * degrees;
+
+    // A slide breaks a fast approach. A stalled route can use a jump or
+    // mantle, and a nearby runnable wall can carry a straight traverse.
+    bot.blockedTicks = transit && grounded && speed < .6F && horizontal(bot.wish) > .6F
+        ? bot.blockedTicks + 1 : 0;
+    if (grounded && tick >= bot.nextManeuver && !searching) {
+        const auto wall = transit ? nav_->wallApproach(feet, motion.velocity, routeDir) : Vec3{};
+        const auto shin = feet + Vec3{0, .55F, 0};
+        const bool hurdle = transit && speed > 3.8F && tick % 6 == slot % 6 &&
+            !clear(arena_, shin, shin + routeDir * 2.F) && clear(arena_, origin, origin + routeDir * 2.F);
+        if (horizontal(wall) > .5F && dot(direction(motion.velocity), wall) < .98F) {
+            // Correct the approach while the feet still have traction. Air
+            // control alone cannot undo a running start away from a wall.
+            desired = wall;
+        } else if (horizontal(wall) > .5F || bot.blockedTicks >= 14 || hurdle) {
+            input.jumpPressed = input.jumpHeld = true;
+            bot.committed = horizontal(wall) > .5F ? wall : routeDir;
+            bot.commitUntil = tick + 32;
+        } else if (speed > 4.65F && motion.slideCooldownRemaining <= 0.F &&
+                   ((engaged && age < reaction && range > 8.F) ||
+                    (sprint && horizontal(route) > 1.8F && tick - bot.life > 48 &&
+                     dot(direction(motion.velocity), routeDir) > .96F))) {
+            input.slidePressed = input.slideHeld = true;
+            bot.committed = direction(motion.velocity);
+            bot.commitUntil = tick + 18;
+        }
+        if (input.jumpPressed || input.slidePressed)
+            bot.nextManeuver = tick + 168 + variation(slot, bot.life, tick) % 123;
+    }
+    if (tick < bot.commitUntil) {
+        desired = bot.committed;
+        input.slideHeld = input.slidePressed || motion.mode == movement::MovementMode::Sliding;
+        input.jumpHeld = input.jumpPressed || motion.mode == movement::MovementMode::Airborne;
+    }
+    if (motion.mode == movement::MovementMode::WallRunning) desired = motion.wallRunTangent;
+
+    // Rate-limit the world-space stick, including when a turn crosses +/-180.
+    const auto change = desired - bot.wish;
+    const auto delta = horizontal(change);
+    if (delta > .055F) bot.wish = bot.wish + change * (.055F / delta);
+    else bot.wish = desired;
+    const auto aim = tracking || searching ? toward : bot.wish;
+    float desiredYaw = horizontal(aim) > .01F ? std::atan2(aim.x, aim.z) * degrees : self.view.yawDegrees;
+    float desiredPitch = tracking || searching ? std::atan2(aim.y, horizontal(aim)) * degrees : 0.F;
+    if (tracking) {
+        const auto noise = variation(slot, bot.life, bot.acquired + age / 14);
+        const float width = tuning.spread * (1.F + 6.F / std::max(range, 4.F));
+        desiredYaw += (static_cast<float>(noise & 1023U) / 511.5F - 1.F) * width;
+        desiredPitch += (static_cast<float>((noise >> 10) & 1023U) / 511.5F - 1.F) * width * .72F;
+    }
     const float yawError = std::remainder(self.view.yawDegrees - desiredYaw, 360.F);
-    const float pitchError =
-        (engaged || searching ? std::atan2(aim.y, horizontal(aim)) * degrees : 0.F) - self.view.pitchDegrees;
-    input.look = {std::clamp(yawError * .32F, -4.3F, 4.3F), std::clamp(pitchError * .32F, -2.5F, 2.5F)};
+    const float pitchError = desiredPitch - self.view.pitchDegrees;
+    input.look = {std::clamp(yawError * tuning.aimGain, -tuning.turn, tuning.turn),
+                  std::clamp(pitchError * tuning.aimGain, -tuning.turn * .7F, tuning.turn * .7F)};
     auto view = self.view;
     player::applyLook(view, input.look);
     const auto basis = player::viewVectors(view);
-    const float travelScale = 1.F / std::max(1.F, horizontal(travel));
-    travel.y = 0;
-    input.move = {dot(travel, basis.horizontalRight) * travelScale,
-                  dot(travel, basis.horizontalForward) * travelScale};
-    input.adsHeld = engaged;
-    input.sprintHeld = !engaged && !searching && std::abs(yawError) < 35.F;
-    input.fireHeld = engaged && tick - bot.acquired >= 12 + slot % 5 && std::abs(yawError) < 3.F &&
-                     std::abs(pitchError) < 3.F && (tick + 13 * slot) % 42 < 26;
+    input.move = {dot(bot.wish, basis.horizontalRight), dot(bot.wish, basis.horizontalForward)};
+    input.adsHeld = tracking && grounded && !input.slidePressed;
+    input.sprintHeld = sprint && !input.slideHeld;
     input.reloadPressed = !self.weapon.reloading &&
                           (self.weapon.ammoInMagazine == 0 || (!engaged && self.weapon.ammoInMagazine < 8));
+    if (input.adsHeld && age >= reaction && !self.weapon.reloading && !input.reloadPressed &&
+        (age - reaction) % (tuning.burst + tuning.pause) < tuning.burst &&
+        std::abs(yawError) < 3.2F && std::abs(pitchError) < 3.2F) {
+        // Occlusion can change between scans. Never use a fresh position
+        // to steer the weapon here; the extra check only vetoes a shot.
+        const auto target = eye(frame_.players[bot.target]) - Vec3{0, .38F, 0};
+        input.fireHeld = clear(arena_, origin, target);
+    }
     return input;
 }
 void PrivateMatch::tick(player::PlayerInputCommand input, std::uint32_t viewedTick,

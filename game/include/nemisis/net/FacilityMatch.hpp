@@ -11,6 +11,8 @@
 
 namespace nemisis::net {
 enum class MatchPhase : std::uint8_t { Waiting, Playing, Finished };
+// Host policy only. The wire carries regular player poses and shot results.
+enum class BotDifficulty : std::uint8_t { Easy, Normal, Hard };
 struct Duelist {
     movement::PlayerMovementState movement{};
     player::PlayerViewComponent view{};
@@ -58,7 +60,8 @@ private:
     std::unique_ptr<PrivateMatch> local_;
 };
 int runFacilityMatchServer(novacore::net::DatagramEndpoint bind,
-    std::span<const MatchRules> rotation, bool singleRound, unsigned bots = 0);
+    std::span<const MatchRules> rotation, bool singleRound, unsigned bots = 0,
+    BotDifficulty difficulty = BotDifficulty::Normal);
 int runFacilityMatchProbe(novacore::net::DatagramEndpoint remote);
 std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated,
     std::string& joinHost, std::uint16_t& joinPort);

@@ -25,9 +25,9 @@ std::optional<Endpoint> parseRemote(std::string_view value, std::string& host) {
     host = divider == std::string_view::npos ? "127.0.0.1" : std::string(value.substr(0, divider));
     const auto portText = divider == std::string_view::npos ? value : value.substr(divider + 1);
     std::uint32_t port = 0;
-    if (!parseBounded(portText, port, 1, 65535)) return {};
+    if (portText.size() > 5 || !parseBounded(portText, port, 1, 65535)) return {};
     auto endpoint = Endpoint::parse(host, static_cast<std::uint16_t>(port));
-    if (!endpoint || !endpoint->address) return {};
+    if (!endpoint || (endpoint->address >> 24) == 0 || (endpoint->address >> 24) >= 224) return {};
     return endpoint;
 }
 
@@ -59,6 +59,7 @@ std::optional<MatchRules> parseRound(std::string_view value) {
 std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, std::string& joinHost,
                                        std::uint16_t& joinPort) {
     std::optional<std::uint32_t> bots;
+    std::optional<BotDifficulty> difficulty;
     bool singleRound = false;
     bool combatClient = false;
     auto runProbe = runFacilityMatchProbe;
@@ -84,6 +85,14 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
                 return 2;
             }
             bots = count;
+        } else if (argument.starts_with("--bot-difficulty")) {
+            if (!difficulty && argument == "--bot-difficulty=easy") difficulty = BotDifficulty::Easy;
+            else if (!difficulty && argument == "--bot-difficulty=normal") difficulty = BotDifficulty::Normal;
+            else if (!difficulty && argument == "--bot-difficulty=hard") difficulty = BotDifficulty::Hard;
+            else {
+                std::cerr << "Expected --bot-difficulty=easy|normal|hard once\n";
+                return 2;
+            }
         } else if (argument.starts_with("--round=")) {
             const auto rules = parseRound(argument.substr(8));
             if (!rules || rotation.size() >= 64) {
@@ -92,6 +101,10 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
             }
             rotation.push_back(*rules);
         } else if (argument.starts_with("--bind=")) {
+            if (bindAddress) {
+                std::cerr << "Specify one bind address\n";
+                return 2;
+            }
             bindAddress = argument.substr(7);
         } else if (argument.starts_with("--match-probe=") || argument.starts_with("--match-profile-bot=") ||
                    argument.starts_with("--match-combat-bot=") || argument.starts_with("--join-local=") || argument.starts_with("--join=")) {
@@ -124,8 +137,8 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
         return 2;
     }
     if (dedicated && !serverPort && !probe) serverPort = 27015;
-    if (!serverPort && (bots || bindAddress || !rotation.empty())) {
-        std::cerr << "--match-bots, --bind and --round require a match server\n";
+    if (!serverPort && (bots || difficulty || bindAddress || !rotation.empty())) {
+        std::cerr << "--match-bots, --bot-difficulty, --bind and --round require a match server\n";
         return 2;
     }
     try {
@@ -139,7 +152,8 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
                 rotation.emplace_back();
                 if (singleRound) rotation.front().scoreLimit = 2;
             }
-            return nemisis::net::runFacilityMatchServer(*bind, rotation, singleRound, bots.value_or(0));
+            return runFacilityMatchServer(*bind, rotation, singleRound, bots.value_or(0),
+                                          difficulty.value_or(BotDifficulty::Normal));
         }
         if (probe) return runProbe(*probe);
     } catch (const std::invalid_argument& error) {

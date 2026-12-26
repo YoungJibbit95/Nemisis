@@ -54,14 +54,14 @@ foreach(map IN ITEMS helion nysa)
     endforeach()
 endforeach()
 
-foreach(suite IN ITEMS aurelia_match match_rules match_codec match_lobby_timeout private_match slide_slope)
+foreach(suite IN ITEMS aurelia_match match_bot_spawn match_rules match_codec match_lobby_timeout private_match slide_slope)
     add_executable(nemisis_${suite}_tests tests/${suite}_tests.cpp)
     target_link_libraries(nemisis_${suite}_tests PRIVATE nemisis_match)
     nemisis_copy_mingw_runtime(nemisis_${suite}_tests)
     add_test(NAME nemisis_${suite}_tests COMMAND nemisis_${suite}_tests)
 endforeach()
 
-set_tests_properties(nemisis_aurelia_match_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+set_tests_properties(nemisis_aurelia_match_tests nemisis_match_bot_spawn_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 add_executable(nemisis_movement_trace

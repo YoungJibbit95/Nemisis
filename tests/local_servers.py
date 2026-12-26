@@ -28,12 +28,16 @@ def main():
         env = dict(os.environ, LOCALAPPDATA=home, HOME=home)
         directory = Path(home) / "Nemisis/LocalServers"
         for invalid in (["--match-bots=2"], ["--match-bots=1", "--bind=0.0.0.0"],
-                        ["--match-bots=-1"], ["--match-bots=0", "--match-bots=1"]):
+                        ["--match-bots=-1"], ["--match-bots=0", "--match-bots=1"],
+                        ["--bot-difficulty="], ["--bot-difficulty=unknown"],
+                        ["--bot-difficulty=easy", "--bot-difficulty=hard"],
+                        ["--bind=127.0.0.1", "--bind=0.0.0.0"]):
             result = subprocess.run([server, "--match-server=0", *invalid], env=env, timeout=3)
             assert result.returncode == 2, invalid
 
         with subprocess.Popen([server, "--match-server=0", "--bind=127.0.0.1",
-                               "--round=dev-range,tdm,2,100,7", "--match-bots=3"], env=env) as host:
+                               "--round=dev-range,tdm,2,100,7", "--match-bots=3",
+                               "--bot-difficulty=normal"], env=env) as host:
             try:
                 row = wait_state(directory, "waiting")
                 assert row[3:10] == ["dev-range", "tdm", "2", "100", "7", "3", "0"]

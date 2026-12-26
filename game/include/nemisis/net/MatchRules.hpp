@@ -60,6 +60,8 @@ public:
     [[nodiscard]] const dev::GreyboxWorld& world() const { return world_; }
     [[nodiscard]] float obstructionDistance(const weapons::ShotTraceResult& shot) const;
     void spawn(Duelist& actor, unsigned slot) const;
+    void startRoster(MatchFrame& frame) const;
+    [[nodiscard]] bool respawn(MatchFrame& frame, unsigned slot) const;
     std::optional<weapons::ShotTraceResult> simulate(Duelist& actor, const player::PlayerInputCommand& input,
         dev::GreyboxCollisionResult* movementSweep = nullptr) const;
     void record(const MatchFrame& frame);
@@ -68,6 +70,9 @@ public:
                      std::uint32_t viewedTick) const;
 
 private:
+    [[nodiscard]] LoreDuelSpawn home(unsigned slot, MatchMode mode) const;
+    [[nodiscard]] bool clearsSpawn(novacore::math::Vec3 feet) const;
+    void resetLife(Duelist& actor, const LoreDuelSpawn& point) const;
     struct HitPose {
         novacore::math::Vec3 feet{};
         float yawDegrees = 0;

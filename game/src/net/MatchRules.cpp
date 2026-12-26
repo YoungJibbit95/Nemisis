@@ -141,14 +141,7 @@ MatchArena::MatchArena(MatchMap map)
     if (layout_) {
         for (std::size_t slot = 0; slot < layout_->spawns.size(); ++slot) {
             const auto& spawn = layout_->spawns[slot];
-            dev::GreyboxCollisionQuery query;
-            query.position = query.previousPosition = spawn.position;
-            if (map_ == MatchMap::Aurelia) {
-                query.enableGroundSnap = false;
-                query.enableStepUp = false;
-            }
-            const auto contact = dev::resolveGreyboxPlayerCollision(world_, collision_, query);
-            if (!contact.grounded || contact.ceilingHit || (contact.position - spawn.position).lengthSquared() > 0.0001F)
+            if (!clearsSpawn(spawn.position))
                 throw InvalidMatchSpawn("Invalid team spawn in map collision: " + world_.id +
                     " team=" + std::to_string(slot % 2 + 1) + " slot=" + std::to_string(slot / 2 + 1));
         }
@@ -164,20 +157,46 @@ bool MatchArena::supports(const MatchRules& rules) const {
     return rules.map == map_ && validMatchRules(rules, layout_ ? &*layout_ : nullptr);
 }
 
-void MatchArena::spawn(Duelist& actor, unsigned slot) const {
-    constexpr std::array<float, maxMatchPlayers / 2> lateralOffsets{0, -2, 2, -4, 4, 6};
-    const unsigned team = slot % 2;
-    actor.movement = {};
-    if (layout_) {
-        const auto& spawn = layout_->spawns.at(slot);
-        actor.movement.position = spawn.position;
-        actor.view = {spawn.yawDegrees, 0.0F};
-    } else {
-        actor.movement.position = world_.playerSpawn;
-        actor.movement.position.x += lateralOffsets.at(slot / 2);
-        if (team == 1) actor.movement.position.z += map_ == MatchMap::DevRange ? 27.0F : 10.0F;
-        actor.view = {team == 1 ? 180.0F : 0.0F, -1.0F};
+bool MatchArena::clearsSpawn(novacore::math::Vec3 feet) const {
+    dev::GreyboxCollisionQuery query;
+    query.position = query.previousPosition = feet;
+    query.enableGroundSnap = query.enableStepUp = false;
+    const auto contact = dev::resolveGreyboxPlayerCollision(world_, collision_, query);
+    return contact.grounded && !contact.ceilingHit && (contact.position - feet).lengthSquared() < .000004F;
+}
+
+LoreDuelSpawn MatchArena::home(unsigned slot, MatchMode mode) const {
+    if (layout_) return layout_->spawns.at(slot);
+    if (map_ == MatchMap::OuterFacility && mode == MatchMode::TeamDeathmatch) {
+        // Stage on the sheltered sides of the operations and transit buildings.
+        // Stagger the doors and exterior routes so teammates can leave in parallel.
+        constexpr std::array<LoreDuelSpawn, maxMatchPlayers> teams{{
+            {{-17, 0,-12},  25}, {{ 20, 0,26},-155},
+            {{-22, 0, -9},   0}, {{ 25, 0,23}, 180},
+            {{-11, 0,-11}, -22}, {{ 14, 0,25}, 157},
+            {{-19, 0,-11},  40}, {{ 22, 0,25},-140},
+            {{-15, 0,-14},   8}, {{ 18, 0,28},-172},
+            {{-13, 0,-13}, -12}, {{ 16, 0,27}, 168},
+        }};
+        return teams.at(slot);
     }
+    constexpr std::array<float, maxMatchPlayers / 2> lateralOffsets{0, -2, 2, -4, 4, 6};
+    auto feet = world_.playerSpawn;
+    feet.x += lateralOffsets.at(slot / 2);
+    // Keep the duel lane clear, leaving room before the first roof step
+    // and enough separation to react before the first close-range exchange.
+    if (slot % 2) feet.z += map_ == MatchMap::DevRange ? 27.F : 17.F;
+    return {feet, slot % 2 ? 180.F : 0.F};
+}
+
+void MatchArena::spawn(Duelist& actor, unsigned slot) const {
+    resetLife(actor, home(slot, MatchMode::Duel));
+}
+
+void MatchArena::resetLife(Duelist& actor, const LoreDuelSpawn& point) const {
+    actor.movement = {};
+    actor.movement.position = point.position;
+    actor.view = {point.yawDegrees, layout_ ? 0.F : -1.F};
     actor.weapon = {};
     actor.weapon.weaponId = rifle_.id;
     actor.weapon.ammoInMagazine = rifle_.magazineSize;
@@ -186,6 +205,91 @@ void MatchArena::spawn(Duelist& actor, unsigned slot) const {
     actor.holstered.ammoInMagazine = sidearm_.magazineSize;
     actor.respawn = 0;
     player::resetHealth(actor.health);
+}
+
+namespace {
+using Vec3 = novacore::math::Vec3;
+bool occupied(Vec3 point, Vec3 feet) {
+    // Include a little clearance for the movement tick immediately after spawning.
+    return std::abs(point.y - feet.y) < dev::kPlayerStandingHeight &&
+           std::hypot(point.x - feet.x, point.z - feet.z) < 2 * dev::kPlayerCapsuleRadius + .32F;
+}
+}
+
+void MatchArena::startRoster(MatchFrame& frame) const {
+    if (!supports(frame.rules)) throw InvalidMatchSpawn("Unsupported spawn roster");
+    for (unsigned i = 0; i < frame.rules.teamSize * 2; ++i) {
+        const auto point = home(i, frame.rules.mode);
+        const auto earlier = std::span(frame.players).first(i);
+        if (!clearsSpawn(point.position) || std::ranges::any_of(earlier, [&](const Duelist& other) {
+                return occupied(point.position, other.movement.position);
+            }))
+            throw InvalidMatchSpawn("Invalid starting position in " + world_.id + " slot=" + std::to_string(i));
+        resetLife(frame.players[i], point);
+    }
+}
+
+bool MatchArena::respawn(MatchFrame& frame, unsigned slot) const {
+    const auto& rules = frame.rules;
+    const auto assigned = home(slot, rules.mode);
+    std::optional<LoreDuelSpawn> best;
+    float bestScore = -1.e6F;
+    const auto consider = [&](LoreDuelSpawn point, bool reserve) {
+        float nearest = 20.F;
+        unsigned exposed = 0;
+        for (unsigned i = 0; i < rules.teamSize * 2; ++i) {
+            const auto& other = frame.players[i];
+            if (i == slot || other.health.eliminated) continue;
+            const auto& pose = other.movement;
+            if (occupied(point.position, pose.position)) return;
+            if (i % 2 == slot % 2) continue;
+            nearest = std::min(nearest, novacore::math::length(point.position - pose.position));
+            weapons::ShotTraceResult ray{};
+            ray.origin = player::gameplayEyePosition(pose.position, pose.mode, pose.crouchFraction);
+            const auto offset = point.position + Vec3{0, 1.35F, 0} - ray.origin;
+            ray.rangeMeters = novacore::math::length(offset);
+            if (ray.rangeMeters < .01F) return;
+            ray.direction = offset * (1.F / ray.rangeMeters);
+            if (obstructionDistance(ray) + .02F >= ray.rangeMeters) ++exposed;
+        }
+        // Prefer a screened lane and separation over an exposed doorstep.
+        // Small improvements in range alone do not displace a safe home seat.
+        const float score = nearest - (nearest < 6.F ? 30.F : 0.F) - 12.F * exposed -
+            (reserve ? 5.F : 0.F) - .2F * novacore::math::length(point.position - assigned.position);
+        if (score > bestScore && clearsSpawn(point.position)) {
+            bestScore = score;
+            best = point;
+        }
+    };
+    consider(assigned, false);
+    for (unsigned i = slot % 2; i < rules.teamSize * 2; i += 2)
+        if (i != slot) consider(home(i, rules.mode), false);
+
+    // Short, traversable alternatives on the same team's side. Sweeping the
+    // standing capsule prevents selecting an enclosed room across a thin wall.
+    if (!best || bestScore < 9.F) {
+        const auto enemy = home(slot ^ 1U, rules.mode).position;
+        for (float radius : {2.F, 4.F}) {
+            for (const Vec3 axis : std::array<Vec3, 8>{{{1,0,0},{-1,0,0},{0,0,1},{0,0,-1},
+                    {.707F,0,.707F},{-.707F,0,.707F},{.707F,0,-.707F},{-.707F,0,-.707F}}}) {
+                auto point = assigned;
+                point.position = point.position + axis * radius;
+                if ((enemy - point.position).lengthSquared() <= radius * radius) continue;
+                dev::GreyboxCollisionQuery path;
+                path.previousPosition = assigned.position;
+                path.position = point.position;
+                path.useSweep = true;
+                path.enableStepUp = path.enableGroundSnap = false;
+                const auto result = dev::resolveGreyboxPlayerCollision(world_, collision_, path);
+                if ((result.position - point.position).lengthSquared() < .000004F)
+                    consider(point, true);
+            }
+        }
+    }
+    if (!best) return false;
+    resetLife(frame.players[slot], *best);
+    frame.players[slot].spawnTick = frame.tick;
+    return true;
 }
 
 std::optional<weapons::ShotTraceResult> MatchArena::simulate(Duelist& actor, const player::PlayerInputCommand& input,

@@ -4,7 +4,7 @@
 namespace nemisis::net {
 class MatchBots final {
   public:
-    MatchBots(const MatchArena& arena, const MatchFrame& frame);
+    MatchBots(const MatchArena& arena, const MatchFrame& frame, BotDifficulty difficulty = BotDifficulty::Normal);
     ~MatchBots();
     player::PlayerInputCommand botInput(unsigned slot);
 
@@ -13,11 +13,15 @@ class MatchBots final {
     struct Bot {
         int target = -1;
         unsigned goal = 0;
-        std::uint32_t seen = 0, acquired = 0, life = 0;
-        novacore::math::Vec3 lastSeen{};
+        std::uint32_t seen = 0, acquired = 0, life = 0, targetLife = 0;
+        std::uint32_t nextManeuver = 0, commitUntil = 0, nextStrafe = 0, strafeUntil = 0;
+        novacore::math::Vec3 lastSeen{}, wish{}, committed{};
+        float side = 0;
+        unsigned blockedTicks = 0;
     };
     const MatchArena& arena_;
     const MatchFrame& frame_;
+    const BotDifficulty difficulty_;
     std::unique_ptr<Navigation> nav_;
     std::array<Bot, maxMatchPlayers> bots_{};
 };

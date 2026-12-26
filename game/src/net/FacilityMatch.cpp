@@ -88,15 +88,15 @@ struct RoundStats {
 class HostedRound {
 public:
     HostedRound(Socket& socket, MatchArena& arena, const MatchRules& rules, bool diagnostic,
-                unsigned bots, local::Advertisement& listing, const std::string& id)
+                unsigned bots, BotDifficulty difficulty, local::Advertisement& listing, const std::string& id)
         : socket_(socket), arena_(arena), peers_(rules.teamSize * 2), diagnostic_(diagnostic),
           humanCount_(rules.teamSize * 2 - bots), listing_(listing), id_(id) {
         arena_.clearRewindHistory();
         frame_.rules = rules;
         frame_.layoutFingerprint = arena_.layoutFingerprint();
         frame_.remaining = rules.durationTicks;
-        for (unsigned i = 0; i < peers_.size(); ++i) arena_.spawn(frame_.players[i], i);
-        if (bots) bots_ = std::make_unique<MatchBots>(arena_, frame_);
+        arena_.startRoster(frame_);
+        if (bots) bots_ = std::make_unique<MatchBots>(arena_, frame_, difficulty);
     }
 
     void run() {
@@ -282,9 +282,10 @@ private:
 };
 }
 
-int runFacilityMatchServer(Endpoint bind, std::span<const MatchRules> rotation, bool singleRound, unsigned bots) {
+int runFacilityMatchServer(Endpoint bind, std::span<const MatchRules> rotation, bool singleRound, unsigned bots,
+                           BotDifficulty difficulty) {
     const bool loopback = bind == Endpoint::loopback(bind.port);
-    if (bots && !loopback) throw std::invalid_argument("Local bots require 127.0.0.1");
+    if (bots && !bind.address) throw std::invalid_argument("Bots require a specific IPv4 interface");
     if (rotation.empty()) throw std::invalid_argument("Empty match rotation");
     std::map<MatchMap, MatchArena> arenas;
     for (const auto& rules : rotation) {
@@ -304,7 +305,7 @@ int runFacilityMatchServer(Endpoint bind, std::span<const MatchRules> rotation, 
     std::cout << "MATCH_LISTEN " << socket.port() << std::endl;
     do {
         for (const auto& rules : rotation) {
-            HostedRound(socket, arenas.at(rules.map), rules, singleRound, bots, listing, id).run();
+            HostedRound(socket, arenas.at(rules.map), rules, singleRound, bots, difficulty, listing, id).run();
             if (singleRound || listing.stopped) return 0;
         }
     } while (true);
