@@ -429,9 +429,13 @@ bool PlayerSkeletalAnimator::applyVesperCup(const novacore::assets::GltfMeshData
 bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
                                        ProjectRifleAim aim, PlayerGripPose grip,
                                        std::optional<ObserverGaitRoot> observerRoot) {
-    if (!stats_.initialized || samplePending_) {
+    if (!stats_.initialized) {
         return false;
     }
+    // The equipment stage can abandon a sample when a socket or grip is
+    // missing. A later presentation frame can always sample again.
+    samplePending_ = false;
+    stats_.poseReady = false;
 
     if (sampledGrip_ != grip || !(deltaSeconds > 0.F && deltaSeconds < .1F)) previousGripPoles_.reset();
     sampledGrip_ = grip;
@@ -655,6 +659,7 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
         return false;
     }
     samplePending_ = false;
+    stats_.poseReady = false;
     stats_.handConstraints = {};
     previousGripPoles_.reset();
     if (!handTargets) lastBrace_.reset();

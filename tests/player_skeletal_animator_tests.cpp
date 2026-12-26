@@ -113,6 +113,22 @@ void testCookedCharacterImportsAndAnimates() {
 
     novacore::animation::Mat4 hand{};
     expect(animator.socketTransform("socket_hand_r", hand), "right-hand runtime socket follows the animated skeleton");
+
+    const auto committed = animator.stats().skinnedFrameCount;
+    const auto sampled = animator.stats().sampledFrameCount;
+    expect(animator.samplePose(walk, 1.0F / 60.0F), "an observer can start a frame before resolving its weapon");
+    expect(!animator.socketTransform("unavailable_equipment_socket", hand) &&
+               animator.jointPalette(PlayerMeshPart::Primary).empty() && !animator.skinnedMesh(),
+           "missing equipment leaves the pending frame unpublished");
+    // The equipment stage returns before skinning. The next actor frame can
+    // sample and publish normally once the equipped item has a valid socket.
+    const bool recovered = animator.samplePose(layered, 1.0F / 60.0F) &&
+        animator.socketTransform("socket_hand_r", hand) &&
+        animator.skinPose(nullptr, SkinningOutput::JointPalettes);
+    expect(recovered && animator.stats().sampledFrameCount == sampled + 2 &&
+               animator.stats().skinnedFrameCount == committed + 1 &&
+               !animator.jointPalette(PlayerMeshPart::Primary).empty() && !animator.skinnedMesh(),
+           "the next sample supersedes the abandoned frame and publishes once");
 }
 
 void testCookedA1ObserverGroundedGait() {

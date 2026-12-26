@@ -68,7 +68,8 @@ class PlayerSkeletalAnimator final {
     [[nodiscard]] bool update(const CharacterAnimationFrame& frame, float deltaSeconds,
                               const PlayerHandTargets* handTargets = nullptr);
 
-    // Sample once, read eye, evaluate the shared weapon, constrain and skin once.
+    // Sample, read eye, evaluate the shared weapon, then constrain and skin.
+    // A later sample supersedes an unfinished one.
     [[nodiscard]] bool samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
                                   ProjectRifleAim aim = {}, PlayerGripPose grip = PlayerGripPose::Standard,
                                   std::optional<ObserverGaitRoot> observerRoot = std::nullopt);
