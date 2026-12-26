@@ -163,6 +163,12 @@ void testShowcaseAtmosphere() {
     applyShowcaseAtmosphere(park, "aurelia-study", {}, 4.25F, true);
     expect(park.worldMeshes[0].surfaceRippleSeconds == 4.25F &&
            park.worldMeshes[1].surfaceRippleSeconds < 0, "Aurelia animates the pond, never the bridge");
+#if defined(NOVACORE_RENDER_HAS_PLANAR_WATER)
+    expect(park.planarReflectionsEnabled && pond.planarReflectionsEnabled &&
+           park.worldMeshes[0].waterDepthMeters > pond.worldMeshes[0].waterDepthMeters &&
+           pond.worldMeshes[0].waterDepthMeters > 0 && park.worldMeshes[1].waterDepthMeters == 0,
+           "only the two water beds carry optical depth and can focus sunlight");
+#endif
     applyShowcaseAtmosphere(park, "aurelia-study", {}, 6.0F, false);
     expect(park.worldMeshes[0].surfaceRippleSeconds == 0, "Aurelia freezes ripples with effects off");
     applyShowcaseAtmosphere(park, "aurelia-study", {}, -1.0F, true);
