@@ -12,11 +12,14 @@ MatchStepEvents advanceMatch(MatchArena& arena, MatchFrame& frame, std::span<con
     std::array<std::optional<weapons::ShotTraceResult>, maxMatchPlayers> shots{};
     for (unsigned i = 0; i < inputs.size(); ++i) {
         auto& actor = frame.players[i];
-        if (actor.respawn && --actor.respawn == 0) {
-            arena.spawn(actor, i);
-            actor.spawnTick = frame.tick;
-            events.respawned[i] = true;
-        }
+        if (!actor.respawn || --actor.respawn) continue;
+        // Reserve each seat before anyone moves. Earlier respawns are already
+        // alive for the next search. A full zone retries on the next tick.
+        if (arena.respawn(frame, i)) events.respawned[i] = true;
+        else actor.respawn = 1;
+    }
+    for (unsigned i = 0; i < inputs.size(); ++i) {
+        auto& actor = frame.players[i];
         if (inputs[i].command.tick)
             actor.acknowledged = inputs[i].command.tick;
         shots[i] = arena.simulate(actor, inputs[i].command, i == 0 ? localSweep : nullptr);
