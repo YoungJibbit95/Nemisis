@@ -204,6 +204,14 @@ if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageProjectFpsPreview.cmake" VERBATIM)
     add_dependencies(nemisis_stage_project_fps_preview nemisis_project_rifle_ready)
     add_dependencies(nemisis_game nemisis_stage_project_fps_preview)
+    if(TARGET nemisis_studio_dev)
+        add_custom_target(nemisis_first_person_dev
+            COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/studio_first_person.py"
+                    --source "${project_fps_candidate_dir}"
+            DEPENDS nemisis_studio_dev nemisis_project_rifle_ready
+            COMMENT "Preparing the Studio first-person catalog from the game build"
+            VERBATIM)
+    endif()
     add_executable(nemisis_project_fps_candidate_tests tests/project_fps_candidate_tests.cpp)
     target_link_libraries(nemisis_project_fps_candidate_tests PRIVATE Novacore::Engine)
     target_compile_definitions(nemisis_project_fps_candidate_tests PRIVATE

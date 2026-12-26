@@ -1,11 +1,12 @@
 """Prepare the first-person workspace from the same cook used at runtime."""
+import argparse
 from pathlib import Path
 import json
 import shutil
 
 
-def prepare(root):
-    source = root / "build/playtest-vulkan/project-fps-candidate"
+def prepare(root, source=None):
+    source = source or root / "build/playtest-vulkan/project-fps-candidate"
     folder = root / "build/studio-fpv46"
     catalog = root / "configs/assets/nemisis_assets.json"
     assets = json.loads(catalog.read_text(encoding="utf-8-sig"))
@@ -49,4 +50,6 @@ def prepare(root):
 
 
 if __name__ == "__main__":
-    prepare(Path(__file__).resolve().parents[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path, help="Directory containing the cooked game rig")
+    prepare(Path(__file__).resolve().parents[1], parser.parse_args().source)
