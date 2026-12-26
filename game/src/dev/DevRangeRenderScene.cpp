@@ -1,6 +1,7 @@
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "nemisis/dev/ErbaDrawDistance.hpp"
 #include "novacore/render/WorldMeshDraw.hpp"
+#include "../render/SurfaceProfile.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
 #include "nemisis/dev/PrototypeAtmosphere.hpp"
 
@@ -2028,6 +2029,9 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
             if (resource != desc.meshResources->end()) handle = resource->second;
         }
         if (auto draw=novacore::render::worldMeshDraw(object,handle)) {
+#if defined(NOVACORE_RENDER_HAS_SURFACE_PROFILE)
+            draw->surfaceProfile = render::authoredSurfaceProfile(mesh.assetId, object.textureAssetId);
+#endif
 #if defined(NOVACORE_RENDER_HAS_SURFACE_WEATHER)
             if ((desc.rainFilm > 0.F || desc.snowCover > 0.F) &&
                 index < authored.outdoor.size() && authored.outdoor[index]) {

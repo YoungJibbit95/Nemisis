@@ -2,6 +2,7 @@
 #include "nemisis/world/SurfaceExposure.hpp"
 #include "nemisis/render/RenderTuning.hpp"
 #include "nemisis/render/ShowcaseAtmosphere.hpp"
+#include "../game/src/render/SurfaceProfile.hpp"
 #include "novacore/world/WorldDocument.hpp"
 
 #include <array>
@@ -719,6 +720,23 @@ void testAtmosphereBounds() {
 } // namespace
 
 int main() {
+#if defined(NOVACORE_RENDER_HAS_SURFACE_PROFILE)
+    using Profile = novacore::render::RenderSurfaceProfile;
+    using nemisis::render::authoredSurfaceProfile;
+    expect(authoredSurfaceProfile("env_aur_myrtle", {}) == Profile::ThinFoliage &&
+           authoredSurfaceProfile("env_aur_erba_4m", {}) == Profile::ThinFoliage &&
+           authoredSurfaceProfile("env_botany_meadow_mat_1m_far", {}) == Profile::ThinFoliage,
+           "Aurelia shrub leaves and grass LODs transmit sunlight");
+    expect(authoredSurfaceProfile("world-surface:0::...", "tex_thd_meadow_grass_basecolor") == Profile::Terrain &&
+           authoredSurfaceProfile("env_aur_selva_forrest_ground_01", {}) == Profile::Terrain &&
+           authoredSurfaceProfile("world-surface:0::...", "tex_acg_dark_gravel_basecolor") == Profile::Terrain,
+           "imported soil and textured park ground use world-space detail");
+    expect(authoredSurfaceProfile("env_aur_myrtle", "tex_acg_black_brick_basecolor") == Profile::Standard &&
+           authoredSurfaceProfile("env_aur_cypress", {}) == Profile::Standard &&
+           authoredSurfaceProfile("env_aur_passeggio_edera", {}) == Profile::Standard &&
+           authoredSurfaceProfile("unlisted", {}) == Profile::Standard,
+           "overrides, mixed atlases and unlisted materials retain the ordinary response");
+#endif
     {
         novacore::core::ConfigDocument post;
         post.set("post.bloom_strength", "2");
