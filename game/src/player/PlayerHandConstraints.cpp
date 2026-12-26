@@ -176,6 +176,13 @@ float smooth(float t) {
     return t * t * (3.F - 2.F * t);
 }
 
+// Slide and platform start with a short smoothstep. Share the rotation of
+// the palm across that interval rather than concentrating it at mid-reach.
+float supportTurn(float weight) {
+    const float phase = .5F - std::sin(std::asin(std::clamp(1.F - 2.F * weight, -1.F, 1.F)) / 3.F);
+    return std::lerp(weight, phase, .75F);
+}
+
 constexpr float kWallSideLimit = .65F;
 
 // Keep the full plant during normal banking. Camera turns take the glove
@@ -234,10 +241,14 @@ std::optional<WallReach> evaluateWallReach(
     const float weight = wall.weight * std::min(verticalFade, smooth((lateral - .195F) / .08F)) *
         smooth((.97F - std::sqrt(offset.lengthSquared()) / reach) / .08F);
     const float rake = project ? (side == 1 ? 1.12F : 1.40F) : .76F / .65F;
-    const auto fingers = animation::rotate(toModel, tangent * rake + up);
+    // Near the top edge the support wrist drops well below the shoulder.
+    // Follow the rim with the fingers instead of folding the wrist upward.
+    const float rise = project && side == 1 ? 1.F - .85F * smooth((-lift - .12F) / .22F) : 1.F;
+    const auto fingers = animation::rotate(toModel, tangent * rake + up * rise);
     // The trigger elbow hangs down. Tuck the support elbow toward the ribs.
     const float tuck = project ? (side == 1 ? .78F : .10F) : .42F;
-    const auto bend = away * tuck + animation::rotate(toModel, up) * -1.F;
+    const auto bend = away * tuck + animation::rotate(toModel, up) * -1.F -
+        forward * (project && side == 1 ? .75F : 0.F);
     return WallReach{{side, offset, fingers, away * -1.F, bend, weight},
                      wallTurnWeight(sideFacing, clearance, glove, reach)};
 }
@@ -278,22 +289,27 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
         fingers = pose.fingers;
         palm = pose.palm;
         bend = pose.bend;
+        if (project && side == 1 && !unit(bend, bend)) return false;
         weight = pose.weight * (bracing ? wall->viewWeight : 1.F);
     } else if (side == 1 && throwing) {
         // Draw in at the ribs, snap down and forward, then let the fingers
         // trail the wrist as the hand returns to the support socket.
         const float phase = targets.platformThrowPhase;
-        const float cast = smooth((phase - .16F) / .32F);
+        const float cast = project ? smooth((phase - .08F) / .40F) : smooth((phase - .16F) / .32F);
         const float recover = smooth((phase - .52F) / .42F);
         weight = targets.platformThrowAlpha;
+        if (project) weight = std::min(weight, supportTurn(std::clamp(phase / .48F, 0.F, 1.F)));
         offset = math::Vec3{.015F + .13F * cast, -.015F - .25F * cast + .16F * recover,
                             .55F + .35F * cast - .26F * recover} * reach;
+        if (project) offset = offset + math::Vec3{0.F, .16F, -.16F} * ((1.F - cast) * (1.F - recover) * reach);
         fingers = {.12F + .38F * cast, .42F - .92F * cast + .33F * recover, 1.F};
         palm = {-.45F + .42F * cast, -1.F, 0};
         bend = {.48F, -1.F, -.18F};
-        extension = .48F + .52F * smooth((phase - .23F) / .21F) - .22F * recover;
+        // The Project weight already times the four-tick opening gesture.
+        extension = (project ? 1.F : .48F + .52F * smooth((phase - .23F) / .21F)) - .22F * recover;
     } else if (side == 1 && targets.slideAlpha > 0.F) {
         weight = targets.slideAlpha;
+        if (project) weight = supportTurn(weight);
         offset = math::Vec3{.155F, -.32F, .84F} * reach;
         fingers = {.54F, -.06F, 1.F};
         palm = {-.12F, -1.F, 0};
@@ -311,21 +327,28 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
     basis.values = {x.x, fingers.x, z.x, 0, x.y, fingers.y, z.y, 0, x.z, fingers.z, z.z, 0, 0, 0, 0, 1};
     UniformFrame hand;
     math::Vec3 blendedPole;
-    if (!frameFromMatrix(basis, hand) || !unit(animation::lerp(pole, bend, weight), blendedPole)) return false;
+    auto swivel = animation::lerp(pole, bend, weight);
+    if (project && side == 1 && (bracing || withdrawing)) {
+        // The tucked wall pole and the rifle pole can be over 120 degrees
+        // apart. Arc outside the ribs (+X) as the palm crosses the shoulder.
+        // Preserve both endpoints and the exact timing of the hand contact.
+        swivel = swivel + math::Vec3{1.5F, -.75F, 0} * (weight * (1.F - weight));
+    }
+    if (!frameFromMatrix(basis, hand) || !unit(swivel, blendedPole)) return false;
     if (bracing) result.brace = WallBracePose{side, offset, fingers, palm, bend, weight};
     const auto& socket = skeleton.sockets[arm.socketIndex].local;
     const auto target = shoulder + offset + animation::rotate(hand.rotation, socket.translation);
     const auto orientation = animation::multiply(world.rotation, animation::multiply(hand.rotation, socket.rotation));
     position = animation::lerp(position, animation::transformPoint(targets.armsWorld, target), weight);
-    if (project && !throwing && !bracing && !withdrawing) {
+    if (project && !bracing && !withdrawing) {
         // The carried and face-down palms are nearly opposite. Pass through
         // a thumb-up pose so the shortest arc cannot flip as the chest turns.
         // In the left hand's joint frame +X is the palm and +Y the
         // fingers. Point them inward (-X) and forward (+Z) at mid reach.
         constexpr math::Quat thumbUp{0.F, .70710678F, .70710678F, 0.F};
         const auto midway = animation::multiply(world.rotation, animation::multiply(thumbUp, socket.rotation));
-        rotation = weight < .5F ? animation::slerp(rotation, midway, 2.F * weight)
-                                : animation::slerp(midway, orientation, 2.F * weight - 1.F);
+        rotation = animation::slerp(animation::slerp(rotation, midway, weight),
+                                    animation::slerp(midway, orientation, weight), weight);
     } else {
         rotation = animation::slerp(rotation, orientation, weight);
     }

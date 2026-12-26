@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <iostream>
 #include <limits>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -926,6 +927,58 @@ void testSwivelFrame() {
 
 enum class RifleRoute { Traversal, Brake, SprintToAim, FastAim, InterruptedAim, WalkingExchange };
 
+// Measure the finished sleeve relative to both the rotating torso and the
+// moving eye. A slide can move the entire character by more than an arm width.
+struct IrisArmTrace {
+    math::Vec3 clavicle{}, upper{}, eyeElbow{}, cuff{}, thumb{}, middle{};
+    float clavicleStep{}, upperStep{}, eyeStep{}, cuffStep{}, digitStep{}, wristBend{};
+
+    void sample(const PlayerSkeletalAnimator& animator, const PlayerHandTargets& targets,
+                math::Vec3 camera, std::size_t side, bool cut) {
+        const auto& skeleton = animator.skeleton();
+        const auto& pose = *animator.globalPose();
+        const auto joint = [&](std::string prefix) {
+            return animation::findJoint(skeleton, prefix + (side ? ".L" : ".R")).value();
+        };
+        const auto point = [&](std::string name) { return animation::matrixTranslation(pose.joints[joint(name)]); };
+        const auto chest = pose_detail::InverseBasis::from(
+            pose.joints[animation::findJoint(skeleton, "ORG-spine.003").value()]).value();
+        const auto hand = pose_detail::InverseBasis::from(pose.joints[joint("DEF-hand")]).value();
+        const auto shoulder = point("DEF-upper_arm"), elbow = point("DEF-forearm"), wrist = point("DEF-hand");
+        const auto step = [&](math::Vec3& previous, math::Vec3 now, float& peak) {
+            expect(animation::isFinite(now), "finite Iris landmark");
+            if (!cut) peak = std::max(peak, distance(now, previous));
+            previous = now;
+        };
+        step(clavicle, chest(shoulder - point("ORG-shoulder")), clavicleStep);
+        step(upper, chest(elbow - shoulder), upperStep);
+        step(eyeElbow, animation::transformPoint(targets.armsWorld, elbow) - camera, eyeStep);
+        const auto split = animation::findJoint(skeleton, side ? "DEF-forearm.L.001" : "DEF-forearm.R.001");
+        step(cuff, unit(animation::transformDirection(pose.joints[split.value()], {1, 0, 0})), cuffStep);
+        step(thumb, hand(point("DEF-thumb.03") - wrist), digitStep);
+        step(middle, hand(point("DEF-f_middle.03") - wrist), digitStep);
+        const auto bind = skeleton.joints[joint("DEF-upper_arm")].bindLocal.translation;
+        expect(std::abs(bind.lengthSquared() - clavicle.lengthSquared()) < .00001F,
+               "carrying the rifle rotates the clavicle without stretching it");
+        const float cosine = pose_detail::dot(unit(wrist - elbow), unit(point("DEF-f_middle.01") - wrist));
+        expect(std::isfinite(cosine), "the wrist and middle knuckle have a defined bend");
+        wristBend = std::max(wristBend, std::acos(std::clamp(cosine, -1.F, 1.F)) * 57.29578F);
+    }
+
+    void verify(RifleRoute route, bool support) const {
+        const bool released = support && route == RifleRoute::Traversal;
+        expect(clavicleStep < .025F, "a stride change cannot pull the shoulder back to bind pose");
+        expect(upperStep < (released ? .12F : .10F) && eyeStep < (released ? .12F : .10F),
+               "the elbow follows the chest and hand without a one-tick snap");
+        expect(wristBend < 85.F && cuffStep < (released ? 1.12F : .50F),
+               "the palm cannot fold back or flip the split sleeve");
+        expect(digitStep < (released ? .045F : .006F), "thumb and fingers open progressively from the grip");
+        std::cout << "iris_arm route=" << static_cast<int>(route) << " support=" << support
+                  << " clavicle_m=" << clavicleStep << " chest_elbow_m=" << upperStep << " eye_elbow_m=" << eyeStep
+                  << " wrist_deg=" << wristBend << " cuff_chord=" << cuffStep << " digit_m=" << digitStep << '\n';
+    }
+};
+
 // Match the opening of --m4-handling-check and --a1-handling-check.
 // Brake repeats the same approach, then lets go without aiming.
 PlayerInputCommand handlingInput(unsigned tick, RifleRoute route) {
@@ -975,6 +1028,12 @@ struct RifleDrawTrace {
         if (tick == 85) expect(p.animation.sprintCarryAlpha < .001F, "the carry has finished");
 
         if (p.weapon.adsAlpha < .999F || (tick >= 86 && !fired)) return;
+        checkSight(tick, scene, active, fired);
+    }
+
+    void checkSight(unsigned tick, const nemisis::dev::DevRangeRenderSceneDesc& scene,
+                    const nemisis::dev::FirstPersonPresentation& active, bool fired) {
+        const auto& p = scene.player;
         const auto* asset = scene.meshCatalog ? scene.meshCatalog->findByAssetId(active.weaponAssetId) : nullptr;
         if (!asset || !asset->meshData) {
             expect(false, "handling capture uses the imported weapon");
@@ -1013,6 +1072,43 @@ struct RifleDrawTrace {
 };
 
 
+void checkIrisPoleFallback(const PlayerSkeletalAnimator& animator, const PlayerHandTargets& targets) {
+    auto skeleton = animator.skeleton();
+    auto pose = *animator.globalPose();
+    PlayerHandConstraintRig rig;
+    if (!buildPlayerHandConstraintRig(skeleton, rig) || !targets.elbowPolesModel) {
+        expect(false, "Iris has two fitted poles");
+        return;
+    }
+    auto& arm = skeleton.joints[rig.arms[0].shoulder];
+    const auto parent = arm.parent;
+    auto& clavicle = skeleton.joints[parent];
+    const auto chest = clavicle.parent;
+    const auto fit = [&] { return pose_detail::fittedElbows(skeleton, pose, rig, targets, {}, 0.F); };
+    clavicle.name = "other";
+    const auto generic = fit();
+    if (!generic) {
+        expect(false, "an alternate hierarchy can use the general elbow plane");
+        return;
+    }
+    expect(distance((*generic)[0], (*targets.elbowPolesModel)[0]) > .01F, "Iris uses the chest-relative pole");
+    const auto fallsBack = [&] {
+        const auto result = fit();
+        return result && distance((*result)[0], (*generic)[0]) < .00001F;
+    };
+    clavicle.name = "ORG-shoulder.R";
+    arm.parent = -1;
+    expect(fallsBack(), "an absent clavicle falls back to the general pole");
+    arm.parent = static_cast<int>(skeleton.joints.size());
+    expect(fallsBack(), "an invalid clavicle index cannot be dereferenced");
+    arm.parent = parent;
+    clavicle.parent = static_cast<int>(skeleton.joints.size());
+    expect(fallsBack(), "an invalid chest index cannot be dereferenced");
+    clavicle.parent = chest;
+    pose.joints[chest].values.fill(0.F);
+    expect(fallsBack(), "a degenerate chest frame cannot rotate the trigger pole");
+}
+
 void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets::GltfMeshData& arms,
                       const assets::GltfMeshData* body, RifleRoute route) {
     using namespace nemisis;
@@ -1044,10 +1140,11 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
     const bool traversal = route == RifleRoute::Traversal;
     RifleDrawTrace draw;
     ArmContinuity continuity;
+    std::array<IrisArmTrace, 2> iris;
     const bool exchange = route == RifleRoute::WalkingExchange;
     const bool trackArms = exchange || route == RifleRoute::InterruptedAim;
     if (!traversal) motion.position = {9.5F, 0.F, -19.F};
-    const unsigned duration = traversal ? 300U : exchange ? 270U : 98U;
+    const unsigned duration = traversal ? 300U : exchange ? 270U : route == RifleRoute::InterruptedAim ? 120U : 98U;
     for (unsigned tick = 0; tick < duration; ++tick) {
         const auto cmd = traversal ? dev::traversalCheckInput(tick, motion, p.view, camera, state)
                                    : handlingInput(tick, route);
@@ -1086,14 +1183,15 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
             .movementTech = motion.tech, .weapon = p.weapon, .speed01 = cam.speed01, .cameraRollDegrees = cam.rollDegrees,
             .fixedDeltaSeconds = dt, .hasWallRunContact = motion.hasWallRunContact, .adsHeld = cmd.adsHeld,
             .sprintHeld = cmd.sprintHeld, .tacticalSprintHeld = cmd.tacticalSprintHeld, .crouchHeld = motion.crouched,
-            .facingForward = view.horizontalForward, .facingRight = view.horizontalRight, .weaponFired = shot.fired});
+            .facingForward = view.horizontalForward, .facingRight = view.horizontalRight, .weaponFired = shot.fired,
+            .landingSpeed = motion.landedThisTick ? motion.lastLandingSpeed : 0.F});
         auto pose = p.animation;
+        animation::Mat4 eye, mount;
         if (body) {
             pose.upperBodyAlpha = 0.F;
             const ProjectRifleAim aim{projectWeaponChestFollowWeight(pose, cam.adsAlpha, cam.view.pitchDegrees),
                 cam.view.pitchDegrees + projectRootWeight(pose) * pose.thirdPersonBodyPitchDegrees,
                 cam.view.yawDegrees - p.view.yawDegrees};
-            animation::Mat4 eye, mount;
             if (!animator.samplePose(pose, dt, aim, PlayerGripPose::RifleSupport) ||
                 !animator.socketTransform("socket_fps_eye", eye) || !animator.socketTransform("socket_rifle_ready", mount)) {
                 expect(false, "Project samples the animated eye and rifle mount");
@@ -1132,11 +1230,29 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
         targets.projectSupportRelease = active.projectSupportRelease;
         applyTraversalContacts(targets, pose, p.weapon, wall);
         animator.fitElbowPolesToHands(targets);
+        if (body && traversal && tick == 0) checkIrisPoleFallback(animator, targets);
         if (!animator.skinPose(&targets, SkinningOutput::JointPalettes)) {
             expect(false, "the route solves both hand targets");
             return;
         }
         const auto& contacts = animator.stats().handConstraints;
+        if (body) {
+            animation::Mat4 solvedEye, solvedMount;
+            expect(animator.socketTransform("socket_fps_eye", solvedEye) && near(eye, solvedEye) &&
+                   animator.socketTransform("socket_rifle_ready", solvedMount) && near(mount, solvedMount),
+                   "the final arm solve preserves the sampled camera and rifle mount");
+            if (route == RifleRoute::InterruptedAim && tick + 1 == duration) {
+                expect(p.weapon.adsAlpha > .999F && pose.fireAlpha < .001F,
+                       "interrupted ADS returns to a steady aim after the shot");
+                draw.checkSight(tick, scene, active, false);
+            }
+            const bool cut = tick == 0 || (traversal && (tick == 150 || tick == 225));
+            for (std::size_t side = 0; side < iris.size(); ++side) {
+                expect(contacts.reached[side] && contacts.residualMeters[side] <= .00101F &&
+                       contacts.orientationResidualDegrees[side] < .1F, "both Iris palms reach their current targets");
+                iris[side].sample(animator, targets, p.cameraPosition, side, cut);
+            }
+        }
         if (!traversal) {
             expect(contacts.reached[0] && contacts.reached[1] && !contacts.brace &&
                    contacts.residualMeters[0] < .001F && contacts.residualMeters[1] < .001F,
@@ -1169,6 +1285,10 @@ void testRifleCapture(nemisis::dev::DevRangeRenderSceneDesc scene, const assets:
             dev::recordTraversalCheck(withoutRightWall, p.animation, contacts, cam.rollDegrees, tick,
                                       tick < 225 ? wall : std::nullopt, triggerGap);
         }
+    }
+    if (body) {
+        iris[0].verify(route, false);
+        iris[1].verify(route, true);
     }
     if (!traversal) {
         if (trackArms) continuity.verify(body != nullptr, exchange);
@@ -1314,10 +1434,10 @@ void checkIrisResolvedLanding(const assets::GltfMeshData& arms, const assets::Gl
     world.primitives.push_back({"deck", dev::GreyboxPrimitiveKind::Floor, {0, -.5F, 0}, {3, .5F, 3}, {}, true});
     const auto collision = dev::buildGreyboxPhysicsWorld(world);
     const movement::MovementSystem motor;
-    std::array<float, 2> peaks{};
+    std::array<float, 2> peaks{}, shoulderLoads{};
     for (int route = 0; route < 3; ++route) {
-        PlayerSkeletalAnimator animator;
-        if (!animator.initialize(arms, &body)) {
+        PlayerSkeletalAnimator animator, unloaded;
+        if (!animator.initialize(arms, &body) || !unloaded.initialize(arms, &body)) {
             expect(false, "Iris resolves the weighted arms as part of the full operator");
             return;
         }
@@ -1330,6 +1450,7 @@ void checkIrisResolvedLanding(const assets::GltfMeshData& arms, const assets::Gl
         auto& p = scene.player;
         p.adsAlpha = p.weapon.adsAlpha = route == 2 ? 1.F : 0.F;
         float maxGrip = 0.F, maxSight = 0.F, peak = 0.F, measuredSpeed = 0.F;
+        float shoulderLoad = 0.F;
         int contacts = 0;
         for (int tick = 0; tick < 25; ++tick) {
             const auto sweep = movement::stepFacilityMotor(motion, motor, world, collision, {}, {0, 0, 1}, dt);
@@ -1374,6 +1495,28 @@ void checkIrisResolvedLanding(const assets::GltfMeshData& arms, const assets::Gl
                 return;
             }
             expect(near(eye, solvedEye), "landing grip IK leaves the sampled eye unchanged");
+            // Ground snapping can resolve on tick zero. Compare with the
+            // same clip and aim sampled without the impulse, even then.
+            auto reference = p.animation;
+            reference.landAlpha = 0.F;
+            if (!unloaded.samplePose(reference, dt, aim, PlayerGripPose::RifleSupport) ||
+                !unloaded.skinPose(nullptr, SkinningOutput::JointPalettes)) {
+                expect(false, "sample an unloaded shoulder on the same timeline");
+                return;
+            }
+            if (p.animation.landAlpha > 0.F || motion.landedThisTick) {
+                const auto clavicle = [](const PlayerSkeletalAnimator& sample) {
+                    const auto bone = [&](std::string_view name) -> const animation::Mat4& {
+                        return sample.globalPose()->joints[animation::findJoint(sample.skeleton(), name).value()];
+                    };
+                    const auto toChest = pose_detail::InverseBasis::from(bone("ORG-spine.003")).value();
+                    return toChest(animation::matrixTranslation(bone("DEF-upper_arm.R")) -
+                                   animation::matrixTranslation(bone("ORG-shoulder.R")));
+                };
+                const float load = distance(clavicle(animator), clavicle(unloaded));
+                if (motion.landedThisTick) expect(load > .0001F, "the trigger shoulder responds on the contact tick");
+                shoulderLoad = std::max(shoulderLoad, load);
+            }
             const auto& result = animator.stats().handConstraints;
             expect(result.applied() && result.reached[0] && result.reached[1],
                    "the landing pose solves both grips, including the first frame after contact");
@@ -1381,16 +1524,68 @@ void checkIrisResolvedLanding(const assets::GltfMeshData& arms, const assets::Gl
             const auto sightPosition = animation::transformPoint(held.weaponWorld, sight->worldPosition);
             maxSight = std::max(maxSight, distance(sightPosition, p.cameraPosition + math::Vec3{0, 0, .14F}));
         }
-        if (route < 2) peaks[route] = peak;
+        if (route < 2) {
+            peaks[route] = peak;
+            shoulderLoads[route] = shoulderLoad;
+        }
         expect(contacts == 1 && measuredSpeed > 0.F && std::isfinite(peak),
                "each real fall contributes exactly one measured impact");
         expect(maxGrip <= .00101F && (route != 2 || maxSight < .001F),
                "both palms and the ADS sight retain their authored alignment during load transfer");
         std::cout << "IRIS_CONTACT route=" << route << " speed_mps=" << measuredSpeed << " compression=" << peak
-                  << " grip_m=" << maxGrip << " sight_m=" << maxSight << '\n';
+                  << " grip_m=" << maxGrip << " sight_m=" << maxSight << " shoulder_m=" << shoulderLoad << '\n';
     }
     expect(peaks[1] > 2.F * peaks[0] && peaks[0] > .05F,
            "the fast landing loads the body more than the soft catch");
+    expect(shoulderLoads[1] > 2.F * shoulderLoads[0] && shoulderLoads[0] > .0001F && shoulderLoads[1] < .01F,
+           "the trigger shoulder takes more load over the hard landing");
+}
+
+void checkIrisArmedIdle(assets::GltfMeshData arms, assets::GltfMeshData body) {
+    // Both endpoints in the current idle cook are identical. Give two tracks
+    // distinct end keys in memory so freezing them at key zero is observable.
+    for (auto* mesh : {&arms, &body}) {
+        auto data = std::make_shared<assets::GltfAnimationData>(*mesh->animationData);
+        for (auto& clip : data->animations) {
+            if (clip.name != "Project M4 Armed Idle") continue;
+            for (auto& track : clip.channels) {
+                if (track.rotationKeyframes.size() < 2) continue;
+                const auto node = std::ranges::find(data->nodes, track.targetNodeIndex, &assets::GltfNodeData::nodeIndex);
+                if (node == data->nodes.end() || (node->name != "DEF-thumb.01.L" && node->name != "DEF-f_index.01.R"))
+                    continue;
+                auto& q = track.rotationKeyframes.back().value;
+                q = animation::multiply(q, {0.09983342F, 0, 0, 0.99500417F});
+            }
+        }
+        mesh->animationData = std::move(data);
+    }
+    PlayerSkeletalAnimator animator;
+    if (!animator.initialize(arms, &body)) {
+        expect(false, "Iris imports the matching animated idle curves");
+        return;
+    }
+    const auto direction = [&](std::string_view name) {
+        const auto id = animation::findJoint(animator.skeleton(), name).value();
+        const auto& joints = animator.globalPose()->joints;
+        const auto parent = pose_detail::InverseBasis::from(joints[animator.skeleton().joints[id].parent]).value();
+        return parent(animation::transformDirection(joints[id], {0, 1, 0}));
+    };
+    for (const auto* digit : {"DEF-thumb.01.L", "DEF-f_index.01.R"}) {
+        const auto start = direction(digit);
+        if (!animator.samplePose({}, .25F)) {
+            expect(false, "sample an authored idle interval");
+            return;
+        }
+        const auto animated = direction(digit);
+        if (!animator.skinPose(nullptr, SkinningOutput::JointPalettes) ||
+            !animator.samplePose({}, 0.F, {}, PlayerGripPose::RifleSupport)) {
+            expect(false, "compare the same idle time with the rifle shoulder layer");
+            return;
+        }
+        expect(distance(start, animated) > .01F && distance(animated, direction(digit)) < .00001F,
+               "the shoulder layer preserves the authored thumb and index curves");
+        expect(animator.skinPose(nullptr, SkinningOutput::JointPalettes), "publish the idle comparison");
+    }
 }
 
 void testIrisTraversal() {
@@ -1422,6 +1617,7 @@ void testIrisTraversal() {
     desc.player.hasCameraRig = desc.player.hasMovementState = desc.player.hasAnimationFrame = true;
     desc.player.activeWeaponId = desc.player.weapon.weaponId = "ar_01";
     desc.player.activeWeaponClass = nemisis::weapons::WeaponClass::AssaultRifle;
+    checkIrisArmedIdle(arms, body);
     testRifleCaptures(desc, arms, &body);
     checkIrisResolvedLanding(arms, body, desc);
     using Clip = CharacterAnimationClip;

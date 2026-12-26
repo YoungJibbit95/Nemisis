@@ -30,6 +30,30 @@ using pose_detail::cross;
 using pose_detail::dot;
 using pose_detail::unit;
 
+// The older walk/run clips key the clavicles in bind pose. At the end of
+// a stride that puts a full shoulder swing into the short fade to armed idle.
+// Carry some of the weight of the rifle throughout the stride. Both ends of
+// the swing come from this operator's own shoulder keys.
+[[nodiscard]] novacore::math::Quat rifleShoulder(
+    const novacore::animation::Joint& joint, novacore::math::Quat idle,
+    novacore::math::Quat sampled, const CharacterAnimationFrame& frame, bool support) {
+    using namespace novacore::animation;
+    const float brace = std::max(frame.wallRunAlpha, frame.slideAlpha);
+    // Let the shoulder lead the magazine reach, then release it slowly while
+    // the support palm closes. Reload alpha alone rises in just eight ticks.
+    const float exchange = std::min({pose_detail::elbowEase(frame.reloadActionTime / .18F),
+                                     pose_detail::elbowEase((1.F - frame.reloadActionTime) / .24F),
+                                     frame.reloadAlpha});
+    const float load = support ? .30F + .49F * brace - .29F * exchange
+        : .30F + .10F * frame.adsAlpha + .14F * brace + .06F * frame.reloadAlpha;
+    auto carry = slerp(joint.bindLocal.rotation, idle, std::clamp(load, 0.F, 1.F));
+    // Turn in the parent's frame. The trigger shoulder takes another 2.75
+    // degrees under a full landing load. Keep the clavicle length unchanged.
+    const float halfAngle = support ? .34F * exchange : -.245F - .024F * landingCompression(frame);
+    carry = multiply({0, 0, std::sin(halfAngle), std::cos(halfAngle)}, carry);
+    return slerp(carry, sampled, .17F);
+}
+
 [[nodiscard]] bool applyProjectRifleAim(
     const novacore::animation::Skeleton& skeleton,
     const novacore::animation::GlobalPose& sampled,
@@ -556,19 +580,25 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         ? animationAsset_.findClip("Project M4 Exchange Grip") : nullptr;
     const auto* gripClip = grip == PlayerGripPose::Sidearm ? sidearmGripClip_ :
         rifleGrip ? armedIdleClip_ : nullptr;
-    if (gripClip != nullptr && (gripClip != activeClip_ || runtime_.transitioning())) {
+    const bool overlayGrip = gripClip != activeClip_ || runtime_.transitioning();
+    if (gripClip != nullptr && (rifleGrip || overlayGrip)) {
         if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
         for (const auto& track : gripClip->tracks) {
             if (rifleGrip) {
+                const auto& joint = animationAsset_.skeleton.joints[track.joint];
+                const auto& name = joint.name;
+                if ((name == "ORG-shoulder.R" || name == "ORG-shoulder.L") && !track.rotation.keys.empty()) {
+                    auto& q = constrainedLocal_.joints[track.joint].rotation;
+                    q = rifleShoulder(joint, track.rotation.keys.front().value, q, frame, name.ends_with(".L"));
+                    continue;
+                }
                 // The exchange clip is a delta from armed idle. The older
                 // walk/run fingers have a different curl and thumb opposition.
                 // Keep both hands on the same base even at the first and last
                 // sample of a moving reload, before adding the support delta.
-                const auto& name = animationAsset_.skeleton.joints[track.joint].name;
                 const bool finger = name.starts_with("DEF-f_") || name.starts_with("DEF-thumb");
-                if (!finger || (!rifleExchange && name.ends_with(".L") && frame.reloadAlpha > 0.F)) {
-                    continue;
-                }
+                const bool freeSupport = !rifleExchange && name.ends_with(".L") && frame.reloadAlpha > 0.F;
+                if (!overlayGrip || !finger || freeSupport) continue;
             }
             if (!track.rotation.keys.empty()) {
                 constrainedLocal_.joints[track.joint].rotation = track.rotation.keys.front().value;

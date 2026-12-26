@@ -860,13 +860,13 @@ void testStudioArmCook(const std::filesystem::path& cook) {
         emit(j.bindLocal);
     }
     file << "0 0 " << std::quoted(source.clips.front().name) << "\n30 0 " << pose.joints.size()+1 << '\n';
+    auto rotated = pose.joints[*hand];
+    rotated.rotation = animation::multiply(rotated.rotation, {0.04997917F, 0, 0, 0.99875026F});
     for (std::size_t i=0;i<pose.joints.size();++i) {
         file << i << " 0 ";
         emit(pose.joints[i]);
         if (i==*hand) {
             file << i << " 15 ";
-            auto rotated=pose.joints[i];
-            rotated.rotation=animation::multiply(rotated.rotation,{0.04997917F,0,0,0.99875026F});
             emit(rotated);
         }
     }
@@ -877,6 +877,27 @@ void testStudioArmCook(const std::filesystem::path& cook) {
         animator.previewStudioTake(0.5F);
         expect(animator.skinPose(nullptr,SkinningOutput::JointPalettes) && animator.globalPose() &&
                animator.globalPose()->joints[*mapped].values!=before,"Studio wrist reaches the shared skinned pose");
+#if defined(NEMISIS_ENABLE_HAND_IK)
+        // Hold both gameplay palm targets and the Studio playhead still.
+        // The wrist key must survive the final solve in the new parent frame.
+        PlayerHandTargets targets;
+        targets.projectRifleGrip = true;
+        if (animator.samplePose({}, .016F, {}, PlayerGripPose::RifleSupport) &&
+            animator.socketTransform("socket_palm_r", targets.rightGripWorld) &&
+            animator.socketTransform("socket_palm_l", targets.leftGripWorld)) {
+            animator.previewStudioTake(0.F);
+            animator.fitElbowPolesToHands(targets);
+            if (animator.skinPose(&targets, SkinningOutput::JointPalettes) && animator.globalPose() &&
+                animator.stats().handConstraints.applied()) {
+                const auto& joints = animator.globalPose()->joints;
+                const auto parent = animator.skeleton().joints[*mapped].parent;
+                const auto expected = animation::multiply(joints[parent], animation::matrixFromTransform(rotated));
+                for (std::size_t i = 0; i < expected.values.size(); ++i)
+                    expect(std::abs(expected.values[i] - joints[*mapped].values[i]) < .00001F,
+                           "the authored Studio wrist wins over the rifle hand solve");
+            } else expect(false, "solve the Studio wrist with both real arms");
+        } else expect(false, "sample rifle hands before the Studio override");
+#endif
     } else expect(false,"sample arm fixture");
     fs::remove(folder/"motion.nct");
     fs::remove(folder);

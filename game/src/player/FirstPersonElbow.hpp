@@ -93,6 +93,32 @@ struct InverseBasis {
     return unit(hand + down * hang + unit(perpendicular(outside, reach)) * (.17F * raised));
 }
 
+// For this cook the right clavicle and the rifle share the chest frame.
+// In that frame an outward, downward and slightly rearward bias lets the
+// elbow stay below the stock even when the grip passes through the reach axis.
+[[nodiscard]] inline std::optional<Vec3> rifleTriggerPole(
+    const novacore::animation::Skeleton& skeleton, const novacore::animation::GlobalPose& pose,
+    novacore::animation::JointIndex shoulder, Vec3 reach, Vec3 palmBack) {
+    using namespace novacore::animation;
+    if (shoulder >= skeleton.joints.size() || skeleton.joints[shoulder].name != "DEF-upper_arm.R")
+        return std::nullopt;
+    const auto parent = skeleton.joints[shoulder].parent;
+    if (parent < 0 || static_cast<std::size_t>(parent) >= skeleton.joints.size() ||
+        skeleton.joints[parent].name != "ORG-shoulder.R") return std::nullopt;
+    const auto chest = skeleton.joints[parent].parent;
+    if (chest < 0 || static_cast<std::size_t>(chest) >= skeleton.joints.size() ||
+        static_cast<std::size_t>(chest) >= pose.joints.size() ||
+        skeleton.joints[chest].name != "ORG-spine.003") return std::nullopt;
+    const auto& frame = pose.joints[chest];
+    const auto x = unit(transformDirection(frame, {1, 0, 0}));
+    const auto y = unit(transformDirection(frame, {0, 1, 0}));
+    const auto z = unit(transformDirection(frame, {0, 0, 1}));
+    if (!(dot(cross(x, y), z) > .99F)) return std::nullopt;
+    const auto pole = unit(perpendicular(palmBack - x * .40F - y * .68F - z * .32F, reach));
+    if (!isFinite(pole) || pole.lengthSquared() < .9F) return std::nullopt;
+    return pole;
+}
+
 [[nodiscard]] inline std::optional<std::array<Vec3, 2>> fittedElbows(
     const novacore::animation::Skeleton& skeleton, const novacore::animation::GlobalPose& pose,
     const PlayerHandConstraintRig& rig, const PlayerHandTargets& targets,
@@ -123,7 +149,9 @@ struct InverseBasis {
         const auto reach = unit(grip + inArms(wrist - matrixTranslation(palm)) - position(arm.shoulder));
         if (reach.lengthSquared() < .9F || palmBack.lengthSquared() < .9F) return std::nullopt;
         const auto outside = side ? span * -1.F : span;
-        auto pole = elbowPlane(reach, outside, palmBack, targets.projectRifleGrip, side == 1);
+        const auto trigger = targets.projectRifleGrip && side == 0
+            ? rifleTriggerPole(skeleton, pose, arm.shoulder, reach, palmBack) : std::nullopt;
+        auto pole = trigger ? *trigger : elbowPlane(reach, outside, palmBack, targets.projectRifleGrip, side == 1);
         if (pole.lengthSquared() < .9F) pole = unit(perpendicular(outside, reach));
         if (!isFinite(pole) || pole.lengthSquared() < .9F) return std::nullopt;
         poles[side] = previous ? limitSwivel(pole, reach, (*previous)[side], outside, dt) : pole;
