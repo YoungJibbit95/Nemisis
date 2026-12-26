@@ -4,7 +4,6 @@
 #include "surfaces/TraversalResponse.hpp"
 
 #include <algorithm>
-
 #include <cmath>
 
 namespace nemisis::movement {
@@ -19,10 +18,10 @@ namespace {
 [[nodiscard]] bool shouldDisableGroundSnapForJumpArc(
     const movement::PlayerMovementState& state,
     const player::PlayerInputCommand& command) {
+    // A buffered press while falling is not an upward impulse. The sweep
+    // still needs its skin clearance to confirm contact on this very tick.
     return state.velocity.y > 0.05F ||
-        command.jumpPressed ||
-        command.doubleJumpPressed ||
-        state.mode == movement::MovementMode::WallRunning;
+        ((command.jumpPressed || command.doubleJumpPressed) && state.velocity.y >= 0.0F);
 }
 
 [[nodiscard]] bool acceptsStableGroundContact(
@@ -35,7 +34,7 @@ namespace {
     if (state.mode == movement::MovementMode::Mantling) {
         return false;
     }
-    if ((command.jumpPressed || command.doubleJumpPressed) && state.velocity.y > -0.25F) {
+    if ((command.jumpPressed || command.doubleJumpPressed) && state.velocity.y >= 0.0F) {
         return false;
     }
     return state.velocity.y <= 0.08F;
@@ -93,15 +92,23 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
     const bool wasSliding = state.mode == MovementMode::Sliding;
     const bool wasRunning = state.mode == MovementMode::WallRunning;
     const bool wasMantling = state.mode == MovementMode::Mantling;
-    const float tickSeconds = std::clamp(dt, 0.F, 1.F / 30.F);
+    const bool wasAirborne = state.mode == MovementMode::Airborne;
+    const bool wasInFlight = wasAirborne || wasRunning;
+    const float previousGroundedTime = state.groundedTimeSeconds;
+    const float tickSeconds = std::clamp(dt, 0.0F, 1.0F / 30.0F);
 
     if (state.crouched && !movementCommand.crouchHeld &&
         state.mode != movement::MovementMode::Sliding &&
         !dev::canStandFromCrouch(collisionWorld, previousMovementPosition, state.crouchFraction)) {
         movementCommand.crouchHeld = true;
     }
+    // Defer touchdowns to the sweep even on the implicit floor. Otherwise
+    // the analytic floor can spend a jump before the actual contact is known.
     state = motor.simulateForSweep(state, movementCommand,
-        dt, viewForward, !world.authored);
+        dt, viewForward, !world.authored && !wasInFlight);
+    const bool airborneDash = wasAirborne && state.mode == MovementMode::Dashing;
+    const bool sweepingInFlight = state.mode == MovementMode::Airborne ||
+        state.mode == MovementMode::WallRunning || airborneDash;
     dev::GreyboxCollisionQuery collisionQuery{};
     collisionQuery.position = state.position;
     collisionQuery.previousPosition = previousMovementPosition;
@@ -116,10 +123,15 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
     collisionQuery.enableGroundSnap =
         state.mode != movement::MovementMode::Mantling &&
         !shouldDisableGroundSnapForJumpArc(state, movementCommand);
+    if (sweepingInFlight) {
+        // A sweep stops just short of impact. Close that small clearance
+        // on descent, but reserve step-sized ground following for walking.
+        collisionQuery.snapDownDistance = 2.0F * novacore::physics::CharacterSweepQuery{}.skinWidth;
+    }
     collisionQuery.enableStepUp =
         state.mode == movement::MovementMode::Grounded ||
         state.mode == movement::MovementMode::Sliding ||
-        state.mode == movement::MovementMode::Dashing;
+        (state.mode == movement::MovementMode::Dashing && !airborneDash);
     collisionSample = wasMantling ? sweepMantleTick(world, collisionWorld, collisionQuery) :
         dev::resolveGreyboxPlayerCollision(world, collisionWorld, collisionQuery);
     state.position = collisionSample.position;
@@ -158,12 +170,12 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
         state.mode == movement::MovementMode::Mantling &&
         state.mantleTimeRemaining > 0.0F;
     const bool stableGroundContact = acceptsStableGroundContact(state, movementCommand, collisionSample);
-    // The swept controller can acquire support before the analytic floor.
-    // Sample downward speed while it still contains this tick's gravity.
-    if (stableGroundContact && state.mode == MovementMode::Airborne &&
-        state.velocity.y < 0.0F && state.jumpBufferRemaining <= 0.0F) {
-        recordLandingImpact(state, -state.velocity.y, motor.tuning());
-    }
+    // Preserve impact before clipping. Resolve the jump only after any
+    // simultaneous wall contact has removed blocked horizontal velocity.
+    // A fast descent can reach the ground before the wall probe detaches.
+    // Capture that transition here, before resolving the contact frame.
+    const bool touchingDown = wasInFlight && sweepingInFlight && stableGroundContact && state.velocity.y < 0.0F;
+    const float impactSpeed = -state.velocity.y;
     if (!activeMantleInterpolation) {
         const auto contact = locomotion::wallContact(
             state, collisionWorld, collisionSample, motor.tuning(), collisionQuery.height);
@@ -175,15 +187,24 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
     }
     if (!activeMantleInterpolation) {
         locomotion::clipTraversalVelocity(state, collisionSample, wasRunning);
+        if (touchingDown) {
+            state.lastHorizontalSpeed = std::hypot(state.velocity.x, state.velocity.z);
+        }
     }
     if (stableGroundContact && state.velocity.y < 0.0F && !activeMantleInterpolation) {
         state.velocity.y = 0.0F;
     }
-    if (stableGroundContact && !wallRunning && !activeMantleInterpolation) {
+    const bool relaunched = touchingDown && tryBufferedLandingJump(state, motor.tuning(), tickSeconds);
+    if (stableGroundContact && !relaunched && !wallRunning && !activeMantleInterpolation) {
+        if (touchingDown) {
+            recordLandingImpact(state, impactSpeed, motor.tuning());
+            state.doubleJumpBufferRemaining = 0.0F;
+        }
         state.groundJumpAvailable = true;
         state.hasDoubleJump = true;
         state.coyoteTimeRemaining = motor.tuning().coyoteTimeSeconds;
         state.airborneTimeSeconds = 0.0F;
+        state.groundedTimeSeconds = touchingDown ? tickSeconds : previousGroundedTime + tickSeconds;
         if (canReceiveGroundCollision(state.mode) &&
             (state.mode != movement::MovementMode::Mantling ||
                 state.mantleTimeRemaining <= 0.0F)) {

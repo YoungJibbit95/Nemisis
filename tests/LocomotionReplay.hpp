@@ -199,6 +199,82 @@ inline bool slideSurface(float side) {
     return close(m.velocity.z, expected) && close(m.lastHorizontalSpeed, expected);
 }
 
+inline bool angledImpact(Mode mode, float side) {
+    using namespace novacore::physics;
+    const movement::MovementSystem motor;
+    const auto world = deck(0);
+    auto physics = dev::buildGreyboxPhysicsWorld(world);
+    // Keep this barrier too short for a wall run. Hit it diagonally with
+    // either a grounded sprint or an airborne player below the attach height.
+    physics.addStaticCollider({"angle", SurfaceKind::Wall, {0,.5F,0}, {.1F,.5F,8}, true,
+                               RampDirection::None, 0.F, {}, 45.F * side});
+    State m;
+    m.mode = mode;
+    m.position = {0, mode == Mode::Airborne ? .2F : 0.F, -.8F};
+    m.velocity.z = motor.tuning().sprintSpeed;
+    player::PlayerInputCommand cmd;
+    cmd.move.y = 1.F;
+    cmd.sprintHeld = true;
+    for (unsigned tick = 0; tick < 3; ++tick) {
+        const auto free = motor.simulate(m, cmd, step, {0,0,1}, false);
+        const auto hit = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        if (hit.sweepPrimitiveId != "angle") continue;
+        const float tangent = free.velocity.z * .5F;
+        return m.mode == mode && close(m.velocity.x * side, tangent) && close(m.velocity.z, tangent) &&
+            close(m.lastHorizontalSpeed, std::hypot(m.velocity.x, m.velocity.z));
+    }
+    return false;
+}
+
+inline bool sprintOverStep(float y) {
+    const movement::MovementSystem motor;
+    auto world = deck(y);
+    world.primitives.push_back({"curb", Kind::Cover, {0, y + .14F, 2}, {2,.14F,1}, {}, true});
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    State m;
+    m.position.y = y;
+    m.velocity.z = motor.tuning().sprintSpeed;
+    player::PlayerInputCommand cmd;
+    cmd.move.y = 1.F;
+    cmd.sprintHeld = true;
+    unsigned steps = 0;
+    for (unsigned tick = 0; tick < 35; ++tick) {
+        const auto oldY = m.position.y;
+        const auto hit = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+        if (!hit.grounded || m.landedThisTick || m.mode != Mode::Grounded ||
+            !close(m.lastHorizontalSpeed, motor.tuning().sprintSpeed)) return false;
+        if (hit.stepped) {
+            if (hit.groundPrimitiveId != "curb" || !close(m.position.y - oldY, .28F)) return false;
+            ++steps;
+        }
+    }
+    return steps == 1 && close(m.position.y, y) && close(m.groundedTimeSeconds, 35 * step);
+}
+
+inline bool wallToDeck(float y) {
+    const movement::MovementSystem motor;
+    const auto world = deck(y);
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    State m;
+    m.mode = Mode::Airborne;
+    m.position.y = y + .37F;
+    m.velocity = {0, -24.F, 7.F};
+    player::PlayerInputCommand cmd;
+    cmd.move.y = 1.F;
+    // A fast descent can cross the entire wall clearance in one sweep.
+    m = motor.applyWallRunContact(m, cmd, {true,{1,0,0},{0,0,1},.37F}, step);
+    if (m.mode != Mode::WallRunning) return false;
+    cmd.slidePressed = true;
+    const float impact = -m.velocity.y - motor.tuning().wallRunVerticalAcceleration * step;
+    const auto hit = movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+    if (!hit.grounded || !hit.sweepHit || !m.landedThisTick || !close(m.lastLandingSpeed, impact) ||
+        m.mode != Mode::Sliding || m.hasWallRunContact || m.tech.gravityInvertersActive ||
+        !close(m.position.y, y) || m.velocity.y != 0.F || !close(m.groundedTimeSeconds, step)) return false;
+    const float entry = m.lastHorizontalSpeed;
+    movement::stepFacilityMotor(m, motor, world, physics, cmd, {0,0,1}, step);
+    return !m.landedThisTick && m.mode == Mode::Sliding && m.lastHorizontalSpeed < entry;
+}
+
 inline bool slideEdges() {
     using namespace novacore::physics;
     const movement::MovementSystem motor;
@@ -357,7 +433,13 @@ inline bool run() {
     const auto check = [&](bool result, const char* name) {
         if (!result) { std::cerr << "FAIL locomotion: " << name << '\n'; ok = false; }
     };
+    for (float y : {0.F, 12.F, -8.F}) {
+        check(wallToDeck(y), "wall impact to buffered slide");
+        check(sprintOverStep(y), "one step signal across a raised support");
+    }
     for (float side : {-1.F, 1.F}) {
+        check(angledImpact(Mode::Grounded, side), "sprint keeps speed along a rotated wall");
+        check(angledImpact(Mode::Airborne, side), "airborne player keeps speed along a rotated wall");
         for (float y : {0.F, 12.F, -8.F}) {
             check(facade(y, side, false), "house seam, relative clearance and launch");
             check(facade(y, side, true), "blocking perpendicular wall");

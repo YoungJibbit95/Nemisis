@@ -24,6 +24,8 @@ void throwHoloStep(PlayerMovementState& state, novacore::math::Vec3 facing) {
 
 void cancelHoloStep(PlayerMovementState& state) {
     state.holoStep.active = false;
+    // Do not publish a throw cue for a release cancelled in the same tick.
+    state.tech.doubleJumpPlatformThrown = false;
     state.tech.energyPlatformInFlight = false;
     state.tech.energyPlatformSeconds = 0.0F;
 }
@@ -62,6 +64,8 @@ void resolveHoloStep(PlayerMovementState& state, novacore::math::Vec3 previousFe
             state.tech.energyPlatformSeconds = kEnergyPlatformCueSeconds;
             state.tech.energyPlatformInFlight = false;
             step.active = false;
+            // A successful lift spends the shared jump edge exactly once.
+            state.jumpBufferRemaining = 0.0F;
             state.velocity.y = tuning.doubleJumpImpulse;
         } else {
             cancelHoloStep(state);
