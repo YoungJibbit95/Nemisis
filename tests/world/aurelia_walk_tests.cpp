@@ -220,6 +220,28 @@ void checkVisualClearance(const GreyboxWorld& world, const WalkSurvey& survey) {
     std::cout << survey.lanes.size() << " level segments, " << tested << " GLB triangle tests\n";
 }
 
+// The controller scans every static collider for every substep. Keep its exact
+// ordering and all heights, but reject distant scenery once per straight leg.
+// The 2 m margin covers drift, a step, capsule radius and the wall probe.
+PhysicsWorld corridor(const PhysicsWorld& source, Vec3 a, Vec3 b) {
+    PhysicsWorld local;
+    local.setBounds(source.boundsHalfExtents());
+    local.setImplicitBoundaryCollision(source.implicitBoundaryCollision());
+    constexpr float margin = 2.F;
+    const float left = std::min(a.x,b.x)-margin, right = std::max(a.x,b.x)+margin;
+    const float nearZ = std::min(a.z,b.z)-margin, farZ = std::max(a.z,b.z)+margin;
+    for (const auto& box : source.staticColliders()) {
+        const auto h = box.halfExtents;
+        // The horizontal half-diagonal encloses any upright rotation.
+        const float radius = box.yawDegrees == 0.F ? 0.F : std::hypot(h.x,h.z);
+        const float x = std::max(radius,h.x), z = std::max(radius,h.z);
+        if (box.center.x+x < left || box.center.x-x > right ||
+            box.center.z+z < nearZ || box.center.z-z > farZ) continue;
+        local.addStaticCollider(box);
+    }
+    return local;
+}
+
 // Advance the standing capsule horizontally. Height must come entirely from
 // the game sweep, including the turn between flights and the descent.
 void walk(const GreyboxWorld& world, WalkSurvey& survey, const std::string& id,
@@ -230,12 +252,13 @@ void walk(const GreyboxWorld& world, WalkSurvey& survey, const std::string& id,
     delta.y = 0;
     const int steps = std::max(1, static_cast<int>(std::ceil(novacore::math::length(delta) / 0.125F)));
     const auto step = delta * (1.0F / static_cast<float>(steps));
+    const auto physics = corridor(survey.physics, feet, target);
     for (int i = 0; i < steps; ++i) {
         GreyboxCollisionQuery query{};
         query.previousPosition = feet;
         query.position = feet + step;
         query.useSweep = true;
-        const auto result = resolveGreyboxPlayerCollision(world, survey.physics, query);
+        const auto result = resolveGreyboxPlayerCollision(world, physics, query);
         if (!result.grounded || result.ceilingHit ||
             std::abs(result.position.y - feet.y) > query.maxStepHeight + 0.005F) {
             throw std::runtime_error(id + " lost clearance/support at " + location(feet) +
