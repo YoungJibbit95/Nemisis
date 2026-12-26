@@ -77,12 +77,25 @@ def main():
     if sys.argv[1:] == ["--install"]:
         print(install())
         return 0
+    legacy = "--legacy" in sys.argv[1:]
+    if legacy:
+        sys.argv.remove("--legacy")
     from local_match import Rules, parse_args, run_command
     opts = parse_args()
     if opts.action != "menu":
         return run_command(opts)
     bots = opts.bots if opts.bots is not None else 2 * opts.team - 1
     defaults = Rules(opts.map, opts.mode, opts.team, bots, opts.score, opts.seconds)
+    if not legacy:
+        # Keep command-line actions on the established backend. The desktop
+        # manager retains the original app as an explicit navigation action.
+        from launch_nemisis import main as launch_manager
+        os.environ["NEMISIS_MANAGER"] = "1"
+        os.environ["NEMISIS_MATCH_DEFAULTS"] = json.dumps(vars(defaults))
+        os.environ["NEMISIS_BOT_DIFFICULTY"] = opts.bot_difficulty
+        if opts.bin:
+            os.environ["NEMISIS_MATCH_BIN"] = str(opts.bin.expanduser().resolve())
+        return launch_manager()
     executable = install()
     env = os.environ.copy()
     for key in ("ELECTRON_RUN_AS_NODE", "ELECTRON_NO_SANDBOX", "NODE_OPTIONS"):
