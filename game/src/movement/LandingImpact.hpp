@@ -6,6 +6,31 @@
 
 namespace nemisis::movement {
 
+// Both support paths have already integrated this tick's displacement.
+// Relaunch at the resolved feet, without a second gravity or steering step.
+[[nodiscard]] inline bool tryBufferedLandingJump(
+    PlayerMovementState& state, const MovementTuning& tuning, float dt) {
+    if (state.jumpBufferRemaining <= 0.0F ||
+        state.mode == MovementMode::Mantling || state.mode == MovementMode::WallRunning) {
+        return false;
+    }
+    state.velocity.y = tuning.jumpVelocity;
+    state.groundJumpAvailable = false;
+    state.hasDoubleJump = true;
+    state.coyoteTimeRemaining = 0.0F;
+    state.jumpBufferRemaining = 0.0F;
+    state.doubleJumpBufferRemaining = 0.0F;
+    state.mantleTimeRemaining = 0.0F;
+    state.wallRunTimeRemaining = 0.0F;
+    state.wallRunContactGraceRemaining = 0.0F;
+    state.hasWallRunContact = false;
+    stopGravityBoots(state.tech);
+    state.mode = MovementMode::Airborne;
+    state.groundedTimeSeconds = 0.0F;
+    state.airborneTimeSeconds = dt;
+    return true;
+}
+
 inline void recordLandingImpact(PlayerMovementState& state, float impactSpeed, const MovementTuning& tuning) {
     state.landedThisTick = true;
     state.lastLandingSpeed = impactSpeed;

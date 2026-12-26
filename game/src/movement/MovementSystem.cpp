@@ -195,6 +195,11 @@ PlayerMovementState MovementSystem::simulateForSweep(
                 input.magnitude,
                 tuning_,
                 fixedDeltaSeconds);
+            // A new wish direction can be below its projected speed limit on
+            // every tick. Let it steer carried momentum without turning that
+            // projection error into extra speed on alternating strafes.
+            state.velocity = clampHorizontalSpeed(
+                state.velocity, std::max(currentHorizontalSpeed, tuning_.airMaxSpeed));
         }
         const float drag = std::clamp(1.0F - (tuning_.airDrag * fixedDeltaSeconds), 0.0F, 1.0F);
         state.velocity.x *= drag;
@@ -212,6 +217,9 @@ PlayerMovementState MovementSystem::simulateForSweep(
         accelerateWallRun(state, tuning_, fixedDeltaSeconds);
     }
 
+    // Starting a dash in free fall does not restore expired coyote support.
+    const bool canUseGroundJump = state.groundJumpAvailable &&
+        (isGroundedLike(state.mode) || state.coyoteTimeRemaining > 0.0F);
     if (command.dashPressed &&
         state.dashCooldownRemaining <= 0.0F &&
         state.mode != MovementMode::Sliding &&
@@ -229,11 +237,10 @@ PlayerMovementState MovementSystem::simulateForSweep(
         state.velocity = state.velocity + (impulseDirection * tuning_.dashImpulse);
         state.dashCooldownRemaining = tuning_.dashCooldownSeconds;
         state.dashTimeRemaining = tuning_.dashDurationSeconds;
+        state.groundJumpAvailable = canUseGroundJump;
         state.mode = MovementMode::Dashing;
     }
 
-    const bool canUseGroundJump = state.groundJumpAvailable &&
-        (isGroundedLike(state.mode) || state.coyoteTimeRemaining > 0.0F);
     const bool canUseAirJump = state.mode == MovementMode::Airborne &&
         state.hasDoubleJump &&
         state.airborneTimeSeconds >= tuning_.doubleJumpMinAirborneSeconds &&
@@ -257,11 +264,18 @@ PlayerMovementState MovementSystem::simulateForSweep(
         throwHoloStep(state, facing);
         state.hasDoubleJump = false;
         state.groundJumpAvailable = false;
-        state.jumpBufferRemaining = 0.0F;
+        // Space/A requests both actions. A descending throw reserves the air
+        // charge but has not lifted the player yet. Let the original ground
+        // edge age normally until the boots or real support win the race.
+        if (state.velocity.y > 0.0F) state.jumpBufferRemaining = 0.0F;
         state.doubleJumpBufferRemaining = 0.0F;
     } else if (bufferedJump && canUseGroundJump) {
         state.velocity.y = tuning_.jumpVelocity;
-        if (state.mode == MovementMode::Sliding) {
+        if (startedSlide) {
+            // Both edges are immediate. An exit boost requires a slide
+            // carried from a previous tick, not this tick's entry impulse.
+            state.slideTimeRemaining = 0.0F;
+        } else if (state.mode == MovementMode::Sliding) {
             boostSlideJump(state, input, tuning_);
         }
         state.jumpBufferRemaining = 0.0F;
@@ -288,26 +302,8 @@ PlayerMovementState MovementSystem::simulateForSweep(
     advanceHoloStep(state, tuning_, fixedDeltaSeconds, legacyFloor);
 
     if (legacyFloor && state.position.y <= 0.0F) {
-        const bool consumeBufferedLandingJump =
-            state.jumpBufferRemaining > 0.0F &&
-            state.mode != MovementMode::Mantling &&
-            state.mode != MovementMode::WallRunning;
         state.position.y = 0.0F;
-        if (consumeBufferedLandingJump) {
-            state.velocity.y = tuning_.jumpVelocity;
-            state.groundJumpAvailable = false;
-            state.hasDoubleJump = true;
-            state.coyoteTimeRemaining = 0.0F;
-            state.jumpBufferRemaining = 0.0F;
-            state.doubleJumpBufferRemaining = 0.0F;
-            state.mantleTimeRemaining = 0.0F;
-            state.wallRunTimeRemaining = 0.0F;
-            state.wallRunContactGraceRemaining = 0.0F;
-            stopGravityBoots(state.tech);
-            state.mode = MovementMode::Airborne;
-            state.groundedTimeSeconds = 0.0F;
-            state.airborneTimeSeconds = fixedDeltaSeconds;
-        } else {
+        if (!tryBufferedLandingJump(state, tuning_, fixedDeltaSeconds)) {
             if (wasAirborneBeforeIntegration) {
                 recordLandingImpact(state, impactSpeed, tuning_);
             }

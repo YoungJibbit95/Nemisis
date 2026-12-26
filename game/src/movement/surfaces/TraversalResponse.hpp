@@ -72,12 +72,12 @@ inline void applySlideSupport(PlayerMovementState& state, const dev::GreyboxColl
     if (hit.onRamp) applySlideGravity(state.velocity, hit.groundNormal, tuning, dt);
 }
 
-// A blocked diagonal slide must retain the along-wall component. Reuse
-// the same swept-contact and second-plane policy as supported ramps.
+// Rotated proxies can correct both world axes on a single wall hit.
+// Clip against the measured planes in every stance to keep the tangent.
 inline void clipTraversalVelocity(PlayerMovementState& state, const dev::GreyboxCollisionResult& hit,
                                   bool wasRunning) {
     const bool running = state.mode == MovementMode::WallRunning;
-    if (hit.blocked && (state.mode == MovementMode::Sliding || wasRunning || running)) {
+    if (hit.blocked && (hit.sweepHit || state.mode == MovementMode::Sliding || wasRunning || running)) {
         if (hit.ceilingHit && state.velocity.y > 0.F) state.velocity.y = 0.F;
         state.velocity = dev::detail::clipRampWalls(state.velocity, hit);
     } else {

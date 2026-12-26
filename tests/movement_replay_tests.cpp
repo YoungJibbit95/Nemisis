@@ -8,6 +8,7 @@
 #include "novacore/core/FixedStep.hpp"
 #include "novacore/physics/CharacterController.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -285,6 +286,68 @@ void testLandingConsumesBufferedJumpImmediately() {
     expect(jumped.velocity.y > movement.tuning().jumpVelocity - 0.05F, "same-tick buffered launch applies full jump velocity");
     expect(jumped.jumpBufferRemaining <= 0.0001F, "same-tick buffered launch consumes jump buffer");
     expect(jumped.hasDoubleJump, "same-tick buffered launch refreshes air jump");
+}
+
+void testSharedJumpOnDescent() {
+    using namespace nemisis;
+    using movement::MovementMode;
+    constexpr float dt = 1.0F / 60.0F;
+    const movement::MovementSystem motor;
+    player::PlayerInputCommand press{};
+    press.jumpPressed = press.doubleJumpPressed = press.jumpHeld = true;
+    player::PlayerInputCommand held{};
+    held.jumpHeld = true;
+    movement::PlayerMovementState start{};
+    start.mode = MovementMode::Airborne;
+    start.groundJumpAvailable = false;
+    start.airborneTimeSeconds = 0.3F;
+    start.velocity = {3, -3, 0};
+    start.position.y = 0.12F;
+
+    // The platform needs four ticks, the floor only three. Space/A shares
+    // the two bindings. Holding it after the first edge cannot add a jump.
+    auto state = motor.simulate(start, press, dt);
+    expect(state.holoStep.active && !state.hasDoubleJump && state.jumpBufferRemaining > 0.0F,
+        "a descending throw reserves its charge and keeps the unspent ground edge");
+    state = motor.simulate(state, held, dt);
+    expect(state.holoStep.active && state.velocity.y < 0 && state.position.y > 0,
+        "no impulse is granted before support");
+    state = motor.simulate(state, held, dt);
+    expect(state.mode == MovementMode::Airborne && !state.landedThisTick &&
+           state.position.y == 0 && state.velocity.y == motor.tuning().jumpVelocity &&
+           state.hasDoubleJump && !state.groundJumpAvailable && !state.holoStep.active &&
+           !state.tech.energyPlatformInFlight && state.tech.energyPlatformSeconds == 0 &&
+           state.jumpBufferRemaining == 0 && state.doubleJumpBufferRemaining == 0,
+        "real support wins once and clears the pending throw without a false landing pulse");
+    unsigned pulses = 0;
+    for (int tick = 0; tick < 50; ++tick) {
+        state = motor.simulate(state, held, dt);
+        if (state.landedThisTick) ++pulses;
+        expect(!state.tech.doubleJumpPlatformThrown, "holding jump cannot throw again");
+    }
+    expect(pulses == 1 && state.mode == MovementMode::Grounded, "a held edge cannot repeat on the next landing");
+
+    start.position.y = 0.02F;
+    const auto immediate = motor.simulate(start, press, dt);
+    expect(immediate.velocity.y == motor.tuning().jumpVelocity && !immediate.tech.doubleJumpPlatformThrown,
+        "a cancelled same-tick platform is not shown as a throw");
+    start.position.y = 2.0F;
+    state = motor.simulate(start, press, dt);
+    for (int i = 0; i < 3; ++i) state = motor.simulate(state, held, dt);
+    expect(state.velocity.y == motor.tuning().doubleJumpImpulse && !state.hasDoubleJump &&
+           state.jumpBufferRemaining == 0 && !state.holoStep.active && state.tech.energyPlatformSeconds > 0,
+        "unobstructed platform lift spends the edge instead of saving a second launch");
+
+    // Walking off a ledge can leave the ability flag set after coyote time.
+    start.groundJumpAvailable = true;
+    start.hasDoubleJump = false;
+    press.dashPressed = true;
+    state = motor.simulate(start, press, dt);
+    expect(state.velocity.y < 0 && state.jumpBufferRemaining > 0 && state.dashCooldownRemaining > 0,
+        "a dash in free fall cannot turn an expired coyote jump into ground support");
+    state = motor.simulate(state, held, dt);
+    expect(state.velocity.y < 0 && !state.groundJumpAvailable,
+        "the buffered edge cannot take a ground jump on the second airborne dash tick either");
 }
 
 void testDashDirectionAndDisplacement() {
@@ -774,6 +837,83 @@ void testAirControlPreservesMomentumReplay() {
            "air control remains inside validation speed envelope");
 }
 
+void testSimultaneousSlideJump() {
+    using namespace nemisis::movement;
+    const MovementSystem motor;
+    const auto& tuning = motor.tuning();
+    constexpr float dt = 1.F / 60.F;
+    PlayerMovementState state;
+    state.velocity.z = tuning.walkSpeed;
+    nemisis::player::PlayerInputCommand command;
+    command.jumpPressed = command.slidePressed = true;
+    state = motor.simulate(state, command, dt);
+    expect(state.mode == MovementMode::Airborne && state.velocity.y > 0.F &&
+        state.slideTimeRemaining == 0.F && state.slideCooldownRemaining > 0.F,
+        "simultaneous slide and jump launch immediately and spend the slide");
+    const float entry = tuning.walkSpeed + tuning.slideImpulse;
+    expectNear(state.lastHorizontalSpeed, entry, .0001F, "one tick cannot award both slide entry and exit boosts");
+    expectNear(state.position.z, entry * dt, .0001F, "one slide impulse drives takeoff displacement");
+    for (unsigned tick = 0; tick < 12; ++tick) {
+        const float previous = state.lastHorizontalSpeed;
+        state = motor.simulate(state, command, dt);
+        expect(state.lastHorizontalSpeed <= previous, "repeated edges cannot stack air slide impulses");
+    }
+}
+
+void testAirSteeringBudget() {
+    using namespace nemisis::movement;
+    MovementTuning tuning;
+    tuning.airDrag = 0.F;
+    MovementSystem motor(tuning);
+    constexpr float dt = 1.F / 60.F;
+    for (const float speed : {tuning.airMaxSpeed, tuning.slideMaxSpeed}) {
+        PlayerMovementState state{};
+        state.mode = MovementMode::Airborne;
+        state.position.y = 100.F;
+        state.velocity.z = speed;
+        state.groundJumpAvailable = state.hasDoubleJump = false;
+        nemisis::player::PlayerInputCommand command;
+        // Alternating oblique inputs used to add forward speed on both halves
+        // of a turn, even when already carrying a full slide jump.
+        float peak = speed;
+        for (int tick = 0; tick < 60; ++tick) {
+            command.move = {tick % 2 == 0 ? 1.F : -1.F, .3F};
+            const auto before = state.position;
+            state = motor.simulate(state, command, dt);
+            if (tick == 0) expect(state.velocity.x > .2F, "air steering acts in the current tick");
+            peak = std::max(peak, state.lastHorizontalSpeed);
+            expectNear((state.position.z - before.z) / dt, state.velocity.z, .0001F,
+                       "air movement spends only the resolved velocity");
+        }
+        expectNear(peak, speed, .0002F, "changing air direction cannot pump speed past the carried budget");
+        expectNear(state.lastHorizontalSpeed, speed, .0002F, "steering preserves faster inherited momentum");
+    }
+}
+
+void testBriefWallContactTakeoff() {
+    using namespace nemisis::movement;
+    const MovementSystem motor;
+    const auto& tuning = motor.tuning();
+    constexpr float dt = 1.F / 60.F;
+    for (const float side : {-1.F, 1.F}) {
+        PlayerMovementState state;
+        state.mode = MovementMode::Airborne;
+        state.position.y = 2.F;
+        state.velocity.z = tuning.wallRunEntryMinSpeed * side;
+        const WallRunContact panel{true, {1,0,0}, {0,0,1}};
+        state = motor.applyWallRunContact(state, {}, panel, dt);
+        const float earned = state.velocity.z * side + tuning.wallRunAcceleration * dt;
+        nemisis::player::PlayerInputCommand jump;
+        jump.jumpPressed = true;
+        state = motor.simulate(state, jump, dt);
+        expectNear(state.velocity.z * side, earned, .0001F, "quick wall jump carries only earned tangent speed");
+        expectNear(state.velocity.x, tuning.wallJumpImpulse, .0001F, "quick wall jump retains authored normal impulse");
+        state = motor.applyWallRunContact(state, jump, panel, dt);
+        expect(state.mode == MovementMode::Airborne && !state.hasWallRunContact,
+               "same contact cannot reapply a wall impulse");
+    }
+}
+
 void testLandingAndBufferedSlideTransitionReplay() {
     nemisis::movement::MovementSystem movement;
     nemisis::movement::PlayerMovementState hardLanding{};
@@ -927,6 +1067,7 @@ int main() {
     testCoyoteJumpReplay();
     testJumpBufferReplay();
     testLandingConsumesBufferedJumpImmediately();
+    testSharedJumpOnDescent();
     testDashDirectionAndDisplacement();
     testDashCooldownReplay();
     testSlideDurationAndSlideJumpReplay();
@@ -939,6 +1080,9 @@ int main() {
     testMantleCandidateReplay();
     testCrouchTransitionReplay();
     testAirControlPreservesMomentumReplay();
+    testSimultaneousSlideJump();
+    testAirSteeringBudget();
+    testBriefWallContactTakeoff();
     testLandingAndBufferedSlideTransitionReplay();
     testWallRunTransitionDoesNotRetriggerReplay();
     testIdenticalCommandReplayIsStable();

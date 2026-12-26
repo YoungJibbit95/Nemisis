@@ -30,13 +30,14 @@ inline void expireWallRun(PlayerMovementState& state, const MovementTuning& tuni
 }
 
 inline void jumpFromWall(PlayerMovementState& state, const MovementTuning& tuning) {
-    // Preserve the established takeoff at ordinary speed and retain the same
-    // fraction of faster tangential motion. Never turn normal speed into boost.
+    // A brief contact cannot award the speed of a fully accelerated run.
+    // Keep the usual takeoff once that much tangential motion is available.
     const auto tangent = state.wallRunTangent;
     const float along = std::clamp(dotHorizontal(state.velocity, tangent),
-        tuning.wallRunSpeed, tuning.wallRunMaxSpeed);
+        0.F, tuning.wallRunMaxSpeed);
+    const float carried = std::min(along, .74F * std::max(along, tuning.wallRunSpeed));
     state.velocity =
-        (tangent * (along * 0.74F)) +
+        (tangent * carried) +
         (normalizedOrZero(state.wallRunNormal) * tuning.wallJumpImpulse) +
         novacore::math::Vec3{0.F, tuning.doubleJumpImpulse, 0.F};
     detachWallRun(state, tuning.wallRunDetachCooldownSeconds);
