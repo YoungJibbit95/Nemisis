@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Nemisis - LocalMatch Server Manager" type="CMakeRunConfiguration" factoryName="Application"
+                 PROJECT_NAME="Nemisis" CONFIG_NAME="playtest-vulkan" TARGET_NAME="nemisis_desktop"
+                 RUN_TARGET_PROJECT_NAME="Nemisis" RUN_TARGET_NAME="nemisis_desktop"
+                 WORKING_DIR="file://$PROJECT_DIR$" PROGRAM_PARAMS="--manager">
+    <method v="2">
+      <option name="com.jetbrains.cidr.execution.CidrBuildBeforeRunTaskProvider$BuildBeforeRunTask" enabled="true" />
+    </method>
+  </configuration>
+</component>

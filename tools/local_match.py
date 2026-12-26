@@ -192,9 +192,11 @@ class LocalMatch:
             start_new_session=os.name != "nt",
         )
 
-    def start(self, rules, port=0, executable=None):
+    def start(self, rules, port=0, executable=None, difficulty="normal"):
         if not 0 <= port <= 65535:
             raise ValueError("Choose a UDP port from 0 to 65535.")
+        if difficulty not in {"easy", "normal", "hard"}:
+            raise ValueError("Choose easy, normal or hard bot difficulty.")
         if port and any(row.port == port for row in self.listings()):
             raise RuntimeError(f"A server is already listed on port {port}.")
         if executable is None:
@@ -204,9 +206,12 @@ class LocalMatch:
         record = f"{rules.map_id},{rules.mode},{rules.team},{rules.score},{rules.seconds}"
         with tempfile.NamedTemporaryFile(dir=logs, prefix="server-", suffix=".log", delete=False) as out:
             log = Path(out.name)
-            host = self.spawn(executable, [
+            arguments = [
                 "--bind=127.0.0.1", f"--match-server={port}", f"--round={record}", f"--match-bots={rules.bots}",
-            ], out)
+            ]
+            if difficulty != "normal":
+                arguments.append(f"--bot-difficulty={difficulty}")
+            host = self.spawn(executable, arguments, out)
         ready = False
         try:
             end = time.monotonic() + (40 if rules.map_id == "aurelia" else 10)
@@ -257,9 +262,10 @@ class LocalMatch:
             executable, = self.binaries("nemisis_game")
         return self.spawn(executable, arguments)
 
-    def host_and_play(self, rules, port=0):
+    def host_and_play(self, rules, port=0, difficulty="normal"):
         server, game = self.binaries("nemisis_match_server", "nemisis_game")
-        row = self.start(rules, port, server)
+        row = self.start(rules, port, server) if difficulty == "normal" else self.start(
+            rules, port, server, difficulty=difficulty)
         try:
             self.play(row, game)
         except (RuntimeError, OSError) as exc:
@@ -323,6 +329,8 @@ def parse_args():
     parser.add_argument("-Mode", "--mode", default="duel", type=str.lower, choices=MODES)
     parser.add_argument("-Team", "--team", default=1, type=int)
     parser.add_argument("-Bots", "--bots", type=int)
+    parser.add_argument("-BotDifficulty", "--bot-difficulty", default="normal", type=str.lower,
+                        choices=("easy", "normal", "hard"))
     parser.add_argument("-Score", "--score", default=10, type=int)
     parser.add_argument("-Seconds", "--seconds", default=180, type=int)
     parser.add_argument("-Port", "--port", type=int, metavar="0..65535")
@@ -355,7 +363,9 @@ def run_command(opts):
         else:
             rules = Rules(opts.map, opts.mode, opts.team, bots, opts.score, opts.seconds)
             launch = service.host_and_play if opts.action == "host" else service.start
-            row = launch(rules, opts.port if opts.port is not None else 27015)
+            port = opts.port if opts.port is not None else 27015
+            row = launch(rules, port) if opts.bot_difficulty == "normal" else launch(
+                rules, port, difficulty=opts.bot_difficulty)
             print(f"ONLINE 127.0.0.1:{row.port}  {rules.map_id} {rules.mode}  {rules.bots} bots")
     except (OSError, ValueError, RuntimeError, ImportError) as exc:
         print(f"Local Match: {exc}", file=sys.stderr)

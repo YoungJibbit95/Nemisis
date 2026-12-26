@@ -64,6 +64,14 @@ endforeach()
 set_tests_properties(nemisis_aurelia_match_tests nemisis_match_bot_spawn_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
+if(WIN32 AND NEMISIS_LATEST_DEV_PROFILE AND Python3_Interpreter_FOUND)
+    add_executable(nemisis_desktop tools/desktop_main.cpp)
+    target_compile_definitions(nemisis_desktop PRIVATE NEMISIS_PYTHON=L"${Python3_EXECUTABLE}")
+    add_dependencies(nemisis_desktop nemisis_game nemisis_match_server)
+    nemisis_copy_mingw_runtime(nemisis_desktop)
+    add_test(NAME nemisis_desktop_paths COMMAND nemisis_desktop --check)
+    set_tests_properties(nemisis_desktop_paths PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
 add_executable(nemisis_movement_trace
     tools/movement_trace.cpp
     game/src/movement/MovementConfig.cpp

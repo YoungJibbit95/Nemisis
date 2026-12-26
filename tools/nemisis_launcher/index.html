@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'">
+<title>Nemisis Launcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<aside>
+  <div class="brand">
+    <svg viewBox="0 0 52 46" aria-hidden="true">
+      <path fill="currentColor" d="M0 39 10 5h10l13 19L39 5h11L40 39H30L17 20l-6 19z"/>
+      <path fill="#ffb382" d="M23 5h11l-3 11zM27 39H16l3-11z"/>
+    </svg>
+    <div>NEMISIS<small>LAUNCHER</small></div>
+  </div>
+  <nav aria-label="Hauptnavigation">
+    <button class="nav" data-view="home"><b aria-hidden="true"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12 13 3l10 9M6 10v12h14V10M10 22v-7h6v7"/></svg></b><span>Startseite</span></button>
+    <button class="nav" data-view="servers"><b aria-hidden="true"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><circle cx="13" cy="13" r="10"/><ellipse cx="13" cy="13" rx="4.5" ry="10"/><path d="M4 10h18M4 16h18"/></svg></b><span>Serverliste</span></button>
+    <button class="nav" data-view="server"><b aria-hidden="true"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h20v7H3zM3 15h20v7H3zM7 7.5h2M7 18.5h2M14 7.5h5M14 18.5h5"/></svg></b><span>Server hosten</span></button>
+
+    <div class="planet" aria-hidden="true">
+      <svg viewBox="0 0 250 210" fill="none">
+        <defs>
+          <linearGradient id="sphere" x1="0" x2="0.7" y1="0" y2="1">
+            <stop stop-color="#ffcca0"/><stop offset=".23" stop-color="#e785ad"/>
+            <stop offset=".6" stop-color="#81459c"/><stop offset="1" stop-color="#29214b"/>
+          </linearGradient>
+          <clipPath id="globe"><circle cx="109" cy="104" r="60"/></clipPath>
+        </defs>
+        <g transform="rotate(-23 109 104)">
+          <ellipse cx="109" cy="104" rx="160" ry="39" stroke="#847ab4" stroke-dasharray="3 8"/>
+          <ellipse cx="109" cy="104" rx="133" ry="23" stroke="#56d7e4"/>
+          <ellipse cx="109" cy="104" rx="114" ry="18" stroke="#9e89e9" stroke-width="5"/>
+          <circle cx="109" cy="104" r="60" fill="url(#sphere)"/>
+          <g clip-path="url(#globe)" stroke="#ffcbc8" opacity=".27">
+            <path d="M46 59q55 23 125 2M42 67q55 23 138 2M34 83q60 22 145 6M39 132q60 22 143 1" stroke-width="4"/>
+            <path d="M46 65q55 23 125 2M42 76q55 23 138 2M34 90q60 22 145 6M39 138q60 22 143 1"/>
+          </g>
+          <path d="M-24 104a133 23 0 0 0 266 0" stroke="#83e9f2"/>
+          <path d="M-5 104a114 18 0 0 0 228 0" stroke="#d6b7ef" stroke-width="5"/>
+          <circle cx="217" cy="127" r="8" fill="#70e7dc"/>
+          <circle cx="58" cy="33" r="4" fill="#eba582"/>
+        </g>
+        <path d="m195 16 2 7 8 2-8 2-2 7-2-7-8-2 8-2zm-159 44 2 6 6 2-6 1-2 7-2-7-6-1 6-2zm128 106 2 9 10 2-10 2-2 9-2-9-9-2 9-2z" fill="#ecddff"/>
+      </svg>
+    </div>
+    <button class="nav" data-view="account"><b aria-hidden="true"></b><span>Account<small>Lokales Profil</small></span></button>
+
+  </nav>
+</aside>
+<main>
+<header>
+  <h1 id="title">Startseite</h1>
+  <button id="installation" class="quiet">Installation &amp; Updates</button>
+</header>
+<div id="notice" role="status" aria-live="polite"></div>
+<section id="home" class="view">
+  <div class="hero" data-scene="hangar">
+    <div class="hero-copy">
+      <h2>NEMISIS</h2>
+      <div class="actions">
+        <button id="play" class="primary play">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2v20l16-10Z"/></svg>
+          Spiel starten
+        </button>
+        <button data-go="servers" class="hero-secondary">Serverliste <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div class="scene-gallery" role="group" aria-label="Hintergrund auswählen">
+      <div class="scene-heading">Hintergrund</div>
+      <button class="scene-choice selected" data-scene="hangar" aria-pressed="true">Hangar</button>
+      <button class="scene-choice" data-scene="nysa" aria-pressed="false">Nysa-3</button>
+      <button class="scene-choice" data-scene="aurelia" aria-pressed="false">Aurelia</button>
+    </div>
+  </div>
+</section>
+<section id="servers" class="view" hidden><div class="sectionhead"><div><h2>Server hinzufügen</h2><p>Adressen werden nur auf diesem Gerät gespeichert.</p></div>
+</div><form id="add">
+<label>Name <input id="name" maxlength="60" placeholder="Freunde"></label>
+<label>IPv4 und Port <input id="address" required placeholder="192.168.1.20:27015" autocomplete="off"></label>
+<button class="primary">Server hinzufügen</button></form><div id="saved" class="serverlist"></div>
+</section>
+<section id="server" class="view" hidden><div class="sectionhead"><div><h2>Match konfigurieren</h2><p>Der Server läuft, solange dieses Fenster geöffnet ist.</p></div>
+<button id="legacy" class="quiet">Klassisches Local Match</button></div>
+<form id="setup"><div class="grid">
+<label>Karte<select id="map"><option value="outer-facility">Outer Facility</option><option value="dev-range">Dev Range</option><option value="helion">Helion</option><option value="nysa">Nysa-3</option><option value="aurelia">Aurelia</option></select></label>
+<label>Modus<select id="mode"><option value="duel">Duel</option><option value="tdm">Team Deathmatch</option></select></label>
+<label>Spieler pro Team<select id="team"></select></label>
+<label>Bots<input id="bots" type="number" min="0" max="1" value="1" required></label>
+<label>Schwierigkeit<select id="difficulty"><option value="easy">Leicht</option><option value="normal" selected>Normal</option><option value="hard">Schwer</option></select></label>
+<label>Punktelimit<input id="score" type="number" min="1" max="10000" value="10" required></label>
+<label>Zeitlimit in Sekunden<input id="seconds" type="number" min="1" max="3600" value="180" required></label>
+<label>UDP-Port (0 = automatisch)<input id="port" type="number" min="0" max="65535" value="0" required></label>
+<label class="wide">Netzwerkschnittstelle<select id="bind"></select><small>127.0.0.1 ist nur auf diesem Rechner erreichbar. Wähle eine konkrete Netzwerkadresse für Freunde im selben Netz.</small></label></div>
+<div class="actions">
+<button id="start" class="primary">Server starten</button>
+<button id="stop" type="button" disabled>Server stoppen</button></div>
+</form><div class="statusbox"><span class="eyebrow">SERVERSTATUS</span><strong id="server-message">Kein verwalteter Server läuft.</strong><div class="copyrow">
+<label>Adresse <input id="online-address" readonly></label>
+<button id="copy" disabled>Adresse kopieren</button>
+<button id="test" disabled>Beitreten</button></div>
+</div>
+</section>
+
+<section id="install" class="view" hidden><div class="sectionhead"><div><h2>Willkommen bei Nemisis</h2><p>Wähle ein vorhandenes Spiel oder installiere eine veröffentlichte Version.</p></div>
+</div><div class="install-art" aria-label="Hangar"></div>
+<div class="install-panel"><div class="install-line"><div><h3>Installationsort</h3><p id="install-path">Noch kein Installationsort gewählt.</p></div>
+<button id="install-root">Ordner wählen</button></div>
+<div class="install-line"><div><h3>Spielversion</h3><p id="install-version">Noch keine Installation ausgewählt.</p></div>
+<button id="check-release">Nach Updates suchen</button></div>
+<div id="release-status" role="status">Mit „Nach Updates suchen“ fragst du die aktuelle Version bei GitHub ab.</div>
+<progress id="install-progress" max="100" value="0" hidden></progress><div class="actions">
+<button id="install-release" class="primary" disabled>Spiel installieren</button>
+<button id="rollback">Vorherige Version wiederherstellen</button></div>
+</div><div class="existing"><div><h3>Schon installiert?</h3><p>Wähle den Ordner mit nemisis_game.exe.</p></div>
+<button id="folder">Vorhandenes Spiel wählen</button></div>
+<p>Die gewählte Version kann ohne Verbindung gestartet werden. Schließe das Spiel vor einem Update oder einer Wiederherstellung.</p>
+</section>
+
+<section id="account" class="view" hidden><div class="placeholder"><div class="portrait" aria-hidden="true"></div>
+<h3>Lokales Profil</h3><p>Du kannst ohne Anmeldung spielen. Diese Account-Vorlage speichert und überträgt keine Kontodaten.</p></div>
+</section>
+</main><script src="app.js"></script></body></html>
