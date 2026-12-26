@@ -11,11 +11,12 @@ rem Keep probe arguments untouched. Interactive launches use the optional tail f
 if defined probe goto launch
 if not exist "build\playtest-vulkan\project-fps-candidate\arms_ready.glb" goto launch
 if not exist "build\playtest-vulkan\project-fps-candidate\rifle_ready.glb" goto launch
-"%SystemRoot%\System32\where.exe" /q py.exe || goto launch
+set "studioPy=%SystemRoot%\py.exe"
+if not exist "%studioPy%" set "studioPy=py.exe"
 rem Older Studio versions reject unknown options.
 "%app%" --help | "%SystemRoot%\System32\findstr.exe" /L /C:"--first-person-manifest" >nul
 if errorlevel 1 goto launch
-py -3 -B tools\studio_first_person.py && set "probe=--first-person-manifest build/studio-fpv46/assets.json"
+"%studioPy%" -3 -I -B tools\studio_first_person.py && set "probe=--first-person-manifest build/studio-fpv46/assets.json"
 :launch
 "%app%" --studio-ui --workspace world --project-root . --map configs/maps/aurelia-study.world.json --asset-manifest configs/assets/nemisis_assets.json --game build/playtest-vulkan/nemisis_game.exe --studio-layout build/playtest-vulkan/NovaCore_Aurelia_World_Studio.ini %probe%
 set "result=%errorlevel%"

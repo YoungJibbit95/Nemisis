@@ -1,7 +1,11 @@
 """Keep Nysa Studio, Play Map and both duel roles on the same CLion preset and working tree."""
 import json
+import os
 from pathlib import Path
 import shlex
+import shutil
+import subprocess
+import tempfile
 import unittest
 from xml.etree import ElementTree
 
@@ -74,6 +78,45 @@ class DevelopmentLaunch(unittest.TestCase):
                     self.assertEqual(args[args.index("--game") + 1], f"build/{PRESET}/nemisis_game.exe")
                     self.assertTrue(args[args.index("--studio-layout") + 1].endswith(name + ".ini"))
 
+    def test_first_person_workspace_uses_the_cooked_checkout_rig(self):
+        args = self.config("NovaCore_First_Person_Studio", "nemisis_first_person_dev", "novacore_world_editor")
+        self.assertEqual(args[args.index("--workspace") + 1], "animation")
+        self.assertEqual(args[args.index("--asset-manifest") + 1], "build/studio-fpv46/assets.json")
+        self.assertEqual(args[args.index("--game") + 1], f"build/{PRESET}/nemisis_game.exe")
+        script = (ROOT / "Launch/NovaCore - First Person.cmd").read_text(encoding="utf-8").splitlines()
+        self.assertIn(f'set "app=build/{PRESET}/Novacore-Engine/novacore_world_editor.exe"', script)
+        self.assertIn('if /i "%~1"=="-Probe" set "probe=--studio-probe --studio-smoke"', script)
+        launch = '"%app%" ' + " ".join(args) + " %probe%"
+        prepare = r'"%studioPy%" -3 -I -B tools\studio_first_person.py'
+        self.assertLess(script.index(prepare), script.index(launch))
+        for label in ("Aurelia - Content Browser", "Aurelia - World Studio", "NovaCore - Studio",
+                      "NovaCore - First Person"):
+            text = (ROOT / "Launch" / (label + ".cmd")).read_text(encoding="utf-8")
+            self.assertIn(r'set "studioPy=%SystemRoot%\py.exe"', text)
+            self.assertIn(prepare, text)
+
+    @unittest.skipUnless(os.name == "nt" and (Path(os.getenv("SystemRoot", "")) / "py.exe").is_file(),
+                         "Requires the Windows system Python launcher")
+    def test_long_path_reaches_first_person_preparation_without_opening_a_window(self):
+        # cmd.exe may drop an inherited PATH longer than 8191 characters.
+        with tempfile.TemporaryDirectory(prefix="Studio First Person ") as folder:
+            root = Path(folder)
+            script = Path("Launch/NovaCore - First Person.cmd")
+            (root / "Launch").mkdir()
+            shutil.copyfile(ROOT / script, root / script)
+            for name in ("nemisis_game.exe", "Novacore-Engine/novacore_world_editor.exe"):
+                stub = root / "build" / PRESET / name
+                stub.parent.mkdir(exist_ok=True, parents=True)
+                stub.touch()
+            (root / "tools").mkdir()
+            (root / "tools/studio_first_person.py").write_text(
+                'print("catalog regression fixture")\nraise SystemExit(1)\n', encoding="utf-8")
+            result = subprocess.run([os.environ["ComSpec"], "/d", "/c", "call", script.name, "-Probe"],
+                                    cwd=root / "Launch", env=dict(os.environ, PATH="C:\\unused;" * 920),
+                                    capture_output=True, timeout=30, creationflags=subprocess.CREATE_NO_WINDOW)
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertIn(b"catalog regression fixture", result.stdout)
+
     def test_native_profile(self):
         presets = json.loads((ROOT / "CMakePresets.json").read_bytes())
         release = next(p for p in presets["configurePresets"] if p["name"] == PRESET)
@@ -83,7 +126,7 @@ class DevelopmentLaunch(unittest.TestCase):
         self.assertEqual(options["CMAKE_BUILD_TYPE"], "Release")
         for key in ("NEMISIS_LATEST_DEV_PROFILE", "NOVACORE_BUILD_WORLD_EDITOR",
                     "NOVACORE_EDITOR_IMGUI", "NOVACORE_REQUIRE_EDITOR_NATIVE",
-                    "NOVACORE_ENABLE_SDL3", "NOVACORE_ENABLE_VULKAN"):
+                    "NEMISIS_BUILD_PROJECT_FPS_CANDIDATE", "NOVACORE_ENABLE_SDL3", "NOVACORE_ENABLE_VULKAN"):
             self.assertEqual(options.get(key), "ON", key)
 
     def test_nysa_local_duel(self):

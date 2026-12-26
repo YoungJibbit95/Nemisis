@@ -6,6 +6,12 @@ The optional first argument selects a different saved map. CLion uses the same
 flow with the project as working directory and `--map configs/maps/aurelia-study.world.json`.
 Keep the checkout, maps and personal StudioClips together. Builds do not publish personal takes.
 
+In the Windows `playtest-vulkan` preset, choose **NovaCore Studio - First Person**.
+Its `nemisis_first_person_dev` target builds the game and editor, then prepares the
+animation catalog from that build's rig. After building, **NovaCore - First Person.cmd**
+opens the same editor and catalog. Pass `-Probe` to check a rendered animated rig
+without changing the editor layout. A probe requires a Vulkan device.
+
 1. Open First Person in Studio using the cooked M4 arms. Capture a pose, change
    a joint, set keys and choose **Save as new take** with a fresh name.
 2. With the M4 equipped, the newest compatible `StudioClips/take-*/motion.nct`
