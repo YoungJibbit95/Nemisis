@@ -120,6 +120,46 @@ def blocking(objects):
     ]
 
 
+def table_support(root, basket, table):
+    """Test the actual woven base against a scanned bistro top, in world space."""
+    from verify_giardino import parse_glb
+
+    def triangles(item):
+        pitch, yaw, roll = item["rotationDegrees"]
+        require(not pitch and not roll and min(item["scale"]) > 0, "upright display")
+        sn, cs = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
+        sx, sy, sz = item["scale"]
+        x, y, z = item["position"]
+        doc, views = parse_glb((root / KIT / (item["assetId"] + ".glb")).read_bytes())
+        (primitive,) = doc["meshes"][0]["primitives"]
+        pos = doc["accessors"][primitive["attributes"]["POSITION"]]
+        idx = doc["accessors"][primitive["indices"]]
+        require(idx["componentType"] in (5123, 5125) and pos["componentType"] == 5126, "display encoding")
+        points = [(x+cs*u*sx+sn*w*sz, y+v*sy, z-sn*u*sx+cs*w*sz)
+                  for u, v, w in struct.iter_unpack("<3f", views[pos["bufferView"]])]
+        fmt = "<3H" if idx["componentType"] == 5123 else "<3I"
+        for i, j, k in struct.iter_unpack(fmt, views[idx["bufferView"]]):
+            yield points[i], points[j], points[k]
+
+    def height(p, a, b, c):
+        # Barycentric coordinates in the horizontal projection.
+        dx, dz = p[0]-a[0], p[2]-a[2]
+        bx, bz = b[0]-a[0], b[2]-a[2]
+        cx, cz = c[0]-a[0], c[2]-a[2]
+        area = bx*cz - bz*cx
+        if abs(area) > 1e-10:
+            u, v = (dx*cz-dz*cx)/area, (bx*dz-bz*dx)/area
+            if min(u, v, 1-u-v) >= -1e-6:
+                return a[1] + u*(b[1]-a[1]) + v*(c[1]-a[1])
+        return -math.inf
+
+    base = {p for tri in triangles(basket) for p in tri if p[1] < basket["position"][1]+.002}
+    top = [tri for tri in triangles(table) if max(p[1] for p in tri) >= basket["position"][1]-.005]
+    return bool(base) and all(
+        abs(p[1]-max((height(p, *tri) for tri in top), default=-math.inf)) < .005 for p in base
+    )
+
+
 def verify_world(root, baseline, bounds):
     world = Path("configs/maps/aurelia-study.world.json")
     after = json.loads((root / world).read_bytes())["objects"]
@@ -139,6 +179,7 @@ def verify_world(root, baseline, bounds):
     tables = [
         o for o in after if o["name"] in ("Market stall counter", "Mercato | Vendor")
     ]
+    bistro = [o for o in after if o.get("assetId") == "env_aur_bistro_table"]
     citrus = [o for o in after if o.get("assetId") in IDS]
     require(len(citrus) >= 30, "stand coverage")
     for obj in citrus:
@@ -159,7 +200,10 @@ def verify_world(root, baseline, bounds):
                 abs(u - tx) <= rx and abs(v - tz) <= rz for u, v in corners
             ):
                 seated.append(table)
-        require(len(seated) == 1, f"{obj['id']} needs a single supporting counter")
+        if obj["assetId"] == "env_aur_lemon_basket":
+            seated.extend(t for t in bistro if math.dist((x, z), t["position"][::2]) < 1 and
+                          table_support(root, obj, t))
+        require(len(seated) == 1, f"{obj['id']} needs a single supporting surface")
         require(obj["scale"] == [1, 1, 1] and obj["kind"] == "mesh", obj["id"])
         for obstacle in obstacles:
             if obstacle == seated[0]:
@@ -185,7 +229,7 @@ def verify_world(root, baseline, bounds):
             entry["estimated_bytes"] == (root / entry["cooked"]).stat().st_size,
             entry["id"],
         )
-    print(f"{len(citrus)} citrus props supported by counters")
+    print(f"{len(citrus)} citrus props supported by counters or tables")
 
 
 def verify_citrus(root, baseline=None, *, check_world=True):

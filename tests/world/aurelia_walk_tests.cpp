@@ -527,6 +527,22 @@ void checkParkLanes(const GreyboxWorld& world, WalkSurvey& survey) {
     }
 }
 
+void checkRiva(const GreyboxWorld& world, WalkSurvey& survey) {
+    roundTrip(world, survey, "Serra by the citrus stall", {
+        {-57.6F,0,-14}, {-54.3F,0,-14}, {-50,0,-13}, {-50,0,-7}});
+    roundTrip(world, survey, "Rosa below the clock", {
+        {-57.6F,0,-14}, {-57.6F,0,1.58F}, {-54.5F,0,1.58F}});
+    // At the pergola a planter used to sit on both running shoulders.
+    // The stone lookout branches west just before the bridge stairs.
+    for (const float side : {-1.F, 0.F, 1.F}) {
+        const float x = -80.F + side * 1.38F;
+        const float z = -39.5F + side * .76F;
+        roundTrip(world, survey, "Glicini", {{x,0,-49}, {x,0,-34}});
+        roundTrip(world, survey, "Riva lookout", {
+            {-97,0,-43}, {-97,0,z}, {-100,0,z}, {-100,0,-39.5F}});
+    }
+}
+
 void checkGalleriaStairs(const GreyboxWorld& world, WalkSurvey& survey) {
     // Both flights used to lose support on the way down. Ascend from the
     // street, turn onto the mosaic balcony, then walk the same route back.
@@ -613,6 +629,7 @@ int checkAurelia(const char* root) {
         checkMarketPaths(world, survey);
         checkParkPaths(world, survey);
         checkParkLanes(world, survey);
+        checkRiva(world, survey);
         checkGalleriaStairs(world, survey);
         int houses = 0;
         int storeys = 0;

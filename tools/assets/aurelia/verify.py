@@ -34,6 +34,7 @@ from verify_passeggio import verify_passeggio
 from verify_bosco import verify_bosco
 from verify_erba import verify_erba
 from verify_rione import verify_rione
+from verify_riva import verify_riva
 from verify_sentieri import verify_sentieri
 from verify_market_detail import verify_market_detail
 from verify_palazzo import verify_palazzo
@@ -414,6 +415,7 @@ def main():
     verify_galleria(args.root)
     verify_giardino(args.root)
     verify_lago(args.root)
+    verify_riva(args.root, objects, by_id)
     verify_vetrate(args.root)
     require(
         {"env_aur_lago_acqua", "env_aur_vetrate_libreria"} <= used,
