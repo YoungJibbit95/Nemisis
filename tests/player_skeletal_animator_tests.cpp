@@ -11,6 +11,7 @@
 #include <sstream>
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -120,15 +121,34 @@ void testCookedCharacterImportsAndAnimates() {
     expect(!animator.socketTransform("unavailable_equipment_socket", hand) &&
                animator.jointPalette(PlayerMeshPart::Primary).empty() && !animator.skinnedMesh(),
            "missing equipment leaves the pending frame unpublished");
-    // The equipment stage returns before skinning. The next actor frame can
-    // sample and publish normally once the equipped item has a valid socket.
-    const bool recovered = animator.samplePose(layered, 1.0F / 60.0F) &&
-        animator.socketTransform("socket_hand_r", hand) &&
-        animator.skinPose(nullptr, SkinningOutput::JointPalettes);
-    expect(recovered && animator.stats().sampledFrameCount == sampled + 2 &&
+    {
+        const PlayerSkeletalAnimator::AbortUnskinnedSample nested{animator};
+        expect(!animator.samplePose(layered, 1.0F / 60.0F) && animator.stats().sampledFrameCount == sampled + 1,
+               "a second sample cannot replace the pending pose");
+    }
+    expect(animator.socketTransform("socket_hand_r", hand), "nested scope leaves the first sample available");
+    animator.abortSample();
+    expect(!animator.globalPose() && !animator.skinPose() && !animator.ensureCpuVertices() &&
+               animator.jointPalette(PlayerMeshPart::Primary).empty(),
+           "discarding the pending pose cannot publish stale sockets or mesh data");
+    const auto equip = [&](bool missing, bool invalid) {
+        const PlayerSkeletalAnimator::AbortUnskinnedSample abortOnExit{animator};
+        if (!animator.samplePose(layered, 1.0F / 60.0F)) return false;
+        if (invalid) throw std::runtime_error("invalid equipment marker");
+        if (!animator.socketTransform(missing ? "missing_marker" : "socket_hand_r", hand)) return false;
+        return animator.skinPose(nullptr, SkinningOutput::JointPalettes);
+    };
+    expect(!equip(true, false) && !animator.globalPose(), "early equipment return releases its sample");
+    try {
+        equip(false, true);
+        expect(false, "expected the equipment error after a successful sample");
+    } catch (const std::runtime_error&) {
+        expect(!animator.globalPose() && !animator.skinnedMesh(), "equipment exception releases its sample");
+    }
+    expect(equip(false, false) && animator.stats().sampledFrameCount == sampled + 4 &&
                animator.stats().skinnedFrameCount == committed + 1 &&
                !animator.jointPalette(PlayerMeshPart::Primary).empty() && !animator.skinnedMesh(),
-           "the next sample supersedes the abandoned frame and publishes once");
+           "the next sample after explicit cancellation publishes once");
 }
 
 void testCookedA1ObserverGroundedGait() {
