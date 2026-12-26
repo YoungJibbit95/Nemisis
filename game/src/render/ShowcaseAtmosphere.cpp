@@ -206,10 +206,17 @@ void applyShowcaseAtmosphere(RenderFrameInfo& frame, std::string_view worldId,
     if (worldId == "aurelia-study") {
         const float clock = std::isfinite(seconds) && seconds > 0 ? seconds : 0.0F;
         aureliaAfternoon(frame, objects, clock, effects);
+#if defined(NOVACORE_RENDER_HAS_PLANAR_WATER)
+        // Also allow rain pools on the park paving when the lake is off screen.
+        frame.planarReflectionsEnabled = true;
+#endif
 #if defined(NOVACORE_RENDER_HAS_SURFACE_RIPPLES)
         for (auto& draw : frame.worldMeshes) {
             if (draw.assetId == "env_aur_lago_acqua") {
                 draw.surfaceRippleSeconds = effects ? clock : 0.0F;
+#if defined(NOVACORE_RENDER_HAS_PLANAR_WATER)
+                draw.waterDepthMeters = 0.85F;
+#endif
             }
         }
 #endif
@@ -244,7 +251,13 @@ void applyShowcaseAtmosphere(RenderFrameInfo& frame, std::string_view worldId,
         frame.lighting.sunDirection = {0.19F, 0.29F, 1.0F};
 #if defined(NOVACORE_RENDER_HAS_SURFACE_RIPPLES)
         for (auto& draw : frame.worldMeshes) {
-            if (draw.assetId == "env_thd_pond_water") draw.surfaceRippleSeconds = effects ? seconds : 0.0F;
+            if (draw.assetId == "env_thd_pond_water") {
+                draw.surfaceRippleSeconds = effects ? seconds : 0.0F;
+#if defined(NOVACORE_RENDER_HAS_PLANAR_WATER)
+                frame.planarReflectionsEnabled = true;
+                draw.waterDepthMeters = 0.42F;
+#endif
+            }
         }
 #endif
         return;
