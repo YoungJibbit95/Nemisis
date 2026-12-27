@@ -1,4 +1,6 @@
-// CLion needs a runnable executable target. Dispatch only the two desktop scripts.
+// CLion needs a runnable executable target. Dispatch only known local scripts.
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -6,12 +8,32 @@
 #include <string>
 #include <string_view>
 
+namespace {
+// A practice server belongs to one game session. Even stopping the CLion
+// configuration mid-launch must not strand a listener. The parent owns the
+// only job handle until process exit. Do not pass it on to the children.
+bool supervisePractice() {
+    const auto job = CreateJobObjectW(nullptr, nullptr);
+    if (!job) return false;
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION policy{};
+    policy.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (!SetInformationJobObject(job, JobObjectExtendedLimitInformation, &policy, sizeof(policy)) ||
+        !AssignProcessToJobObject(job, GetCurrentProcess())) {
+        CloseHandle(job);
+        return false;
+    }
+    return true;
+}
+}
+
 int main(int argc, char** argv) {
     constexpr auto launcher = L"tools/launch_nemisis.py";
     constexpr auto manager = L"tools/launch_local_match.py";
     const std::string_view mode = argc > 1 ? argv[1] : "";
-    if (argc > 2 || (!mode.empty() && mode != "--manager" && mode != "--check")) return 2;
-    for (const auto* path : {NEMISIS_PYTHON, launcher, manager, L"tools/nemisis_launcher/index.html"}) {
+    const bool practice = mode == "--practice" || mode == "--practice-check";
+    if (argc > 2 || (!mode.empty() && !practice && mode != "--manager" && mode != "--check")) return 2;
+    const auto script = practice ? L"tools/practice.py" : mode == "--manager" ? manager : launcher;
+    for (const auto* path : {NEMISIS_PYTHON, launcher, manager, script, L"tools/nemisis_launcher/index.html"}) {
         if (!std::filesystem::is_regular_file(path)) {
             std::fwprintf(stderr, L"Missing %ls. Run the desktop profile from the Nemisis project root.\n", path);
             return 1;
@@ -32,7 +54,12 @@ int main(int argc, char** argv) {
         return 0;
     }
     const auto python = std::wstring(L"\"") + NEMISIS_PYTHON + L"\"";
-    const wchar_t* args[]{python.c_str(), L"-Es", L"-B", mode == "--manager" ? manager : launcher, nullptr};
+    if (practice && !supervisePractice()) {
+        std::fputs("Could not supervise the local practice server.\n", stderr);
+        return 1;
+    }
+    const wchar_t* args[]{python.c_str(), L"-Es", L"-B", script,
+                          mode == "--practice-check" ? L"--check" : nullptr, nullptr};
     const auto result = _wspawnv(_P_WAIT, NEMISIS_PYTHON, args);
     if (result == -1) std::perror("Starting desktop tool");
     return result == -1 ? 1 : static_cast<int>(result);

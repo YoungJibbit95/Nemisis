@@ -129,6 +129,14 @@ class DevelopmentLaunch(unittest.TestCase):
                     "NEMISIS_BUILD_PROJECT_FPS_CANDIDATE", "NOVACORE_ENABLE_SDL3", "NOVACORE_ENABLE_VULKAN"):
             self.assertEqual(options.get(key), "ON", key)
 
+    def test_aurelia_practice(self):
+        args = self.config("Nemisis_Aurelia_Practice", "nemisis_desktop", "nemisis_desktop")
+        self.assertEqual(args, ["--practice"])
+        script = (ROOT / "Launch/Aurelia - 2v2.cmd").read_text(encoding="utf-8")
+        self.assertIn('set "mode=--practice"', script)
+        self.assertIn('set "mode=--practice-check"', script)
+        self.assertIn(r'"build\playtest-vulkan\nemisis_desktop.exe" %mode%', script)
+
     def test_nysa_local_duel(self):
         server = self.config("Nemisis_Nysa_3_Duel_Server", "nemisis_server_dev",
                              "nemisis_match_server", singleton=True)
