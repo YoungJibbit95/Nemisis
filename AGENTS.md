@@ -29,6 +29,17 @@ collisions or safety issues promptly and return one consolidated handoff.
 Respect the higher of the owner-specified reserve and the standing reserve,
 including all in-flight work.
 
+Before assigning or revising work, compare the plan with local code, pending
+changes and active assignments. Drop completed or duplicate scope. Each team
+owns one or two substantial features per run, integrated through the actual
+game or editor. Require observable improvement against the baseline. Time,
+line counts and isolated tests cannot establish delivery. Team and
+subagent briefs contain only the technical goal and current behavior, the
+specific gap, owned paths and task-specific constraints, and measurable
+acceptance at the consumer. Leave implementation choices to the assigned specialist.
+Keep standing instructions out of briefs. Research, planning and documentation
+must support a technical decision or implementation check.
+
 For substantive development and review, use Graphify to find the affected
 symbol, callers or impact and linked tests. Query each repository separately
 for shared contracts. In a paired workspace follow the parent directory's
