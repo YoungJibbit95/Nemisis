@@ -36,6 +36,26 @@ class SetupTests(unittest.TestCase):
             "NOVACORE_BUILD_WORLD_EDITOR:BOOL=ON\nNOVACORE_EDITOR_IMGUI:BOOL=ON\n"
             "NOVACORE_REQUIRE_EDITOR_NATIVE:BOOL=ON\nNOVACORE_ENABLE_VULKAN:BOOL=ON\n", encoding="utf-8")
 
+    def test_selected_drive(self):
+        target = self.app.project.parent / "Other drive"
+        app = setup.Installation(self.app.project, target / "Settings", target / "Shortcuts", location=target)
+        app.run("install")
+        self.assertEqual(app.root, target / setup.APP)
+        self.assertFalse(self.app.root.exists())
+        self.assertTrue((app.current / setup.GAME).is_file())
+        self.assertTrue((app.menu / "Aurelia.lnk").is_file())
+        before = set(target.rglob("*"))
+        for nested in (app.root, app.current, app.current / setup.ENGINE, app.menu):
+            with self.subTest(nested=nested), self.assertRaisesRegex(ValueError, "outside an existing"):
+                setup.Installation(app.project, nested / "Settings", nested / "Shortcuts", location=nested).run("install")
+            self.assertEqual(set(target.rglob("*")), before)
+        layout = app.data / "NovaCore Studio.ini"
+        layout.write_bytes(b"personal")
+        app.run("validate")
+        app.run("uninstall")
+        self.assertEqual(layout.read_bytes(), b"personal")
+        self.assertFalse(app.menu.exists())
+
     def test_lifecycle(self):
         app = self.app
         first = app.run("install")
