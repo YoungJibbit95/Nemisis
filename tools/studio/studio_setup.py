@@ -212,10 +212,18 @@ def remove_files(folder, hashes):
 
 
 class Installation:
-    def __init__(self, project, local, programs):
+    def __init__(self, project, local, programs, *, location=None):
+        if location is not None:
+            check(location)
+            for parent in (location, *location.parents):
+                # Never add folders to a managed installation or its exact shortcut inventory.
+                require(not any((parent / slot / RECEIPT).is_file() for slot in ("current", "previous"))
+                        and not (parent / RECEIPT).is_file()
+                        and not (parent.name.casefold() == APP.casefold() and (parent / LINKS[0]).exists()),
+                        f"Choose a parent folder outside an existing Studio installation: {parent}")
         self.project = check(project)
         self.build = project / "build/playtest-vulkan"
-        self.root = check(local / "Programs" / APP)
+        self.root = check((location if location is not None else local / "Programs") / APP)
         self.menu = check(programs / APP)
         self.data = check(local / APP / "Layouts")
         self.current = self.root / "current"
@@ -282,6 +290,7 @@ class Installation:
             require(not self.root.exists() and not self.menu.exists(), "Installation or menu already exists")
             self.root.parent.mkdir(parents=True, exist_ok=True)
             self.data.mkdir(parents=True, exist_ok=True)
+            self.menu.parent.mkdir(parents=True, exist_ok=True)
             menu_stage.mkdir()
             shortcuts(menu_stage, self.project, self.current, self.data, create=True)
             links = inventory(menu_stage, LINKS)
@@ -339,10 +348,17 @@ class Installation:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("inspect", "install", "validate", "update", "rollback", "uninstall"))
+    parser.add_argument("--location", type=Path, default=os.environ.get("NOVACORE_STUDIO_LOCATION") or None,
+                        help="Local parent for Studio, its shortcuts and layouts")
     args = parser.parse_args()
     try:
         require(sys.platform == "win32", "Windows only")
-        app = Installation(Path(__file__).absolute().parents[2], known_folder(0x1c), known_folder(0x02))
+        project = Path(__file__).absolute().parents[2]
+        if args.location is None:
+            app = Installation(project, known_folder(0x1c), known_folder(0x02))
+        else:
+            local = check(args.location)
+            app = Installation(project, local / "Settings", local / "Shortcuts", location=local)
         # Serialize setup commands even if started from separate checkouts.
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel.CreateMutexW.restype = ctypes.c_void_p

@@ -32,3 +32,23 @@ not a prebuilt Mac application. For an alternate build use NEMISIS_GAME.
 For CPU verification run nemisis_player_skeletal_animator_tests. The optional
 `--studio-cook /absolute/build/project-fps-candidate` check requires an empty
 scratch working directory and verifies a wrist edit on the cooked arm/body rig.
+
+## Install Studio on a chosen Windows drive
+
+After building the Release playtest preset, set the parent folder in the
+PowerShell session that runs setup. For example, from the checkout run
+
+```powershell
+$env:NOVACORE_STUDIO_LOCATION = 'F:\Games'
+& '.\Launch\NovaCore - Studio Setup.cmd' install
+& '.\Launch\NovaCore - Studio Setup.cmd' validate
+& '.\Launch\NovaCore - Studio.cmd' -Installed
+```
+
+The editor and playtest game run from the same version under
+`NovaCore Studio\current`. The shortcuts live under `Shortcuts\NovaCore Studio`.
+Keep the checkout, its assets and matching build shaders available. Use the same
+location with `update`, `rollback` or `uninstall`. Personal layouts in
+`Settings\NovaCore Studio\Layouts` survive removal. Omitting the variable
+continues to select the original per-user location. For direct use of
+`tools/studio/studio_setup.py` the equivalent option is `--location F:\Games`.
