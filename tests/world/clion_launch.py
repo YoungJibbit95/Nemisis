@@ -130,7 +130,7 @@ class DevelopmentLaunch(unittest.TestCase):
             self.assertEqual(options.get(key), "ON", key)
 
     def test_nysa_local_duel(self):
-        server = self.config("Nemisis_Nysa_3_Duel_Server", "nemisis_match_server",
+        server = self.config("Nemisis_Nysa_3_Duel_Server", "nemisis_server_dev",
                              "nemisis_match_server", singleton=True)
         client = self.config("Nemisis_Nysa_3_Duel_Client", "nemisis_latest_dev",
                              "nemisis_game", singleton=False)
