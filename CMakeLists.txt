@@ -1006,6 +1006,9 @@ endif()
 
 include(cmake/RmlUi.cmake)
 include(cmake/FacilityMatch.cmake)
+if(NEMISIS_LATEST_DEV_PROFILE AND TARGET nemisis_match_server)
+    add_custom_target(nemisis_server_dev DEPENDS nemisis_match_server)
+endif()
 
 if(Python3_Interpreter_FOUND)
     add_test(NAME nemisis_route_report_tests
