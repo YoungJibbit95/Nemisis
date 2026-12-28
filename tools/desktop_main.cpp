@@ -12,7 +12,7 @@ namespace {
 // A practice server belongs to one game session. Even stopping the CLion
 // configuration mid-launch must not strand a listener. The parent owns the
 // only job handle until process exit. Do not pass it on to the children.
-bool supervisePractice() {
+bool superviseSession() {
     const auto job = CreateJobObjectW(nullptr, nullptr);
     if (!job) return false;
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION policy{};
@@ -31,8 +31,10 @@ int main(int argc, char** argv) {
     constexpr auto manager = L"tools/launch_local_match.py";
     const std::string_view mode = argc > 1 ? argv[1] : "";
     const bool practice = mode == "--practice" || mode == "--practice-check";
-    if (argc > 2 || (!mode.empty() && !practice && mode != "--manager" && mode != "--check")) return 2;
-    const auto script = practice ? L"tools/practice.py" : mode == "--manager" ? manager : launcher;
+    const bool benchmark = mode == "--benchmark" || mode == "--benchmark-check";
+    if (argc > 2 || (!mode.empty() && !practice && !benchmark && mode != "--manager" && mode != "--check")) return 2;
+    const auto script = benchmark ? L"tools/performance/aurelia_benchmark.py" :
+                        practice ? L"tools/practice.py" : mode == "--manager" ? manager : launcher;
     for (const auto* path : {NEMISIS_PYTHON, launcher, manager, script, L"tools/nemisis_launcher/index.html"}) {
         if (!std::filesystem::is_regular_file(path)) {
             std::fwprintf(stderr, L"Missing %ls. Run the desktop profile from the Nemisis project root.\n", path);
@@ -54,12 +56,12 @@ int main(int argc, char** argv) {
         return 0;
     }
     const auto python = std::wstring(L"\"") + NEMISIS_PYTHON + L"\"";
-    if (practice && !supervisePractice()) {
+    if ((practice || benchmark) && !superviseSession()) {
         std::fputs("Could not supervise the local practice server.\n", stderr);
         return 1;
     }
     const wchar_t* args[]{python.c_str(), L"-Es", L"-B", script,
-                          mode == "--practice-check" ? L"--check" : nullptr, nullptr};
+                          (mode == "--practice-check" || mode == "--benchmark-check") ? L"--check" : nullptr, nullptr};
     const auto result = _wspawnv(_P_WAIT, NEMISIS_PYTHON, args);
     if (result == -1) std::perror("Starting desktop tool");
     return result == -1 ? 1 : static_cast<int>(result);

@@ -52,3 +52,15 @@ location with `update`, `rollback` or `uninstall`. Personal layouts in
 `Settings\NovaCore Studio\Layouts` survive removal. Omitting the variable
 continues to select the original per-user location. For direct use of
 `tools/studio/studio_setup.py` the equivalent option is `--location F:\Games`.
+
+## Aurelia Benchmark
+
+Build the playtest-vulkan desktop target and run **Nemisis - Aurelia Benchmark**
+in CLion or open **Aurelia - Benchmark.cmd**. A private loopback host, one
+opponent and one Vulkan client run a scripted duel at 1920 × 1080 with the
+High preset at native world resolution. The summary shows median and p99
+present intervals, the percentage within 6.06 ms and consecutive misses.
+The complete log, content identities and results.json are in a fresh folder
+under build/playtest-vulkan/benchmarks. Use the same build and content for
+repeat runs. Launching the script with -Probe runs two CPU clients, verifies
+both finish at tick 600 and exits without opening a game window.

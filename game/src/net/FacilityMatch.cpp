@@ -171,6 +171,10 @@ private:
             return;
         }
         if (frame_.phase == MatchPhase::Waiting) {
+            if (peer->token && decodeMatchLeave(bytes, frame_.layoutFingerprint != 0) == peer->token) {
+                *peer = {};
+                return;
+            }
             if (decodeMatchReady(bytes, frame_.layoutFingerprint) == peer->token) {
                 peer->lastSeen = now;
                 peer->ready = true;

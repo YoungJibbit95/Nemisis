@@ -116,7 +116,7 @@ bool readRemotePose(novacore::net::PacketReader &reader, Duelist &p) {
     return true;
 }
 constexpr std::uint8_t joinType = 1, challengeType = 2, acceptType = 3, commandType = 4, snapshotType = 5,
-                       readyType = 6;
+                       readyType = 6, leaveType = 10;
 void header(novacore::net::PacketWriter &w, std::uint8_t type, bool lore = false) {
     w.writeU32(lore ? loreProtocol : protocol);
     w.writeU8(type);
@@ -163,6 +163,12 @@ std::vector<std::uint8_t> encodeMatchAccept(std::uint64_t token, bool lore) {
 }
 std::optional<std::uint64_t> decodeMatchAccept(const std::vector<std::uint8_t> &b, bool lore) {
     return readToken(b, acceptType, lore);
+}
+std::vector<std::uint8_t> encodeMatchLeave(std::uint64_t token, bool lore) {
+    return tokenPacket(leaveType, token, lore);
+}
+std::optional<std::uint64_t> decodeMatchLeave(const std::vector<std::uint8_t>& bytes, bool lore) {
+    return readToken(bytes, leaveType, lore);
 }
 std::vector<std::uint8_t> encodeMatchReady(std::uint64_t token, std::uint64_t fingerprint) {
     if (!fingerprint)
