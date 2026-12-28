@@ -1,3 +1,4 @@
+#include "nemisis/settings/MatchVideo.hpp"
 #include "nemisis/settings/GameSettings.hpp"
 
 #include "novacore/core/ConfigDocument.hpp"
@@ -134,6 +135,18 @@ void testSettingsAdjustmentsAndLookScale() {
 } // namespace
 
 int main() {
+    {
+        using namespace nemisis::settings;
+        VideoSettings normal{}, native{};
+        matchVideo("high")->apply(normal);
+        matchVideo("high-native")->apply(native);
+        expect(normal.worldQuality == WorldQuality::Balanced && normal.hdrScalePercent == 0 &&
+            native.worldQuality == WorldQuality::Balanced && native.hdrScalePercent == 100,
+            "native match preset explicitly uses full resolution");
+        native.hdrScalePercent = 0;
+        expect(native == normal, "native match comparison preserves lighting and detail");
+        expect(!matchVideo("") && !matchVideo("invalid"), "unknown presets cannot silently select default");
+    }
     testSettingsParseAndClamp();
     testInvalidGraphicsChoicesPreserveFallback();
     testSettingsAdjustmentsAndLookScale();

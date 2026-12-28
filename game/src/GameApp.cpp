@@ -257,6 +257,7 @@ void GameApp::onStartup() {
         }
         if (!options_.fullGame) { activeLoadout_ = weapons::defaultPrototypeLoadout(std::string(kDefaultWeaponId)); }
     }
+    if (options_.profileMatch && options_.matchVideo) options_.matchVideo->apply(settings_.video);
     novacore::platform::WindowDesc windowDesc{};
     windowDesc.title = menu_.title();
     windowDesc.width = options_.uiShowcase ? options_.uiPreviewWidth : options_.profileWidth;
@@ -527,6 +528,12 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
         try {
             command.tick = context.tickIndex;
             tickFacilityMatch(command);
+            // Reject an incompatible profile before the render path can
+            // acknowledge the world. The client destructor releases its seat.
+            if (options_.profileMatch && facilityMatch_ && facilityMatch_->negotiatedWorld()) {
+                const auto& rules = facilityMatch_->authoritative().rules;
+                net::requireLoreProfile(rules, options_.profileMatchCombat && rules.teamSize != 6);
+            }
         } catch (const std::runtime_error& error) {
             if (options_.profileMatch || options_.matchCombatCheck || options_.runPrivateMatchSmoke) throw;
             novacore::core::logWarning("match", error.what());
@@ -2049,7 +2056,12 @@ void GameApp::writeMatchProfile() {
               << " slot=" << matchProfile_.slot << " team_size=" << matchProfile_.teamSize << " players=" << 2 * matchProfile_.teamSize
               << " scripted_combat=" << (options_.profileMatchCombat ||
                     (matchProfile_.map == "helion" && matchProfile_.teamSize == 6))
-              << " input_ack=" << matchProfile_.ack << " settings=builtin frames=" << matchProfile_.samples.size()
+              << " input_ack=" << matchProfile_.ack << " settings=" << (options_.matchVideo ? options_.matchVideo->name : "builtin")
+              << " world_width=" << stats.worldRenderWidth << " world_height=" << stats.worldRenderHeight
+              << " hdr=" << stats.linearHdrActive << " taa=" << stats.temporalResolveActive
+              << " fxaa=" << stats.fxaaActive << " texture_bytes=" << stats.residentMaterialImageBytes
+              << " texture_limit=" << stats.materialImageBudgetBytes << " texture_rejections=" << stats.materialImageBudgetRejectCount
+              << " frames=" << matchProfile_.samples.size()
               << " gpu_samples=" << gpuCount << " visible_moving_pose_frames=" << visibleMovingPoses << " submitted=" << stats.submittedFrames
               << " skipped=" << stats.skippedFrames << " recreates=" << stats.swapchainRecreateCount
               << " extent_mismatches=" << stats.swapchainExtentMismatchCount << " drawable_width=" << stats.swapchainWidth
@@ -2653,7 +2665,7 @@ void GameApp::loadUserSettings() {
 
 void GameApp::persistUserSettingsIfChanged() {
     // Match and map previews can equip a temporary kit. Never save it over the lobby selection.
-    if (options_.runInteractionProbe) return;
+    if (options_.runInteractionProbe || options_.profileMatch) return;
     const bool transientKit = greyboxWorld_.authored || matchRequested() ||
         (options_.projectFPSPreview && !options_.fullGame);
     if (transientKit && !menu_.trainingPaused()) return;

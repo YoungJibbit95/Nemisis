@@ -129,6 +129,14 @@ class DevelopmentLaunch(unittest.TestCase):
                     "NEMISIS_BUILD_PROJECT_FPS_CANDIDATE", "NOVACORE_ENABLE_SDL3", "NOVACORE_ENABLE_VULKAN"):
             self.assertEqual(options.get(key), "ON", key)
 
+    def test_aurelia_benchmark(self):
+        args = self.config("Nemisis_Aurelia_Benchmark", "nemisis_desktop", "nemisis_desktop")
+        self.assertEqual(args, ["--benchmark"])
+        script = (ROOT / "Launch/Aurelia - Benchmark.cmd").read_text(encoding="utf-8")
+        self.assertIn('set "mode=--benchmark"', script)
+        self.assertIn('set "mode=--benchmark-check"', script)
+        self.assertIn(r'"build\playtest-vulkan\nemisis_desktop.exe" %mode%', script)
+
     def test_aurelia_practice(self):
         args = self.config("Nemisis_Aurelia_Practice", "nemisis_desktop", "nemisis_desktop")
         self.assertEqual(args, ["--practice"])

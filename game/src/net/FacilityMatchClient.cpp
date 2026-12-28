@@ -7,6 +7,9 @@
 #include "novacore/net/LocalDatagram.hpp"
 #include <algorithm>
 #include <chrono>
+#include <cstdlib>
+#include <iostream>
+#include <string_view>
 #include <cmath>
 #include <stdexcept>
 namespace nemisis::net {
@@ -41,7 +44,20 @@ FacilityMatchClient::FacilityMatchClient(novacore::net::DatagramEndpoint remote)
     : impl_(std::make_unique<Impl>(remote)) {}
 FacilityMatchClient::FacilityMatchClient(const MatchRules& localRules)
     : local_(std::make_unique<PrivateMatch>(localRules)) {}
-FacilityMatchClient::~FacilityMatchClient() = default;
+FacilityMatchClient::~FacilityMatchClient() {
+    // A profile may reject the advertised rules before sending ready. A
+    // dropped datagram still falls back to the server's ordinary timeout.
+    if (!impl_ || !impl_->token || impl_->frame.phase != MatchPhase::Waiting) return;
+    try {
+        impl_->socket.send(impl_->remote, encodeMatchLeave(impl_->token, impl_->lore));
+        if (const auto* feedback = std::getenv("NEMISIS_MATCH_FEEDBACK");
+            feedback && std::string_view(feedback) == "1") {
+            std::cout << "MATCH_JOIN 1 " << impl_->remote.address << ' ' << impl_->remote.port << " left" << std::endl;
+        }
+    } catch (...) {
+        // Cleanup must not mask a connection or profile-selection error.
+    }
+}
 unsigned FacilityMatchClient::slot() const { return local_ ? 0U : impl_->slot; }
 std::uint16_t FacilityMatchClient::lobbyMembers() const {
     if (authoritative().phase != MatchPhase::Waiting) return 0;

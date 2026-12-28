@@ -12,6 +12,7 @@
 #include <iostream>
 #include <numbers>
 #include <stdexcept>
+#include <string>
 #include <thread>
 
 namespace nemisis::net {
@@ -21,6 +22,21 @@ constexpr float pi = std::numbers::pi_v<float>;
 
 bool helionDuel(const MatchRules& rules) {
     return rules.map == MatchMap::Helion && rules.mode == MatchMode::Duel && rules.teamSize == 1;
+}
+
+bool aureliaDuel(const MatchRules& rules) {
+    return rules.map == MatchMap::Aurelia && rules.mode == MatchMode::Duel && rules.teamSize == 1;
+}
+
+Vec3 mercatoDestination(Vec3 feet, unsigned slot, std::uint32_t tick) {
+    // Pass the vendor on the west and the loggia pillar on the north.
+    // Gate on actual feet so a delayed first input cannot skip the opening.
+    if (!slot && feet.z < -5.8F) return {2.7F, 0, -4.1F};
+    if (slot && feet.x > 9.8F) return {8.6F, 0, -6.1F};
+    // Opposite arcs in the open aisle between the counter and the fountain.
+    // The paths stay inside the gates above even with delayed snapshots.
+    const float angle = static_cast<float>(tick % 156) * (2 * pi / 156) + (slot ? pi : 0);
+    return {(slot ? 8.1F : 3.5F) + 1.15F * std::cos(angle), 0, -3.8F + 1.6F * std::sin(angle)};
 }
 
 bool helionSquads(const MatchRules& rules) {
@@ -85,10 +101,20 @@ struct RouteSamples {
 };
 } // namespace
 
+void requireLoreProfile(const MatchRules& rules, bool combat) {
+    if (helionDuel(rules) || (!combat && (aureliaDuel(rules) || helionSquads(rules)))) return;
+    const auto size = std::to_string(rules.teamSize);
+    throw std::invalid_argument(std::string(combat ? "Unsupported combat profile: " : "Unsupported match profile: ") +
+        std::string(matchMapName(rules.map)) + (rules.mode == MatchMode::Duel ? " duel " : " tdm ") +
+        size + "v" + size + (combat ? ". Expected Helion duel." : ". Expected Aurelia duel, Helion duel or Helion TDM 6v6."));
+}
+
 player::PlayerInputCommand loreProfileInput(const MatchFrame& frame, unsigned slot) {
     player::PlayerInputCommand input;
     const bool squads = helionSquads(frame.rules);
-    if (frame.phase != MatchPhase::Playing || slot >= frame.rules.teamSize * 2 || (!squads && !helionDuel(frame.rules)))
+    const bool mercato = aureliaDuel(frame.rules);
+    if (frame.phase != MatchPhase::Playing || slot >= frame.rules.teamSize * 2 ||
+        (!mercato && !squads && !helionDuel(frame.rules)))
         return input;
     const auto& self = frame.players[slot];
     if (squads)
@@ -104,11 +130,12 @@ player::PlayerInputCommand loreProfileInput(const MatchFrame& frame, unsigned sl
     auto view = self.view;
     player::applyLook(view, input.look);
     const auto basis = player::viewVectors(view);
-    const auto travel = profileDestination(feet, slot, frame.tick, squads) - feet;
+    const auto travel = (mercato ? mercatoDestination(feet, slot, frame.tick)
+                                 : profileDestination(feet, slot, frame.tick, squads)) - feet;
     const float scale = 1.0F / std::max(0.8F, std::hypot(travel.x, travel.z));
     input.move = {(travel.x * basis.horizontalRight.x + travel.z * basis.horizontalRight.z) * scale,
                   (travel.x * basis.horizontalForward.x + travel.z * basis.horizontalForward.z) * scale};
-    input.tacticalSprintHeld = feet.z < 24.0F;
+    input.tacticalSprintHeld = mercato ? (!slot && feet.z < -5.8F) : feet.z < 24.0F;
     input.sprintHeld = input.tacticalSprintHeld;
     return input;
 }
@@ -122,7 +149,7 @@ player::PlayerInputCommand loreCombatViewInput(const MatchFrame& frame, unsigned
                                               const Duelist& self, Vec3 targetPosition, bool exerciseRespawn) {
     const bool squads = helionSquads(frame.rules);
     if (frame.phase != MatchPhase::Playing || slot >= frame.rules.teamSize * 2 || (!squads && !helionDuel(frame.rules)))
-        return loreProfileInput(frame, slot);
+        return {};
 
     const auto& target = frame.players[slot ^ 1U];
     const auto& movement = self.movement;
@@ -197,6 +224,7 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
     auto deadline = next + 300s;
     bool announced = false;
     bool playing = false;
+    std::uint32_t observedTick = 0;
     while (Clock::now() < deadline) {
         const auto& observed = client.authoritative();
         const auto slot = client.slot();
@@ -206,21 +234,26 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
         client.tick(command);
         const auto& frame = client.authoritative();
         if (const auto* world = client.negotiatedWorld()) {
+            requireLoreProfile(frame.rules, combat);
             if (!announced) {
-                if (!helionDuel(frame.rules) && (combat || !helionSquads(frame.rules)))
-                    throw std::runtime_error("Unsupported Helion profile round");
                 std::cout << "MATCH_SLOT " << client.slot() << std::endl;
                 announced = true;
             }
             if (frame.phase == MatchPhase::Waiting) client.confirmMapReady();
             if (frame.phase == MatchPhase::Playing) {
+                if (aureliaDuel(frame.rules) && (!playing || frame.tick / 60 != observedTick / 60)) {
+                    const auto& feet = frame.players[client.slot()].movement.position;
+                    std::cout << "MATCH_PROFILE_POSITION slot=" << client.slot() << " tick=" << frame.tick
+                              << " x=" << feet.x << " y=" << feet.y << " z=" << feet.z << '\n';
+                }
+                observedTick = frame.tick;
                 if (!playing) deadline = Clock::now() + std::chrono::seconds(frame.rules.durationTicks / 60 + 30);
                 playing = true;
                 route.observe(frame, client.slot(), *world);
             }
             if (frame.phase == MatchPhase::Finished) {
                 const auto ack = frame.players[client.slot()].acknowledged;
-                if (helionSquads(frame.rules)) printMatchResult(frame);
+                if (helionSquads(frame.rules) || aureliaDuel(frame.rules)) printMatchResult(frame);
                 const auto label = combat ? "MATCH_COMBAT" : "MATCH_PROFILE";
                 std::cout << label << "_ROUTE slot=" << client.slot() << " samples=" << route.samples
                           << " moving=" << route.moving << " visible=" << route.visible

@@ -1021,4 +1021,6 @@ endif()
 if(Python3_Interpreter_FOUND)
     add_test(NAME nemisis_route_report_tests
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/route_report_tests.py")
+    add_test(NAME nemisis_match_report_tests
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/match_report_tests.py")
 endif()

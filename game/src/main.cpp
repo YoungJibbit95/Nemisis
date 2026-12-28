@@ -196,6 +196,12 @@ int main(int argc, char** argv) {
             gameOptions.profileMatch = true;
         } else if (argument == "--cpu-skinning") {
             gameOptions.forceCpuSkinning = true;
+        } else if (argument.starts_with("--profile-match-video=")) {
+            const auto value = argument.substr(std::string_view("--profile-match-video=").size());
+            if (gameOptions.matchVideo || !(gameOptions.matchVideo = nemisis::settings::matchVideo(value))) {
+                std::cerr << "Expected one video preset: default, performance, high, high-native or ultra\n";
+                return 2;
+            }
         } else if (argument == "--profile-match-combat") {
             gameOptions.profileMatchCombat = true;
         } else if (argument == "--profile-no-frustum") {
@@ -381,6 +387,10 @@ int main(int argc, char** argv) {
             return 2;
         }
         gameOptions.requireVulkanRenderer = true;
+    }
+    if (gameOptions.matchVideo && !gameOptions.profileMatch) {
+        std::cerr << "--profile-match-video requires --profile-match\n";
+        return 2;
     }
     if (gameOptions.profileMatchCombat && !gameOptions.profileMatch) {
         std::cerr << "--profile-match-combat requires --profile-match\n";
