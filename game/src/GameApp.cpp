@@ -1437,7 +1437,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             static_cast<float>(context.deltaSeconds), settings_.video.reducedMotion, menu_.operatorPreviewYaw());
     }
     if (options_.runInteractionProbe && lobbyVisible) interactionProbe_.stageReady = true;
-    const bool showWorld = !lobbyVisible && (menu_.gameplayActive() || menu_.trainingPaused());
+    const bool connecting = options_.localMatchPort && !privateMap_ && !displayedMatchWorld_;
+    const bool showWorld = !lobbyVisible && !connecting && (menu_.gameplayActive() || menu_.trainingPaused());
     // A deliberate local preset can preview effects with training FX off.
     // Keep the persisted settings and the match presentation untouched.
     const bool weatherPreview = showWorld && !matchRequested() &&
@@ -1662,8 +1663,22 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     renderer_.beginFrame(frameInfo);
     renderer_.endFrame();
     menu_.recordDebugFrame();
-    if (greyboxWorld_.authored&&!greyboxWorld_.authoredMeshes.instances.empty()&&renderer_.meshResourceStats().failedResources)
+    if (facilityMatch_ && facilityMatch_->negotiatedWorld() && displayedMatchWorld_ == facilityMatch_->negotiatedWorld()) {
+        // The global count includes caches from previous scenes. Check the
+        // actual map and roster, including meshes outside the camera frustum.
+        if (renderer_.meshResourceStats().failedResources && matchMeshFailed()) {
+            constexpr auto message = "Match geometry upload failed. Check the renderer log.";
+            if (options_.profileMatch || options_.runPrivateMatchSmoke || options_.matchCombatCheck)
+                throw std::runtime_error(message);
+            novacore::core::logWarning("match", message);
+            leaveFacilityMatch();
+            menu_.showMatchError(ui::MatchError::Geometry);
+            return;
+        }
+    } else if (!facilityMatch_ && menu_.gameplayActive() && greyboxWorld_.authored &&
+               !greyboxWorld_.authoredMeshes.instances.empty() && renderer_.meshResourceStats().failedResources) {
         throw std::runtime_error("Authored map mesh GPU upload failed; inspect renderer diagnostics");
+    }
     if ((options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke) && !authoredVulkanSmokePassed_) {
         const auto stats=renderer_.backendFrameStats();
         if (stats.submittedFrames>=3 && stats.swapchainReady &&
@@ -1873,16 +1888,34 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             uiQuitRequested_ = true;
         }
     }
-    // The negotiated world and its resources have now reached an actual frame.
-    if (facilityMatch_ && facilityMatch_->negotiatedWorld() && menu_.gameplayActive() && !window_.isHeadless() &&
-        renderer_.backendFrameStats().submittedFrames > backendStats.submittedFrames &&
+    // A submitted frame can still be missing most of a large authored map.
+    if (facilityMatch_ && facilityMatch_->negotiatedWorld() &&
+        menu_.gameplayActive() && !window_.isHeadless() &&
         displayedMatchWorld_ == facilityMatch_->negotiatedWorld() &&
         menu_.screen() == (facilityMatch_->authoritative().rules.map == net::MatchMap::DevRange
             ? ui::GameScreen::DevRange : ui::GameScreen::OuterFacility) &&
-        facilityMatch_->authoritative().phase == net::MatchPhase::Waiting && prepareMatchRoster()) {
-        facilityMatch_->confirmMapReady();
-        lobbyMapConfirmed_ = true;
-        if (options_.profileMatch) matchProfile_.readyTick = facilityMatch_->authoritative().tick;
+        facilityMatch_->authoritative().phase == net::MatchPhase::Waiting) {
+        const auto after = renderer_.backendFrameStats();
+        if (lobbyMapConfirmed_) {
+            // A transport retry can clear ready without changing the map.
+            facilityMatch_->confirmMapReady();
+        } else if (after.submittedFrames > backendStats.submittedFrames && prepareMatchRoster()) {
+            const auto meshes = renderer_.meshResourceStats();
+            bool streaming = false;
+#if defined(NOVACORE_RENDER_HAS_PIPELINED_MATERIAL_UPLOADS)
+            streaming = after.materialStreamDeferralCount != backendStats.materialStreamDeferralCount ||
+                after.materialUploads.pending != 0;
+#endif
+            if (matchDeployment_.submitted(meshes.pendingUploadResources, streaming)) {
+                facilityMatch_->confirmMapReady();
+                lobbyMapConfirmed_ = true;
+                if (options_.profileMatch) matchProfile_.readyTick = facilityMatch_->authoritative().tick;
+                novacore::core::logInfo("match", "World ready: " + greyboxWorld_.id +
+                    " resident=" + std::to_string(meshes.residentResources) +
+                    " pending=" + std::to_string(meshes.pendingUploadResources) +
+                    " streaming=" + std::to_string(streaming));
+            }
+        }
     }
     if (options_.runDeploymentSmoke) {
         if (menu_.loadingPlayableMap()) {
@@ -2312,13 +2345,14 @@ bool GameApp::updatePlayableResourceLoading() {
     }
     // Keep CPU work from an abandoned map cached, but upload only assets needed
     // by the current destination; unrelated pending meshes stay deferred.
-    const auto next = std::ranges::find_if(pendingMeshRegistrations_, [&requested](std::string_view id) {
-        return std::ranges::find(requested, id) != requested.end();
+    const auto next = std::ranges::find_if(pendingMeshRegistrations_, [this, &requested](std::string_view id) {
+        return needsPlayableMesh(id) && std::ranges::find(requested, id) != requested.end();
     });
     // Returning to a cached scene needs GPU registration, not a second
     // import. Preserve the existing one-registration-per-frame pacing.
     const auto cached = std::ranges::find_if(requested, [this](std::string_view id) {
-        return !devMeshResources_.contains(std::string(id)) && devAssetBindings_.meshCatalog().findByAssetId(id);
+        return needsPlayableMesh(id) && !devMeshResources_.contains(std::string(id)) &&
+               devAssetBindings_.meshCatalog().findByAssetId(id);
     });
     if (next != pendingMeshRegistrations_.end() || cached != requested.end()) {
         const auto id = next != pendingMeshRegistrations_.end() ? *next : *cached;
@@ -2400,14 +2434,39 @@ bool GameApp::updatePlayableResourceLoading() {
     return true;
 }
 
+bool GameApp::matchMeshFailed() const {
+    const auto failed = [this](std::string_view id) {
+        const auto it = devMeshResources_.find(std::string(id));
+        return it != devMeshResources_.end() && renderer_.meshUploadFailed(it->second);
+    };
+    for (const auto& entry : greyboxWorld_.authoredMeshes.assets)
+        if (failed(world::authoredMeshResourceId(entry.first))) return true;
+    for (const auto id : playableAssetIds(menu_.screen() == ui::GameScreen::OuterFacility))
+        if (failed(id == dev::kLocalPlayerBodyAssetId ? dev::kLocalPlayerBodyResourceId : id)) return true;
+    if (options_.projectFPSPreview && (failed(dev::kProjectFPSBodyResourceId) || failed(dev::kProjectFPSArmsResourceId) ||
+        (options_.projectRifleReady && (failed(dev::kProjectReadyWeaponAssetId) ||
+                                       failed(dev::kProjectReadyMagazineResourceId))))) return true;
+    for (unsigned slot = 0; slot < 2 * facilityMatch_->authoritative().rules.teamSize; ++slot)
+        if (slot != facilityMatch_->slot() && renderer_.meshUploadFailed(remoteMatchVisuals_[slot].mesh)) return true;
+    return false;
+}
+
+bool GameApp::needsPlayableMesh(std::string_view id) const {
+    // The launcher and the asynchronous menu both import CPU meshes before
+    // handshaking. Defer GPU scenery until the server picks a world.
+    if (!options_.localMatchPort || facilityMatch_ || privateMap_ || id == dev::kVesperAssetId) return true;
+    const auto facility = assets::outerFacilityRenderableAssetIds();
+    return net::sharedMatchAsset(id, options_.projectFPSPreview, options_.physicsProps) &&
+           std::ranges::find(facility, id) != facility.end();
+}
+
 std::vector<std::string_view> GameApp::playableAssetIds(bool facilityOnly) const {
     if (greyboxWorld_.authored || (facilityOnly && menu_.aureliaSelected())) {
         // The document owns its scenery. Keep the selectable first-person
         // loadouts and the player rig, without importing the training range.
         std::vector<std::string_view> result;
         for (const auto id : assets::outerFacilityRenderableAssetIds()) {
-            if (id.starts_with("wpn_") || (!options_.projectFPSPreview &&
-                (id == "chr_a1_fp_arms_01" || id == dev::kLocalPlayerBodyAssetId))) result.push_back(id);
+            if (net::sharedMatchAsset(id, options_.projectFPSPreview, false)) result.push_back(id);
         }
         if (options_.usesA1FieldKit()) result.push_back(dev::kVesperAssetId);
         return result;
@@ -2508,9 +2567,12 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
     if (matchRequested()) {
         std::vector<std::string_view> unregistered;
         for (const auto id : requested) {
-            if (!devMeshResources_.contains(std::string(id))) unregistered.push_back(id);
+            if (needsPlayableMesh(id) && !devMeshResources_.contains(std::string(id))) unregistered.push_back(id);
         }
         registerDevMeshResources(unregistered);
+        std::erase_if(pendingMeshRegistrations_, [this](std::string_view id) {
+            return devMeshResources_.contains(std::string(id));
+        });
         for (const auto id : unregistered) {
             if (options_.projectFPSPreview && !options_.fullGame && id == "chr_a1_fp_arms_01") continue;
             if (!devMeshResources_.contains(std::string(id)))
@@ -2821,13 +2883,19 @@ void GameApp::syncMatchMap(net::MatchMap map) {
     const auto* world = facilityMatch_ ? facilityMatch_->negotiatedWorld() : nullptr;
     if (!world) return;
     const auto screen = map == net::MatchMap::DevRange ? ui::GameScreen::DevRange : ui::GameScreen::OuterFacility;
-    if (menu_.screen() == screen && displayedMatchWorld_ == world) return;
+    if (menu_.screen() == screen && displayedMatchWorld_ == world) {
+        if (matchDeployment_.selectRoster(facilityMatch_->slot(), 2 * facilityMatch_->authoritative().rules.teamSize))
+            lobbyMapConfirmed_ = false;
+        return;
+    }
     menu_.setMatchWorld(*world);
     if (screen == ui::GameScreen::OuterFacility) menu_.showOuterFacility();
     else menu_.showDevRange();
     enterPlayableMap(world);
     displayedMatchWorld_ = world;
     lobbyMapConfirmed_ = false;
+    matchDeployment_ = {};
+    (void)matchDeployment_.selectRoster(facilityMatch_->slot(), 2 * facilityMatch_->authoritative().rules.teamSize);
 }
 
 void GameApp::enterPlayableMap(const dev::GreyboxWorld* matchWorld) {

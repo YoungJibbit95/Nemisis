@@ -1,4 +1,5 @@
 #include "nemisis/assets/DevAssetBindings.hpp"
+#include "nemisis/net/MatchDeployment.hpp"
 #include "nemisis/dev/GreyboxWorld.hpp"
 
 #include <array>
@@ -741,6 +742,26 @@ void testPrototypeMapAssets() {
 } // namespace
 
 int main() {
+    using nemisis::net::sharedMatchAsset;
+    expect(sharedMatchAsset("wpn_project_rifle_m4a1", true, false), "join keeps M4");
+    expect(sharedMatchAsset("chr_project_male1", false, false) &&
+        !sharedMatchAsset("chr_project_male1", true, false), "project preview uses cooked body subset");
+    expect(sharedMatchAsset("map_a2_cover_crate_01", false, true) &&
+        !sharedMatchAsset("map_a2_cover_crate_01", false, false), "physics can request a crate");
+    expect(!sharedMatchAsset("map_facility_grove_01", false, false), "join defers unconfirmed scenery");
+    nemisis::net::MatchDeployment deployment;
+    expect(deployment.selectRoster(0, 2), "initial roster requires remote preparation");
+    expect(!deployment.selectRoster(0, 2), "heartbeat retains prepared roster");
+    for (unsigned i = 0; i < 47; ++i) expect(!deployment.submitted(0, true), "warmup before seat transfer");
+    expect(deployment.selectRoster(1, 2) && !deployment.submitted(0, true),
+        "reassigned seat needs previous local mesh and a new warmup");
+    expect(deployment.selectRoster(1, 4), "same map and seat but larger team requires extra operators");
+    for (unsigned i = 0; i < 80; ++i)
+        expect(!deployment.submitted(1, false), "no lobby ready while geometry is queued");
+    expect(!deployment.submitted(0, true) && deployment.submitted(0, false), "first settled world enters");
+    deployment = {};
+    for (unsigned i = 0; i < 47; ++i) expect(!deployment.submitted(0, true), "texture warmup");
+    expect(deployment.submitted(0, true), "persistent image pressure cannot block a slot");
     testPrototypeMapAssets();
     testRequiredDevAssetsBindToMeshCatalog();
     testMissingMetadataIsReported();

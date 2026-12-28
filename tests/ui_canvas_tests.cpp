@@ -1,4 +1,5 @@
 #include "nemisis/ui/UiCanvas.hpp"
+#include "nemisis/ui/MatchLoading.hpp"
 #include "nemisis/dev/GreyboxWorld.hpp"
 
 #include <algorithm>
@@ -20,6 +21,33 @@ void expect(bool condition, std::string_view message) {
 
     ++failures;
     std::cerr << "[fail] " << message << '\n';
+}
+
+void testMatchDeploymentDisplay() {
+    using namespace nemisis::ui;
+    const auto check = [](std::string_view map, std::size_t queue, unsigned ready,
+                          std::string_view heading, std::string_view detail) {
+        for (const float scale : {.8F, 1.F, 1.3F}) {
+            UiCanvas canvas;
+            canvas.beginFrame();
+            drawMatchLoading(canvas, map, queue, ready, 11, scale);
+            unsigned matches = 0;
+            float edges[2]{};
+            for (const auto& cmd : canvas.commands()) {
+                if (cmd.text.empty()) continue;
+                const auto row = cmd.y0 == 320 || cmd.y0 == 520 ? 0 : 1;
+                const auto end = cmd.x0 + UiCanvas::measureText(cmd.text, cmd.scale).width * scale;
+                expect(end <= 844 && cmd.x0 >= 436 && cmd.x0 >= edges[row], "loading labels fit panel");
+                edges[row] = end;
+                matches += cmd.text == heading || cmd.text == detail;
+            }
+            expect(matches == 2, "loading stage reflects the live connection");
+        }
+    };
+    check("", 3, 0, "CONNECTING", "SERVER");
+    check("outer-facility", 8192, 0, "LOADING WORLD", "OUTER FACILITY   /   8192 QUEUED");
+    check("aurelia", 0, 3, "PREPARING OPERATORS", "AURELIA   /   3 OF 11");
+    check("aurelia", 0, 11, "FINISHING LOAD", "AURELIA   /   11 OF 11");
 }
 
 void testCanvasRecordsAndFlushesCommands() {
@@ -402,6 +430,7 @@ void testCombatMapPositionAndYaw() {
 } // namespace
 
 int main() {
+    testMatchDeploymentDisplay();
     testCanvasRecordsAndFlushesCommands();
     testImmediateHelpersAppendToFrame();
     testCanvasBackbonePrimitives();

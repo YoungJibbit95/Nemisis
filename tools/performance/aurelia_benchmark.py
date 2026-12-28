@@ -40,6 +40,32 @@ def verify_bot(log, slot):
         raise RuntimeError(f"Unfinished route in {log.name}")
 
 
+def failed_client(log):
+    """Distinguish a rejected sample from a failed join. Never score a failed run."""
+    ready = False
+    summary = {}
+    with log.open(encoding="utf-8", errors="replace") as stream:
+        for line in stream:
+            if "World ready:" in line:
+                ready = True
+            if line.startswith("MATCH_PROFILE "):
+                summary = dict(field.split("=", 1) for field in line.split()[1:] if "=" in field)
+    if summary:
+        def count(name):
+            value = summary.get(name, "")
+            return int(value) if value.isascii() and value.isdigit() and len(value) <= 10 else None
+
+        width, height = count("drawable_width"), count("drawable_height")
+        if width and height and ((width, height) != (1920, 1080) or count("extent_mismatches")):
+            return (f"Sample rejected. Final drawable {width}x{height}, "
+                    f"size mismatches: {count('extent_mismatches') or 0}. "
+                    "Keep the client at 1920x1080 throughout the run. See client.log.")
+        return "Client profile rejected. Check MATCH_PROFILE and the final error in client.log."
+    if ready:
+        return "World loaded but the client stopped before reporting. Check client.log."
+    return "Could not confirm world readiness. Check client.log and host.log."
+
+
 def capture(check):
     build = Path(os.environ["NEMISIS_MATCH_BIN"]).resolve(strict=True)
     server = build / "nemisis_match_server.exe"
@@ -69,8 +95,11 @@ def capture(check):
             raise RuntimeError("Opponent did not take slot 0")
         game = launch("client.log", route if check else
                       [client, "--join=" + endpoint, "--profile-match", "--profile-match-video=high-native"])
-        if game.wait(timeout=120) or bot.wait(timeout=15):
-            raise RuntimeError("Match did not finish. Check client.log and opponent.log.")
+        if game.wait(timeout=120):
+            reason = "CPU client failed. Check client.log." if check else failed_client(folder / "client.log")
+            raise RuntimeError(reason)
+        if bot.wait(timeout=15):
+            raise RuntimeError("Opponent stopped with an error. Check opponent.log.")
     verify_bot(folder / "opponent.log", 0)
     if check:
         verify_bot(folder / "client.log", 1)

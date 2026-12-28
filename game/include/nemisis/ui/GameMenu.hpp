@@ -40,7 +40,7 @@ enum class MenuTab {
     Account
 };
 
-enum class MatchError { DuelServer, PrivateSession, PrivateSpawn, AureliaLoad };
+enum class MatchError { DuelServer, PrivateSession, PrivateSpawn, AureliaLoad, Geometry };
 
 enum class DebugPage {
     Gameplay,
