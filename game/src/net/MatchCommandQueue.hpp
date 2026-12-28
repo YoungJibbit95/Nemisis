@@ -19,6 +19,8 @@ inline constexpr unsigned matchInputWindow = 120;
 // Replay rebuilds state from an accepted authoritative snapshot.
 class MatchCommandHistory final {
 public:
+    [[nodiscard]] std::size_t size() const { return pending_.size(); }
+    void useAuthoritativeInput(bool enabled) { simulateLocally_ = !enabled; }
     [[nodiscard]] const Duelist& predicted() const { return predicted_; }
     [[nodiscard]] bool empty() const { return pending_.empty(); }
 
@@ -30,7 +32,8 @@ public:
         }
         while (!pending_.empty() && pending_.front().command.tick <= confirmed.acknowledged)
             pending_.pop_front();
-        for (const auto& input : pending_) arena.simulate(predicted_, input.command);
+        if (simulateLocally_)
+            for (const auto& input : pending_) arena.simulate(predicted_, input.command);
     }
 
     std::optional<weapons::ShotTraceResult> predict(const MatchArena& arena, player::PlayerInputCommand command,
@@ -42,6 +45,10 @@ public:
         command.tick = ++nextInput_;
         sanitizeMatchCommand(command);
         pending_.push_back({command, observedTick});
+        if (!simulateLocally_) {
+            if (sweep) *sweep = {};
+            return {};
+        }
         return arena.simulate(predicted_, command, sweep);
     }
 
@@ -57,6 +64,7 @@ public:
     }
 
 private:
+    bool simulateLocally_ = true;
     Duelist predicted_{};
     std::deque<MatchInput> pending_;
     std::uint64_t nextInput_ = 0;

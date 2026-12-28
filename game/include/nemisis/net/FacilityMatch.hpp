@@ -43,6 +43,10 @@ public:
     explicit FacilityMatchClient(std::uint16_t port);
     explicit FacilityMatchClient(novacore::net::DatagramEndpoint remote);
     ~FacilityMatchClient();
+    // For remote command producers that use only authoritative snapshots.
+    // Configure in the lobby. Inputs and acknowledgements still use the normal queue.
+    void useAuthoritativeInput(bool enabled);
+    [[nodiscard]] std::size_t pendingInputs() const;
     // An empty input polls snapshots and resends pending commands without predicting a new tick.
     void tick(std::optional<player::PlayerInputCommand> command,
               std::optional<std::uint32_t> presentedTick = {}, dev::GreyboxCollisionResult* predictedSweep = nullptr);

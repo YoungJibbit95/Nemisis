@@ -5,6 +5,7 @@
 #include "nemisis/player/PlayerView.hpp"
 #include "nemisis/player/PlayerSpawn.hpp"
 #include "nemisis/ui/UiCanvas.hpp"
+#include "nemisis/ui/MatchLoading.hpp"
 #include "novacore/ecs/Components.hpp"
 #include "novacore/core/Log.hpp"
 
@@ -101,6 +102,7 @@ void GameApp::leaveFacilityMatch() {
     predictedMatchShot_.reset();
     displayedMatchWorld_ = nullptr;
     lobbyMapConfirmed_ = false;
+    matchDeployment_ = {};
     releaseRemoteMatchResources();
     confirmedHitUntil_ = 0;
     confirmedEliminationUntil_ = 0;
@@ -498,6 +500,17 @@ GameApp::MatchCombatFrame GameApp::drawFacilityMatch(novacore::render::RenderFra
     auto hudTimer = measureMatchPhase(matchProfile_.cpu.hudMs);
     ui::UiCanvas hud;
     hud.beginFrame();
+    if (snapshot.phase == net::MatchPhase::Waiting && !lobbyMapConfirmed_ && !facilityMatch_->isPrivateMatch()) {
+        const auto map = displayedMatchWorld_ ? std::string_view(net::matchMapName(snapshot.rules.map)) : std::string_view{};
+        unsigned prepared = 0;
+        const unsigned total = 2 * snapshot.rules.teamSize;
+        for (unsigned slot = 0; slot < total; ++slot)
+            if (slot != index && remoteMatchVisuals_[slot].resourcesPrepared) ++prepared;
+        ui::drawMatchLoading(hud, map, renderer_.meshResourceStats().pendingUploadResources,
+                             prepared, total ? total - 1 : 0, settings_.video.hudScale);
+        hud.appendToRenderFrame(frame);
+        return combat;
+    }
     const auto* definition = weapons_.findWeapon(predicted.weapon.weaponId);
     ui::MatchHudState hudState;
     hudState.waiting = snapshot.phase == net::MatchPhase::Waiting;
