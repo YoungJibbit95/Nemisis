@@ -12,7 +12,10 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def verify(server, client, rules, reject_only=False, old_client=None):
+def verify(server, client, rules, reject_only=False, old_client=None, debug=False):
+    # The Debug host and each peer import and validate the map independently.
+    # This is a process watchdog, not the in-game connection timeout.
+    admission_seconds = 40 if debug else 6
     with contextlib.ExitStack() as stack:
         home = stack.enter_context(tempfile.TemporaryDirectory())
         env = dict(os.environ, HOME=home, LOCALAPPDATA=home, NEMISIS_MATCH_FEEDBACK="1")
@@ -33,11 +36,11 @@ def verify(server, client, rules, reject_only=False, old_client=None):
         def reject(exe, argument, expected):
             start = time.monotonic()
             invalid = launch(exe, argument)
-            text = invalid.communicate(timeout=6)[0]
+            text = invalid.communicate(timeout=admission_seconds)[0]
             print(text, flush=True)
             assert invalid.returncode and expected in text and "MATCH_SLOT " not in text
             assert " left" in text and " playing" not in text
-            assert host.poll() is None and time.monotonic() - start < 6
+            assert host.poll() is None and time.monotonic() - start < admission_seconds
 
         if reject_only and rules.startswith("aurelia,duel,"):
             # A ready lobby can disappear between two polls. Rebind the same
@@ -66,7 +69,7 @@ def verify(server, client, rules, reject_only=False, old_client=None):
         results = []
         slots = set()
         for p in clients:
-            log = p.communicate(timeout=25)[0]
+            log = p.communicate(timeout=60 if debug else 25)[0]
             print(log, flush=True)
             assert p.returncode == 0
             slot = int(re.search(r"MATCH_SLOT (\d+)", log)[1])
@@ -90,13 +93,14 @@ def verify(server, client, rules, reject_only=False, old_client=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="")
     parser.add_argument("client", type=Path, help="nemisis_match_server with the new profile route")
     parser.add_argument("--host", type=Path, help="optional separate authoritative server binary")
     parser.add_argument("--previous", type=Path, help="optional client for reproducing the old failure")
     args = parser.parse_args()
     binaries = (args.host or args.client).resolve(), args.client.resolve()
-    verify(*binaries, "aurelia,duel,1,7,10", old_client=args.previous and args.previous.resolve())
-    verify(*binaries, "aurelia,duel,1,7,10", reject_only=True)
-    verify(*binaries, "aurelia,tdm,2,7,10", reject_only=True)
-    verify(*binaries, "nysa,duel,1,7,10", reject_only=True)
-    verify(*binaries, "helion,duel,1,7,10")
+    verify(*binaries, "aurelia,duel,1,7,10", old_client=args.previous and args.previous.resolve(), debug=args.config.lower() == "debug")
+    verify(*binaries, "aurelia,duel,1,7,10", reject_only=True, debug=args.config.lower() == "debug")
+    verify(*binaries, "aurelia,tdm,2,7,10", reject_only=True, debug=args.config.lower() == "debug")
+    verify(*binaries, "nysa,duel,1,7,10", reject_only=True, debug=args.config.lower() == "debug")
+    verify(*binaries, "helion,duel,1,7,10", debug=args.config.lower() == "debug")
