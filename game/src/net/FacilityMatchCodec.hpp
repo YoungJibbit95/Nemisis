@@ -24,6 +24,8 @@ std::vector<std::uint8_t> encodeMatchChallenge(std::uint64_t token, bool lore = 
 std::optional<std::uint64_t> decodeMatchChallenge(const std::vector<std::uint8_t> &, bool lore = false);
 std::vector<std::uint8_t> encodeMatchAccept(std::uint64_t token, bool lore = false);
 std::optional<std::uint64_t> decodeMatchAccept(const std::vector<std::uint8_t> &, bool lore = false);
+std::vector<std::uint8_t> encodeMatchLeave(std::uint64_t token, bool lore);
+std::optional<std::uint64_t> decodeMatchLeave(const std::vector<std::uint8_t>&, bool lore);
 std::vector<std::uint8_t> encodeMatchReady(std::uint64_t token, std::uint64_t fingerprint = 0);
 std::optional<std::uint64_t> decodeMatchReady(const std::vector<std::uint8_t> &,
                                               std::uint64_t expectedFingerprint = 0);

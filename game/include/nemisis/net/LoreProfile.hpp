@@ -6,9 +6,12 @@
 namespace nemisis::net {
 
 struct MatchFrame;
+struct MatchRules;
 struct Duelist;
 
-// Repeatable Helion duel route for opt-in graphical and headless profiling.
+// Check the negotiated host rules before acknowledging the map in either client.
+void requireLoreProfile(const MatchRules& rules, bool combat);
+// Repeatable Aurelia and Helion routes for opt-in graphical and headless profiling.
 [[nodiscard]] player::PlayerInputCommand loreProfileInput(const MatchFrame& frame, unsigned slot);
 // Separate functional route that exercises predicted and authoritative weapon effects.
 [[nodiscard]] player::PlayerInputCommand loreCombatInput(const MatchFrame& frame, unsigned slot);

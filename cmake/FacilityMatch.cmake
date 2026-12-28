@@ -105,6 +105,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_servers.py"
             "$<TARGET_FILE:nemisis_match_server>")
     set_tests_properties(nemisis_local_servers PROPERTIES TIMEOUT 45)
+    add_test(NAME nemisis_aurelia_profile
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_profile.py"
+            "$<TARGET_FILE:nemisis_match_server>" "--config=$<CONFIG>")
+    set_tests_properties(nemisis_aurelia_profile PROPERTIES TIMEOUT 240)
     add_test(NAME nemisis_hosted_match
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_match.py"
             "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE_DIR:nemisis_match_server>")

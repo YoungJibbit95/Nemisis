@@ -28,6 +28,7 @@
 #include "nemisis/render/RenderTuning.hpp"
 #include "nemisis/settings/ConfigHotReload.hpp"
 #include "nemisis/settings/GameSettings.hpp"
+#include "nemisis/settings/MatchVideo.hpp"
 #include "nemisis/settings/UserSettingsPersistence.hpp"
 #include "nemisis/ui/GameMenu.hpp"
 #include "nemisis/ui/LobbyStage.hpp"
@@ -80,6 +81,7 @@ struct GameAppOptions final {
     bool prototypeColonySurvey = false;
     bool profileRange = false;
     bool profileMatch = false;
+    std::optional<settings::MatchVideo> matchVideo;
     bool forceCpuSkinning = false;
     bool profileMatchCombat = false;
     bool matchCombatCheck = false;

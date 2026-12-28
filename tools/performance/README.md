@@ -50,3 +50,21 @@ fallback frames or budget rejections is unsuitable for a quality claim.
 The p99 uses the nearest rank. Each interval strictly above 1000/165 ms
 counts as a miss, including the final measured submission. Application
 timings do not establish monitor scan-out or input-to-photon latency.
+
+## Network match timing
+
+Run `python tools/performance/match_report.py first.log second.log` on separate
+client stdout logs from `--join=HOST:PORT --profile-match`. Each result keeps
+its own settings, player slot, roster, drawable size and map. Compare runs with
+the same scene, settings and role, without screenshot layers. Keep cold-start
+and repeated runs separate. The program fails on missing submissions, corrupt
+timings and incomplete match windows.
+
+The full interval includes host ticks 120 through 479. The second view starts
+at tick 240 to distinguish initial stalls. Each sample measures time between
+successful application presents, including work and waits. It does not measure
+display scanout. Percentiles use nearest rank. Gaps in GPU query retirement
+or backend instrumentation reduce the corresponding metric's sample count.
+A world index count is workload evidence, not a measure of elapsed GPU time.
+The 165 Hz comparison uses 1000 / 165 ms per interval. A missed budget streak
+counts consecutive late submissions, including multiple submissions at a tick.
