@@ -70,6 +70,14 @@ std::uint16_t FacilityMatchClient::lobbyMembers() const {
     return c.presence.slots;
 }
 const MatchFrame &FacilityMatchClient::authoritative() const { return local_ ? local_->frame() : impl_->frame; }
+std::size_t FacilityMatchClient::pendingInputs() const {
+    return local_ ? 0 : impl_->history.size();
+}
+void FacilityMatchClient::useAuthoritativeInput(bool enabled) {
+    if (!impl_ || impl_->frame.phase != MatchPhase::Waiting || !impl_->history.empty())
+        throw std::logic_error("Authoritative input requires an idle remote lobby");
+    impl_->history.useAuthoritativeInput(enabled);
+}
 const Duelist &FacilityMatchClient::predicted() const {
     return local_ ? local_->frame().players[0] : impl_->history.predicted();
 }

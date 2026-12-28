@@ -1,4 +1,5 @@
 #pragma once
+#include "nemisis/net/MatchDeployment.hpp"
 #include "nemisis/dev/DevConsole.hpp"
 
 #include "nemisis/assets/DevAssetBindings.hpp"
@@ -146,6 +147,8 @@ private:
     void enterPlayableMap(const dev::GreyboxWorld* matchWorld = nullptr);
     void loadPlayableResources(ui::GameScreen screen);
     std::vector<std::string_view> playableAssetIds(bool facilityOnly) const;
+    [[nodiscard]] bool matchMeshFailed() const;
+    [[nodiscard]] bool needsPlayableMesh(std::string_view id) const;
     [[nodiscard]] bool updatePlayableResourceLoading();
     void finishPlayableResources(ui::GameScreen screen);
     void stopAssetImport();
@@ -339,6 +342,7 @@ private:
     bool lobbyStageActive_ = false;
     ui::MenuInteractionProbe interactionProbe_;
     bool lobbyMapConfirmed_ = false;
+    net::MatchDeployment matchDeployment_;
     dev::DevConsole devConsole_;
 #if NEMISIS_HAS_RMLUI
     std::unique_ptr<ui::UiShowcase> uiShowcase_;

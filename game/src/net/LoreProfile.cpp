@@ -231,7 +231,12 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
         const auto command = combat || helionSquads(observed.rules)
             ? loreCombatViewInput(observed, slot, client.predicted(), observed.players[slot ^ 1U].movement.position)
             : loreProfileInput(observed, slot);
-        client.tick(command);
+        // A slow host can trail wall time. Avoid steering from stale snapshots
+        // while keeping two snapshot intervals of input available for resend.
+        const bool polling = !combat && aureliaDuel(observed.rules) &&
+            observed.phase == MatchPhase::Playing && client.pendingInputs() >= 4;
+        if (polling) client.tick(std::nullopt);
+        else client.tick(command);
         const auto& frame = client.authoritative();
         if (const auto* world = client.negotiatedWorld()) {
             requireLoreProfile(frame.rules, combat);
@@ -239,7 +244,12 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
                 std::cout << "MATCH_SLOT " << client.slot() << std::endl;
                 announced = true;
             }
-            if (frame.phase == MatchPhase::Waiting) client.confirmMapReady();
+            if (frame.phase == MatchPhase::Waiting) {
+                // A timed-out lobby can renegotiate another map at this endpoint.
+                // Only the Aurelia route reads exclusively confirmed poses.
+                client.useAuthoritativeInput(!combat && aureliaDuel(frame.rules));
+                client.confirmMapReady();
+            }
             if (frame.phase == MatchPhase::Playing) {
                 if (aureliaDuel(frame.rules) && (!playing || frame.tick / 60 != observedTick / 60)) {
                     const auto& feet = frame.players[client.slot()].movement.position;
@@ -266,6 +276,11 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
                 const bool confirmedHits = !combat || (frame.players[0].hits > 0 && frame.players[1].hits > 0);
                 return !frame.interrupted && ack > 0 && confirmedHits ? 0 : 3;
             }
+        }
+        if (polling) {
+            next = Clock::now();
+            std::this_thread::sleep_for(1ms);
+            continue;
         }
         next += std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(1.0 / 60));
         if (Clock::now() - next > 250ms) next = Clock::now();

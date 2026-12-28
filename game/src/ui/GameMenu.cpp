@@ -1587,7 +1587,9 @@ void GameMenu::appendRenderCommands(
                 : "Server unavailable. Check the IP, port and host.");
         } else if (tab_ == MenuTab::Play && matchError_) {
             glass(frame, {56, 628, 432, 28}, kInk, kEdge, 3);
-            addText(frame, 66, 636, 1.4F, palette::Warning, *matchError_ == MatchError::AureliaLoad
+            addText(frame, 66, 636, 1.4F, palette::Warning, *matchError_ == MatchError::Geometry
+                ? "GPU mesh upload failed. Check the game log."
+                : *matchError_ == MatchError::AureliaLoad
                 ? "Aurelia could not load. Check the game log."
                 : (*matchError_ == MatchError::PrivateSpawn ? "Team spawn blocked. Check the map in Studio."
                    : "Private match failed. Check the game log."));
