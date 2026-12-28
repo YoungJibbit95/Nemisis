@@ -131,11 +131,21 @@ set_target_properties(nemisis_game PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
+option(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE "Cook, test and stage the optional Project FPS runtime preview" OFF)
+if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
+    find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
+endif()
+
 if(NEMISIS_COPY_RUNTIME_DATA)
-    # Artists can update a model or its catalog without changing any C++ source.
-    # file(COPY) in the staging script skips files with matching timestamps.
+    # Keep asset-only rebuilds working. On Windows the preview build already
+    # uses Python, whose directory enumeration returns file metadata in bulk.
+    set(stage_python "")
+    if(CMAKE_HOST_WIN32 AND NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
+        set(stage_python "${Python3_EXECUTABLE}")
+    endif()
     add_custom_target(nemisis_stage_runtime_data
         COMMAND ${CMAKE_COMMAND} "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DSTAGE_PYTHON=${stage_python}"
             "-DDEST=$<TARGET_FILE_DIR:nemisis_game>" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/StageRuntimeData.cmake"
         VERBATIM
     )
@@ -156,9 +166,7 @@ endif()
 
 enable_testing()
 
-option(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE "Cook, test and stage the optional Project FPS runtime preview" OFF)
 if(NEMISIS_BUILD_PROJECT_FPS_CANDIDATE)
-    find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
     set(project_fps_candidate_dir "${CMAKE_BINARY_DIR}/project-fps-candidate")
     add_custom_command(
         OUTPUT "${project_fps_candidate_dir}/arms.glb" "${project_fps_candidate_dir}/body.glb"

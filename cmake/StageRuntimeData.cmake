@@ -1,3 +1,9 @@
+if(STAGE_PYTHON)
+    execute_process(COMMAND "${STAGE_PYTHON}" -I -B "${CMAKE_CURRENT_LIST_DIR}/stage_runtime.py"
+                    "${SOURCE}" "${DEST}" COMMAND_ERROR_IS_FATAL ANY)
+    return()
+endif()
+
 # Keep a local playtest's saved settings across rebuilds.
 file(COPY "${SOURCE}/configs" DESTINATION "${DEST}" PATTERN "user" EXCLUDE)
 # The runtime consumes cooked meshes and sidecars. Blender sources stay in the checkout.
