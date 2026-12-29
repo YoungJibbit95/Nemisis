@@ -179,8 +179,15 @@ def equivalent(actual, expected):
                 assert a[k] == b[k], (a, b)
 
 
-def pause_and_quit_editor_room():
+def pause_and_quit_editor_room(diagnostics):
     def find_game():
+        # A visible child alone does not prove Studio accepted the map and catalog.
+        log = diagnostics.read_text(errors="replace")
+        blocked = re.search(r"^PLAY MAP BLOCKED / .+$", log, re.M)
+        if blocked:
+            raise RuntimeError(blocked.group(0))
+        if "NOVACORE_PLAY_MAP_ACCEPTED_1" not in log:
+            return None
         return window(r"^NEMISIS \| editor-room$")
     child = wait_for(find_game, 90)
     xdo("windowfocus", "--sync", child)
@@ -294,7 +301,7 @@ def run_editor(editor, game, source, output, diagnostics, edit, launch, keymap=N
             print(f"Saved and verified {output.name} ({len(expected['objects'])} stable objects)", flush=True)
             if launch:
                 click(wid, 885, 49)       # actual Play Map launcher
-                pause_and_quit_editor_room()
+                pause_and_quit_editor_room(diagnostics)
                 def child_reaped():
                     if proc.poll() is not None:
                         raise RuntimeError("Editor exited before reaping the game")

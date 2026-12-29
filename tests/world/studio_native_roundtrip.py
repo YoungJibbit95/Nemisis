@@ -107,7 +107,7 @@ def edit_session(editor, game, source, output, log, layout, screenshot, edit):
                   "Studio reopened map with saved layout; data preserved", flush=True)
             if edit:
                 press_widget(wid, log, "play-map")
-                pause_and_quit_editor_room()
+                pause_and_quit_editor_room(log)
                 def reaped():
                     match = re.search(r"^NOVACORE_PLAYTEST_EXIT code=(-?\d+)$",
                                       log.read_text(errors="replace"), re.M)

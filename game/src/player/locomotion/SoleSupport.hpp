@@ -42,7 +42,7 @@ struct Tread {
         float rise = -1.e9F;
         float blend = 0.F;
     };
-    std::array<Candidate, 2> result{};
+    std::array result{Candidate{}, Candidate{}};
     if (world.implicitBoundaryCollision() && std::abs(root.y) <= step) {
         for (std::size_t i = 0; i < soles.size(); ++i)
             result[i].surface = Tread{{soles[i].center.x, 0, soles[i].center.z}, {0, 1, 0}};
