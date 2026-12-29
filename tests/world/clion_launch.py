@@ -17,6 +17,11 @@ MANIFEST = "configs/assets/nemisis_assets.json"
 
 class DevelopmentLaunch(unittest.TestCase):
     def test_bridge_and_duel_entrypoints(self):
+        for workspace in ("World_Studio", "Content_Browser"):
+            file = ROOT / ".idea/runConfigurations" / f"NovaCore_Aurelia_{workspace}.xml"
+            config = ElementTree.parse(file).find("configuration")
+            self.assertIn("Aurelia Reference", config.get("name", ""))
+            self.assertIn("--map configs/maps/aurelia-reference.world.json", config.get("PROGRAM_PARAMS", ""))
         studio = (ROOT / "Launch/Aurelia - Bridge Studio.cmd").read_text()
         self.assertIn("--map configs/maps/aurelia-reference.world.json", studio)
         self.assertIn("--studio-view -97 1.90 -29 -157 -9 74", studio)
