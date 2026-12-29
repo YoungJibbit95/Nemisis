@@ -73,6 +73,15 @@ def read_trace(lines):
                     row[field] = value
         if row["present_interval_ms"] == 0:
             raise ValueError(f"missing present interval at {seq}")
+        # Optional columns from newer clients. Keep legacy runs comparable
+        # and distinguish unavailable timestamps from actual zero work.
+        for data in (c, tables["backend"].get(seq, {}), frame):
+            for field, raw in data.items():
+                if field.endswith("_ms") and field not in row and raw != "":
+                    value = float(raw)
+                    if not math.isfinite(value) or value < 0:
+                        raise ValueError(f"invalid {field} at {seq}")
+                    row[field] = value
         rows.append(row)
     return meta, rows
 
@@ -82,6 +91,7 @@ def percentiles(values):
     if not data:
         return None
     return {"samples": len(data), "p50": data[(len(data)-1)//2],
+            "p95": data[math.ceil(0.95*len(data))-1],
             "p99": data[math.ceil(0.99*len(data))-1], "max": data[-1]}
 
 

@@ -66,6 +66,17 @@ def failed_client(log):
     return "Could not confirm world readiness. Check client.log and host.log."
 
 
+def series_inputs(build):
+    shaders = build / "Novacore-Engine/generated/novacore/shaders"
+    files = [build / "nemisis_game.exe", build / "nemisis_match_server.exe",
+             ROOT / "configs/maps/aurelia-study.world.json", ROOT / "configs/assets/nemisis_assets.json"]
+    files.extend(sorted(shaders.rglob("*.spv")))
+    if len(files) == 4:
+        raise RuntimeError("No CLion Vulkan shader set to compare")
+    return {str(p.relative_to(build) if p.is_relative_to(build) else p.relative_to(ROOT)):
+            hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+
+
 def capture(check):
     build = Path(os.environ["NEMISIS_MATCH_BIN"]).resolve(strict=True)
     server = build / "nemisis_match_server.exe"
@@ -125,12 +136,94 @@ def capture(check):
             print(f"{label:<23} {ms['p50']:6.2f}   {ms['p99']:6.2f} ms  {part['within_percent']:6.1f}%"
                   f"          {part['longest_over_budget']:4d} frames")
     print(path)
+    return path
+
+
+def capture_series():
+    """First process start plus three repeats with matching configuration."""
+    from shutil import which
+
+    # The desktop launcher owns a kill-on-close job covering all four
+    # games, the loopback servers and the optional memory monitor.
+    if sys.platform != "win32":
+        raise RuntimeError("Series requires the Windows desktop launcher")
+    import ctypes
+    # JOBOBJECT_BASIC_LIMIT_INFORMATION starts with two LARGE_INTEGERs
+    # followed by the DWORD LimitFlags, on both Win32 and Win64.
+    limits = ctypes.create_string_buffer(64 if ctypes.sizeof(ctypes.c_void_p) == 8 else 48)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    if (not kernel.QueryInformationJobObject(None, 2, limits, len(limits), None)
+            or not ctypes.c_uint32.from_buffer(limits, 16).value & 0x2000):
+        raise RuntimeError("Start the series from Aurelia - Benchmark.cmd -Series")
+    run_sequence(Path(os.environ["NEMISIS_MATCH_BIN"]).resolve(strict=True), which("nvidia-smi"))
+
+
+def run_sequence(build, memory):
+    from statistics import median
+
+    baseline = series_inputs(build)
+    runs = []
+    for index in range(4):
+        if index and series_inputs(build) != baseline:
+            raise RuntimeError("Benchmark inputs changed between starts")
+        # Device-wide sampled usage includes desktop and other applications.
+        # Do not present this as allocator or process-private memory.
+        with tempfile.TemporaryFile(mode="w+b") as samples:
+            probe = None
+            if memory:
+                try:
+                    probe = subprocess.Popen(
+                        [memory, "--query-gpu=index,memory.used", "--format=csv,noheader,nounits", "-lms", "250"],
+                        stdout=samples, stderr=subprocess.DEVNULL,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                except OSError:
+                    pass
+            start = time.monotonic()
+            try:
+                path = capture(False)
+            finally:
+                if probe is not None:
+                    stop(probe)
+            samples.seek(0)
+            peaks = {}
+            for line in samples.read().decode("ascii", "ignore").splitlines():
+                gpu, sep, value = line.partition(",")
+                if sep and gpu.strip().isdigit() and value.strip().isdigit():
+                    peaks[gpu.strip()] = max(peaks.get(gpu.strip(), 0), int(value))
+        result = json.loads(path.read_text(encoding="utf-8"))
+        if series_inputs(build) != baseline:
+            raise RuntimeError("Game, server, map, catalog or shaders changed during a run")
+        profile = {key: result["match"][key] for key in
+                   ("backend", "team_size", "scripted_combat", "settings", "hdr", "taa", "fxaa", "texture_limit")}
+        # The final frame is outside the measurement window. A cut at
+        # match end can invalidate history without changing the AA mode.
+        final_history = result["match"].get("native_history")
+        if runs and profile != runs[0]["profile"]:
+            raise RuntimeError("Renderer or match settings changed between runs")
+        if runs and result["hashes"] != runs[0]["hashes"]:
+            raise RuntimeError("Executables, map or catalog changed during the series")
+        runs.append(dict(profile=profile, final_history=final_history, label="first" if not index else f"warm-{index}", folder=path.parent.name,
+                         elapsed_seconds=round(time.monotonic()-start, 3), device_peak_mib=peaks or None,
+                         hashes=result["hashes"], full=result["full"]))
+        series = path.parents[1] / (runs[0]["folder"] + "-series.json")
+        data = dict(profile="high-native", route="aurelia-duel", inputs=baseline,
+                    vram_scope="Whole device including other processes, 250 ms samples across startup and play",
+                    warm_target=3, warm_completed=len(runs)-1, complete=len(runs)==4, runs=runs)
+        if len(runs) == 4:
+            data["warm_median_ms"] = {
+                key: median(run["full"]["metrics"]["present_interval_ms"][key] for run in runs[1:])
+                for key in ("p50", "p95", "p99")}
+        series.write_text(json.dumps(data, indent=2, allow_nan=False), encoding="utf-8")
+        print(f"Series {len(runs)}/4 {series}", flush=True)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] not in ([], ["--check"]):
         sys.exit(2)
     try:
-        capture(bool(sys.argv[1:]))
+        if not sys.argv[1:] and os.getenv("NEMISIS_BENCHMARK_SERIES") == "1":
+            capture_series()
+        else:
+            capture(bool(sys.argv[1:]))
     except (OSError, KeyError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         sys.exit(f"Benchmark failed. {error}")
