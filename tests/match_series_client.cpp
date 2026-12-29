@@ -1,5 +1,6 @@
 // Two independent processes use the real join path, map barrier and input stream.
 #include "nemisis/net/FacilityMatch.hpp"
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -182,17 +183,24 @@ void smallerMap(std::uint16_t port) {
             reduced = true;
             // Both seats start their lease together. Real clients import
             // independently, so one synchronous import must not stall the other.
+            std::atomic<unsigned> arrived{};
             std::array<std::future<void>, 2> imports;
             unsigned index = 0;
             for (auto& p : party) if (p) {
-                imports.at(index++) = std::async(std::launch::async, [peer = p.get(), deadline] {
+                imports.at(index++) = std::async(std::launch::async, [peer = p.get(), deadline, &arrived] {
                     const auto previous = peer->slot();
+                    bool imported = false;
                     while (Clock::now() < deadline) {
                         peer->tick(player::PlayerInputCommand{});
                         if (peer->negotiatedWorld() && peer->authoritative().rules.map == MatchMap::Aurelia) {
                             check(peer->authoritative().phase == MatchPhase::Waiting, "Skipped map barrier");
                             check(peer->slot() == previous % 2, "Compacted seat changed teams");
-                            return;
+                            // Keep polling a fast seat until the other has loaded.
+                            if (!imported) {
+                                ++arrived;
+                                imported = true;
+                            }
+                            if (arrived == 2) return;
                         }
                         if (const auto plan = peer->series(); peer->rematchAvailable() && plan) {
                             peer->setNextRoundReady(true);

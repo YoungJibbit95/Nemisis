@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <future>
 #include <iostream>
 #include <syncstream>
 #include <stdexcept>
@@ -452,9 +453,25 @@ void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std
     }
     if (newest) {
         const auto map = newest->frame.rules.map;
+        auto lastContact = pollTime;
         if (!c.arena || c.frame.rules.map != map) {
             try {
-                c.arena = std::make_unique<MatchArena>(map);
+                if (map == MatchMap::Aurelia && newest->frame.phase == MatchPhase::Waiting) {
+                    // Import may outlast the eight-second reservation. Only the
+                    // polling thread touches the socket. ACCEPT retains a seat
+                    // without declaring the map ready or submitting any input.
+                    auto importing = std::async(std::launch::async, [map] {
+                        return std::make_unique<MatchArena>(map);
+                    });
+                    const auto until = pollTime + 12s;
+                    while (importing.wait_for(1s) == std::future_status::timeout && Clock::now() < until) {
+                        c.socket.send(c.remote, encodeMatchAccept(newest->token, c.lore));
+                        lastContact = Clock::now();
+                    }
+                    c.arena = importing.get();
+                } else {
+                    c.arena = std::make_unique<MatchArena>(map);
+                }
             } catch (const std::exception&) {
                 c.report("map-error");
                 throw;
@@ -471,10 +488,10 @@ void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std
         c.lastSeen = Clock::now();
         // A synchronous import is part of this poll. Only a pause after
         // validation can be a cold first present. Keep the existing retry
-        // if the import itself outlasted the host's eight-second seat lease.
+        // if polling stopped for the host's entire eight-second seat lease.
         if (!c.received || (wasFinished && newest->frame.phase == MatchPhase::Waiting)) {
             c.lastPong = c.lastSeen;
-            if (c.lastSeen - pollTime < 8s) c.lastPoll = c.lastSeen;
+            if (c.lastSeen - lastContact < 8s) c.lastPoll = c.lastSeen;
         }
         if (c.proposed(newest->token)) {
             // Only a new authenticated snapshot may reset input numbering.
