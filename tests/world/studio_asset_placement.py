@@ -41,6 +41,21 @@ def find_editor(proc, log):
 
 
 def field(wid, log, name, value):
+    # Mesh diagnostics can put the scale row below the visible Inspector.
+    # Scroll over this object's position row, then use the newly reported bounds.
+    def visible():
+        bounds = latest_widgets(log).get(name)
+        # The bottom 22 px of this 1280x800 dock belong to the status bar.
+        return bounds and 0 <= bounds[1] + bounds[3] / 2 < 800 - 22
+
+    anchor = "transform.0." + name.split(".", 2)[2]
+    if name != anchor and not visible():
+        x, y, w, h = widget(log, anchor)
+        xdo("mousemove", "--window", wid, round(x + w / 2), round(y + h / 2))
+        time.sleep(0.35)
+        xdo("click", "--repeat", 2, "--delay", 200, 5)
+        time.sleep(0.35)  # Let both wheel events settle before reading the click position.
+        wait_for(visible)
     press_widget(wid,log,name,field=True)
     shortcut("a","Control_L")
     xdo("type","--delay",100,"--",str(value))

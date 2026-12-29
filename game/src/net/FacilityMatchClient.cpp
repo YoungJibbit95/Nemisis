@@ -469,10 +469,13 @@ void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std
             throw std::runtime_error("Invalid match mode or team size: " + std::string(matchMapName(map)));
         }
         c.lastSeen = Clock::now();
-        // Loading a series map is synchronous. The new round's first
-        // heartbeat cannot be sent until the arena is validated.
-        if (!c.received || (wasFinished && newest->frame.phase == MatchPhase::Waiting))
+        // A synchronous import is part of this poll. Only a pause after
+        // validation can be a cold first present. Keep the existing retry
+        // if the import itself outlasted the host's eight-second seat lease.
+        if (!c.received || (wasFinished && newest->frame.phase == MatchPhase::Waiting)) {
             c.lastPong = c.lastSeen;
+            if (c.lastSeen - pollTime < 8s) c.lastPoll = c.lastSeen;
+        }
         if (c.proposed(newest->token)) {
             // Only a new authenticated snapshot may reset input numbering.
             // The voted offer remains valid across a transport change.

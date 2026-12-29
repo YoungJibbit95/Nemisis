@@ -131,6 +131,13 @@ def main():
         def arm():
             press_widget(wid,log,"construction-menu")
             press_widget(wid,log,"construction-wall")
+            # As for rooms, let the popup release mouse capture before clicking.
+            def wall_ready():
+                controls=latest_widgets(log)
+                return "construction-menu" in controls and "placement-menu" in controls and "construction-wall" not in controls
+            wait_for(wall_ready)
+            xdo("mousemove","--window",wid,*start)
+            time.sleep(0.5)
         arm()
         click(wid,*start)
         xdo("mousemove","--window",wid,*end)

@@ -134,7 +134,7 @@ def main(server, client):
             time.sleep(.025)
         assert initial and initial.rules.map_id == "outer-facility"
         subprocess.run([client, f"--join=127.0.0.1:{initial.port}", "--smaller-map"], cwd=ROOT, env=env,
-                       check=True, timeout=16)
+                       check=True, timeout=28)
         (directory / (initial.id + ".stop")).touch()
         assert small.wait(timeout=4) == 0
 

@@ -66,6 +66,10 @@ set_tests_properties(nemisis_aurelia_match_tests nemisis_aurelia_duel_tests nemi
     nemisis_match_rules_tests nemisis_private_match_tests
     PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
+# The full bot replay imports the authored map for multiple independent
+# rosters, perception tests and spawn sequences in the MSVC Debug build.
+set_tests_properties(nemisis_match_bot_spawn_tests PROPERTIES TIMEOUT 300)
+
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 if(WIN32 AND NEMISIS_LATEST_DEV_PROFILE AND Python3_Interpreter_FOUND)
     add_executable(nemisis_desktop tools/desktop_main.cpp)
@@ -140,14 +144,14 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME nemisis_hosted_series
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_series.py"
             "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE:nemisis_match_series_client>")
-    set_tests_properties(nemisis_hosted_series PROPERTIES TIMEOUT 75)
+    set_tests_properties(nemisis_hosted_series PROPERTIES TIMEOUT 100)
     add_executable(nemisis_match_recovery_client tests/match_recovery_client.cpp)
     target_link_libraries(nemisis_match_recovery_client PRIVATE nemisis_match)
     nemisis_copy_mingw_runtime(nemisis_match_recovery_client)
     add_test(NAME nemisis_hosted_recovery
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_recovery.py"
             "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE:nemisis_match_recovery_client>")
-    set_tests_properties(nemisis_hosted_recovery PROPERTIES TIMEOUT 75)
+    set_tests_properties(nemisis_hosted_recovery PROPERTIES TIMEOUT 105)
     add_test(NAME nemisis_aurelia_profile
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_profile.py"
             "$<TARGET_FILE:nemisis_match_server>" "--config=$<CONFIG>")

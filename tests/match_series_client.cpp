@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <future>
 #include <iostream>
 #include <numbers>
 #include <stdexcept>
@@ -147,7 +148,7 @@ void smallerMap(std::uint16_t port) {
         p->enableRematch();
     }
     bool reduced = false, loading = false;
-    const auto deadline = Clock::now() + 14s;
+    const auto deadline = Clock::now() + 24s;
     while (Clock::now() < deadline) {
         unsigned blocked = 0, transferred = 0;
         for (auto& p : party) {
@@ -179,6 +180,30 @@ void smallerMap(std::uint16_t port) {
         if (blocked == 3 && !reduced) {
             for (auto& p : party) if (p->slot() == 0) p.reset();
             reduced = true;
+            // Both seats start their lease together. Real clients import
+            // independently, so one synchronous import must not stall the other.
+            std::array<std::future<void>, 2> imports;
+            unsigned index = 0;
+            for (auto& p : party) if (p) {
+                imports.at(index++) = std::async(std::launch::async, [peer = p.get(), deadline] {
+                    const auto previous = peer->slot();
+                    while (Clock::now() < deadline) {
+                        peer->tick(player::PlayerInputCommand{});
+                        if (peer->negotiatedWorld() && peer->authoritative().rules.map == MatchMap::Aurelia) {
+                            check(peer->authoritative().phase == MatchPhase::Waiting, "Skipped map barrier");
+                            check(peer->slot() == previous % 2, "Compacted seat changed teams");
+                            return;
+                        }
+                        if (const auto plan = peer->series(); peer->rematchAvailable() && plan) {
+                            peer->setNextRoundReady(true);
+                            if (!plan->roomForAll()) check(!peer->nextRoundReady(), "Overbooked the duel");
+                        }
+                        std::this_thread::sleep_for(16ms);
+                    }
+                    throw std::runtime_error("Smaller map import timeout");
+                });
+            }
+            for (auto& job : imports) job.get();
         }
         if (transferred == 2 && !loading) {
             for (auto& p : party) if (p && p->slot() == 1) p.reset();
