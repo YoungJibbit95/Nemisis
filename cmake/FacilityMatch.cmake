@@ -67,8 +67,10 @@ set_tests_properties(nemisis_aurelia_match_tests nemisis_aurelia_duel_tests nemi
     PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # The full bot replay imports the authored map for multiple independent
-# rosters, perception tests and spawn sequences in the MSVC Debug build.
-set_tests_properties(nemisis_match_bot_spawn_tests PROPERTIES TIMEOUT 300)
+# rosters. The duel runs the complete route three times, including a late
+# opponent. Allow both to finish in the slower MSVC Debug configuration.
+set_tests_properties(nemisis_match_bot_spawn_tests nemisis_aurelia_duel_tests
+    nemisis_aurelia_match_tests PROPERTIES TIMEOUT 300)
 
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 if(WIN32 AND NEMISIS_LATEST_DEV_PROFILE AND Python3_Interpreter_FOUND)
@@ -101,7 +103,7 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME nemisis_aurelia_local_match
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_local_match.py"
             "$<TARGET_FILE:nemisis_match_server>")
-    set_tests_properties(nemisis_aurelia_local_match PROPERTIES TIMEOUT 240)
+    set_tests_properties(nemisis_aurelia_local_match PROPERTIES TIMEOUT 300)
     add_test(NAME nemisis_aurelia_duel_audit
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_audit_test.py")
     if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")

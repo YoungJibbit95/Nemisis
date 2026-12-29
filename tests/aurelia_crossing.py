@@ -78,7 +78,9 @@ def play_crossing(server, env, disturbed):
             stack.callback(child.kill)
             return child
 
-        host = start("--match-test-server=0", "--bind=127.0.0.1", "--match-bots=1", "--round=aurelia,duel,1,100,4")
+        # A Debug client replaying pending inputs may produce fewer commands
+        # than server ticks. Keep both trigger indices and two more crossings.
+        host = start("--match-test-server=0", "--bind=127.0.0.1", "--match-bots=1", "--round=aurelia,duel,1,100,6")
         first = pool.submit(host.stdout.readline).result(timeout=left())
         assert first.startswith("MATCH_LISTEN "), first
         port = int(first.split()[1])
@@ -107,8 +109,8 @@ def check_crossing(server, env):
         host, probe = play_crossing(server, env, disturbed)
         truth, seen = states(host, 1), states(probe, 1)
         assert rows(probe, "MATCH_SLOT") == [["0"]]
-        assert list(truth) == list(range(1, 241))
-        assert len(seen) >= 80 and max(seen) == 240
+        assert list(truth) == list(range(1, 361))
+        assert len(seen) >= 120 and max(seen) == 360
         assert rows(host, "MATCH_RESULT") == rows(probe, "MATCH_RESULT") != []
         for tick, actors in seen.items():
             for slot, actor in actors.items():
@@ -121,7 +123,7 @@ def check_crossing(server, env):
             side = 1 if x > -92.35 else -1 if x < -93.65 else 0
             if side and (not sides or sides[-1] != side):
                 sides.append(side)
-        assert sides == [1, -1, 1, -1, 1], sides
+        assert sides == [1, -1, 1, -1, 1, -1, 1], sides
         print("bot x", min(xs), max(xs), "sides", sides, "peak pending", peak)
 
         print(*rows(host, "MATCH_STATS")[0])

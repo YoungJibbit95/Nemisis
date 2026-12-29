@@ -30,7 +30,7 @@ inline bool enabled() { return mode() == Mode::Trace || mode() == Mode::ColdStar
 
 inline bool crossingRules(const MatchRules& rules) {
     return rules.map == MatchMap::Aurelia && rules.mode == MatchMode::Duel && rules.teamSize == 1 &&
-           rules.scoreLimit == 100 && rules.durationTicks == 240;
+           rules.scoreLimit == 100 && (rules.durationTicks == 240 || rules.durationTicks == 360);
 }
 
 // Only the loopback probe installs a sink. Observe every reconcile, including
