@@ -1,8 +1,8 @@
-# Blender Agent Briefs
+# Blender asset specifications
 
-These briefs are designed for a Blender-capable agent or a local Blender automation script. All output must be original project work and must follow `docs/16_ASSET_PRODUCTION_PLAN.md`.
+Asset identifiers, geometry and export specifications for Nemisis.
 
-For first-person Vesper work, use the four [Nysa player-camera references and animation cues](fpv-nysa/REFERENZEN.md) alongside actual mounted game captures.
+[Nysa player-camera references and animation cues](fpv-nysa/REFERENZEN.md) for the Vesper viewmodel.
 
 ## Brief 00 - Dev Player Capsule Proxy
 

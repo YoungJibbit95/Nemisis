@@ -176,7 +176,7 @@ Both profiles record after 12 warm-up frames and exit. The facility profile exer
 
 ### Hosting & multiplayer
 
-The [match hosting guide](docs/HOSTING.md) documents server startup, map rotations, team sizes and the client join command. Follow the [two-player acceptance criteria](docs/recovery/ROADMAP.md#two-player-match-acceptance) for the current milestone rather than assuming full multiplayer release readiness.
+The [match hosting guide](docs/HOSTING.md) documents server startup, map rotations, team sizes and the client join command. The [two-player acceptance criteria](docs/recovery/ROADMAP.md#two-player-match-acceptance) describe the original multiplayer milestone.
 
 
 <br>
