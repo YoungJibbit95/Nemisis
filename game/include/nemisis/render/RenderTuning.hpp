@@ -4,7 +4,27 @@
 #include "novacore/core/ConfigDocument.hpp"
 #include "novacore/render/Renderer.hpp"
 
+#include <cstdint>
+#include <string_view>
+
 namespace nemisis::render {
+
+#if defined(NOVACORE_RENDER_HAS_ADAPTIVE_HDR)
+// One instance per game view. Read the process switches once at startup.
+class WorldHdr final {
+public:
+    WorldHdr();
+    void reset() { previousScene_ = 0; }
+    // An empty world ID excludes menus, including their 3D lobby backdrops.
+    void apply(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
+               bool activeHdr, std::string_view playableWorld);
+
+private:
+    bool exposure_;
+    bool bloom_;
+    std::uint64_t previousScene_ = 0;
+};
+#endif
 
 struct DevRenderTuning final {
     novacore::render::RenderSky sky{
@@ -57,6 +77,6 @@ struct DevRenderTuning final {
 
 void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video);
 void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
-    bool showWorld, bool localSession, bool activeHdr = false);
+    bool showWorld, bool localSession, bool activeHdr = false, bool playable = true);
 
 } // namespace nemisis::render

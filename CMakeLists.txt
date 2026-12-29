@@ -64,7 +64,10 @@ if(TARGET novacore_world_editor)
         "${CMAKE_CURRENT_SOURCE_DIR}/game/src/net/LoreMatchLayout.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/game/src/dev/GreyboxWorld.cpp")
     target_include_directories(novacore_world_editor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/game/include")
-    target_compile_definitions(novacore_world_editor PRIVATE NOVACORE_EDITOR_PROJECT_MAP=1)
+    target_compile_definitions(novacore_world_editor PRIVATE
+        NOVACORE_EDITOR_PROJECT_MAP=1
+        NOVACORE_EDITOR_PLAYTEST_PROFILE="nemisis/world/StudioPlaytestProfile.hpp"
+        NOVACORE_EDITOR_PLAYTEST_OBJECT_LIMIT=8192)
     if(EXISTS "${NOVACORE_ENGINE_ROOT}/tools/world_editor/assets/SurfacePreview.hpp")
         target_sources(novacore_world_editor PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/game/src/world/StudioSurface.cpp")
         target_compile_definitions(novacore_world_editor PRIVATE NOVACORE_EDITOR_PROJECT_SURFACES=1)
@@ -79,6 +82,7 @@ add_executable(nemisis_game
     game/src/assets/DevAssetBindings.cpp
     game/src/assets/GameAssetCatalog.cpp
     game/src/dev/DevRangeRenderScene.cpp
+    game/src/dev/HoloStepPresentation.cpp
     game/src/dev/DevRangeRigidBodies.cpp
     game/src/dev/DevRangeSession.cpp
     game/src/dev/DevSandbox.cpp
@@ -409,6 +413,7 @@ add_executable(nemisis_dev_range_render_scene_tests
     game/src/dev/OuterFacility.cpp
     game/src/dev/DebugTarget.cpp
     game/src/dev/DevRangeRenderScene.cpp
+    game/src/dev/HoloStepPresentation.cpp
     game/src/dev/DevTargetRange.cpp
     game/src/dev/GreyboxWorld.cpp
     game/src/player/locomotion/EquipmentMotion.cpp
@@ -444,6 +449,7 @@ endif()
 add_executable(nemisis_player_animation_tests
     game/src/player/locomotion/EquipmentMotion.cpp
     game/src/player/PlayerAnimation.cpp
+    game/src/player/PlayerFirstPersonRig.cpp
     tests/player_animation_tests.cpp
 )
 
@@ -977,6 +983,7 @@ if(NEMISIS_ENABLE_HAND_IK)
         game/src/player/locomotion/TraversalPose.cpp
         game/src/player/PlayerSkeletalAnimator.cpp
         game/src/dev/DevRangeRenderScene.cpp
+        game/src/dev/HoloStepPresentation.cpp
         game/src/dev/DebugTarget.cpp
         game/src/dev/DevTargetRange.cpp
         game/src/dev/GreyboxWorld.cpp
@@ -993,6 +1000,16 @@ if(NEMISIS_ENABLE_HAND_IK)
         add_dependencies(nemisis_player_hand_constraints_tests nemisis_project_rifle_ready)
         target_compile_definitions(nemisis_player_hand_constraints_tests PRIVATE
             NEMISIS_PROJECT_FPS_CANDIDATE_ROOT="${project_fps_candidate_dir}")
+        get_target_property(transition_sources nemisis_player_hand_constraints_tests SOURCES)
+        list(REMOVE_ITEM transition_sources tests/player_hand_constraints_tests.cpp)
+        add_executable(nemisis_gait_transition_tests
+            tools/animation/r55_gait/transition_test.cpp ${transition_sources})
+        target_link_libraries(nemisis_gait_transition_tests PRIVATE nemisis_hand_ik nemisis_match)
+        add_dependencies(nemisis_gait_transition_tests nemisis_project_rifle_ready)
+        nemisis_copy_mingw_runtime(nemisis_gait_transition_tests)
+        nemisis_copy_ozz_notice(nemisis_gait_transition_tests)
+        add_test(NAME nemisis_gait_transition_tests
+            COMMAND nemisis_gait_transition_tests "${project_fps_candidate_dir}")
         add_executable(nemisis_project_hand_constraints_tests tests/project_hand_constraints_tests.cpp)
         target_link_libraries(nemisis_project_hand_constraints_tests PRIVATE nemisis_hand_ik)
         target_compile_definitions(nemisis_project_hand_constraints_tests PRIVATE
@@ -1014,6 +1031,10 @@ endif()
 
 include(cmake/RmlUi.cmake)
 include(cmake/FacilityMatch.cmake)
+add_executable(nemisis_holo_step_tests tests/holo_step_tests.cpp game/src/dev/HoloStepPresentation.cpp)
+target_link_libraries(nemisis_holo_step_tests PRIVATE nemisis_match)
+nemisis_copy_mingw_runtime(nemisis_holo_step_tests)
+add_test(NAME nemisis_holo_step_tests COMMAND nemisis_holo_step_tests)
 if(NEMISIS_LATEST_DEV_PROFILE AND TARGET nemisis_match_server)
     add_custom_target(nemisis_server_dev DEPENDS nemisis_match_server)
 endif()

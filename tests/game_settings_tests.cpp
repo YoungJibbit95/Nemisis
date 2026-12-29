@@ -1,5 +1,5 @@
-#include "nemisis/settings/MatchVideo.hpp"
 #include "nemisis/settings/GameSettings.hpp"
+#include "nemisis/settings/MatchVideo.hpp"
 
 #include "novacore/core/ConfigDocument.hpp"
 
@@ -71,8 +71,14 @@ void testSettingsParseAndClamp() {
     expect(!settings.video.showDebugWorldLines, "debug world line toggle parses");
     expect(settings.video.shadowMethod == nemisis::settings::ShadowMethod::SceneDefault &&
         settings.video.shadowResolution == 0 && !settings.video.fxaaEnabled && settings.video.materialImageBudgetMiB == 0 &&
-        settings.video.materialAnisotropy == 4 && settings.video.worldQuality == nemisis::settings::WorldQuality::Standard,
+        settings.video.materialAnisotropy == 4 && settings.video.worldQuality == nemisis::settings::WorldQuality::Standard &&
+        !settings.video.localMistEnabled && settings.video.rayContactMode == 0,
         "legacy profiles keep the existing map and hardware rendering defaults");
+    novacore::core::ConfigDocument ray;
+    ray.set("video.ray_contact_mode", "2");
+    expect(nemisis::settings::gameSettingsFromConfig(ray).video.rayContactMode == 2, "raw ray debug selection loads");
+    ray.set("video.ray_contact_mode", "3");
+    expect(nemisis::settings::gameSettingsFromConfig(ray).video.rayContactMode == 0, "invalid ray modes stay raster");
 }
 
 void testInvalidGraphicsChoicesPreserveFallback() {
@@ -85,6 +91,8 @@ void testInvalidGraphicsChoicesPreserveFallback() {
     novacore::core::ConfigDocument document;
     fallback.video.hdrScalePercent = 80;
     fallback.video.shadowDistanceMeters = 60;
+    fallback.video.localMistEnabled = true;
+    document.set("video.local_mist_enabled", "invalid");
     document.set("video.hdr_scale_percent", "120");
     document.set("video.shadow_distance_m", "15.5");
     document.set("video.shadow_method", "unknown");
@@ -92,7 +100,20 @@ void testInvalidGraphicsChoicesPreserveFallback() {
     document.set("video.shadow_resolution", "1024.5");
     document.set("video.material_image_budget_mib", "-512");
     expect(nemisis::settings::gameSettingsFromConfig(document, fallback).video == fallback.video,
-        "unknown methods, fractional resolutions, and negative budgets leave the fallback intact");
+        "invalid fog, shadow and texture options leave the fallback intact");
+    for (const auto preset : nemisis::settings::kGraphicsPresets) {
+        nemisis::settings::VideoSettings video;
+        nemisis::settings::applyGraphicsPreset(video, preset);
+        expect(!video.localMistEnabled, "graphics presets never opt in to local mist");
+    }
+    expect(!nemisis::settings::gameSettingsFromConfig(document).video.pipelinedMaterialUploads,
+        "asynchronous image staging needs explicit opt-in");
+    document.set("video.pipelined_material_uploads", "true");
+    expect(nemisis::settings::gameSettingsFromConfig(document).video.pipelinedMaterialUploads,
+        "enable bounded image staging");
+    document.set("video.pipelined_material_uploads", "false");
+    expect(!nemisis::settings::gameSettingsFromConfig(document).video.pipelinedMaterialUploads,
+        "disable bounded image staging");
     for (const auto* invalid : {"0", "-1", "2", "7.5", "32", "auto"}) {
         document.set("video.material_anisotropy", invalid);
         expect(nemisis::settings::gameSettingsFromConfig(document, fallback).video.materialAnisotropy == 8,
@@ -108,6 +129,53 @@ void testInvalidGraphicsChoicesPreserveFallback() {
         expect(nemisis::settings::gameSettingsFromConfig(document).video.worldQuality == level,
             "world quality names round-trip through the video profile");
     }
+}
+
+void testVideoProfilesAndBudgets() {
+    using namespace nemisis::settings;
+    constexpr std::array<std::uint32_t, 14> budgets{
+        0, 256, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 8192, 12288, 16384, UINT32_MAX};
+    static_assert(kMaterialImageBudgetsMiB == budgets);
+    static_assert(kGraphicsPresets.size() == 6);
+    GameSettings fallback;
+    fallback.video.materialImageBudgetMiB = 768;
+    novacore::core::ConfigDocument document;
+    for (auto budget : budgets) {
+        document.set("video.material_image_budget_mib", std::to_string(budget));
+        expect(gameSettingsFromConfig(document, fallback).video.materialImageBudgetMiB == budget,
+               "every supported budget loads exactly");
+    }
+    for (const auto* invalid : {"-1", "257", "1024.5", "4294967294", "4294967296"}) {
+        document.set("video.material_image_budget_mib", invalid);
+        expect(gameSettingsFromConfig(document, fallback).video.materialImageBudgetMiB == 768,
+               "invalid or overflowing budgets preserve the old choice");
+    }
+    VideoSettings video;
+    video.materialImageBudgetMiB = UINT32_MAX;
+    video.reducedMotion = video.localMistEnabled = video.pipelinedMaterialUploads = true;
+    for (const auto source : kGraphicsPresets) {
+        for (const auto target : kGraphicsPresets) {
+            applyGraphicsPreset(video, source);
+            applyGraphicsPreset(video, target);
+            expect(graphicsPreset(video) == target, "preset identity survives every transition");
+            expect(video.materialImageBudgetMiB == UINT32_MAX && video.reducedMotion &&
+                   video.localMistEnabled && video.pipelinedMaterialUploads, "manual preferences stay independent");
+        }
+    }
+    applyGraphicsPreset(video, GraphicsPreset::Economy);
+    expect(video.worldQuality == WorldQuality::Balanced && video.hdrScalePercent == 50 &&
+           video.shadowMethod == ShadowMethod::Off && !video.temporalEnabled && !video.fxaaEnabled &&
+           !video.bloomEnabled && !video.gtaoEnabled && !video.ssrEnabled && !video.indirectLightEnabled,
+           "economy uses the scalable HDR path with costly passes off");
+    applyGraphicsPreset(video, GraphicsPreset::Cinematic);
+    expect(video.worldQuality == WorldQuality::Quality && video.hdrScalePercent == 100 &&
+           video.shadowMethod == ShadowMethod::SunAndContact && video.shadowResolution == 2048 &&
+           video.shadowDistanceMeters == 60 && video.materialAnisotropy == 16 &&
+           video.temporalEnabled && video.fxaaEnabled && video.gtaoEnabled && video.bloomEnabled &&
+           video.skyReflectionsEnabled && video.ssrEnabled && video.indirectLightEnabled,
+           "cinematic uses native resolution, anti-aliasing and full lighting");
+    video.shadowDistanceMeters = 15;
+    expect(graphicsPreset(video) == GraphicsPreset::Custom, "manual changes remain identifiable");
 }
 
 void testSettingsAdjustmentsAndLookScale() {
@@ -143,12 +211,20 @@ int main() {
         expect(normal.worldQuality == WorldQuality::Balanced && normal.hdrScalePercent == 0 &&
             native.worldQuality == WorldQuality::Balanced && native.hdrScalePercent == 100,
             "native match preset explicitly uses full resolution");
+        VideoSettings competitive{};
+        matchVideo("competitive")->apply(competitive);
+        expect(competitive.temporalEnabled && competitive.hdrScalePercent == 100 &&
+               competitive.shadowResolution == native.shadowResolution &&
+               competitive.materialAnisotropy == native.materialAnisotropy &&
+               !competitive.indirectLightEnabled && !competitive.ssrEnabled &&
+               competitive.pipelinedMaterialUploads, "competitive keeps full resolution and sun shadows");
         native.hdrScalePercent = 0;
         expect(native == normal, "native match comparison preserves lighting and detail");
         expect(!matchVideo("") && !matchVideo("invalid"), "unknown presets cannot silently select default");
     }
     testSettingsParseAndClamp();
     testInvalidGraphicsChoicesPreserveFallback();
+    testVideoProfilesAndBudgets();
     testSettingsAdjustmentsAndLookScale();
 
     if (failures > 0) {

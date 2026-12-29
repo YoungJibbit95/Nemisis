@@ -1,0 +1,40 @@
+{
+  "id": "env_aur_portici_bordo3",
+  "source": "tools/assets/aurelia/portici.py",
+  "export": "assets/generated/aurelia/env_aur_portici_bordo3.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    11.991,
+    0.089401,
+    0.488
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_portici_bordo3_lod0",
+    "env_aur_portici_bordo3_lod1",
+    "env_aur_portici_bordo3_lod2"
+  ],
+  "triangles": 1944,
+  "index_lod_triangles": [
+    1944,
+    1080,
+    648
+  ],
+  "texture_sizes": [
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "58f76298e93519bcadc8d1df3562dcc390ce174d58adf4c28091e5930888b3e7"
+}

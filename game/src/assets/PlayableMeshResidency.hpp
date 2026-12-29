@@ -27,7 +27,8 @@ struct PlayableMeshTransition final {
             if (id.starts_with(studioPrefix)) {
                 if (samePrototype) return false;
             } else if (id == dev::kProjectFPSArmsResourceId || id == dev::kProjectFPSBodyResourceId ||
-                       id == dev::kProjectReadyWeaponAssetId || id == dev::kProjectReadyMagazineResourceId) {
+                       id == dev::kProjectReadyWeaponAssetId || id == dev::kProjectReadyMagazineResourceId ||
+                       id == dev::kProjectReadyTriggerResourceId) {
                 // Recreate the preview as a complete set. Otherwise its
                 // full-resolution range images can crowd out the new scene.
                 if (!refreshPreview) return false;

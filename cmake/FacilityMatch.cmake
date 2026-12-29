@@ -105,6 +105,44 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/local_servers.py"
             "$<TARGET_FILE:nemisis_match_server>")
     set_tests_properties(nemisis_local_servers PROPERTIES TIMEOUT 45)
+    add_executable(nemisis_server_browser_live
+        tests/server_browser_live.cpp
+        game/src/dev/DevConsole.cpp
+        game/src/dev/DevRangeSession.cpp
+        game/src/input/InputBindings.cpp
+        game/src/player/PlayerProfile.cpp
+        game/src/settings/GameSettings.cpp
+        game/src/ui/GameMenu.cpp
+        game/src/ui/TrainingPause.cpp
+        game/src/ui/UiCanvas.cpp
+        game/src/weapons/WeaponAttachments.cpp)
+    target_link_libraries(nemisis_server_browser_live PRIVATE nemisis_match)
+    nemisis_copy_mingw_runtime(nemisis_server_browser_live)
+    add_test(NAME nemisis_server_browser
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/server_browser_live.py"
+            "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE:nemisis_server_browser_live>")
+    set_tests_properties(nemisis_server_browser PROPERTIES TIMEOUT 65)
+    add_executable(nemisis_match_rematch_client tests/match_rematch_client.cpp)
+    target_link_libraries(nemisis_match_rematch_client PRIVATE nemisis_match)
+    nemisis_copy_mingw_runtime(nemisis_match_rematch_client)
+    add_test(NAME nemisis_hosted_rematch
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_rematch.py"
+            "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE:nemisis_match_rematch_client>")
+    set_tests_properties(nemisis_hosted_rematch PROPERTIES TIMEOUT 55)
+    add_executable(nemisis_match_series_client tests/match_series_client.cpp)
+    target_link_libraries(nemisis_match_series_client PRIVATE nemisis_match)
+    nemisis_copy_mingw_runtime(nemisis_match_series_client)
+    add_test(NAME nemisis_hosted_series
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_series.py"
+            "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE:nemisis_match_series_client>")
+    set_tests_properties(nemisis_hosted_series PROPERTIES TIMEOUT 75)
+    add_executable(nemisis_match_recovery_client tests/match_recovery_client.cpp)
+    target_link_libraries(nemisis_match_recovery_client PRIVATE nemisis_match)
+    nemisis_copy_mingw_runtime(nemisis_match_recovery_client)
+    add_test(NAME nemisis_hosted_recovery
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_recovery.py"
+            "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE:nemisis_match_recovery_client>")
+    set_tests_properties(nemisis_hosted_recovery PROPERTIES TIMEOUT 75)
     add_test(NAME nemisis_aurelia_profile
         COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_profile.py"
             "$<TARGET_FILE:nemisis_match_server>" "--config=$<CONFIG>")

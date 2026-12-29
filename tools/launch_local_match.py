@@ -91,7 +91,7 @@ def main():
         # manager retains the original app as an explicit navigation action.
         from launch_nemisis import main as launch_manager
         os.environ["NEMISIS_MANAGER"] = "1"
-        os.environ["NEMISIS_MATCH_DEFAULTS"] = json.dumps(vars(defaults))
+        os.environ["NEMISIS_MATCH_DEFAULTS"] = json.dumps({**vars(defaults), "port": opts.port or 0})
         os.environ["NEMISIS_BOT_DIFFICULTY"] = opts.bot_difficulty
         if opts.bin:
             os.environ["NEMISIS_MATCH_BIN"] = str(opts.bin.expanduser().resolve())

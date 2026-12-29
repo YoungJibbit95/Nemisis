@@ -22,6 +22,7 @@ struct AuthoredMeshes {
     std::vector<novacore::world::WorldObject> instances;
     std::map<std::string,std::shared_ptr<const novacore::assets::GltfMeshData>> assets;
     std::map<std::string,std::shared_ptr<const novacore::assets::WorldSurfaceMaterial>> surfaces;
+    std::map<std::string,novacore::assets::StaticMeshBounds> geometryBounds;
     std::size_t surfaceImageBytes = 0;
     std::size_t vertices=0,indices=0;
     std::vector<std::uint8_t> outdoor;

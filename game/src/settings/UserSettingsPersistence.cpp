@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <locale>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -114,6 +115,8 @@ std::filesystem::path defaultUserSettingsPath() {
 
 std::string serializeUserSettingsSnapshot(const UserSettingsSnapshot& snapshot) {
     std::ostringstream stream;
+    // JSON has no thousands separators, including for the unsigned Maximum value.
+    stream.imbue(std::locale::classic());
     stream << std::fixed << std::setprecision(3);
     stream << "{\n";
     stream << "  \"mouse\": {\n";
@@ -151,17 +154,24 @@ std::string serializeUserSettingsSnapshot(const UserSettingsSnapshot& snapshot) 
     stream << "    \"shadow_resolution\": " << snapshot.settings.video.shadowResolution << ",\n";
     stream << "    \"fxaa_enabled\": " << boolText(snapshot.settings.video.fxaaEnabled) << ",\n";
     stream << "    \"gtao_enabled\": " << boolText(snapshot.settings.video.gtaoEnabled) << ",\n";
+    stream << "    \"local_irradiance\": " << boolText(snapshot.settings.video.localIrradianceEnabled) << ",\n";
+    stream << "    \"shadow_cascades\": " << snapshot.settings.video.shadowCascades << ",\n";
+    stream << "    \"sun_contact_quality\": " << snapshot.settings.video.sunContactQuality << ",\n";
+    stream << "    \"ray_contact_mode\": " << snapshot.settings.video.rayContactMode << ",\n";
+    stream << "    \"detail_percent\": " << snapshot.settings.video.detailPercent << ",\n";
     stream << "    \"temporal_enabled\": " << boolText(snapshot.settings.video.temporalEnabled) << ",\n";
     stream << "    \"ssr_enabled\": " << boolText(snapshot.settings.video.ssrEnabled) << ",\n";
     stream << "    \"indirect_light_enabled\": " << boolText(snapshot.settings.video.indirectLightEnabled) << ",\n";
     stream << "    \"reduced_motion\": " << boolText(snapshot.settings.video.reducedMotion) << ",\n";
     stream << "    \"material_image_budget_mib\": " << snapshot.settings.video.materialImageBudgetMiB << ",\n";
     stream << "    \"material_anisotropy\": " << snapshot.settings.video.materialAnisotropy << ",\n";
+    stream << "    \"pipelined_material_uploads\": " << boolText(snapshot.settings.video.pipelinedMaterialUploads) << ",\n";
     stream << "    \"world_quality\": " << quoted(worldQualityId(snapshot.settings.video.worldQuality)) << ",\n";
     stream << "    \"frustum_culling_enabled\": " << boolText(snapshot.settings.video.frustumCullingEnabled) << ",\n";
     stream << "    \"mesh_range_culling_enabled\": " << boolText(snapshot.settings.video.meshRangeCullingEnabled) << ",\n";
     stream << "    \"sky_reflections_enabled\": " << boolText(snapshot.settings.video.skyReflectionsEnabled) << ",\n";
     stream << "    \"training_fog_enabled\": " << boolText(snapshot.settings.video.trainingFogEnabled) << ",\n";
+    stream << "    \"local_mist_enabled\": " << boolText(snapshot.settings.video.localMistEnabled) << ",\n";
     stream << "    \"atmospheric_effects_enabled\": " << boolText(snapshot.settings.video.atmosphericEffectsEnabled) << ",\n";
     stream << "    \"show_debug_world_lines\": " << boolText(snapshot.settings.video.showDebugWorldLines) << "\n";
     stream << "  },\n";

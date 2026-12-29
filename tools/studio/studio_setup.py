@@ -37,8 +37,19 @@ world_mesh_textured_environment.frag world_mesh_textured_instanced.vert world_me
 world_mesh_textured_shadowed.vert world_mesh_textured_shadowed_environment.frag
 world_mesh_textured_shadowed_instanced.vert
 """.split()
-FILES = (EDITOR, GAME, "ozz-animation-MIT.txt", *DLLS, *(ENGINE + name for name in DLLS),
+LEGACY_FILES = (EDITOR, GAME, "ozz-animation-MIT.txt", *DLLS, *(ENGINE + name for name in DLLS),
          *(FONTS + name for name in FONT_FILES), *(SHADERS + name + ".spv" for name in SHADER_NAMES))
+HISTORY_FILES = (*LEGACY_FILES, *(SHADERS + name + ".comp.spv" for name in
+          ("world_history_debug", "world_history_mist", "world_history_mist_debug")))
+HDR_FILES = (*HISTORY_FILES, SHADERS + "hdr_reduce.frag.spv", SHADERS + "hdr_exposure.frag.spv",
+         SHADERS + "hdr_composite.frag.spv", SHADERS + "planar_capture.frag.spv")
+DENSE_FILES = (*HDR_FILES, SHADERS + "mesh_cull_dense.comp.spv")
+POSE_FILES = (*DENSE_FILES, *(SHADERS + name + ".spv" for name in
+         ("pose_history.vert", "pose_history.frag", "world_history_pose.comp",
+          "world_history_pose_debug.comp", "world_history_pose_mist.comp", "world_history_pose_mist_debug.comp")))
+FILES = (*POSE_FILES, *(SHADERS + name + ".spv" for name in
+         ("world_history_contact.comp", "world_history_contact_mist.comp",
+          "world_history_pose_contact.comp", "world_history_pose_contact_mist.comp")))
 WORKSPACES = {APP: ("world", NYSA), "Aurelia": ("world", AURELIA),
               "Assets": ("content", AURELIA), "Animation": ("animation", AURELIA)}
 LINKS = tuple(name + ".lnk" for name in (*WORKSPACES, "Play Aurelia"))
@@ -238,18 +249,24 @@ class Installation:
 
     def verify_shaders(self, hashes):
         # The current renderer embeds this absolute CLion output directory.
-        for name in FILES:
+        for name in hashes:
             if name.startswith(SHADERS):
                 require(digest(self.build / name) == hashes[name],
                         f"Restore matching CLion shaders before launch: {name}")
 
     def verify_slot(self, slot, links):
-        exact_tree(slot, (*FILES, RECEIPT))
-        receipt = slot / RECEIPT
+        receipt = check(slot / RECEIPT)
         require(receipt.stat().st_size < 65536, f"Invalid receipt: {receipt}")
-        files = inventory(slot, FILES)
+        record = json.loads(receipt.read_bytes())
+        # Older installations can be updated or rolled back only as a complete set.
+        require(isinstance(record, dict) and isinstance(record.get("files"), dict), f"Invalid receipt: {receipt}")
+        names = next((items for items in (FILES, POSE_FILES, DENSE_FILES, HDR_FILES, HISTORY_FILES, LEGACY_FILES)
+                      if record["files"].keys() == set(items)), None)
+        require(names is not None, f"Unknown file inventory: {receipt}")
+        exact_tree(slot, (*names, RECEIPT))
+        files = inventory(slot, names)
         expected = dict(self.owner, files=files, shortcuts=links)
-        require(json.loads(receipt.read_bytes()) == expected, f"Foreign or modified installation: {slot}")
+        require(record == expected, f"Foreign or modified installation: {slot}")
         return dict(files, **{RECEIPT: digest(receipt)})
 
     def verify(self):
@@ -330,7 +347,7 @@ class Installation:
                 self.verify()
             return previous
         require(action == "update", "Unknown operation")
-        if all(active[name] == files[name] for name in FILES):
+        if all(active.get(name) == files[name] for name in FILES):
             return files
         self.stage(stage, files, links)
         with transaction() as move:

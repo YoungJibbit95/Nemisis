@@ -145,6 +145,20 @@ class DevelopmentLaunch(unittest.TestCase):
         self.assertIn('set "mode=--practice-check"', script)
         self.assertIn(r'"build\playtest-vulkan\nemisis_desktop.exe" %mode%', script)
 
+    def test_aurelia_squads(self):
+        args = self.config("Nemisis_Aurelia_Squads", "nemisis_desktop", "nemisis_desktop")
+        self.assertEqual(args, ["--practice-6v6"])
+        script = (ROOT / "Launch/Aurelia - 6v6.cmd").read_text(encoding="utf-8")
+        self.assertIn('set "mode=--practice-6v6"', script)
+        self.assertIn('set "mode=--practice-6v6-check"', script)
+
+    def test_aurelia_quality_preview(self):
+        args = self.config("Nemisis_Aurelia_Quality_Preview", "nemisis_latest_dev", "nemisis_game")
+        self.assertEqual(args, ["--map", "configs/maps/aurelia-study.world.json", "--quality-preview"])
+        script = (ROOT / "Launch/Aurelia - Quality Preview.cmd").read_text(encoding="utf-8")
+        self.assertIn('"%app%" ' + " ".join(args) + " %probe%", script)
+        self.assertIn('if /i "%~1"=="-Probe" set "probe=--vulkan-smoke"', script)
+
     def test_nysa_local_duel(self):
         server = self.config("Nemisis_Nysa_3_Duel_Server", "nemisis_server_dev",
                              "nemisis_match_server", singleton=True)

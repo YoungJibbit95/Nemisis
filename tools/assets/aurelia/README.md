@@ -34,7 +34,7 @@ outside the tracked tree. Runtime and CI use only the committed outputs.
 
 A further five original ambientCG tile models supply the black brick,
 limestone, parquet, damaged plaster and gravel surfaces. Their catalog
-JPEGs match their embedded color images byte for byte. The 512² normal
+JPEGs match their embedded color images byte for byte. The 512Â² normal
 and ORM maps come from the same GLBs. Limestone retains neutral ambient
 visibility because its source has no occlusion map. These companions add
 3,683,848 bytes on disk and about 10 MiB of full mips with RG packing.
@@ -59,7 +59,7 @@ counters still provide collision.
 
 | Model | Triangles | Embedded maps |
 | --- | ---: | --- |
-| Striped canopy, each dye | 4,968 | 1K color, 256² normal and packed roughness |
+| Striped canopy, each dye | 4,968 | 1K color, 256Â² normal and packed roughness |
 | Orange crate | 3,012 | 1K color, normal and packed roughness |
 | Lemon basket | 6,960 | 1K color, normal and packed roughness |
 
@@ -108,7 +108,7 @@ py -3 -B tools/assets/aurelia/verify.py --root build/aurelia-check --catalog bui
 ```
 
 The industrial importer applies the original rigid rotations and translations.
-The architecture packer separates the café furniture and bust. The botany
+The architecture packer separates the cafÃ© furniture and bust. The botany
 cooker clips each shrub against its alpha mask, preserving the silhouette
 with opaque triangles. The terrain source verifier supplies the original
 base colors. Every cooked payload must match its pinned hash before export.
@@ -131,7 +131,7 @@ py -3 -B tools/assets/aurelia/surface_layers.py --source-root build/aurelia-cach
 py -3 -B tools/assets/aurelia/verify_surface_layers.py --source-root build/aurelia-cache --output-root build/aurelia-check
 ```
 
-The layer cook averages each aligned 2×2 block and normalizes the filtered
+The layer cook averages each aligned 2Ã—2 block and normalizes the filtered
 directions before quantization. The ten PNGs occupy 16,498,136 bytes. Full
 RGBA8 mip chains take 53.33 MiB before allocator padding. Lossless RG8 storage
 for the five dielectric ORM maps reduces that estimate to 40 MiB.
@@ -148,7 +148,7 @@ The offline cooker reapplies the reviewed recipes in `parco_recipes` to
 the exact near geometry. Recipes are tied to the SHA-256 of the entire
 near GLB. The three levels share the same vertices, normals, UVs and
 embedded PBR images. At full mip coverage the estimated RGBA8 cost is
-12 MiB per new species with 1K base and normal maps and a 512² packed map.
+12 MiB per new species with 1K base and normal maps and a 512Â² packed map.
 The original shrubs retain their 2K textures and unchanged near vertices.
 The two extra index streams reduce shrub A from 22,814 to 18,936 and 18,252
 triangles and shrub C from 29,675 to 24,631 and 23,740 triangles.
@@ -167,7 +167,7 @@ py -3 -B tools/assets/aurelia/shrub_lods.py --near-root build/shrub-near --outpu
 
 The maple, birch and hydrangea reuse the existing Mint CC0 kit. They
 retain vertex buffers, triangle indices and any existing index levels.
-The derived maps use 1K color and 512² data channels. The two trees are
+The derived maps use 1K color and 512Â² data channels. The two trees are
 AI-generated originals from Mint. They have one geometry level each.
 The source metadata and exact source GLB digest are in each sidecar.
 
@@ -184,24 +184,31 @@ py -3 -B tools/assets/aurelia/window_reveal.py --output-root build/park-check
 py -3 -B tools/assets/aurelia/garden_canopy.py --source-root . --output-root build/park-check
 ```
 
-The park's selectable cypress has 11,016, 7,992 and 7,056 triangles across
-its three geometry levels. The flowering myrtle has 13,800, 10,008 and 8,640.
-The two lower levels retain whole cypress sprays or myrtle leaves and share
-the original vertices, materials and textures. The cook preserves the
-original GLBs and validates the new silhouettes at the color and shadow
-switch sizes. With NumPy and OpenCV installed, run the cook from the
-Nemisis root into a new output directory.
+The park uses three selectable cypress habits on the same 30 sites. Each
+includes the fluted trunk, eight exposed roots, tiered branches, leaf fans,
+sedges and flowering ground cover in one opaque primitive. The root ends
+extend 65 mm below the local origin, including the raised gravel beds.
+Keep existing transforms when changing the habit. All have the same span
+of 1.79839 × 8.60817 × 1.88756 m. No placement needs a collision proxy.
 
-```powershell
-py -3 -B tools/assets/aurelia/vegetation_lods.py --source-root . --output-root build/vegetation-check
-```
+| Asset | Near | Medium | Far |
+|---|---:|---:|---:|
+| env_aur_cypress | 10,790 | 7,890 | 6,974 |
+| env_aur_cypress_aria | 10,642 | 7,898 | 6,974 |
+| env_aur_cypress_riva | 10,642 | 7,898 | 6,974 |
+| env_aur_myrtle | 7,320 | 5,424 | 4,740 |
 
-The original close-range meshes remain in the kit. To reproduce them
-independently, use the two original generators.
+The lower levels keep whole sprays or myrtle leaves and share near vertices,
+materials and textures. The cypress generator produces both near and runtime
+GLBs. The vegetation cook independently attaches and checks the tiers against
+the pinned near models at the color and shadow switch sizes. Use NumPy,
+Pillow and OpenCV. Run from the Nemisis root with a new output directory.
 
 ```powershell
 py -3 -B tools/assets/aurelia/cypress.py --tools-root tools/assets --output-root build/cypress-check
 py -3 -B tools/assets/aurelia/myrtle.py --tools-root tools/assets --output-root build/myrtle-check
+py -3 -B tools/assets/aurelia/vegetation_lods.py --source-root . --output-root build/vegetation-check
+py -3 -B -S tools/assets/aurelia/test_cipressi.py
 ```
 
 ## Original stonework
@@ -224,7 +231,7 @@ apart on the Z axis. The study keeps gameplay collision in separate boxes.
 
 ## South market facades
 
-The three original modules have a base-centred pivot, Y up, and face −Z.
+The three original modules have a base-centred pivot, Y up, and face âˆ’Z.
 Each mesh has one primitive, a 1K base colour and 256 px normal and
 metallic-roughness maps. The offline cook uses the same packer and
 dependencies as the canopies. Reproduce the set outside the source tree.
@@ -251,11 +258,11 @@ These meshes have a single level of detail.
 Open **NovaCore World Studio - Aurelia Relief Study** in CLion with
 the playtest-vulkan preset. Select either mesh in the hierarchy. Search
 for **crater** or **hill** under Environment / Terrain in the same asset
-catalog as the city. Both tiles are 12 × 12 m. The pivot lies at the
+catalog as the city. Both tiles are 12 Ã— 12 m. The pivot lies at the
 centre of the original ground plane. The crater reaches 1.8 m below it,
 with a 0.65 m rim. The summit is 1.6 m above the original grade.
 
-The five supporting boxes leave two square openings. Each of the 64 × 64
+The five supporting boxes leave two square openings. Each of the 64 Ã— 64
 cell surfaces has 4,225 vertices, 8,192 triangles and a 512 px CC0 base
 colour. Sidecars identify the sources and hashes. The cooker needs Pillow
 11.3.0 and the standalone novacore_terrain_mesh CLI introduced in NovaCore
@@ -291,15 +298,21 @@ py -3 -S -B tools/assets/aurelia/verify.py
 
 Each GLB is a single opaque primitive centered at ground level. Negative
 Z points out the entrance. The source widths, depths and eaves heights
-are 14 × 10 × 15.25 m, 10 × 9 × 12.20 m and 10 × 9 × 9.15 m. There is
-one geometry level per shell. The kits are closed scenery.
+are 14 Ã— 10 Ã— 15.25 m, 10 Ã— 9 Ã— 12.20 m and 10 Ã— 9 Ã— 9.15 m. The
+three closed shells share the original facade layout. Keep the two
+`novacoreIndexLods` when exporting. The middle and far streams use
+subsets of the same indexed surfaces. The masonry, pitched roofs, balcony
+edges, shutter angles and glazed attic bands remain across both switches.
+The open Casa interiors continue to use the original elevation and atlas.
+Copy only the three `estimated_bytes` fields from the generated
+`isolato.json` into the catalog when recooking existing placements.
 
 Use matching object IDs such as vic-serra and vic-serra-core. Move both
 objects by the same amount. The box is independent. Keep quarter turns
 and exchange the horizontal extents on a 90 degree turn. The verifier
 checks the inset dimensions and the twelve paths in verify_vicoli.py.
 
-## Aurelia · Garden, book arcade and market
+## Aurelia Â· Garden, book arcade and market
 
 Open the Aurelia study in World Studio. Search the hierarchy for
 `aur-lago`, `aur-vetrina`, `aur-lib`, `aur-fili` or `aur-prato`.
@@ -310,7 +323,7 @@ Props branches. The 27 new glTF assets use the existing registry.
   after `aur-lib-`. Exchange the horizontal extents when turning the shelf.
 * The bridge consists of a deck, two rails, three existing supports and
   two narrow handrail colliders. Keep their transforms together.
-* The bookshop windows are closed displays. The two terrace cafés, fruit
+* The bookshop windows are closed displays. The two terrace cafÃ©s, fruit
   trays, laundry, planters and plantings are visual dressing. The six
   damaged street props have separate solid cores.
 * One shallow opaque surface replaces the pond strips. Its cooked edge
@@ -320,7 +333,7 @@ Props branches. The 27 new glTF assets use the existing registry.
 The arboreto.json manifest credits six CC0 Mint Modeler sources. These
 are AI-generated originals. The pine, oak and jacaranda use new branch
 and leaf geometry above the retained trunks. The three Prato mats use
-Rico Cilliers’ Grass Medium 02 from Poly Haven. The three Selva meshes
+Rico Cilliersâ€™ Grass Medium 02 from Poly Haven. The three Selva meshes
 use the color, displacement, ARM and OpenGL normal images pinned in
 selva_sources.json. Source URLs, individual hashes and licensing entries
 stay in the manifests. Keep downloaded input files outside the catalog.
@@ -401,3 +414,157 @@ and objects.json from Erba against the current map before replacing
 any placement. The offline checks verify the indexed house bounds,
 transformed passage clearance, mesh and catalog identities, blade
 tiers, and exact coverage of eligible cells.
+
+## Approdo
+
+The gravel trail on the northwestern shore leads between the willow and
+the limestone outcrops to two low steps. The long point of the bronze
+wind rose faces the bridge. The higher outcrop screens the park approach,
+the lower one covers crouched players and the waterline shelf protects
+only the lower legs. Keep the three meshes, their six placements and the
+six matching solid boxes together. The near mesh is decorative. The boxes
+support both the movement controller and the match obstruction queries.
+
+The existing CC0 scans supply all three PBR texture sets. The dry trail
+uses Poly Haven Rock garden by Amal Kumar, the shelf uses Poly Haven
+hacked_concrete and the paving uses ambientCG Concrete046. Input digests
+are pinned in approdo.py. The cook adjusts the exposed gravel and bakes
+mineral seams and runoff on the outcrops. Each mesh has two lower index
+LODs. NumPy and Pillow are needed only to cook.
+
+~~~powershell
+py -3 -B tools/assets/aurelia/approdo.py --output-root build/approdo
+py -3 -B -S tools/assets/aurelia/verify.py
+py -3 -B -S tools/assets/aurelia/test_approdo.py
+~~~
+
+Review the six output files and the catalog rows in approdo.json before
+replacing them together. The offline checks intersect the exported GLBs
+at every detail level. The native nemisis_aurelia_walk test runs three
+standing capsule lanes to the landing and back, checks support to within
+8 mm and requires a swept hit on all three rocks. Six adjacent grass
+patches follow the solid footprints. Check the paving mask after moving
+the landing.
+
+### Scorcio
+
+From the west promenade, follow the bend around the short wall to the
+Approdo steps. The other fork runs back under the cork oak towards the bridge.
+The low wall has a 0.90 m solid and a 2.8 m straight approach on either side.
+The tall wall shields a standing player at 1.65 m. The existing park floor
+supports the trail. The gravel skin and plants have no additional collision.
+
+Run `python -B -S tools/assets/aurelia/test_scorcio.py` from the project root.
+The test checks the committed PBR materials, three index LODs, route shoulders,
+world placements and the gap between each cap and its collision box.
+The `nemisis_aurelia_walk` test also walks both directions over the landing
+and checks the actual geometry in the corridor.
+
+To re-export into a separate directory, run
+`python -B tools/assets/aurelia/scorcio.py --output-root <empty-directory>`.
+The exporter uses NumPy and Pillow plus the same two pinned CC0 inputs
+as Approdo (Rock garden and hacked_concrete). It writes three GLBs,
+their source and license metadata, and the matching rows in `scorcio.json`.
+The route footprints in `scorcio_geometry.masks` also drive grass verification.
+
+### Fiera
+
+The two woven Mercato signs span the approaches from the park. The new
+assemblies sit over the existing roof posts, low movable cover and herb beds.
+Each cloth bridge between two stalls depends on both roof anchors. The
+assembly recipe uses the roofs actually present in the world. It never
+reconstructs a deleted stand or changes a collision primitive.
+
+Run `python -B -S tools/assets/aurelia/test_fiera.py` from the project root.
+The standard-library tests use the real map and catalog, check the eight
+wall anchors and all three detail levels, and reject orphaned assemblies,
+shifted cover and duplicate collision. The extended Aurelia walk tests both
+park approaches and the aisle between the shipping cases and the herb bed.
+
+To re-export into a separate directory, run
+`python -B tools/assets/aurelia/fiera.py --output-root <empty-directory>`.
+The original textile, lettering and worn timber atlas is built from source
+with NumPy and Pillow. No external images, fonts or models are needed.
+Each GLB embeds the same three maps, one material and one indexed primitive.
+The exporter writes the seven GLBs, their metadata and `fiera.json` catalog rows.
+
+## Portici
+
+Run `python -B tools/assets/aurelia/portici.py --source-root . --output-root <empty-directory>`
+from the game root with NumPy and Pillow. The recipe uses the original Rione
+curb, Fiera atlas and procedural plaster, shutter, glass and tile maps. It
+writes twelve visual GLBs, metadata and `portici-rows.json`. Each GLB has a
+single indexed primitive and three detail levels. Run `canopy.py` and
+`bottega.py` with the same output directory to rebuild the market roofs and
+produce. These two scripts take only `--output-root`.
+
+Place the three large façades at street level on the original building
+centre. Window stacks use the base of the wall under the glazing and face
+local +Z. Curb runs span two to four consecutive four-metre modules centred
+on their midpoint. Keep the existing collision boxes independent. The
+geranium pots use the half-scale balcony planting anchors.
+
+Run `python -B -S tools/assets/aurelia/test_portici.py` against the real map
+and catalog. It checks all index streams, the two open arcades, foot contact
+and asset identities. It requires only the standard library.
+
+## Canneto
+
+`python -B tools/assets/aurelia/canneto.py --source-root . --output-root <empty-directory>`
+rebuilds the north shore from the Lago rim and the two licensed ground scans
+already shipped with Selva. NumPy and Pillow are required only for the cook.
+The single atlas contains the wet and dry gravel, stones, footpath and sedges.
+The exporter writes the mesh, metadata with source credits and
+`canneto-row.json`. The unrotated anchor is the original central planting
+position on the north shore. Keep the low point at the end of the Scorcio
+spur clear. The existing park floor supports the player.
+
+`python -B -S tools/assets/aurelia/test_canneto.py` checks the three
+index streams, source pins, shoreline, material and footpath contact in
+the game map. The Aurelia walk traverses the added spur in both directions.
+
+## Belvedere
+
+The arcade, gravel and planter flank connect Scorcio to the Fiera loop.
+Keep the six piers and the basin core paired with their meshes. All seven
+gameplay boxes sit inside the visible stone. The three meshes have no
+automatic collision. The footpath still uses the original walkable floor.
+
+Rebuild each GLB and metadata from the project root with Python, Pillow
+and NumPy. Use a separate output directory. The Strada and Riparo sources
+pin the project's CC0 scans. Loggiato uses the procedural Portici atlas.
+
+~~~text
+python tools/assets/aurelia/loggiato.py --source-root . --output-root out/loggiato
+python tools/assets/aurelia/strada.py --source-root . --output-root out/strada
+python tools/assets/aurelia/riparo.py --source-root . --output-root out/riparo
+python -B -S tools/assets/aurelia/verify.py --root .
+~~~
+
+Use the cooked files under each output's assets tree. The staged placement
+deltas describe authoring changes to an earlier map and are not additive
+updates to an already populated world. Run nemisis_aurelia_walk after
+changing the trough, piers, paving, or the two grass patches.
+
+## Fornace
+
+The old Fornace instance and its core now identify the courtyard shell and
+its back wall. Both stairs have eighteen exposed limestone box treads with
+0.18 m rise and 0.40 m run. The two firing windows open into the loggia at
+Y 3.24. Keep the two assemblies and all associated boxes registered together.
+
+The courtyard paving shares the pottery atlas. The street carries the
+ground floor. The tiled deck and two work counters finish within 8 mm of
+their physical surfaces. Both cookers use original project artwork.
+
+Use NumPy and Pillow to regenerate each GLB, metadata and authoring delta.
+The placement delta is for the former solid Fornace. Avoid adding it twice.
+
+~~~text
+python tools/assets/aurelia/fornace.py --source-root . --output-root out/fornace
+python tools/assets/aurelia/ceramica.py --source-root . --output-root out/ceramica
+python -B -S tools/assets/aurelia/verify.py --root .
+~~~
+
+Run nemisis_aurelia_walk to exercise the street connection, both doorways,
+the workshop flank, two stairs in three lanes each way, and cover contacts.

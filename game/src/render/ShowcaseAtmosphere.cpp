@@ -2,9 +2,11 @@
 
 #include "novacore/render/Renderer.hpp"
 #include "novacore/world/WorldDocument.hpp"
+#include "AureliaTwilight.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace nemisis::render {
 namespace {
@@ -146,6 +148,16 @@ void aureliaAfternoon(RenderFrameInfo& frame, std::span<const novacore::world::W
 }
 } // namespace
 
+void applyAureliaTwilight(RenderFrameInfo& frame, std::string_view worldId,
+    std::span<const novacore::world::WorldObject> objects, const novacore::render::DaylightSample* sample) {
+#if defined(NOVACORE_RENDER_HAS_DOWNLIGHTS)
+    if (worldId == "aurelia-study" && sample && frame.camera3D.enabled)
+        twilight::illuminate(frame, objects, *sample);
+#else
+    (void)frame; (void)worldId; (void)objects; (void)sample;
+#endif
+}
+
 void applyNysaWalkthrough(RenderFrameInfo& frame, std::span<const novacore::world::WorldObject> objects,
     float seconds, bool night, bool effects) {
     // The projected panorama and local lights come from the playable map.
@@ -216,6 +228,21 @@ void applyShowcaseAtmosphere(RenderFrameInfo& frame, std::string_view worldId,
                 draw.surfaceRippleSeconds = effects ? clock : 0.0F;
 #if defined(NOVACORE_RENDER_HAS_PLANAR_WATER)
                 draw.waterDepthMeters = 0.85F;
+#if defined(NOVACORE_RENDER_HAS_MESH_WATER_DEPTH)
+                // Compare both paths in the same shipping pipeline and map.
+                static const bool useDepth = [] {
+#if defined(_MSC_VER)
+                    char path[4]{};
+                    std::size_t length{};
+                    return getenv_s(&length, path, sizeof(path), "NEMISIS_WATER_PATH") != 0 ||
+                           std::string_view(path) != "r55";
+#else
+                    const auto* path = std::getenv("NEMISIS_WATER_PATH");
+                    return !path || std::string_view(path) != "r55";
+#endif
+                }();
+                frame.meshWaterDepthEnabled = useDepth;
+#endif
 #endif
             }
         }

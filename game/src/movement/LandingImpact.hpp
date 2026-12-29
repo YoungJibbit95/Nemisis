@@ -22,6 +22,9 @@ namespace nemisis::movement {
     state.doubleJumpBufferRemaining = 0.0F;
     state.mantleTimeRemaining = 0.0F;
     state.wallRunTimeRemaining = 0.0F;
+    // This landing consumes the ground edge immediately, so no grounded
+    // simulation tick will clear the previous wall's departure frame.
+    state.wallRunNormal = state.wallRunTangent = {};
     state.wallRunContactGraceRemaining = 0.0F;
     state.hasWallRunContact = false;
     stopGravityBoots(state.tech);

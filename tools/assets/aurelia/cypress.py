@@ -1,180 +1,109 @@
-"""Cook an original Y-up Mediterranean cypress for Aurelia."""
+"""Cook the three original Italian cypress habits in ground-local coordinates."""
 
 import argparse
-import hashlib
-import io
+from hashlib import sha256
 import json
-import math
 from pathlib import Path
+import struct
+import sys
 
 import numpy as np
 from canopy import pack
-from cook import load_cooker
-from PIL import Image
+from cipresso_geometry import SPECIES, geometry
+from cipresso_surface import atlas
+from cipresso_lods import levels
+from cook import load_cooker, write_json
+from vegetation_lods import SCRIPT, vegetation_paths, verify_variant
 
 
-def crown():
-    rng = np.random.default_rng(411821)
-    verts = []
-    faces = []
+def document(payload):
+    length = struct.unpack_from("<I", payload, 12)[0]
+    return json.loads(payload[20:20+length]), bytearray(payload[28+length:])
 
-    def clump(cx, cy, cz, rx, ry, rz, uv):
-        start = len(verts)
-        rings = 5
-        seg = 9
-        for j in range(rings + 1):
-            ph = math.pi * j / rings
-            for i in range(seg + 1):
-                a = math.tau * i / seg
-                wobble = (
-                    1 + 0.12 * math.sin(3 * a + cy * 3) + 0.05 * math.cos(5 * a + cy)
-                )
-                nx = math.sin(ph) * math.cos(a)
-                ny = math.cos(ph)
-                nz = math.sin(ph) * math.sin(a)
-                x = cx + rx * nx * wobble
-                y = cy + ry * ny
-                z = cz + rz * nz * wobble
-                normal = np.array([nx / rx, ny / ry, nz / rz])
-                normal /= max(np.linalg.norm(normal), 1e-8)
-                verts.append(
-                    [
-                        x,
-                        y,
-                        z,
-                        *normal,
-                        uv[0] + i / seg * uv[2],
-                        uv[1] + j / rings * uv[3],
-                    ]
-                )
-        for j in range(rings):
-            for i in range(seg):
-                a = start + j * (seg + 1) + i
-                b = a + seg + 1
-                faces.extend([[a, a + 1, b], [a + 1, b + 1, b]])
 
-    # Gnarled trunk and radial base, covered by overlapping foliage sprays.
-    clump(0, 3.8, 0, 0.18, 3.8, 0.18, (0.77, 0, 0.22, 0.98))
-    for j in range(7):
-        a = j * math.tau / 7
-        clump(
-            0.18 * math.cos(a),
-            0.12,
-            0.18 * math.sin(a),
-            0.23,
-            0.12,
-            0.17,
-            (0.77, 0, 0.22, 0.98),
+def grounded(payload):
+    # The architecture cook normally aligns the lowest vertex to the ground.
+    # Bury the ends of the roots, including at the raised 18 mm gravel beds.
+    from static_prop_lods import encode
+    doc, binary = document(payload)
+    prim = doc["meshes"][0]["primitives"][0]
+    pos = doc["accessors"][prim["attributes"]["POSITION"]]
+    pts = np.frombuffer(binary, "<f4", pos["count"] * 3,
+                        doc["bufferViews"][pos["bufferView"]]["byteOffset"]).reshape(-1, 3)
+    pts[:, 1] -= .065
+    pos.update(min=pts.min(0).tolist(), max=pts.max(0).tolist())
+    del pts
+    return encode(doc, binary)
+
+
+def attach(near, tiers):
+    from static_prop_lods import encode
+    doc, binary = document(near)
+    p = doc["meshes"][0]["primitives"][0]
+    a = doc["accessors"][p["indices"]]
+    if a["componentType"] != 5123 or a["count"] != 3 * len(tiers):
+        raise ValueError("Unexpected tangent split or degenerate cypress face")
+    offset = doc["bufferViews"][a["bufferView"]]["byteOffset"]
+    indices = np.frombuffer(bytes(binary), "<u2", a["count"], offset).reshape(-1, 3)
+    levels = []
+    counts = [len(indices)]
+    for level in (1, 2):
+        faces = indices[tiers >= level]
+        levels.append(len(doc["accessors"]))
+        counts.append(len(faces))
+        binary.extend(bytes(-len(binary) % 4))
+        doc["accessors"].append(dict(bufferView=len(doc["bufferViews"]), componentType=5123,
+                                     count=faces.size, type="SCALAR"))
+        doc["bufferViews"].append(dict(buffer=0, byteOffset=len(binary), byteLength=faces.nbytes,
+                                       target=34963))
+        binary.extend(faces.tobytes())
+    p["extras"] = dict(novacoreIndexLods=levels)
+    if any(n > limit for n, limit in zip(counts, (11016, 7992, 7056), strict=True)):
+        raise ValueError(f"Cypress tier budget exceeded: {counts}")
+    return encode(doc, binary), counts
+
+
+def cook(tools, root):
+    sys.path.insert(0, str(tools.resolve()))
+    architecture = load_cooker(tools, "architecture")
+    rows = []
+    for style, plant in enumerate(SPECIES):
+        name = "env_aur_" + plant
+        vertices, faces, priority, groups = geometry(plant)
+        tiers = levels(vertices, faces, priority, groups)
+        raw, tris, dims, sizes = pack(
+            architecture, name, atlas(style), vertices, faces,
+            material_name="Cupressus sempervirens | " + plant, double_sided=True,
         )
-    for j in range(22):
-        y = 0.48 + j * 0.345
-        envelope = (0.89 * (1 - y / 9) ** 0.68 + 0.13) * min(1, (y + 0.6) / 1.4)
-        for k in range(7 if j < 17 else 5):
-            angle = k * math.tau / 7 + j * 2.399 + rng.uniform(-0.17, 0.17)
-            radial = envelope * rng.uniform(0.28, 0.78)
-            x = radial * math.cos(angle) + 0.07 * math.sin(y * 0.9)
-            z = radial * math.sin(angle) + 0.04 * math.cos(y)
-            width = rng.uniform(0.20, 0.36) * (1 - 0.35 * y / 9)
-            clump(
-                x,
-                y + rng.uniform(-0.14, 0.14),
-                z,
-                width,
-                rng.uniform(0.36, 0.60),
-                width * rng.uniform(0.8, 1.15),
-                (rng.uniform(0.02, 0.52), rng.uniform(0.02, 0.65), 0.15, 0.22),
-            )
-    clump(0.08, 8.05, 0, 0.16, 0.46, 0.15, (0.2, 0.2, 0.15, 0.22))
-    # A bark strip and shaded, finely mottled evergreen atlas.
-    y, x = np.indices((512, 512))
-    n = rng.normal(0, 1, (512, 512))
-    grain = np.sin(x * 0.31 + np.sin(y * 0.039) * 2)
-    sprays = np.sin(x * 0.17 + y * 0.11) + np.cos(x * 0.23 - y * 0.14) + n * 0.65
-    color = np.empty((512, 512, 3))
-    color[:, :, :] = np.stack(
-        (42 + sprays * 5, 65 + sprays * 7, 42 + sprays * 4), axis=2
-    )
-    mask = x > 390
-    color[mask] = np.stack(
-        (72 + grain * 9 + n * 3, 59 + grain * 7 + n * 2, 43 + grain * 5 + n * 2), axis=2
-    )[mask]
-
-    def enc(arr):
-        b = io.BytesIO()
-        Image.fromarray(np.uint8(np.clip(arr, 0, 255))).save(b, format="PNG")
-        return b.getvalue()
-
-    normal = np.zeros((512, 512, 3))
-    normal[:] = [128, 128, 255]
-    orm = np.zeros((512, 512, 3))
-    orm[:, :, 0] = 220
-    orm[:, :, 1] = np.clip(225 + sprays * 3, 185, 245)
-    images = {"color.png": enc(color), "orm.png": enc(orm), "normal.png": enc(normal)}
-    return verts, faces, images
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--tools-root", type=Path, required=True)
-    parser.add_argument("--output-root", type=Path, required=True)
-    args = parser.parse_args()
-    verts, faces, images = crown()
-    architecture = load_cooker(args.tools_root, "architecture")
-    data, tris, dims, sizes = pack(
-        architecture,
-        "env_aur_cypress",
-        images,
-        np.asarray(verts, dtype="<f4"),
-        np.asarray(faces, dtype="<u2"),
-        material_name="Mediterranean cypress",
-        metallic_factor=0,
-    )
-    rel = Path("assets/generated/aurelia/env_aur_cypress.glb")
-    out = args.output_root / rel
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(data)
-    meta = {
-        "id": "env_aur_cypress",
-        "source": "tools/assets/aurelia/cypress.py",
-        "export": rel.as_posix(),
-        "category": "environment",
-        "scale_meters": True,
-        "runtime_up_axis": "Y",
-        "gameplay_forward_axis": "+Z",
-        "origin": "base_center",
-        "dimensions_m": dims,
-        "collision": "visual_only",
-        "sockets": [],
-        "lods": [],
-        "triangles": tris,
-        "texture_sizes": sizes,
-        "license": "Original Nemisis artwork",
-        "sha256": hashlib.sha256(data).hexdigest(),
-    }
-    out.with_suffix(".metadata.json").write_text(json.dumps(meta, indent=2) + "\n")
-    row = {
-        "id": meta["id"],
-        "kind": "mesh",
-        "source": meta["source"],
-        "cooked": meta["export"],
-        "streamable": True,
-        "priority": 42,
-        "estimated_bytes": len(data),
-        "tags": [
-            "environment",
-            "aurelia",
-            "original",
-            "vegetation",
-            "tree",
-            "cypress",
-            "category:Nature/Trees",
-        ],
-    }
-    stage = args.output_root / "stage"
-    stage.mkdir(exist_ok=True)
-    (stage / "catalog-rows.json").write_text(json.dumps([row], indent=2) + "\n")
-    print(tris, dims, len(data), meta["sha256"])
+        near, cooked = vegetation_paths(plant)
+        (root / cooked).parent.mkdir(exist_ok=True, parents=True)
+        data = grounded(raw)
+        (root / near).write_bytes(data)
+        meta = dict(id=name, source="tools/assets/aurelia/cypress.py", export=near.as_posix(),
+                    category="environment", scale_meters=True, runtime_up_axis="Y",
+                    gameplay_forward_axis="+Z", origin="base_center", dimensions_m=dims,
+                    collision="visual_only", sockets=[], lods=[], triangles=tris, texture_sizes=sizes,
+                    license="Original Nemisis artwork", sha256=sha256(data).hexdigest())
+        write_json((root / near).with_suffix(".metadata.json"), meta)
+        final, counts = attach(data, tiers)
+        (root / cooked).write_bytes(final)
+        desc = dict(meta, source=SCRIPT, export=cooked.as_posix(), near_export=near.as_posix(),
+                    near_sha256=meta["sha256"], sha256=sha256(final).hexdigest(),
+                    index_lod_triangles=counts, lods=[f"{name}_lod{i}" for i in range(3)])
+        write_json((root / cooked).with_suffix(".metadata.json"), desc)
+        verify_variant(plant, root/near, root/cooked)
+        rows.append(dict(id=name, kind="mesh", source=SCRIPT, cooked=cooked.as_posix(),
+                         streamable=True, priority=42, estimated_bytes=len(final),
+                         tags=["environment", "aurelia", "original", "vegetation", "tree",
+                               "cypress", "object:Trees", "category:Nature/Trees"]))
+        print(plant, counts, dims, len(final), meta["sha256"])
+    (root / "stage").mkdir(exist_ok=True)
+    write_json(root / "stage/catalog-rows.json", rows)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tools-root", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    args = parser.parse_args()
+    cook(args.tools_root, args.output_root)

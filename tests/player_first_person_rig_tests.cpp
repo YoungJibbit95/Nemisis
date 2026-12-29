@@ -1,5 +1,6 @@
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -171,6 +172,61 @@ void testReloadFireAndWallrunDriveSocketTransforms() {
     expectNear(frame.arms.rollDegrees, -18.0F, 0.01F, "proper arms mesh negates camera roll before animation and reload arcs");
     expectNear(frame.wallRunRollDegrees, 10.0F, 0.01F, "wallrun roll diagnostic matches the camera roll");
     expect(frame.supportElbow.position.y < frame.leftHand.position.y, "support elbow stays below the support hand");
+}
+
+void testReloadCannotRestartOnTheShot() {
+    using namespace nemisis::player;
+    for (const bool firing : {false, true}) {
+        CharacterAnimationState exchanging{}, ready{};
+        auto rig = baseInput();
+        auto control = rig;
+        CharacterAnimationInput input{};
+        input.weapon = rig.weapon;
+        input.speed01 = .7F;
+        float previous = 1.F;
+        for (int tick = 0; tick <= 112; ++tick) {
+            input.movementMode = tick < 95 ? nemisis::movement::MovementMode::Airborne :
+                nemisis::movement::MovementMode::Sliding;
+            input.velocity = {3.F, tick < 95 ? -5.F : 0.F, 5.F};
+            input.weapon.reloading = tick < 100;
+            input.weapon.reloadProgress = tick < 100 ? tick * .01F : 1.F;
+            input.weaponFired = tick == 100 && firing;
+            if (input.weaponFired) {
+                ++input.weapon.shotIndex;
+                --input.weapon.ammoInMagazine;
+                input.weapon.timeSinceLastShotSeconds = 0.F;
+            } else input.weapon.timeSinceLastShotSeconds += input.fixedDeltaSeconds;
+            input.adsHeld = tick >= 100;
+            input.weapon.adsAlpha = std::clamp((tick - 100) / 11.F, 0.F, 1.F);
+            rig.weapon = input.weapon;
+            rig.animation = updateCharacterAnimation(exchanging, input);
+            auto regular = input;
+            regular.weapon.reloading = false;
+            regular.weapon.reloadProgress = 0.F;
+            control.weapon = regular.weapon;
+            control.animation = updateCharacterAnimation(ready, regular);
+            const auto pose = evaluateFirstPersonRig(rig);
+            if (tick >= 50) {
+                expect(pose.reloadArc >= 0.F && pose.reloadArc <= previous + .00001F,
+                       "support travel returns once, without a second dip near the shot");
+                previous = pose.reloadArc;
+            }
+            if (tick < 100) continue;
+            const auto reference = evaluateFirstPersonRig(control);
+            expect(pose.reloadArc == 0.F && rig.animation.reloadAlpha == 0.F,
+                   "completed exchange cannot tug on the muzzle during recovery");
+            for (const auto socket : {FirstPersonRigSocket::WeaponRoot, FirstPersonRigSocket::Muzzle,
+                                      FirstPersonRigSocket::RightHand, FirstPersonRigSocket::LeftHand}) {
+                const auto& a = firstPersonRigSocket(pose, socket);
+                const auto& b = firstPersonRigSocket(reference, socket);
+                expect(a.valid && b.valid, "a real socket must exist on both rigs");
+                expectVecNear(a.worldPosition, b.worldPosition, .00001F,
+                              "completed reload has the same sockets as uninterrupted carry");
+                expectNear(a.pitchDegrees, b.pitchDegrees, .00001F, "reload cannot bias shot pitch");
+                expectNear(a.rollDegrees, b.rollDegrees, .00001F, "reload cannot bias shot roll");
+            }
+        }
+    }
 }
 
 void testSidearmUsesShorterMuzzleAndUprightRoll() {
@@ -353,6 +409,7 @@ int main() {
     testAdsMovesWeaponAndHandsTowardSightline();
     testLookDownRevealsBodyWithoutLiftingItIntoCamera();
     testReloadFireAndWallrunDriveSocketTransforms();
+    testReloadCannotRestartOnTheShot();
     testSidearmUsesShorterMuzzleAndUprightRoll();
     testCameraBasisDrivesWeaponSocketsAndHands();
     testRigSocketsExposeCameraHandsAndWeaponAttachments();

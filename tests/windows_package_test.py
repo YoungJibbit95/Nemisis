@@ -42,7 +42,12 @@ class PackageTests(unittest.TestCase):
         create(self.data / "arms.metadata.json")
         create(self.data / "textures/00.jpg")
         rules = ["  DEFINES = -DNEMISIS_PACKAGED_GAME=1 -DNOVACORE_HAS_SDL3=1 -DNOVACORE_HAS_VULKAN=1"]
-        for shader in ("sky.vert", "mesh_cull.comp", "skin_mesh.comp", "world_history.comp", "extra.frag"):
+        for shader in ("sky.vert", "mesh_cull.comp", "mesh_cull_dense.comp", "skin_mesh.comp", "world_history.comp", "extra.frag",
+                       "pose_history.vert", "pose_history.frag", "world_history_pose.comp",
+                       "world_history_pose_debug.comp", "world_history_pose_mist.comp", "world_history_pose_mist_debug.comp",
+                       "world_history_contact.comp", "world_history_contact_mist.comp",
+                       "world_history_pose_contact.comp", "world_history_pose_contact_mist.comp",
+                       "hdr_resolve.frag", "hdr_reduce.frag", "hdr_exposure.frag", "hdr_composite.frag"):
             create(self.shaders / (shader + ".spv"))
             rules.append(f"build Novacore-Engine/generated/novacore/shaders/{shader}.spv: CUSTOM_COMMAND")
         create(self.build / "build.ninja", "\n".join(rules).encode())
@@ -63,9 +68,22 @@ class PackageTests(unittest.TestCase):
             self.assertIsNone(release.testzip())
             self.assertIn("project-fps-candidate/textures/00.jpg", release.namelist())
             self.assertIn("project-fps-candidate/arms.metadata.json", release.namelist())
+            for stage in ("resolve", "reduce", "exposure", "composite"):
+                self.assertIn(f"shaders/hdr_{stage}.frag.spv", release.namelist())
             self.assertNotIn("configs/user/nemisis_user.json", release.namelist())
             self.assertNotIn("assets/world.blend", release.namelist())
             self.assertNotIn("assets/source/private.png", release.namelist())
+
+    def test_hdr_shaders_must_be_declared_outputs(self):
+        plan = self.build / "build.ninja"
+        original = plan.read_text().splitlines()
+        for stage in ("resolve", "reduce", "exposure", "composite"):
+            name = f"hdr_{stage}.frag.spv"
+            with self.subTest(stage=stage):
+                # A stale file on disk cannot substitute for a missing build rule.
+                plan.write_text("\n".join(line for line in original if name not in line))
+                with self.assertRaisesRegex(ValueError, "Incomplete Vulkan distribution"):
+                    package_files(self.root, self.build)
 
     def test_required_files(self):
         for file in (self.data / "arms.metadata.json", self.data / "textures/00.jpg",

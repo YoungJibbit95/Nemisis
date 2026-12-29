@@ -1,0 +1,22 @@
+{
+  "studioPalettes": 1,
+  "palettes": [
+    {
+      "name": "Piazza",
+      "entries": [
+        {
+          "kit": "Aurelia_Caffe"
+        },
+        {
+          "kit": "Aurelia_Mercato"
+        },
+        {
+          "asset": "env_aur_cypress"
+        },
+        {
+          "asset": "env_aur_myrtle"
+        }
+      ]
+    }
+  ]
+}

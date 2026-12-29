@@ -33,6 +33,7 @@ public:
     [[nodiscard]] std::vector<novacore::assets::AssetId> devSandboxAssetIds() const;
     [[nodiscard]] novacore::assets::AssetStreamingZone devSandboxStreamingZone() const;
     [[nodiscard]] std::size_t assetCount() const;
+    [[nodiscard]] std::string_view name() const { return manifest_.name(); }
 
 private:
     novacore::assets::AssetManifest manifest_;

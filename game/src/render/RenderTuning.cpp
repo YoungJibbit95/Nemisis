@@ -3,11 +3,69 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 
 namespace nemisis::render {
 
 namespace {
+
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+std::uint32_t rayContactMode(const settings::VideoSettings& video) {
+    // Process override for paired captures, without changing the user profile.
+    static const auto overrideMode = [] {
+#if defined(_MSC_VER)
+        char buffer[8]{};
+        std::size_t length{};
+        const char* value = ::getenv_s(&length, buffer, sizeof(buffer), "NOVACORE_RAY_CONTACTS") ? nullptr : buffer;
+#else
+        const char* value = std::getenv("NOVACORE_RAY_CONTACTS");
+#endif
+        if (value && value[0] >= '0' && value[0] <= '2' && !value[1]) return unsigned(value[0] - '0');
+        return 3U;
+    }();
+    return overrideMode <= 2 ? overrideMode : video.rayContactMode <= 2 ? video.rayContactMode : 0U;
+}
+#endif
+
+bool effectEnabled(const char* name) {
+    // Only the explicit "0" selects the old path.
+#if defined(_MSC_VER)
+    char value[2]{};
+    std::size_t length{};
+    return ::getenv_s(&length, value, sizeof(value), name) != 0 || std::string_view(value) != "0";
+#else
+    const auto* value = std::getenv(name);
+    return !value || std::string_view(value) != "0";
+#endif
+}
+
+// A bounded density estimate only chooses a submission method. It must never
+// reject a mesh. Sample the current transforms, including immediately on cuts.
+bool denseMatchView(const novacore::render::RenderFrameInfo& frame) {
+    if (!frame.camera3D.enabled || !frame.worldMeshFrustumCulling || frame.worldMeshes.size() < 2048) return false;
+    static const bool enabled = effectEnabled("NEMISIS_MATCH_GPU");
+    if (!enabled) return false;
+    const auto forward = novacore::render::cameraFrame(frame.camera3D).forward;
+    constexpr std::size_t samples = 64;
+    unsigned facing = 0;
+    for (std::size_t i = 0; i < samples; ++i) {
+        const auto& mesh = frame.worldMeshes[(2 * i + 1) * frame.worldMeshes.size() / (2 * samples)];
+        const auto delta = mesh.position - frame.camera3D.position;
+        const float depth = forward.x * delta.x + forward.y * delta.y + forward.z * delta.z;
+        if (depth > 0 && depth * depth > 0.36F * delta.lengthSquared()) ++facing;
+    }
+    return facing >= 24;
+}
+
+#if defined(NOVACORE_RENDER_HAS_ADAPTIVE_HDR)
+std::uint64_t exposureKey(std::string_view world) {
+    // Stable across runs and independent of the address of the map string.
+    std::uint64_t key = 14695981039346656037ULL;
+    for (const unsigned char byte : world) key = (key ^ byte) * 1099511628211ULL;
+    return key ? key : 1;
+}
+#endif
 
 float numberOr(const novacore::core::ConfigDocument& document, const char* key, float fallback) {
     return static_cast<float>(document.numberOr(key, fallback));
@@ -74,6 +132,25 @@ bool boolOr(const novacore::core::ConfigDocument& document, const char* key, boo
 #endif
 
 } // namespace
+
+#if defined(NOVACORE_RENDER_HAS_ADAPTIVE_HDR)
+WorldHdr::WorldHdr()
+    : exposure_(effectEnabled("NEMISIS_HDR_EXPOSURE")), bloom_(effectEnabled("NEMISIS_HDR_BLOOM")) {}
+
+void WorldHdr::apply(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
+                     bool activeHdr, std::string_view playableWorld) {
+    const bool litWorld = activeHdr && !playableWorld.empty() && frame.camera3D.enabled && frame.menuBackdropBlur <= 0.F &&
+        frame.debugView == novacore::render::RenderDebugView::Lit;
+    frame.adaptiveExposure = litWorld && exposure_;
+    // Keep strength and threshold intact for the original HDR or SDR fallback.
+    frame.multiscaleBloom = litWorld && bloom_ && video.bloomEnabled &&
+        std::isfinite(frame.bloomStrength) && frame.bloomStrength > 0.F;
+    frame.exposureScene = frame.adaptiveExposure ? exposureKey(playableWorld) : 0;
+    frame.resetExposure = frame.adaptiveExposure &&
+        (frame.resetTemporalHistory || previousScene_ != frame.exposureScene);
+    previousScene_ = frame.exposureScene;
+}
+#endif
 
 DevRenderTuning devRenderTuningFromConfig(
     const novacore::core::ConfigDocument& document,
@@ -206,11 +283,17 @@ DevRenderTuning devRenderTuningFromConfig(
 
 void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, const settings::VideoSettings& video) {
     renderer.linearHdr = video.worldQuality != settings::WorldQuality::Standard;
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    renderer.requestRayQueries = renderer.linearHdr && rayContactMode(video) != 0;
+#endif
     renderer.linearHdrScale = video.worldQuality == settings::WorldQuality::Balanced ? 0.80F : 1.0F;
     if (renderer.linearHdr && video.hdrScalePercent)
         renderer.linearHdrScale = static_cast<float>(video.hdrScalePercent) / 100.F;
     renderer.materialBlockCompression = renderer.linearHdr;
     renderer.materialStreamImagesPerFrame = renderer.linearHdr ? 12U : 0U;
+#if defined(NOVACORE_RENDER_HAS_PIPELINED_MATERIAL_UPLOADS)
+    renderer.pipelinedMaterialUploads = renderer.materialStreamImagesPerFrame != 0 && video.pipelinedMaterialUploads;
+#endif
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     renderer.materialImageBudgetBytes = std::uint64_t{video.materialImageBudgetMiB} * 1024 * 1024;
 #endif
@@ -224,7 +307,25 @@ void applyVideoStartupSettings(novacore::render::RendererCreateInfo& renderer, c
 }
 
 void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings::VideoSettings& video,
-    bool showWorld, bool localSession, bool activeHdr) {
+    bool showWorld, bool localSession, bool activeHdr, [[maybe_unused]] bool playable) {
+#if defined(NOVACORE_RENDER_HAS_NATIVE_RECONSTRUCTION)
+    static const bool enabled = effectEnabled("NOVACORE_R61_FIX");
+    static const bool nativeAA = effectEnabled("NOVACORE_NATIVE_AA");
+    static const bool stableShadows = effectEnabled("NOVACORE_STABLE_SHADOWS");
+    static const bool materials = effectEnabled("NOVACORE_MATERIAL_LIGHTING");
+    const bool game = enabled && playable && showWorld && activeHdr && frame.camera3D.enabled;
+    // Request native reconstruction. WorldHistory checks the actual image
+    // extents, which can differ from a pending or fallback video setting.
+    frame.nativeReconstruction = game && nativeAA && video.temporalEnabled;
+    frame.enhancedMaterialLighting = game && materials;
+    frame.directionalShadows.stableFiltering = false;
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+    frame.localIrradianceEnabled = showWorld && video.localIrradianceEnabled;
+#endif
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    frame.rayContactMode = 0;
+#endif
     if (!video.bloomEnabled) frame.bloomStrength = 0.0F;
     if (!showWorld) return;
 
@@ -239,7 +340,13 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
     if (!frame.lighting.contactShadowsEnabled || !video.gtaoEnabled) frame.gtaoStrength = 0.0F;
 #endif
     if (video.shadowDistanceMeters) frame.directionalShadows.distance = static_cast<float>(video.shadowDistanceMeters);
+#if defined(NOVACORE_RENDER_HAS_SHADOW_CASCADES)
+    frame.directionalShadows.cascades = frame.directionalShadows.enabled ? video.shadowCascades : 1U;
+#endif
     if (video.shadowResolution) frame.directionalShadows.resolution = video.shadowResolution;
+#if defined(NOVACORE_RENDER_HAS_NATIVE_RECONSTRUCTION)
+    frame.directionalShadows.stableFiltering = game && stableShadows && frame.directionalShadows.enabled;
+#endif
     frame.worldMeshFrustumCulling &= video.frustumCullingEnabled;
     frame.worldBoxFrustumCulling &= video.frustumCullingEnabled;
     frame.worldMeshRangeCulling &= video.meshRangeCullingEnabled;
@@ -247,20 +354,41 @@ void applyVideoSettings(novacore::render::RenderFrameInfo& frame, const settings
     // The target belongs to the running renderer. A pending menu change
     // takes effect together with scale and compression on the next launch.
     frame.gpuDrivenWorldBoxes = activeHdr;
-    frame.gpuDrivenMeshes = activeHdr;
-    frame.gpuMeshMultiDraw = activeHdr;
-    frame.gpuMeshCompaction = activeHdr;
-    frame.gpuMeshHiZ = activeHdr && frame.worldMeshFrustumCulling;
+    const bool gpuMeshes = activeHdr || (!localSession && denseMatchView(frame));
+    frame.gpuDrivenMeshes = gpuMeshes;
+    frame.gpuMeshMultiDraw = gpuMeshes;
+    frame.gpuMeshCompaction = gpuMeshes;
+    frame.gpuMeshHiZ = gpuMeshes && frame.worldMeshFrustumCulling;
     frame.temporalResolve = activeHdr && video.temporalEnabled;
+#if defined(NOVACORE_RENDER_HAS_SUN_CONTACTS)
+    frame.sunContactQuality = activeHdr && frame.directionalShadows.enabled && frame.camera3D.enabled
+        ? video.sunContactQuality : 0U;
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    if (playable && frame.sunContactQuality) frame.rayContactMode = rayContactMode(video);
+#endif
+#endif
+#if defined(NOVACORE_RENDER_HAS_DETAIL_RECOVERY)
+    frame.detailRecovery = activeHdr && frame.camera3D.enabled ? video.detailPercent * 0.01F : 0.F;
+#endif
     frame.screenReflectionStrength = activeHdr && video.skyReflectionsEnabled && video.ssrEnabled ? 0.85F : 0.0F;
     frame.indirectLightingStrength = activeHdr && video.indirectLightEnabled ? 0.7F : 0.0F;
 
 #if defined(NOVACORE_RENDER_HAS_FXAA)
-    frame.antiAliasing = video.fxaaEnabled ? novacore::render::RenderAntiAliasing::Fxaa
-                                          : novacore::render::RenderAntiAliasing::Off;
+    // A selected TAA profile can still have an SDR target after device
+    // fallback or until restart. Keep explicit Off and Standard untouched.
+    const bool temporalFallback = !activeHdr && video.temporalEnabled &&
+        video.worldQuality != settings::WorldQuality::Standard;
+    frame.antiAliasing = video.fxaaEnabled || temporalFallback ? novacore::render::RenderAntiAliasing::Fxaa
+                                                             : novacore::render::RenderAntiAliasing::Off;
 #endif
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     if (localSession && !video.trainingFogEnabled) frame.lighting.heightFog.density = 0.0F;
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+    // Use the active HDR target and final shadow/fog choices. NovaCore checks
+    // resource availability and GPU budget without changing the saved preference.
+    frame.lighting.heightFog.localMist = video.localMistEnabled && frame.temporalResolve &&
+        frame.directionalShadows.enabled && frame.lighting.heightFog.density > 0;
 #endif
 #if defined(NOVACORE_RENDER_HAS_SOLAR_SKY)
     if (localSession && !video.atmosphericEffectsEnabled) frame.sky.cloudSeconds = 0.0F;

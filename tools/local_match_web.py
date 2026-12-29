@@ -46,6 +46,7 @@ class MatchWebServer(ThreadingHTTPServer):
             "players": row.players, "humanSlots": row.human_slots, "bots": row.rules.bots,
             "team": row.rules.team, "score": row.rules.score, "seconds": row.rules.seconds,
             "remaining": row.remaining, "phase": row.state, "joinable": row.joinable,
+            "ready": row.ready, "blue": row.blue, "red": row.red,
         } for row in self.service.listings()]
         return {
             "maps": maps, "servers": listings,

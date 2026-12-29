@@ -12,6 +12,9 @@ from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from verify_fiera import verify_fiera
+from verify_scorcio import verify_scorcio
+from verify_approdo import verify_approdo
 from verify_arboreto import verify_arboreto
 from verify_botteghe import verify_botteghe
 from verify_canopies import verify_canopies
@@ -36,6 +39,8 @@ from verify_erba import verify_erba
 from verify_rione import verify_rione
 from verify_riva import verify_riva
 from verify_sentieri import verify_sentieri
+from verify_belvedere import verify_belvedere
+from verify_fornace import verify_fornace
 from verify_market_detail import verify_market_detail
 from verify_palazzo import verify_palazzo
 from vegetation_lods import PLANTS, SCRIPT as VEGETATION_LOD_SCRIPT, vegetation_paths, verify_variant
@@ -362,6 +367,9 @@ def main():
     )
     used = {o[k] for o in objects for k in ("assetId", "textureAssetId") if k in o}
     require((stone_ids | seen) <= used <= by_id.keys(), "world references")
+    verify_approdo(args.root, objects, by_id)
+    verify_scorcio(args.root, objects, by_id)
+    verify_fiera(args.root, objects, by_id, verify_mesh)
     verify_market_clearances(args.root, objects, by_id)
     verify_stone_generator(
         args.root, [Path(by_id[name]["cooked"]) for name in sorted(stone_ids)]
@@ -373,7 +381,9 @@ def main():
     verify_garden_canopy(args.root, by_id, used)
     for plant, height, budget in (
         ("myrtle", (0.85, 1.25), 22000),
-        ("cypress", (8.0, 9.0), 28000),
+        ("cypress", (8.0, 9.0), 11016),
+        ("cypress_aria", (8.0, 9.0), 11016),
+        ("cypress_riva", (8.0, 9.0), 11016),
     ):
         name = "env_aur_" + plant
         record = by_id[name]
@@ -399,10 +409,17 @@ def main():
         require(meta["sha256"] == hashlib.sha256(data).hexdigest(), name)
         verify_mesh(data, meta, name)
         verify_variant(plant, near_glb, mesh)
+        if plant.startswith("cypress"):
+            require(meta["dimensions_m"] == [1.79839, 8.60817, 1.88756], name)
+            require(all(n <= limit for n, limit in zip(meta["index_lod_triangles"],
+                        (11016, 7992, 7056), strict=True)), name)
+            require("collision-box" not in record["tags"] and "tree" in record["tags"], name)
     verify_market_detail(args.root)
     verify_isolato(args.root)
     verify_houses(objects, by_id)
     verify_walks(objects)
+    verify_belvedere(args.root, objects, by_id, verify_mesh)
+    verify_fornace(args.root, objects, by_id, verify_mesh)
     verify_sentieri(objects)
     verify_rione(args.root, objects, by_id, verify_mesh)
     verify_casa(args.root)

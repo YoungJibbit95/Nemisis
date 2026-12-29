@@ -5,8 +5,10 @@
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
 #include "nemisis/player/PlayerView.hpp"
 #include "nemisis/player/VesperCellPose.hpp"
+#include "nemisis/render/GrassMotion.hpp"
 #if defined(NEMISIS_PROJECT_FPS_CANDIDATE_ROOT)
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
+#include "../game/src/player/PlayerPoseMath.hpp"
 #endif
 
 #include "novacore/assets/GltfDocument.hpp"
@@ -26,6 +28,7 @@
 #include <utility>
 
 namespace {
+namespace render = novacore::render;
 
 int failures = 0;
 
@@ -37,6 +40,51 @@ void expect(bool condition, std::string_view message) {
     ++failures;
     std::cerr << "[fail] " << message << '\n';
 }
+
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+void testGrassContacts() {
+    using Mode = nemisis::movement::MovementMode;
+    nemisis::render::GrassMotion grass;
+    auto sample = [&](int tick, float x, Mode mode, unsigned life = 0) {
+        grass.begin(tick * .01, {0, 1.65F, .12F}, 2);
+        grass.observe(0, {x,0,0}, mode, life);
+        grass.observe(9, {x,0,2}, mode, life);
+        grass.observe(7, {x,0,35}, mode, life);
+        return grass.finish();
+    };
+    expect(!sample(0,0,Mode::Grounded).count, "no initial stamp");
+    const auto step = sample(1,.03F,Mode::Grounded);
+    expect(step.count == 2 && step.contacts[0].feet.z == 0 && step.contacts[1].feet.z == 2 &&
+           step.contacts[0].pressure == step.contacts[1].pressure, "nearby remote and local feet");
+    const auto slide = sample(2,.13F,Mode::Sliding);
+    expect(slide.count == 2 && slide.contacts[0].pressure > step.contacts[0].pressure &&
+           slide.contacts[0].radius > step.contacts[0].radius, "running slide widens the footprint");
+    const auto recovering = sample(18,.13F,Mode::Grounded);
+    expect(recovering.count == 2 && recovering.contacts[0].pressure < slide.contacts[0].pressure,
+           "pressure releases without moving the footprint");
+    (void)sample(34,.13F,Mode::Grounded);
+    expect(!sample(40,.13F,Mode::Grounded).count, "stationary grass fully recovered");
+    expect(!sample(41,.23F,Mode::Airborne).count && !sample(42,.33F,Mode::Grounded).count,
+           "no swept contact across a jump");
+    expect(!sample(43,4.F,Mode::Grounded).count && !sample(44,4.1F,Mode::Grounded,1).count,
+           "teleport and respawn discard old grass contact");
+    grass.begin(.45, {0,1.65F,0}, 0);
+    grass.observe(0, {4.2F,0,0}, Mode::Grounded, 1);
+    const auto stopped = grass.finish();
+    expect(stopped.wind.x == 0 && stopped.wind.y == 0 && !stopped.count, "static comparison");
+    // Frozen Playing snapshot at 165 Hz. The lost interval must not connect
+    // two identical spawn IDs across a 30 cm correction.
+    auto playback = [&](int i, bool connected, float x) {
+        grass.begin(i/165., {0,1.65F,0}, 2);
+        if (connected) grass.observe(1, {x,0,2}, Mode::Grounded, 5);
+        return grass.finish();
+    };
+    (void)playback(0,true,0.F);
+    for (int i=1;i<=215;++i) expect(!playback(i,false,0.F).count, "no contact on frozen playback");
+    expect(!playback(216,true,.3F).count && playback(217,true,.33F).count == 1,
+           "reconnect seeds without pressure before resuming the observed walk");
+}
+#endif
 
 novacore::assets::GltfMeshData makeMesh() {
     novacore::assets::GltfPrimitiveData primitive{};
@@ -951,8 +999,8 @@ void testFirstPersonArmsHaveOnePresentationOwner() {
     useFirstPersonCamera(player);
     player.movementTech.gravityInvertersActive = true;
     player.movementTech.wallRunArmTriggerPressed = true;
-    player.movementTech.doubleJumpPlatformThrown = true;
-    player.movementTech.energyPlatformCenter = {10,0,4};
+    nemisis::movement::triggerDoubleJumpPlatform(player.movementTech, {10,0,4});
+    player.movementTech.energyPlatformPreviousCenter = {10,.3F,4};
     player.movementTech.mantleReachTriggered = true;
     player.movementTech.mantleClimbTriggered = true;
     player.movementTech.mantleTargetPosition = {8,1,2};
@@ -967,10 +1015,12 @@ void testFirstPersonArmsHaveOnePresentationOwner() {
     const auto stats = nemisis::dev::DevRangeRenderSceneBuilder{}.append(frame, desc);
     expect(countArms(frame) == 1, "wallrun, throw and mantle effects cannot add copies of the entire arms mesh");
     expect(stats.firstPersonBodyPrimitiveCount == 0U, "visible arms have no duplicate body/hand proxy geometry by default");
-    for (const auto center : {novacore::math::Vec3{10,0,4}, novacore::math::Vec3{8,1.08F,2}}) {
-        expect(std::ranges::any_of(frame.worldBoxes, [center](const auto& box) { return (box.center - center).lengthSquared() < 0.000001F; }),
-            "energy platform and mantle target visual effects remain");
-    }
+    expect(std::ranges::any_of(frame.lightImpulses, [&](const auto& light) {
+        return (light.center - player.movementTech.energyPlatformCenter).lengthSquared() < .000001F;
+    }), "the emitter remains visible independently of the arms");
+    expect(std::ranges::any_of(frame.worldBoxes, [](const auto& box) {
+        return (box.center - novacore::math::Vec3{8,1.08F,2}).lengthSquared() < .000001F;
+    }), "mantle target visual effect remains");
     desc.showFirstPersonRigDiagnostics = true;
     novacore::render::RenderFrameInfo diagnostic;
     const auto diagnosticStats = nemisis::dev::DevRangeRenderSceneBuilder{}.append(diagnostic, desc);
@@ -992,30 +1042,40 @@ void testHoloStepRendersWithoutDiagnostics() {
     desc.meshResources = &meshes;
     desc.showWorldDebugLines = false;
     auto& step = desc.player.movementTech;
-    step.energyPlatformSeconds = 0.2F;
+    step.energyPlatformSeconds = nemisis::movement::kEnergyPlatformCueSeconds - 1.F / 60.F;
     step.energyPlatformPreviousCenter = {6.0F, 2.0F, 3.0F};
     step.energyPlatformCenter = {6.1F, 1.6F, 3.0F};
     step.energyPlatformInFlight = true;
     nemisis::dev::DevRangeRenderSceneBuilder builder;
     novacore::render::RenderFrameInfo flight;
     (void)builder.append(flight, desc);
-    const auto atCenter = [&](const auto& box) {
-        return (box.center - step.energyPlatformCenter).lengthSquared() == 0.0F && !box.castsShadow;
-    };
-    expect(std::ranges::any_of(flight.worldBoxes, [&](const auto& box) {
-        return atCenter(box) && box.halfExtents.x < 0.12F;
-    }), "normal play draws the compact flying emitter at its simulated position");
+    expect(std::ranges::any_of(flight.lightImpulses, [&](const auto& light) {
+        return (light.center - step.energyPlatformCenter).lengthSquared() < .000001F;
+    }), "normal play draws the flying emitter at its simulated position");
     expect(std::ranges::any_of(flight.worldLines, [&](const auto& line) {
-        return (line.start - step.energyPlatformPreviousCenter).lengthSquared() == 0.0F &&
-            (line.end - step.energyPlatformCenter).lengthSquared() == 0.0F;
+        return (line.start - step.energyPlatformPreviousCenter).lengthSquared() < .000001F &&
+            (line.end - step.energyPlatformCenter).lengthSquared() < .000001F;
     }), "flight trail joins consecutive fixed-tick positions");
+    desc.atmosphereSeconds = 4.5F / 60.F;
+    novacore::render::RenderFrameInfo halfway;
+    (void)builder.append(halfway, desc);
+    expect(std::ranges::any_of(halfway.lightImpulses, [&](const auto& light) {
+        const auto middle = (step.energyPlatformCenter + step.energyPlatformPreviousCenter) * .5F;
+        return (light.center - middle).lengthSquared() < .000001F;
+    }), "flight follows the fractional fixed step without moving the meshes");
     step.energyPlatformInFlight = false;
+    step.energyPlatformSeconds = .23F;
     step.energyPlatformCenter = {6.2F, 1.1F, 3.0F};
     novacore::render::RenderFrameInfo contact;
     (void)builder.append(contact, desc);
-    expect(std::ranges::any_of(contact.worldBoxes, [&](const auto& box) {
-        return atCenter(box) && box.halfExtents.x == 0.50F;
-    }), "normal play draws the deployed footprint at its contact position");
+    expect(std::ranges::any_of(contact.lightImpulses, [&](const auto& light) {
+        return (light.center - step.energyPlatformCenter).lengthSquared() < .000001F;
+    }) && contact.worldLines.size() > flight.worldLines.size(), "a deployed rim surrounds the boot contact");
+    step.energyPlatformSeconds = 0;
+    novacore::render::RenderFrameInfo expired;
+    (void)builder.append(expired, desc);
+    expect(expired.lightImpulses.size() < contact.lightImpulses.size() &&
+        expired.worldBoxes.size() == contact.worldBoxes.size(), "the expired step leaves no platform");
 }
 
 void testDevRangeRenderSceneDrawsSocketDrivenShotFeedback() {
@@ -1169,6 +1229,75 @@ void testDevRangeRenderSceneAcceptsSpeedClearTargetLayout() {
     expect(stats.targetMeshCount == targetRange.lanes.size(), "render scene emits one actor mesh per speed-clear target lane");
     expect(stats.worldBoxCount >= targetRange.lanes.size(), "render scene emits lane target boxes for speed-clear layout");
     expect(nemisis::dev::activeTargetLane(targetRange) != nullptr, "speed-clear target layout exposes an active lane");
+}
+
+void testReusingAuthoredSceneDraws() {
+    using namespace nemisis::dev;
+    using novacore::render::RenderFrameInfo;
+    using novacore::render::RenderMesh3D;
+    using novacore::world::WorldMeshInstance;
+    constexpr auto id = "env_aur_arcade_repeated_long_name";
+    const auto key = nemisis::world::authoredMeshResourceId(id);
+    GreyboxWorld world{};
+    world.authored = true;
+    world.id = "aurelia-study";
+    auto& objects = world.authoredMeshes.instances;
+    objects = {
+        {"one", "One", {-4, 0, 0}, WorldMeshInstance{id}},
+        {"two", "Two", {6, 0, 0}, WorldMeshInstance{id}},
+        {"aur-erba-01", "Grass", {0, 0.022F, 2}, WorldMeshInstance{"env_aur_erba_2m"}},
+    };
+    MeshResourceLookup lookup;
+    lookup[key] = {2, 1};
+    lookup[nemisis::world::authoredMeshResourceId("env_aur_erba_2m")] = {3, 1};
+    std::vector<RenderMesh3D> scratch;
+    scratch.reserve(32);
+    scratch.resize(5);
+    scratch[0].surfaceRippleSeconds = 4;
+    scratch[1].castsShadow = false;
+    scratch[1].materialBinding.textureBound = true;
+    const auto* storage = scratch.data();
+    DevRangeRenderSceneDesc desc{};
+    desc.greyboxWorld = &world;
+    desc.meshResources = &lookup;
+    desc.authoredDrawScratch = &scratch;
+    const DevRangeRenderSceneBuilder builder;
+    RenderFrameInfo first{};
+    (void)builder.append(first, desc);
+    const auto& draws = first.worldMeshes;
+    expect(draws.size() == 3 && draws.data() == storage && draws[0].assetId == id &&
+           draws[0].surfaceRippleSeconds == -1 && draws[1].position.x == 6 &&
+           draws[1].castsShadow && !draws[1].materialBinding.textureBound && draws[2].mesh.index == 3,
+           "authored placements reuse contiguous storage but discard the old tail and stale flags");
+
+    scratch.swap(first.worldMeshes);
+    lookup.erase(key);
+    RenderFrameInfo missing{};
+    (void)builder.append(missing, desc);
+    expect(missing.worldMeshes.size() == 1 && missing.worldMeshes[0].mesh.index == 3,
+           "lost resource removes both adjacent placements without hiding the next resource");
+
+    scratch.swap(missing.worldMeshes);
+    lookup[key] = {2, 8};
+    objects[1].position.x = 11;
+    std::get<WorldMeshInstance>(objects[0].data).rotationDegrees.y = 95;
+    objects[2].position.z = 500;
+    RenderFrameInfo restored{};
+    (void)builder.append(restored, desc);
+    expect(restored.worldMeshes.size() == 2 && restored.worldMeshes[0].mesh.generation == 8 &&
+           restored.worldMeshes[0].yawDegrees == 95 && restored.worldMeshes[1].position.x == 11,
+           "fresh transform, resource generation and grass distance win over a previous frame");
+
+    scratch.swap(restored.worldMeshes);
+    objects.clear();
+    RenderFrameInfo prefixed{};
+    prefixed.worldMeshes.emplace_back().assetId = "external-draw";
+    (void)builder.append(prefixed, desc);
+    expect(prefixed.worldMeshes.size() == 1 && prefixed.worldMeshes[0].assetId == "external-draw" &&
+           scratch.size() == 2, "an existing draw prefix is never replaced by scratch storage");
+    RenderFrameInfo empty{};
+    (void)builder.append(empty, desc);
+    expect(empty.worldMeshes.empty(), "empty map after hot reload cannot replay a previous scene");
 }
 
 void testPrototypeSelectsPropLodPerInstance() {
@@ -2421,6 +2550,152 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
     desc.player.hasMovementState = true;
     desc.player.activeWeaponId = "ar_01";
     desc.player.weapon.weaponId = "ar_01";
+    if (productionComposition && aimSequence) {
+        assets::GltfMeshData remote;
+        if (!assets::loadGltfMeshData(root / "observer_ready.glb", remote).ok()) {
+            expect(false, "load cover observer");
+            return;
+        }
+        for (const bool local : {true, false}) {
+            player::PlayerSkeletalAnimator actor;
+            if (!actor.initialize(local ? arms : remote, local ? &body : nullptr)) {
+                expect(false, "bind the Project operator at cover");
+                return;
+            }
+            const float yaw = local ? 0.F : 39.F;
+            const auto placement = player::firstPersonAttachmentMatrix({
+                .position = local ? math::Vec3{} : math::Vec3{12,0,-15}, .yawDegrees = yaw});
+            physics::PhysicsWorld room;
+            const auto add = [&](physics::SurfaceKind kind, math::Vec3 center, math::Vec3 half) {
+                physics::StaticCollider shape{"test", kind, animation::transformPoint(placement, center), half};
+                shape.yawDegrees = yaw;
+                room.addStaticCollider(shape);
+            };
+            add(physics::SurfaceKind::Trigger, {0,1,.6F}, {1,1,.1F});
+            add(physics::SurfaceKind::Cover, {0,1,3}, {1,1,.1F});
+            add(physics::SurfaceKind::Cover, {0,2.25F,.55F}, {1,.09F,.1F});
+            // Exercise the post-IK finger and shoulder response on both cooked rigs.
+            std::array<math::Vec3, 3> pad{};
+            std::array<math::Vec3, 3> shoulder{};
+            for (int i = 0; i < 3; ++i) {
+                auto sample = desc;
+                auto& state = sample.player;
+                state.adsAlpha = state.weapon.adsAlpha = state.animation.adsAlpha = 1.F;
+                if (i == 1) state.animation.rifleShot = {.trigger=1.F, .squeeze=.8F, .shoulder=1.F};
+                animation::Mat4 eye, mount;
+                if (!actor.samplePose(state.animation, 1.F/60, {1,0,0}, player::PlayerGripPose::RifleSupport) ||
+                    !actor.socketTransform("socket_fps_eye", eye) || !actor.socketTransform("socket_rifle_ready", mount)) {
+                    expect(false, "sample firing pose");
+                    return;
+                }
+                const auto rig = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(state));
+                state.rifleReadyMount = mount;
+                state.rifleIdleCarryWeight = actor.rifleIdleCarryWeight();
+                state.cameraPosition = animation::transformPoint(rig, animation::matrixTranslation(eye));
+                const auto held = dev::evaluateFirstPersonPresentation(sample);
+                if (!held.rightGripWorld || !held.leftGripWorld) {
+                    expect(false, "firing grip pair");
+                    return;
+                }
+                expect(held.rig.trigger.has_value() == (i == 1), "only an active trigger leaves the receiver mount");
+                if (held.rig.trigger) {
+                    const auto part = player::firstPersonAttachmentMatrix(*held.rig.trigger);
+                    const auto delta = [&](math::Vec3 point) {
+                        return (animation::transformPoint(part, point) -
+                                animation::transformPoint(held.weaponWorld, point)).lengthSquared();
+                    };
+                    expect(delta({0,.041F,.054F}) < 1.e-9F && delta({0,.01F,.054F}) > 4.e-5F,
+                           "the bottom of the trigger turns around the receiver pin");
+                }
+                actor.fitRifleShoulders(held.rifleClearance);
+                player::PlayerHandTargets targets{rig, *held.rightGripWorld, *held.leftGripWorld, {}, true};
+                if (local) actor.fitElbowPolesToHands(targets);
+                if (!actor.skinPose(&targets, player::SkinningOutput::JointPalettes)) {
+                    expect(false, "skin firing pose");
+                    return;
+                }
+                animation::Mat4 after;
+                expect(actor.socketTransform("socket_fps_eye", after) && after.values == eye.values &&
+                       actor.socketTransform("socket_rifle_ready", after) && after.values == mount.values,
+                       "the shoulder cannot move the eye or rifle socket");
+                const auto joint = [&](std::string_view name) {
+                    return animation::matrixTranslation(
+                        actor.globalPose()->joints[animation::findJoint(actor.skeleton(), name).value()]);
+                };
+                const auto wrist = animation::findJoint(actor.skeleton(), "DEF-hand.R").value();
+                const auto& hand = actor.globalPose()->joints[wrist];
+                pad[i] = player::pose_detail::InverseBasis::from(hand).value()(
+                    joint("DEF-f_index.03.R") - animation::matrixTranslation(hand));
+                shoulder[i] = joint("DEF-upper_arm.R");
+                expect(actor.stats().handConstraints.reached[0] && actor.stats().handConstraints.reached[1],
+                       "both palms stay on the firing rig");
+            }
+            expect((pad[0] - pad[1]).lengthSquared() > .000036F &&
+                   (pad[0] - pad[2]).lengthSquared() < 1.e-9F,
+                   "the index finger moves relative to its palm and returns");
+            expect((shoulder[0]-shoulder[1]).lengthSquared() > .000025F &&
+                   (shoulder[0]-shoulder[2]).lengthSquared() < 1.e-9F,
+                   "the trigger shoulder absorbs the impulse and recovers");
+            for (float reload : {0.F, .55F}) {
+                auto sample = desc;
+                auto& state = sample.player;
+                state.adsAlpha = state.weapon.adsAlpha = reload == 0.F ? 1.F : 0.F;
+                state.weapon.reloading = reload > 0.F;
+                state.weapon.reloadProgress = reload;
+                state.animation.reloadAlpha = reload > 0.F ? 1.F : 0.F;
+                animation::Mat4 eye, mount;
+                if (!actor.samplePose(state.animation, 1.F / 60, {state.adsAlpha,0,0},
+                                      player::PlayerGripPose::RifleSupport) ||
+                    !actor.socketTransform("socket_fps_eye", eye) || !actor.socketTransform("socket_rifle_ready", mount)) {
+                    expect(false, "sample rifle at cover");
+                    return;
+                }
+                const auto rig = player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(state));
+                state.rifleReadyMount = mount;
+                state.rifleIdleCarryWeight = actor.rifleIdleCarryWeight();
+                state.cameraPosition = animation::transformPoint(rig, animation::matrixTranslation(eye));
+                const auto free = dev::evaluateFirstPersonPresentation(sample);
+                if (reload == 0.F) {
+                    sample.rifleObstacles = {&room, placement};
+                    const auto doorway = dev::evaluateFirstPersonPresentation(sample);
+                    expect(doorway.rifleClearance == 0.F && doorway.weaponWorld.values == free.weaponWorld.values,
+                           "a trigger or lintel outside the hold cannot disturb ADS");
+                    add(physics::SurfaceKind::Cover, {0,1.25F,.522F}, {2,1.25F,.1F});
+                }
+                sample.rifleObstacles = {&room, placement};
+                const auto wall = dev::evaluateFirstPersonPresentation(sample);
+                const auto front = [](const auto& mesh, const auto& transform) {
+                    float z = -100.F;
+                    for (const auto& primitive : mesh.primitives)
+                        for (const auto& point : primitive.positions)
+                            z = std::max(z, animation::transformPoint(transform, point).z);
+                    return z;
+                };
+                const auto part = wall.rig.magazine ? player::firstPersonAttachmentMatrix(*wall.rig.magazine)
+                                                    : wall.weaponWorld;
+                expect(wall.rifleClearance > .5F && front(geometry->receiver, free.weaponWorld) > .422F &&
+                       front(geometry->receiver, wall.weaponWorld) < .422F && front(geometry->attachment, part) < .422F,
+                       "real barrel and detached magazine withdraw from cover in the rendered root");
+                expect((reload > 0.F) == wall.rig.magazine.has_value(), "a single magazine follows reload state");
+                if (!wall.rightGripWorld || !wall.leftGripWorld) {
+                    expect(false, "both grip targets at cover");
+                    return;
+                }
+                actor.fitRifleShoulders(wall.rifleClearance);
+                player::PlayerHandTargets targets{rig, *wall.rightGripWorld, *wall.leftGripWorld, {},
+                                                  true, wall.projectSupportRelease};
+                if (local) actor.fitElbowPolesToHands(targets);
+                expect(actor.skinPose(&targets, player::SkinningOutput::JointPalettes), "skin both arms at cover");
+                for (std::size_t side = 0; side < 2; ++side) {
+                    animation::Mat4 palm;
+                    const auto goal = animation::matrixTranslation(side ? targets.leftGripWorld : targets.rightGripWorld);
+                    expect(actor.socketTransform(side ? "socket_palm_l" : "socket_palm_r", palm) &&
+                        (animation::transformPoint(rig, animation::matrixTranslation(palm)) - goal).lengthSquared() < 1.e-6F,
+                        "final palm follows the moved rifle or the magazine");
+                }
+            }
+        }
+    }
     float largestResidual = 0;
     float smallestForwardDot = 1;
     float smallestRightMargin = 1000;
@@ -2578,7 +2853,20 @@ void testProjectReadyUsesOneConstrainedPose(bool productionComposition = false, 
                                dot(shotForward, baseUp) > .05F * kickScale,
                            "M4 backs into the shoulder and pitches up immediately on a shot");
                 } else if (weaponState.reloading && weaponState.reloadProgress == .5F) {
-                    expect(dot(displacement, baseUp) < -.039F, "the actual reload timer drives a visible weapon dip");
+                    // At the sprint stop the unarmed timer leaves a second
+                    // downward load on the neutral carry. Reload owns that
+                    // channel. Isolate its stroke on the same sampled chest,
+                    // then check the composed motion on the braking frame too.
+                    auto unloaded = neutral;
+                    unloaded.player.animation.step.braking = 0.F;
+                    unloaded.player.animation.step.plant = 0.F;
+                    const auto reference = dev::evaluateFirstPersonPresentation(unloaded);
+                    unloaded.player.weapon = weaponState;
+                    const auto action = dev::evaluateFirstPersonPresentation(unloaded);
+                    const auto stroke = animation::matrixTranslation(action.weaponWorld) -
+                                        animation::matrixTranslation(reference.weaponWorld);
+                    expect(dot(stroke, animation::transformDirection(reference.weaponWorld, {0,1,0})) < -.039F &&
+                           dot(displacement, baseUp) < -.020F, "the reload timer dips the rifle through a sprint stop");
                 } else {
                     expect(displacement.lengthSquared() < 1e-12F && presentation.weaponWorld.values == base.weaponWorld.values,
                            "kick recovery, reload start and reload completion meet the idle mount");
@@ -2975,6 +3263,7 @@ void testFrameInterpolatesAnatomicalCameraAndCachedWeaponTogether() {
     desc.player.hasMovementState = desc.player.hasCameraRig = true;
     desc.player.position = {3, 0, -5};
     desc.player.cameraPosition = {3, 1.65F, -5};
+    desc.player.hasAnimationFrame = true;
     desc.player.weapon.weaponId = "ar_01";
     desc.player.weapon.shotIndex = 1;
     const math::Vec3 traceEnd{3, 1.65F, 20};
@@ -3014,11 +3303,54 @@ void testFrameInterpolatesAnatomicalCameraAndCachedWeaponTogether() {
            same(intermediate.worldLines.back().start - base.worldLines.back().start, desc.cameraTravelOffset) &&
            same(intermediate.worldLines.back().end, traceEnd),
            "tracer starts at interpolated muzzle and terminates at the fixed-tick hit point");
+
+    ++desc.player.animation.poseGeneration;
+    render::RenderFrameInfo cut, repeat, external;
+    (void)builder.append(cut, desc);
+    (void)builder.append(repeat, desc);
+    external.resetTemporalHistory = true;
+    (void)builder.append(external, desc);
+    expect(!base.resetTemporalHistory && !intermediate.resetTemporalHistory && cut.resetTemporalHistory &&
+           !repeat.resetTemporalHistory && external.resetTemporalHistory,
+           "same-camera respawn rejects history on one draw and preserves other reset requests");
+}
+
+void testAnimatedOperatorGrip() {
+    using namespace novacore::animation;
+    using namespace nemisis;
+    GripProfile profile;
+    profile.weaponAsset = "wpn_project_rifle_m4a1";
+    profile.weaponSocket = "socket_grip_r";
+    profile.translation = {.05F,-.03F,.11F};
+    profile.rotationDegrees = {13,24,-19};
+    const auto catalog = makeSocketCatalogForFirstPersonWeapon(true);
+    const auto marker = dev::operatorWeaponMarker(catalog,profile);
+    expect(marker.has_value(),"Operator resolves the selected rotated weapon marker");
+    if (!marker) return;
+    for (const float yaw : {0.F,77.F}) {
+        const auto hand = player::firstPersonAttachmentMatrix({.position={.2F,1.3F,-.4F},.yawDegrees=yaw});
+        const auto held = dev::mountedOperatorWeapon(hand,{},*marker,profile);
+        expect(held.has_value(),"Valid operator grip produces a draw");
+        if (!held) return;
+        const auto contact = multiply(player::firstPersonAttachmentMatrix(*held),*marker);
+        const auto expected = multiply(hand,gripCorrection(profile));
+        for (std::size_t i=0;i<16;++i)
+            expect(std::abs(contact.values[i]-expected.values[i])<.0001F,
+                   "Rendered grip follows the sampled operator hand and its full saved correction");
+    }
+    Mat4 broken{};
+    broken.values.fill(0);
+    expect(!dev::mountedOperatorWeapon(broken,{},*marker,profile),"Degenerate operator hand skips the attachment");
+    profile.weaponSocket = "absent";
+    expect(!dev::operatorWeaponMarker(catalog,profile),"Missing operator weapon marker is diagnosed");
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+    testGrassContacts();
+#endif
     if (argc==3 && std::string_view(argv[1])=="--vesper-cell") {
         novacore::assets::GltfMeshData field;
         expect(novacore::assets::loadGltfMeshData(argv[2],field).ok(),"Engine imports the field GLB");
@@ -3082,6 +3414,8 @@ int main(int argc, char** argv) {
     testDevRangeRenderSceneDrawsLanePressure();
     testDevRangeRenderSceneAcceptsSpeedClearTargetLayout();
     testOuterFacilitySubmitsBoundedPresentation();
+    testAnimatedOperatorGrip();
+    testReusingAuthoredSceneDraws();
     testPrototypeSelectsPropLodPerInstance();
     testFoliagePlacementAndFallback();
     testDevRangeRenderSceneCountsMissingMeshHandles();

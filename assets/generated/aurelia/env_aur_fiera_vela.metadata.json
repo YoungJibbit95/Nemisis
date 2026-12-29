@@ -1,0 +1,45 @@
+{
+  "id": "env_aur_fiera_vela",
+  "source": "tools/assets/aurelia/fiera.py",
+  "export": "assets/generated/aurelia/env_aur_fiera_vela.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local_ground",
+  "dimensions_m": [
+    6.469252,
+    1.03635,
+    2.252
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "triangles": 2448,
+  "index_lod_triangles": [
+    2448,
+    672,
+    208
+  ],
+  "lods": [
+    "env_aur_fiera_vela_lod0",
+    "env_aur_fiera_vela_lod1",
+    "env_aur_fiera_vela_lod2"
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ],
+    [
+      256,
+      256
+    ],
+    [
+      256,
+      256
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "external_assets": [],
+  "sha256": "29ecb1e03fb312e701b847548e5f5b0c34188465511661264d662632eae8b947"
+}

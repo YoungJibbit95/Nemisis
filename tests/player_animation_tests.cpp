@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerAnimation.hpp"
+#include "CombatCarryReplay.hpp"
 #include "nemisis/net/RemotePoseCadence.hpp"
 #include "nemisis/net/RemoteMatchPlayback.hpp"
 #include "../game/src/player/locomotion/TraversalContacts.hpp"
@@ -660,7 +661,7 @@ void testWallJumpAimAndLandingContinuity() {
         const auto frame = evaluate(state, input);
         wallEnds += hasCharacterAnimationEvent(frame, CharacterAnimationEvent::WallRunEnd);
         applyTraversalContacts(targets, frame, input.weapon);
-        elapsed = advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, frame, false);
+        elapsed = advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, frame, WallHand::Support);
         const float weight = targets.allowWallWithdrawal ? remainingWallBraceWeight(elapsed) : 0.0F;
         expect(!targets.supportWall && weight <= previousWeight && previousWeight - weight < .26F,
                "aiming on detach releases the cached hand monotonically without a new contact");
@@ -684,8 +685,8 @@ void testWallJumpAimAndLandingContinuity() {
                    "a shot during withdrawal has its marker and recoil on the firing tick");
             applyTraversalContacts(targets, shot, firing.weapon);
             expect(targets.allowWallWithdrawal &&
-                   advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, shot, false) < kWallWithdrawalSeconds &&
-                   advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, shot, true) >= kWallWithdrawalSeconds,
+                   advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, shot, WallHand::Support) < kWallWithdrawalSeconds &&
+                   advanceWallWithdrawal(elapsed, input.fixedDeltaSeconds, shot, WallHand::Trigger) >= kWallWithdrawalSeconds,
                    "recoil retains a detached support hand's return but immediately closes the firing grip");
         }
         previousWeight = weight;
@@ -719,6 +720,95 @@ void testWallJumpAimAndLandingContinuity() {
     expect(hasCharacterAnimationEvent(rebound, CharacterAnimationEvent::JumpStart) &&
            std::abs(rifle(rebound).pitchDegrees - landed.pitchDegrees) < .7F,
            "a fresh jump continues from the interrupted landing pose");
+}
+
+void testSlideLoad() {
+    using namespace nemisis::player;
+    using Mode = nemisis::movement::MovementMode;
+    for (const int hz : {30, 60, 120}) {
+        for (const float side : {-1.F, 1.F}) {
+            CharacterAnimationState local{}, remote{};
+            CharacterAnimationInput in{};
+            in.fixedDeltaSeconds = 1.F / hz;
+            in.facingRight = {-1, 0, 0};
+            in.weapon.weaponId = "ar_01";
+            float lead = 0.F;
+            for (int tick = 1; tick <= hz; ++tick) {
+                const int t = tick - hz / 5;
+                const float progress = std::clamp(float(t) / hz, 0.F, .6F);
+                const float angle = side * (.4F + .8F * (std::min(.2F, progress) -
+                                                    std::clamp(progress - .2F, 0.F, .3F)));
+                in.movementMode = t > 0 && t <= hz * 3 / 5 ? Mode::Sliding : Mode::Airborne;
+                in.velocity = {-8.F * std::sin(angle), t <= 0 ? -9.F : t > hz * 3 / 5 ? 5.F : 0.F,
+                               8.F * std::cos(angle)};
+                in.landingSpeed = t == 1 ? 9.F : 0.F;
+                const auto pose = updateCharacterAnimation(local, in);
+                in.landingSpeed = -1.F;
+                const auto seen = updateCharacterAnimation(remote, in);
+                const auto& load = pose.slideLoad;
+                expect(nearlyEqual(load.drift, seen.slideLoad.drift) && nearlyEqual(load.turn, seen.slideLoad.turn) &&
+                       nearlyEqual(load.impact, seen.slideLoad.impact), "observed slide follows the same landing and carve");
+                if (t == 1) {
+                    lead = pose.step.lead;
+                    expect(load.impact > .5F && load.settle < .01F, "slide catches the fall on contact");
+                }
+                if (t > 0 && t <= hz * 3 / 5) {
+                    expect(load.drift * side > .2F && pose.step.lead == lead, "hold the lead through countersteer");
+                    if (t == hz / 5) expect(load.turn * side > .25F, "body banks into the turn");
+                    if (t == hz / 2) expect(load.turn * side < -.25F && load.impact == 0.F &&
+                                            load.settle == 1.F, "braking load reverses before lateral travel");
+                }
+                if (t == hz * 3 / 5 + 1)
+                    expect(load.exit > 0.F && pose.slideAlpha > 0.F, "release the loaded leg on takeoff");
+                if (tick == hz)
+                    expect(load.speed == 0.F && pose.slideAlpha == 0.F, "no support left in free flight");
+            }
+        }
+    }
+}
+
+void testRifleShotCycle() {
+    using namespace nemisis::player;
+    std::array<RifleShot, 25> reference{};
+    for (int hz : {30, 60, 120}) {
+        CharacterAnimationState state{};
+        auto in = baseInput();
+        in.weapon.weaponId = "ar_01";
+        in.fixedDeltaSeconds = 1.F / hz;
+        in.weapon.shotIndex = 5;
+        const auto quiet = [](const RifleShot& shot) {
+            return shot.trigger == 0.F && shot.squeeze == 0.F && shot.shoulder == 0.F &&
+                   shot.rebound == 0.F && shot.burst == 0.F;
+        };
+        expect(quiet(updateCharacterAnimation(state, in).rifleShot), "a stored counter does not fire");
+        for (int tick = 0; tick <= hz * 4 / 5; ++tick) {
+            in.weaponFired = tick <= 3 * hz / 10 && tick % (hz / 10) == 0;
+            if (in.weaponFired) ++in.weapon.shotIndex;
+            const auto pose = updateCharacterAnimation(state, in);
+            const auto shot = pose.rifleShot;
+            if (tick == 0) {
+                expect(shot.trigger > shot.squeeze && shot.squeeze > shot.shoulder && !shot.burst,
+                       "one confirmed shot leads with the trigger");
+            }
+            if (tick == 3 * hz / 10)
+                expect(shot.burst > .99F && shot.trigger > .9F, "automatic fire retains grip pressure");
+            if (tick >= 6 * hz / 10) expect(quiet(shot), "shoulder and grip fully released");
+            if (tick % (hz / 30) != 0) continue;
+            auto& at = reference[tick / (hz / 30)];
+            if (hz == 30) at = shot;
+            expect(nearlyEqual(at.trigger, shot.trigger) && nearlyEqual(at.squeeze, shot.squeeze) &&
+                   nearlyEqual(at.shoulder, shot.shoulder) && nearlyEqual(at.rebound, shot.rebound) &&
+                   nearlyEqual(at.burst, shot.burst), "common shot times agree at 30, 60 and 120 Hz");
+        }
+        in.weaponFired = true;
+        (void)updateCharacterAnimation(state, in);
+        in.weaponFired = false;
+        in.weapon.weaponId = "sidearm_01";
+        expect(quiet(updateCharacterAnimation(state, in).rifleShot), "weapon swap drops rifle pressure");
+        resetCharacterAnimation(state);
+        in.weapon.weaponId = "ar_01";
+        expect(quiet(updateCharacterAnimation(state, in).rifleShot), "respawn has no old fire pose");
+    }
 }
 
 void testReadyRifleWallContacts() {
@@ -765,6 +855,211 @@ void testReadyRifleWallContacts() {
                nearlyEqual(atRest.rollDegrees, fired.rollDegrees) && nearlyEqual(atRest.yawDegrees, fired.yawDegrees) &&
                fired.position.z < atRest.position.z && fired.pitchDegrees < atRest.pitchDegrees,
                "recoil starts immediately without unbanking the rifle or stepping sideways");
+        const auto smg = evaluateProjectWeaponMotion(pose, weapon, weapons::WeaponClass::Smg, 0, 0);
+        expect(nearlyEqual(atRest.rollDegrees, -4.F * side) && nearlyEqual(smg.rollDegrees, -12.F * side) &&
+               nearlyEqual(atRest.position.x, side > 0.F ? .084F : -.006F) &&
+               nearlyEqual(atRest.yawDegrees, 5.F * side),
+               "only the rifle loses the second wrist roll, with its clearance and yaw intact");
+    }
+}
+
+void testSlideShotDuringAimRelease() {
+    using namespace nemisis::player;
+    auto input = baseInput();
+    input.movementMode = nemisis::movement::MovementMode::Sliding;
+    input.adsHeld = true;
+    input.weapon.adsAlpha = 1.F;
+    CharacterAnimationState state{};
+    (void)evaluate(state, input, 10);
+    input.adsHeld = false;
+    PlayerHandTargets hand{};
+    hand.projectRifleGrip = true;
+    for (int tick = 0; tick < 14; ++tick) {
+        input.weaponFired = tick == 0;
+        input.weapon.adsAlpha = std::max(0.F, input.weapon.adsAlpha - 1.F / 10.8F);
+        const auto pose = evaluate(state, input);
+        applyTraversalContacts(hand, pose, input.weapon);
+        expect(hand.slideAlpha == 0.F, "releasing aim on a shot cannot reopen a solved support grip");
+    }
+    resetCharacterAnimation(state);
+    input.weaponFired = false;
+    const auto fresh = evaluate(state, input, 10);
+    applyTraversalContacts(hand, fresh, input.weapon);
+    expect(hand.slideAlpha == 1.F && fresh.wallReachAlpha == 1.F, "reset clears both combat returns");
+}
+
+void testBurstCannotReacquireTheWallBetweenRounds() {
+    using namespace nemisis::player;
+    for (const bool pushOff : {false, true}) {
+        auto input = baseInput();
+        input.movementMode = nemisis::movement::MovementMode::WallRunning;
+        input.movementTech.wallRunNormal = {-1, 0, 0};
+        input.hasWallRunContact = true;
+        CharacterAnimationState state{};
+        const SupportWall panel{{}, {1, 2, 1}, {-1, 0, 0}, 1.F};
+        PlayerHandTargets hand{};
+        hand.projectRifleGrip = true;
+        hand.armsWorld.at(0, 0) = 1.F;
+        applyTraversalContacts(hand, evaluate(state, input, 10), input.weapon, panel);
+        expect(hand.supportWall && hand.supportWall->weight == 1.F, "a real brace precedes the burst");
+        float previous = 0.F;
+        for (int tick = 0; tick <= 30; ++tick) {
+            input.weaponFired = tick == 0 || tick == 6 || tick == 12;
+            if (input.weaponFired) {
+                ++input.weapon.shotIndex;
+                --input.weapon.ammoInMagazine;
+                input.weapon.timeSinceLastShotSeconds = 0.F;
+            } else input.weapon.timeSinceLastShotSeconds += input.fixedDeltaSeconds;
+            if (pushOff && tick == 12) {
+                input.movementMode = nemisis::movement::MovementMode::Airborne;
+                input.velocity.y = 6.F;
+                input.hasWallRunContact = false;
+            }
+            const auto pose = evaluate(state, input);
+            applyTraversalContacts(hand, pose, input.weapon,
+                input.hasWallRunContact ? std::optional{panel} : std::nullopt);
+            expect(hasCharacterAnimationEvent(pose, CharacterAnimationEvent::Fire) == input.weaponFired,
+                   "the burst keeps each shot marker on its input tick");
+            if (!input.hasWallRunContact) {
+                expect(!hand.supportWall, "wall push-off cannot reacquire an absent panel");
+                continue;
+            }
+            const float contact = hand.supportWall ? hand.supportWall->weight : -1.F;
+            if (tick <= 18) expect(contact == 0.F && hand.allowWallWithdrawal,
+                                   "the support palm cannot reverse between burst pulses");
+            else expect(contact >= previous && contact - previous < .17F,
+                        "restored wall contact accelerates and brakes after recoil");
+            previous = contact;
+        }
+        if (!pushOff) expect(previous == 1.F, "the release cannot permanently disable a live panel");
+    }
+}
+
+void testSupportHandAcrossGroupedAim() {
+    using namespace nemisis::player;
+    constexpr float dt = 1.F / 60.F;
+    for (const bool interrupt : {false, true}) {
+        CharacterAnimationState state{};
+        auto input = baseInput();
+        input.movementMode = nemisis::movement::MovementMode::WallRunning;
+        input.movementTech.wallRunNormal = {-1, 0, 0};
+        const auto wall = evaluate(state, input, 6);
+        PlayerHandTargets targets{};
+        targets.projectRifleGrip = true;
+        input.movementMode = nemisis::movement::MovementMode::Airborne;
+        input.velocity = {-6, 6, 6};
+        float support = 0.F, grouped = 0.F, legacy = 0.F;
+        float before = 0.F, beforeLegacy = 0.F;
+        for (int tick = 30; tick <= 40; ++tick) {
+            input.adsHeld = !interrupt || tick != 33;
+            input.weapon.adsAlpha = std::clamp(input.weapon.adsAlpha + (input.adsHeld ? dt : -dt) / .18F, 0.F, 1.F);
+            input.weaponFired = tick == 31;
+            const auto pose = evaluate(state, input);
+            applyTraversalContacts(targets, pose, input.weapon);
+            const float previous = remainingWallBraceWeight(support);
+            support = advanceWallWithdrawal(support, dt, pose, WallHand::RifleSupport);
+            const float weight = remainingWallBraceWeight(support);
+            expect(weight <= previous && previous - weight < .137F,
+                   "support travel is bounded per tick even while leaving ADS or firing");
+            if (tick != 32 && tick != 33) {
+                const float sampleTime = tick == 34 ? 3.F * dt : dt;
+                grouped = advanceWallWithdrawal(grouped, sampleTime, pose, WallHand::RifleSupport);
+                legacy = advanceWallWithdrawal(legacy, sampleTime, pose, WallHand::Support);
+                expect(nearlyEqual(weight, remainingWallBraceWeight(grouped)),
+                       "grouping a three-tick ADS interruption cannot retime the palm");
+            }
+            if (tick == 31) {
+                before = weight;
+                beforeLegacy = remainingWallBraceWeight(legacy);
+                expect(pose.fireAlpha == 1.F && targets.allowWallWithdrawal && !targets.supportWall,
+                       "shot starts with a returning support hand and no new anchor");
+            }
+            if (tick == 34) {
+                const float legacyDrop = beforeLegacy - remainingWallBraceWeight(legacy);
+                expect(before - weight < .41F && before - weight > .40F &&
+                       legacyDrop > (interrupt ? .50F : .57F), "grouped wrist return avoids the fast ADS floor");
+                std::cout << "WALL_RETURN interrupt=" << interrupt << " brace=" << wall.wallRunAlpha
+                          << " priorDrop=" << legacyDrop << " supportDrop=" << before - weight << '\n';
+            }
+            if (tick == 36 && !interrupt) {
+                expect(pose.adsAlpha == 1.F && input.weapon.adsAlpha < .66F && targets.allowWallWithdrawal &&
+                       weight > .15F, "upper-body aim finishes without throwing away the final two support ticks");
+            }
+            if (tick >= 38) expect(weight < .00001F, "support is home before the weapon finishes aiming");
+            if (tick == 40 && !interrupt) expect(!targets.allowWallWithdrawal, "full weapon ADS owns both hands");
+        }
+    }
+
+    for (const auto action : {&CharacterAnimationFrame::reloadAlpha, &CharacterAnimationFrame::mantleAlpha,
+                              &CharacterAnimationFrame::equipLowerAlpha, &CharacterAnimationFrame::slideAlpha,
+                              &CharacterAnimationFrame::platformThrowAlpha}) {
+        CharacterAnimationFrame pose{};
+        pose.*action = 1.F;
+        expect(advanceWallWithdrawal(.02F, dt, pose, WallHand::RifleSupport) >= kWallWithdrawalSeconds,
+               "a competing action immediately owns the rifle support hand");
+    }
+}
+
+void testCancelledPlatformShotRecovery() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    // PLAY30: a cast starts two fixed ticks before support. The ground wins
+    // and the new jump leaves no grounded animation frame between flights.
+    for (const bool lift : {false, true}) for (const int fire : {0, 68, 69, 71}) {
+        CharacterAnimationState state{};
+        auto input = baseInput();
+        input.movementMode = movement::MovementMode::Airborne;
+        input.velocity = {6, -8.8F, 0};
+        (void)evaluate(state, input, 15);
+        bool observedRecovery = false;
+        for (int tick = 68; tick <= 92; ++tick) {
+            auto& tech = input.movementTech;
+            tech.doubleJumpPlatformThrown = false;
+            if (tick == 69) movement::triggerDoubleJumpPlatform(tech, {});
+            if (tick == 71) {
+                tech.energyPlatformInFlight = false;
+                tech.energyPlatformSeconds = lift ? movement::kEnergyPlatformCueSeconds : 0.F;
+                input.velocity = {-6, 7.35F, 0};
+            }
+            input.weaponFired = tick == fire;
+            input.weapon.timeSinceLastShotSeconds += input.fixedDeltaSeconds;
+            if (input.weaponFired) {
+                ++input.weapon.shotIndex;
+                --input.weapon.ammoInMagazine;
+                input.weapon.timeSinceLastShotSeconds = 0.F;
+            }
+            const auto frame = evaluate(state, input);
+            if (tick == fire) expect(hasCharacterAnimationEvent(frame, CharacterAnimationEvent::Fire) &&
+                frame.fireAlpha == 1.F, "the interruption never delays the fire marker");
+            if (tick < 71 || frame.platformThrowAlpha <= .01F) continue;
+            PlayerHandTargets targets{};
+            targets.projectRifleGrip = true;
+            applyTraversalContacts(targets, frame, input.weapon);
+            const auto motion = [&](const CharacterAnimationFrame& pose) {
+                return evaluateProjectWeaponMotion(pose, input.weapon, weapons::WeaponClass::AssaultRifle, .2F, 0);
+            };
+            const auto actual = motion(frame);
+            auto noCast = frame;
+            noCast.platformThrowAlpha = 0.F;
+            const auto reference = motion(noCast);
+            if (!lift && fire >= 69) {
+                expect(targets.platformThrowAlpha == 0.F &&
+                       (actual.position - reference.position).lengthSquared() < 1.e-10F &&
+                       nearlyEqual(actual.pitchDegrees, reference.pitchDegrees) &&
+                       nearlyEqual(actual.yawDegrees, reference.yawDegrees) &&
+                       nearlyEqual(actual.rollDegrees, reference.rollDegrees),
+                       "a cancelled cast cannot pull the hand or sights away again after the shot");
+            } else if (lift && frame.fireAlpha > 0.F) {
+                expect(nearlyEqual(targets.platformThrowAlpha, frame.platformThrowAlpha) &&
+                       nearlyEqual(actual.rollDegrees - reference.rollDegrees, 9.F * .8F * frame.platformThrowAlpha),
+                       "recoil overlays the live cast without snapping the palm or rolling the rifle back");
+            } else if (frame.fireAlpha == 0.F && frame.platformThrowAlpha > .5F) {
+                expect(targets.platformThrowAlpha > .5F && std::abs(actual.rollDegrees - reference.rollDegrees) > 3.F,
+                       "a real platform or a cast without a new shot preserves its recovery");
+            }
+            observedRecovery |= frame.fireAlpha == 0.F && frame.platformThrowAlpha > .5F;
+        }
+        expect(observedRecovery, "the fixture samples the original cast after recoil has ended");
     }
 }
 
@@ -874,12 +1169,15 @@ void testTraversalTimingAndGripPriority() {
         input.velocity.y = 6.F;
         constexpr std::array irregular{.007F, .023F, .011F, .019F, 1.F / 15.F - .060F};
         const int steps = hz ? hz / 15 : static_cast<int>(irregular.size());
-        float age = 0.F;
+        float age = 0.F, rifleAge = 0.F;
         CharacterAnimationFrame frame{};
         for (int step = 0; step < steps; ++step) {
             input.fixedDeltaSeconds = hz ? 1.F / hz : irregular[step];
             frame = evaluate(state, input);
-            age = advanceWallWithdrawal(age, input.fixedDeltaSeconds, frame, false);
+            age = advanceWallWithdrawal(age, input.fixedDeltaSeconds, frame, WallHand::Support);
+            auto aiming = frame;
+            aiming.adsAlpha = aiming.fireAlpha = 1.F;
+            rifleAge = advanceWallWithdrawal(rifleAge, input.fixedDeltaSeconds, aiming, WallHand::RifleSupport);
         }
         const auto motion = evaluateProjectWeaponMotion(frame, input.weapon,
             nemisis::weapons::WeaponClass::AssaultRifle, 0, 0);
@@ -887,12 +1185,14 @@ void testTraversalTimingAndGripPriority() {
                "equal elapsed flight has the same equipment response across sample rates");
         expect(nearlyEqual(remainingWallBraceWeight(age), remainingWallBraceWeight(1.F / 15.F)),
                "the hand returns at the same rate on regular and uneven samples");
+        expect(nearlyEqual(remainingWallBraceWeight(rifleAge), .56775F),
+               "aim and shot layers do not change the rifle's support weight after 66.67 ms");
     }
 
     CharacterAnimationFrame frame{};
     float elapsed = 0.F;
     for (const float dt : {.007F, .023F, .011F, .019F}) {
-        elapsed = advanceWallWithdrawal(elapsed, dt, frame, false);
+        elapsed = advanceWallWithdrawal(elapsed, dt, frame, WallHand::Support);
     }
     expect(nearlyEqual(remainingWallBraceWeight(elapsed), .5F), "elapsed time drives irregular withdrawal samples");
     constexpr float halfGap = 1.5F / 60.F;
@@ -905,7 +1205,7 @@ void testTraversalTimingAndGripPriority() {
                         &CharacterAnimationFrame::slideAlpha}) {
         frame = {};
         frame.*action = 1.F;
-        expect(remainingWallBraceWeight(advanceWallWithdrawal(elapsed, .01F, frame, true)) == 0.F,
+        expect(remainingWallBraceWeight(advanceWallWithdrawal(elapsed, .01F, frame, WallHand::Trigger)) == 0.F,
                "full aim or an exclusive hand action cancels a cached brace");
     }
 }
@@ -1012,6 +1312,16 @@ void testCarryInertia() {
     expect(projectWeaponChestFollowWeight(accelerating, 0, 0) > projectWeaponChestFollowWeight(noLoad, 0, 0) &&
            projectWeaponChestFollowWeight(accelerating, 1, 0) == 1.F,
            "sampled shoulder catches a hip load without changing full aim");
+    CharacterAnimationFrame transfer{};
+    transfer.sprintCarryAlpha = .4F;
+    transfer.slideAlpha = .5F;
+    auto single = transfer;
+    single.sprintCarryAlpha = .9F;
+    single.slideAlpha = 0.F;
+    expect(nearlyEqual(projectWeaponChestFollowWeight(transfer, 0, -6),
+                       projectWeaponChestFollowWeight(single, 0, -6)) &&
+           projectWeaponChestFollowWeight(transfer, 1, -6) == 1.F,
+           "the shoulder retains the incoming load while sprint hands over to slide");
     const auto spine = static_cast<std::size_t>(CharacterBone::Chest);
     const auto clavicle = static_cast<std::size_t>(CharacterBone::ClavicleRight);
     expect(std::abs(accelerating.pose.bones[spine].local.rotation.y - rest.pose.bones[spine].local.rotation.y) > .001F &&
@@ -1050,9 +1360,16 @@ void testCarryInertia() {
 } // namespace
 
 int main() {
+    testSlideLoad();
+    testRifleShotCycle();
     testCarryReplay();
     testCarryInertia();
+    expect(nemisis::combat_tests::checkCombatCarry(), "reload and slide carry agree at every presentation cadence");
     testReadyRifleWallContacts();
+    testBurstCannotReacquireTheWallBetweenRounds();
+    testSlideShotDuringAimRelease();
+    testSupportHandAcrossGroupedAim();
+    testCancelledPlatformShotRecovery();
     testLandingLoadTransfer();
     testMeasuredLandingAndRelaunch();
     testWallJumpAimAndLandingContinuity();

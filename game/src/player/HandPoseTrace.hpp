@@ -103,6 +103,10 @@ inline void traceHandGeometry(PlayerSkeletalAnimator& animator, const dev::DevRa
     matrix("arms", arm);
     matrix("equipment", pose.weaponWorld);
     matrix("camera", camera);
+    const auto magazine = firstPersonAttachmentMatrix(pose.rig.magazineMount());
+    const auto trigger = firstPersonAttachmentMatrix(pose.rig.trigger.value_or(pose.rig.weapon));
+    if (pose.rig.magazine) matrix("magazine", magazine);
+    if (pose.rig.trigger) matrix("trigger", trigger);
     if (pose.fieldCellWorld) matrix("cell",*pose.fieldCellWorld);
     if (pose.rightGripWorld) matrix("right_target", *pose.rightGripWorld);
     if (pose.leftGripWorld) matrix("left_target", *pose.leftGripWorld);
@@ -118,23 +122,18 @@ inline void traceHandGeometry(PlayerSkeletalAnimator& animator, const dev::DevRa
         for (const auto& primitive : data.primitives) {
             for (auto count : {primitive.meshIndex, primitive.primitiveIndex, primitive.positions.size(), primitive.indices.size()})
                 write(static_cast<std::uint32_t>(count));
-            novacore::math::Vec3 shift{};
-            if (equipment && primitive.nodeIndex >= 0 && static_cast<std::size_t>(primitive.nodeIndex) < data.nodes.size()
-                && data.nodes[primitive.nodeIndex].name == "Magazine") {
-                const auto travel = pose.magazineWorldOffset;
-                const auto local = [&](unsigned axis) {
-                    return pose.weaponWorld.at(0,axis)*travel.x + pose.weaponWorld.at(1,axis)*travel.y +
-                           pose.weaponWorld.at(2,axis)*travel.z;
-                };
-                shift = {local(0),local(1),local(2)};
+            const novacore::animation::Mat4* mount = nullptr;
+            if (equipment && primitive.nodeIndex >= 0 &&
+                static_cast<std::size_t>(primitive.nodeIndex) < data.nodes.size()) {
+                const auto& node = data.nodes[primitive.nodeIndex].name;
+                if (node == "Magazine" && pose.rig.magazine) mount = &magazine;
+                if (node == "Trigger" && pose.rig.trigger) mount = &trigger;
+                if (node == "VesperCell" && pose.fieldCellWorld) mount = &*pose.fieldCellWorld;
             }
-            const bool cell=equipment && pose.fieldCellWorld && primitive.nodeIndex>=0 &&
-                static_cast<std::size_t>(primitive.nodeIndex)<data.nodes.size() &&
-                data.nodes[primitive.nodeIndex].name=="VesperCell";
             for (const auto& point : primitive.positions) {
-                auto adjusted = point + shift;
-                if (cell) {
-                    const auto world=novacore::animation::transformPoint(*pose.fieldCellWorld,point)-
+                auto adjusted = point;
+                if (mount) {
+                    const auto world=novacore::animation::transformPoint(*mount,point)-
                         novacore::animation::matrixTranslation(pose.weaponWorld);
                     const auto axis=[&](unsigned col){return pose.weaponWorld.at(0,col)*world.x+
                         pose.weaponWorld.at(1,col)*world.y+pose.weaponWorld.at(2,col)*world.z;};

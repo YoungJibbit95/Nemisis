@@ -8,9 +8,11 @@
 #include "nemisis/player/PlayerAnimation.hpp"
 #include "nemisis/player/PlayerComponents.hpp"
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
+#include "nemisis/player/RifleClearance.hpp"
 #include "nemisis/weapons/WeaponTypes.hpp"
 
 #include "novacore/math/Types.hpp"
+#include "novacore/animation/GripProfile.hpp"
 #include "novacore/render/Mesh.hpp"
 #include "novacore/render/Renderer.hpp"
 
@@ -22,12 +24,14 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace nemisis::dev {
 
 using MeshResourceLookup = std::unordered_map<std::string, novacore::render::MeshResourceHandle>;
 inline constexpr std::string_view kProjectReadyWeaponAssetId = "wpn_project_rifle_m4a1_ready_preview";
 inline constexpr std::string_view kProjectReadyMagazineResourceId = "player/local/m4_magazine";
+inline constexpr std::string_view kProjectReadyTriggerResourceId = "player/local/m4_trigger";
 inline constexpr std::string_view kProjectObserverAssetId = "chr_project_male1_observer";
 inline constexpr std::string_view kA1ObserverAssetId = "chr_a1_field_observer_01";
 inline constexpr std::string_view kVesperAssetId = "wpn_a1_vesper_field_01";
@@ -131,6 +135,7 @@ struct FirstPersonPresentation final {
     std::size_t gripBoundCount = 0;
     std::size_t armsBoundCount = 0;
     std::size_t skippedWeaponMeshCount = 0;
+    float rifleClearance = 0.F;
 };
 
 struct DetachableEquipmentGeometry final {
@@ -140,6 +145,18 @@ struct DetachableEquipmentGeometry final {
 
 [[nodiscard]] std::optional<DetachableEquipmentGeometry> splitEquipmentAttachment(
     const novacore::assets::GltfMeshData& equipment, std::string_view attachmentNode);
+
+// Owned by one immutable, fully registered game world. Studio and mutable
+// fixtures use the direct builder, so edits are visible in the same frame.
+struct PreparedWorldDraws final {
+    std::vector<novacore::render::RenderMesh3D> meshes;
+    std::vector<std::uint8_t> flags;
+#if defined(NOVACORE_RENDER_HAS_TERRAIN_LAYERS)
+    novacore::render::RenderTerrainContacts terrain{};
+#endif
+    static constexpr std::uint8_t outdoor = 1;
+    static constexpr std::uint8_t distanceScaled = 2;
+};
 
 struct DevRangeRenderSceneDesc final {
     const GreyboxWorld* greyboxWorld = nullptr;
@@ -188,11 +205,20 @@ struct DevRangeRenderSceneDesc final {
     // Applies the confirmed render interpolation to the eye and cached anatomical viewmodel together.
     novacore::math::Vec3 cameraTravelOffset{};
     bool a1MatchPrimary = false;
+    // Optional previous frame storage. Never a source of placement or resource data.
+    std::vector<novacore::render::RenderMesh3D>* authoredDrawScratch = nullptr;
     float rainFilm = 0.F;
     float snowCover = 0.F;
+    player::RifleObstacles rifleObstacles{};
+    PreparedWorldDraws* preparedWorld = nullptr;
 };
 
 [[nodiscard]] FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderSceneDesc& desc);
+[[nodiscard]] std::optional<novacore::animation::Mat4> operatorWeaponMarker(
+    const novacore::render::MeshCatalog& catalog, const novacore::animation::GripProfile& profile);
+[[nodiscard]] std::optional<player::FirstPersonRigAttachment> mountedOperatorWeapon(const novacore::animation::Mat4& hand,
+    const player::FirstPersonRigAttachment& body, const novacore::animation::Mat4& marker,
+    const novacore::animation::GripProfile& profile);
 [[nodiscard]] FirstPersonPresentation evaluateA1ObserverEquipment(const DevRangeRenderSceneDesc& desc,
     const novacore::animation::Mat4& chestMount, bool sidearm);
 [[nodiscard]] player::FirstPersonRigAttachment projectFPSPlayerAttachment(const DevRangePlayerRenderState& state);
@@ -204,6 +230,10 @@ public:
         const DevRangeRenderSceneDesc& desc) const;
 
 private:
+    // Per local view. A fixed animation frame can be presented more than
+    // once, so only the first draw after a cut may reject the previous pose.
+    mutable std::optional<std::uint32_t> lastFpsGeneration_;
+
     [[nodiscard]] novacore::render::MeshResourceHandle findMesh(
         const DevRangeRenderSceneDesc& desc,
         std::string_view assetId) const;

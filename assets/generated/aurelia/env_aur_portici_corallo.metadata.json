@@ -1,0 +1,44 @@
+{
+  "id": "env_aur_portici_corallo",
+  "source": "tools/assets/aurelia/portici.py",
+  "export": "assets/generated/aurelia/env_aur_portici_corallo.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.218271,
+    1.50915,
+    1.19133
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_portici_corallo_lod0",
+    "env_aur_portici_corallo_lod1",
+    "env_aur_portici_corallo_lod2"
+  ],
+  "triangles": 4896,
+  "index_lod_triangles": [
+    4896,
+    560,
+    260
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ],
+    [
+      256,
+      256
+    ],
+    [
+      256,
+      256
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "4c33065937b0c1c147e605ed8af2e73f56bd9fc2ea3cb4198f6b9aa307748715"
+}

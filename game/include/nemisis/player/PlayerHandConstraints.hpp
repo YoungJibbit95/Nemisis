@@ -44,6 +44,11 @@ struct WallBracePose final {
     float weight = 0.0F;
 };
 
+struct LedgeContact final {
+    novacore::math::Vec3 wrist{}, fingers{}, palm{};
+    float weight = 0.F;
+};
+
 struct PlayerHandTargets final {
     novacore::animation::Mat4 armsWorld{};
     novacore::animation::Mat4 rightGripWorld{};
@@ -57,6 +62,9 @@ struct PlayerHandTargets final {
     std::optional<SupportWall> supportWall{};
     bool allowWallWithdrawal = true;
     std::optional<WallBracePose> withdrawal{};
+    LedgeContact ledge{};
+    float slideBank = 0.F;
+    float slideLoad = 0.F;
 };
 
 enum class HandConstraintStatus { Disabled, Applied, Unreachable, Invalid };

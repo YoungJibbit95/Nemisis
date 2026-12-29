@@ -1,0 +1,54 @@
+{
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://polyhaven.com/a/hacked_concrete"
+  ],
+  "surface_pixels": [
+    1024,
+    1024
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ],
+    [
+      512,
+      512
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "id": "env_aur_approdo_strati",
+  "source": "tools/assets/aurelia/approdo.py",
+  "export": "assets/generated/aurelia/env_aur_approdo_strati.glb",
+  "origin": "local_ground",
+  "dimensions_m": [
+    1.782388,
+    2.42172,
+    2.282641
+  ],
+  "triangles": 2560,
+  "collision": "visual_only",
+  "index_lod_triangles": [
+    2560,
+    896,
+    192
+  ],
+  "lods": [
+    "env_aur_approdo_strati_lod0",
+    "env_aur_approdo_strati_lod1",
+    "env_aur_approdo_strati_lod2"
+  ],
+  "input_sha256": {
+    "assets/generated/terrain_hd/env_thd_weathered_concrete.glb": "835085defd3c7eebd8aab7100cb8d179b1c2502537c83ee6cc838efad649b75e"
+  },
+  "sha256": "d876fb5e3b2762b5cfa112e42b2aaeefee5faeca7b22b8abdfcf965f639f30b7"
+}

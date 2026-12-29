@@ -56,6 +56,49 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(layout.read_bytes(), b"personal")
         self.assertFalse(app.menu.exists())
 
+    def test_drive_install_and_history_upgrade(self):
+        target = self.app.project.parent / "Games"
+        app = setup.Installation(self.app.project, target / "Settings", target / "Shortcuts", location=target)
+        app.menu.parent.mkdir(parents=True)
+        with patch.object(setup, "FILES", setup.LEGACY_FILES):
+            app.run("install")
+        self.assertEqual(app.root, target / setup.APP)
+        layout = app.data / "NovaCore Studio.ini"
+        layout.write_bytes(b"personal")
+        with patch.object(setup, "FILES", setup.HISTORY_FILES):
+            app.run("update")
+            app.run("validate")
+        with patch.object(setup, "FILES", setup.HDR_FILES):
+            app.run("update")
+            app.run("validate")
+        app.run("update")
+        app.run("validate")
+        self.assertTrue((app.current / setup.SHADERS / "mesh_cull_dense.comp.spv").is_file())
+        self.assertTrue((app.current / setup.SHADERS / "world_history_mist.comp.spv").is_file())
+        self.assertTrue((app.current / setup.SHADERS / "hdr_reduce.frag.spv").is_file())
+        self.assertTrue((app.current / setup.SHADERS / "hdr_exposure.frag.spv").is_file())
+        self.assertTrue((app.current / setup.SHADERS / "hdr_composite.frag.spv").is_file())
+        self.assertTrue((app.current / setup.SHADERS / "planar_capture.frag.spv").is_file())
+        app.run("rollback")
+        app.run("validate")
+        self.assertFalse((app.current / setup.SHADERS / "mesh_cull_dense.comp.spv").exists())
+        self.assertTrue((app.current / setup.SHADERS / "hdr_exposure.frag.spv").is_file())
+        self.assertTrue((app.current / setup.SHADERS / "hdr_composite.frag.spv").is_file())
+        app.run("uninstall")
+        self.assertFalse(app.root.exists())
+        self.assertFalse(app.menu.exists())
+        self.assertEqual(layout.read_bytes(), b"personal")
+
+    def test_incomplete_hdr_build(self):
+        for stage in ("reduce", "exposure", "composite"):
+            path = self.app.build / setup.SHADERS / f"hdr_{stage}.frag.spv"
+            with self.subTest(stage=stage):
+                data = path.read_bytes()
+                path.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    self.app.run("inspect")
+                path.write_bytes(data)
+
     def test_lifecycle(self):
         app = self.app
         first = app.run("install")

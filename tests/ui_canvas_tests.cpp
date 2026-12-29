@@ -219,9 +219,58 @@ void testMatchHudUsesMatchState() {
     state.interrupted = true;
     render();
     expect(hasText("MATCH INTERRUPTED") && !hasText("REDEPLOY  3"), "interruption supersedes respawn");
-    state.waiting = true;
+    state.interrupted = false;
+    state.rematch = true;
+    state.participants = 2;
+    state.consents = 1;
     render();
-    expect(hasText("WAITING FOR OPERATORS") && !hasText("MATCH INTERRUPTED") && !hasText("45"),
+    expect(hasText("DEFEAT") && hasText("3  -  7") && hasText("1 / 2 READY") &&
+        hasText("R / X   PLAY AGAIN") && hasText("ESC   MENU / LEAVE"),
+        "result stays visible while waiting for the local decision");
+    state.rematchReady = true;
+    state.participants = 1;
+    state.bots = 1;
+    render();
+    expect(hasText("R / X   CANCEL READY") && hasText("1 / 1 READY    1 BOT") && hasText("3  -  7"),
+        "a replacement bot never needs to vote");
+    state.interrupted = true;
+    canvas.beginFrame();
+    drawMatchHud(canvas, state, 1.35F);
+    for (const auto& cmd : canvas.commands()) {
+        if (cmd.kind != UiCommandKind::Text || cmd.y0 < 222 || cmd.y0 >= 478) continue;
+        const auto text = UiCanvas::measureText(cmd.text, cmd.scale);
+        expect(cmd.x0 >= 408 && cmd.x0 + text.width * 1.35F <= 872 && cmd.y0 + text.height * 1.35F <= 478,
+               "magnified rematch fields stay inside the result panel");
+    }
+    state.seriesRound = "SERIES 1 / 2   AURELIA";
+    state.nextMatch = "NYSA-3   TDM 2V2   11 PTS   5 SEC";
+    state.participants = 2;
+    state.nextCapacity = 4;
+    state.nextVotes = state.replayVotes = 1;
+    render();
+    expect(hasText("NEXT   NYSA-3   TDM 2V2   11 PTS   5 SEC") && hasText("R / X   CANCEL REPLAY     1 / 2") &&
+           hasText("SPACE / A   NEXT MATCH     1 / 2") && hasText("3  -  7"), "split series votes and score");
+    state.rematchReady = false;
+    state.nextReady = true;
+    state.nextMatch = "OUTER FACILITY   TDM 6V6   10000 PTS   3600 SEC";
+    canvas.beginFrame();
+    drawMatchHud(canvas, state, 1.35F);
+    expect(hasText("SPACE / A   CANCEL NEXT     1 / 2") && hasText("R / X   REPLAY THIS MAP     1 / 2"),
+           "next round and same map have different actions");
+    for (const auto& cmd : canvas.commands()) {
+        if (cmd.kind != UiCommandKind::Text || cmd.y0 < 168 || cmd.y0 >= 548) continue;
+        const auto text = UiCanvas::measureText(cmd.text, cmd.scale);
+        expect(cmd.x0 >= 382 && cmd.x0 + text.width * 1.35F <= 898, "series result fits at maximum HUD scale");
+    }
+    state.nextReady = false;
+    state.participants = 5;
+    render();
+    expect(hasText("NEXT MATCH LIMITED TO 4 PLAYERS"), "do not offer to drop players on smaller maps");
+    state.waiting = true;
+    state.finished = false;
+    render();
+    expect(hasText(state.seriesRound) && hasText("WAITING FOR OPERATORS") && !hasText("MATCH INTERRUPTED") && !hasText("45") &&
+        !hasText("R / X   CANCEL READY") && !hasText("3  -  7"),
         "waiting state clears prior round indicators");
 }
 

@@ -17,7 +17,11 @@
 #include <string_view>
 #include <vector>
 
+namespace novacore::physics { class PhysicsWorld; }
+
 namespace nemisis::player {
+
+namespace pose_detail { struct LoadTransfer; }
 
 struct PlayerSkeletalAnimatorStats final {
     std::size_t jointCount = 0;
@@ -72,6 +76,13 @@ class PlayerSkeletalAnimator final {
     [[nodiscard]] bool samplePose(const CharacterAnimationFrame& frame, float deltaSeconds,
                                   ProjectRifleAim aim = {}, PlayerGripPose grip = PlayerGripPose::Standard,
                                   std::optional<ObserverGaitRoot> observerRoot = std::nullopt);
+    // Sample the surface under each Project boot after stance and root
+    // placement, before hand IK and skinning. Bit 0 is left, bit 1 right.
+    unsigned fitGroundedFeet(const CharacterAnimationFrame& frame, movement::MovementMode mode,
+                             const novacore::physics::PhysicsWorld& world, novacore::math::Vec3 feet,
+                             const novacore::animation::Mat4& worldFromRig);
+    // Rotate the clavicles before choosing elbow poles and solving the palms.
+    void fitRifleShoulders(float clearance);
     // Discard the pending pose if this frame cannot resolve its equipment.
     void abortSample() noexcept;
     // Install before sampling. Missing sockets, missing resources and exceptions
@@ -129,10 +140,24 @@ class PlayerSkeletalAnimator final {
         float legLength = 0.0F;
     };
 
+    struct StepHistory {
+        struct Boot {
+            novacore::math::Vec3 ankle{};
+            novacore::math::Vec3 release{};
+            bool planted = false;
+        };
+        std::array<Boot, 2> boots{};
+        novacore::math::Vec3 origin{};
+        std::uint64_t tick = 0;
+    };
+
     [[nodiscard]] bool bindObserverGait();
+    void clearPoseHistory();
+    [[nodiscard]] bool startIdlePlayback();
     [[nodiscard]] bool sampleObserverGait(const CharacterAnimationFrame& frame, float deltaSeconds,
                                           const std::optional<ObserverGaitRoot>& root);
     [[nodiscard]] bool bindTraversalRig();
+    [[nodiscard]] bool sampleProjectGait(const CharacterAnimationFrame& frame, const pose_detail::LoadTransfer& load);
     [[nodiscard]] bool sampleTraversalPose(const CharacterAnimationFrame& frame, float deltaSeconds);
     [[nodiscard]] const novacore::animation::AnimationClip* selectClip(CharacterAnimationClip clip) const;
     [[nodiscard]] const novacore::animation::AnimationClip*
@@ -159,6 +184,7 @@ class PlayerSkeletalAnimator final {
     studio::ArmTake studioTake_;
     bool studioFrame_ = false;
     bool samplePending_ = false;
+    std::uint32_t poseGeneration_ = 0;
     novacore::animation::AnimationRuntime runtime_;
     PlayerHandConstraintRig handRig_{};
     std::optional<WallBracePose> lastBrace_{};
@@ -174,6 +200,7 @@ class PlayerSkeletalAnimator final {
     float observerGaitPhase_ = 0.0F;
     float observerGaitWeight_ = 0.0F;
     TraversalRig traversalRig_{};
+    StepHistory supportHistory_{};
     float traversalRise_ = 0.0F;
     float traversalFall_ = 0.0F;
     float traversalStrafe_ = 0.0F;
@@ -201,6 +228,8 @@ class PlayerSkeletalAnimator final {
     // sockets never publish new history. No camera or world contact is cached.
     std::optional<std::array<novacore::math::Vec3, 2>> previousGripPoles_;
     PlayerGripPose sampledGrip_ = PlayerGripPose::Standard;
+    RifleShot sampledShot_{};
+    float sampledAds_ = 0.F;
     float gripDelta_ = 0.F;
 };
 

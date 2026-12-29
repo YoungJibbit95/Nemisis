@@ -10,33 +10,9 @@
 
 namespace nemisis::player::pose_detail {
 
-using novacore::math::Vec3;
-
 [[nodiscard]] inline Vec3 perpendicular(Vec3 v, Vec3 axis) {
     return v - axis * dot(v, axis);
 }
-
-// Directions include the inverse scale of the authored frame. In particular,
-// transposing the palm frame would move the wrist pivot on the split sleeve.
-struct InverseBasis {
-    Vec3 x, y, z;
-
-    [[nodiscard]] static std::optional<InverseBasis> from(const novacore::animation::Mat4& frame) {
-        using novacore::animation::transformDirection;
-        const auto i = transformDirection(frame, {1, 0, 0});
-        const auto j = transformDirection(frame, {0, 1, 0});
-        const auto k = transformDirection(frame, {0, 0, 1});
-        const auto a = cross(j, k);
-        const float det = dot(i, a);
-        if (!std::isfinite(det) || std::abs(det) <= 1.e-12F) return std::nullopt;
-        const float inverse = 1.F / det;
-        return InverseBasis{a * inverse, cross(k, i) * inverse, cross(i, j) * inverse};
-    }
-
-    [[nodiscard]] Vec3 operator()(Vec3 v) const {
-        return {dot(v, x), dot(v, y), dot(v, z)};
-    }
-};
 
 [[nodiscard]] inline float elbowEase(float value) {
     const float t = std::clamp(value, 0.F, 1.F);
@@ -46,8 +22,11 @@ struct InverseBasis {
 // Limit only swivel about the current reach. The shoulder, wrist and grip
 // target still move the full distance on this frame. Projection removes the
 // component of the preceding pole that is no longer in the bend plane.
-[[nodiscard]] inline Vec3 limitSwivel(Vec3 pole, Vec3 reach, Vec3 previous, Vec3 outside, float dt) {
-    constexpr float maxRadiansPerSecond = 26.F;
+[[nodiscard]] inline Vec3 limitSwivel(Vec3 pole, Vec3 reach, Vec3 previous, Vec3 outside, float dt,
+                                     bool exchange = false) {
+    // The magazine grip folds the elbow much farther than the fore-end.
+    // The same swivel would carry the bent arm farther in one frame.
+    const float maxRadiansPerSecond = exchange ? 17.F : 26.F;
     const auto projected = perpendicular(previous, reach);
     if (!(dt > 0.F && dt < .1F) || projected.lengthSquared() < .36F) return pole;
     const auto from = unit(projected);
@@ -152,9 +131,20 @@ struct InverseBasis {
         const auto trigger = targets.projectRifleGrip && side == 0
             ? rifleTriggerPole(skeleton, pose, arm.shoulder, reach, palmBack) : std::nullopt;
         auto pole = trigger ? *trigger : elbowPlane(reach, outside, palmBack, targets.projectRifleGrip, side == 1);
+        const bool exchange = targets.projectRifleGrip && side == 1 && targets.projectSupportRelease > 0.F;
+        if (exchange) {
+            // While the palm turns between the fore-end and the well, let
+            // the elbow follow its metacarpal plane. Fade to the hanging
+            // pole when the hand is axial and this direction is ambiguous.
+            const auto back = perpendicular(palmBack, reach);
+            const float contact = std::clamp(targets.projectSupportRelease, 0.F, 1.F);
+            const float turn = 4.F * contact * (1.F - contact);
+            const float leverage = elbowEase((back.lengthSquared() - .04F) / .16F);
+            pole = unit(lerp(pole, unit(back), .32F * turn * leverage));
+        }
         if (pole.lengthSquared() < .9F) pole = unit(perpendicular(outside, reach));
         if (!isFinite(pole) || pole.lengthSquared() < .9F) return std::nullopt;
-        poles[side] = previous ? limitSwivel(pole, reach, (*previous)[side], outside, dt) : pole;
+        poles[side] = previous ? limitSwivel(pole, reach, (*previous)[side], outside, dt, exchange) : pole;
     }
     return poles;
 }

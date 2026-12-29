@@ -53,6 +53,17 @@ location with `update`, `rollback` or `uninstall`. Personal layouts in
 continues to select the original per-user location. For direct use of
 `tools/studio/studio_setup.py` the equivalent option is `--location F:\Games`.
 
+## Aurelia 6v6
+
+Run **Nemisis - Aurelia 6v6** in CLion or **Aurelia - 6v6.cmd** on Windows.
+This starts one private loopback host, 11 bots and the local player. The
+first team to reach 60 points wins, with a five-minute limit. Close the game
+to stop the private host. Use LocalMatch and select Aurelia, TDM, 6 per side
+to leave seats open for friends. The duel and 2v2 openings remain at the
+market. The two full squads start behind the northern and southern buildings.
+Use matching game and server versions because the map handshake includes
+both sets of starts.
+
 ## Aurelia Benchmark
 
 Build the playtest-vulkan desktop target and run **Nemisis - Aurelia Benchmark**

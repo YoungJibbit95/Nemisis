@@ -12,7 +12,9 @@ KIT = Path("assets/generated/aurelia")
 SCRIPT = "tools/assets/aurelia/vegetation_lods.py"
 PLANTS = {
     "myrtle": ("6f480be08ad1a90858285e53f98fc331c7114619f7332d2c57540da028425ff5", 7320, (32, 14)),
-    "cypress": ("78750624afb1abf1de2932f2c4121c88ac5f5d5f901ce54ea7816e30db61f411", 11016, (48, 30)),
+    "cypress": ("e27debaeec9e71a37aa075b5d569cb82ab3ae7a6d183b2ce433e66fa2220df53", 10790, None),
+    "cypress_aria": ("d81b9a4bda1fb2af1d60753b8ab5939ba50b06df6a01b21debade17d6353068f", 10642, None),
+    "cypress_riva": ("7767371f60fcd7590906ccd048de1af3165b4071bec19ae80482242e09dbc1f6", 10642, None),
 }
 
 
@@ -24,10 +26,8 @@ def vegetation_paths(plant):
 def triangle_groups(plant, count, np):
     if count != PLANTS[plant][1]:
         raise ValueError(f"{plant}: unexpected near triangle count")
-    if plant == "cypress":
-        # Each post-export spray occupies 72 triangles. Retain the eight
-        # trunk/root clumps. The degenerate pole faces were removed at export.
-        return np.maximum(0, np.arange(count, dtype=np.int32) // 72 - 7)
+    if plant != "myrtle":
+        raise ValueError(f"{plant}: not a flowering myrtle")
     groups = np.zeros(count, dtype=np.int32)
     cursor = 0
     for branch in range(90):
@@ -87,11 +87,21 @@ def cook_plant(plant, root, output, work, lod, np, cv2):
     triangles = lod.indices_from(doc, data, primitive["indices"]).reshape(-1, 3)
     if triangles.max() >= 65536:
         raise ValueError(f"{plant}: expected 16-bit index data")
-    groups = triangle_groups(plant, len(triangles), np)
-    medium = visibility_scores(vertices, triangles, groups, 480, np, cv2) >= thresholds[0]
-    far = visibility_scores(vertices, triangles, groups, 230, np, cv2) >= thresholds[1]
-    far[0] = True
-    streams = [triangles[keep[groups]].astype("<u2").ravel() for keep in (medium | far, far)]
+    if thresholds is None:
+        from cipresso_geometry import geometry
+        from cipresso_lods import levels
+
+        tiers = levels(*geometry(plant))
+        if len(tiers) != len(triangles) or len(tiers) != PLANTS[plant][1]:
+            raise ValueError(f"{plant}: cypress topology changed")
+        masks = (tiers >= 1, tiers >= 2)
+    else:
+        groups = triangle_groups(plant, len(triangles), np)
+        medium = visibility_scores(vertices, triangles, groups, 480, np, cv2) >= thresholds[0]
+        far = visibility_scores(vertices, triangles, groups, 230, np, cv2) >= thresholds[1]
+        far[0] = True
+        masks = ((medium | far)[groups], far[groups])
+    streams = [triangles[keep].astype("<u2").ravel() for keep in masks]
     recipe = work / f"{plant}.indices.zlib"
     payload = lod.RECIPE_HEADER.pack(lod.MAGIC, source_hash, 1)
     payload += lod.PRIMITIVE_HEADER.pack(0, 5123, *(stream.size for stream in streams))

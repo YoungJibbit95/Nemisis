@@ -1,0 +1,36 @@
+{
+  "id": "env_aur_portici_fondaco",
+  "source": "tools/assets/aurelia/portici.py",
+  "export": "assets/generated/aurelia/env_aur_portici_fondaco.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    9.762,
+    10.991,
+    13.762
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_portici_fondaco_lod0",
+    "env_aur_portici_fondaco_lod1",
+    "env_aur_portici_fondaco_lod2"
+  ],
+  "triangles": 5496,
+  "index_lod_triangles": [
+    5496,
+    2496,
+    1332
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "ff7d1a38bb072465e8d7844175225e0a6730a1321d42685db27a1388cde7085b"
+}

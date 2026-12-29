@@ -1,10 +1,83 @@
 #include "../game/src/net/FacilityMatchCodec.hpp"
 #include "../game/src/net/MatchCommandQueue.hpp"
+#include "../game/src/net/MatchLobby.hpp"
+#include "../game/src/net/MatchRematch.hpp"
+#include "../game/src/net/MatchSeries.hpp"
+#include "../game/src/net/LobbyPresence.hpp"
 #include <array>
+#include <cmath>
 #include <iostream>
 #include <limits>
 
 namespace {
+bool checkLobby() {
+    using namespace nemisis::net;
+    using namespace std::chrono_literals;
+    LobbyCountdown timer;
+    auto offer = encodeRematch(RematchKind::Offer, {37, 89, 15});
+    const auto decoded = decodeRematch(RematchKind::Offer, offer);
+    if (!decoded || decoded->token != 37 || decoded->next != 89 || decoded->sequence != 15 ||
+        decodeRematch(RematchKind::Choice, offer) ||
+        decodeRematch(RematchKind::Offer, encodeRematch(RematchKind::Offer, {37, 37, 2})) ||
+        decodeRematch(RematchKind::Choice, encodeRematch(RematchKind::Choice, {37, 0, 3}))) return false;
+    offer.pop_back();
+    if (decodeRematch(RematchKind::Offer, offer)) return false;
+    const auto advance = encodeRematch(RematchKind::Next, {37, 89, 3});
+    if (!decodeRematch(RematchKind::Next, advance) || decodeRematch(RematchKind::Choice, advance) ||
+        decodeRematch(RematchKind::Next, encodeRematch(RematchKind::Next, {37, 89, 2}))) return false;
+    SeriesUpdate update{37, 9, {1, 2, {MatchMap::Nysa, MatchMode::TeamDeathmatch, 2, 11, 300}, 2, 2, 1, 1}};
+    auto encoded = encodeSeries(update);
+    const auto series = decodeSeries(encoded);
+    if (encoded.size() != seriesSize || !series || series->token != 37 || series->sequence != 9 ||
+        series->series.next.map != MatchMap::Nysa || series->series.next.durationTicks != 300 ||
+        series->series.nextVotes != 1 || !series->series.roomForAll()) return false;
+    encoded.pop_back();
+    if (decodeSeries(encoded)) return false;
+    update.series.replayVotes = 2;
+    if (decodeSeries(encodeSeries(update))) return false;
+    update.series.humans = 5;
+    if (update.series.roomForAll()) return false;
+    update.series.next.teamSize = 3;
+    if (decodeSeries(encodeSeries(update))) return false;
+    update.series.next.teamSize = 2;
+    update.series.nextBots = 4;
+    if (decodeSeries(encodeSeries(update))) return false;
+    const std::chrono::steady_clock::time_point t{};
+    if (timer.update(t, 5, 3, 0, 0).start || timer.update(t + 6s, 5, 3, 0, 0).start) return false;
+    if (timer.update(t + 7s, 5, 3, 1, 1).secondsToFill != 5 ||
+        timer.update(t + 11999ms, 5, 3, 1, 1).secondsToFill != 1) return false;
+    // A second human negotiating map readiness cancels the elapsed countdown.
+    if (timer.update(t + 12s, 5, 3, 2, 1).start ||
+        timer.update(t + 20s, 5, 3, 2, 2).secondsToFill != 5 ||
+        !timer.update(t + 25s, 5, 3, 2, 2).start) return false;
+    if (timer.update(t + 26s, 0, 3, 2, 2).start || !timer.update(t + 26s, 0, 3, 3, 3).start) return false;
+    for (const bool lore : {true, false}) {
+        auto leave = encodeMatchLeave(99, lore);
+        if (decodeMatchLeave(leave, lore) != 99 || decodeMatchLeave(leave, !lore) ||
+            decodeMatchLeave(encodeMatchAccept(99, lore), lore) || decodeMatchAccept(leave, lore)) return false;
+        leave.push_back(1);
+        if (decodeMatchLeave(leave, lore)) return false;
+        for (auto reason : {JoinDecline::Full, JoinDecline::Playing, JoinDecline::Finished}) {
+            auto bytes = encodeJoinDecline(reason, 99, lore);
+            if (decodeJoinDecline(bytes, 99, lore) != reason || decodeJoinDecline(bytes, 98, lore) ||
+                decodeJoinDecline(bytes, 99, !lore) || decodeMatchChallenge(bytes, lore) ||
+                bytes.size() > encodeMatchAccept(99, lore).size()) return false;
+            bytes.push_back(1);
+            if (decodeJoinDecline(bytes, 99, lore)) return false;
+            bytes.resize(12);
+            if (decodeJoinDecline(bytes, 99, lore)) return false;
+        }
+    }
+    const MatchPopulation loading{2, 1, 2};
+    auto packet = encodeRoster({37, 8, loading});
+    const auto roster = decodeRoster(packet);
+    if (packet.size() != rosterSize || !roster || roster->token != 37 || roster->sequence != 8 ||
+        roster->count != loading || decodeRoster(encodeRoster({37, 9, {1, 2, 0}})) ||
+        decodeRoster(encodeRoster({37, 9, {2, 2, maxMatchPlayers}}))) return false;
+    packet.pop_back();
+    return !decodeRoster(packet);
+}
+
 bool queueBoundaries() {
     using namespace nemisis;
     constexpr std::uint64_t token = 37;
@@ -37,6 +110,7 @@ bool queueBoundaries() {
 } // namespace
 
 int main() {
+    if (!checkLobby()) { std::cerr << "Lobby countdown or session decline failed\n"; return 17; }
     if (!queueBoundaries()) { std::cerr << "Server command-window arbitration failed\n"; return 16; }
 
     using namespace nemisis::net;
@@ -61,7 +135,7 @@ int main() {
     }
     const auto bytes = encodeMatch(frame, 3, 123);
     const auto decoded = decodeMatch(bytes);
-    if (!decoded || bytes.size() > 1200 || bytes.front() != 5 || decoded->token != 123 ||
+    if (!decoded || bytes.size() > 1200 || bytes.front() != 7 || decoded->token != 123 ||
         decoded->frame.layoutFingerprint != 0 ||
         decoded->frame.teamScores != frame.teamScores)
         return 1;
@@ -74,6 +148,32 @@ int main() {
             a.movement.velocity.y != b.movement.velocity.y || a.movement.mode != b.movement.mode ||
             a.view.pitchDegrees != b.view.pitchDegrees || a.weapon.shotIndex != b.weapon.shotIndex)
             return 2;
+    }
+    // A client observing either hand must recover a reload even after missing
+    // the start packet. A new snapshot is self-contained, including a cancel.
+    for (unsigned actor : {0U, 1U}) {
+        auto sample = frame;
+        auto& weapon = sample.players[actor].weapon;
+        for (int step = 0; step <= 104; ++step) {
+            weapon.reloading = step <= 100 || step == 102 || step == 104;
+            weapon.reloadProgress = step <= 100 ? step * .01F : step == 101 ? 1.F : weapon.reloading ? .59F : 0.F;
+            const auto packet = encodeMatch(sample, 3, 123);
+            const auto observed = decodeMatch(packet);
+            if (!observed || packet.size() != bytes.size()) return 101;
+            const auto& remote = observed->frame.players[actor].weapon;
+            if (remote.weaponId != weapon.weaponId || remote.reloading != weapon.reloading ||
+                std::abs(remote.reloadProgress - weapon.reloadProgress) > .00401F ||
+                remote.ammoInMagazine != weapon.ammoInMagazine) return 102;
+        }
+        sample.players[actor].health.eliminated = true;
+        sample.players[actor].health.health = 0.F;
+        const auto dead = decodeMatch(encodeMatch(sample, 3, 123));
+        if (!dead || dead->frame.players[actor].weapon.reloading) return 104;
+    }
+    for (bool loreVersion : {true, false}) {
+        auto legacy = encodeMatchJoin(loreVersion);
+        legacy[0] = loreVersion ? 6 : 5;
+        if (isMatchJoin(legacy, loreVersion)) return 103;
     }
     // Last tick of a one-hour round exercises every counter's longest legal encoding.
     auto largest = frame;
@@ -128,7 +228,7 @@ int main() {
     lore.layoutFingerprint = 0x0123456789ABCDEFULL;
     const auto loreBytes = encodeMatch(lore, 3, 123);
     const auto loreSnapshot = decodeMatch(loreBytes);
-    if (!loreSnapshot || loreBytes.front() != 6 || loreSnapshot->slot != 3 ||
+    if (!loreSnapshot || loreBytes.front() != 8 || loreSnapshot->slot != 3 ||
         loreSnapshot->frame.rules.map != lore.rules.map || loreSnapshot->frame.rules.mode != lore.rules.mode ||
         loreSnapshot->frame.rules.teamSize != lore.rules.teamSize ||
         loreSnapshot->frame.layoutFingerprint != lore.layoutFingerprint ||
@@ -155,7 +255,7 @@ int main() {
     aurelia.rules.teamSize = 2;
     const auto cityBytes = encodeMatch(aurelia, 3, 123);
     const auto city = decodeMatch(cityBytes);
-    if (!city || cityBytes[0] != 6 || city->frame.rules.map != MatchMap::Aurelia ||
+    if (!city || cityBytes[0] != 8 || city->frame.rules.map != MatchMap::Aurelia ||
         city->frame.layoutFingerprint != aurelia.layoutFingerprint || city->slot != 3 ||
         !encodeMatch(aurelia, 4, 123).empty())
         return 17;

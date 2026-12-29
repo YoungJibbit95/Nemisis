@@ -31,6 +31,9 @@ public:
     }
     void appendPrecipitation(novacore::render::RenderFrameInfo& frame) const;
     void applySky(novacore::render::RenderFrameInfo& frame) { solar_.apply(frame); }
+    [[nodiscard]] const novacore::render::DaylightSample* previewDaylight() const {
+        return solar_.active() ? &solar_.current() : nullptr;
+    }
     void apply(novacore::render::RenderFrameInfo& frame, const DevTargetRangeState* targets,
                const net::MatchFrame* privateMatch, unsigned localSlot);
     void draw(novacore::render::RenderFrameInfo& frame, const novacore::render::RenderBackendFrameStats& stats,
@@ -39,7 +42,7 @@ public:
 private:
     enum Row { HitZones, Shader, Textures, ShadowMap, Lights, Fog, Bloom, Timings, Reset,
                Occlusion, Taa, Reflections, Bounce, HiZ, Compaction, MultiDraw, Culling, ResetRender, Count,
-               Rain = Count, Snow, Dry, Follow, ClearDay, Mist, Rainstorm, Snowfall, Sunset, Night, SkyPage, End };
+               Rain = Count, Snow, Dry, Follow, ClearDay, Mist, Rainstorm, Snowfall, Sunset, Night, Dusk, SkyPage, End };
     std::array<int, Count> values_{};
     int selected_ = 0;
     bool open_ = false;

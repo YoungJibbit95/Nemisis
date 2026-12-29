@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 namespace nemisis::player {
@@ -143,6 +144,13 @@ struct FirstPersonRigFrame final {
     float lookDownBodyAlpha = 0.0F;
     float reloadArc = 0.0F;
     float wallRunRollDegrees = 0.0F;
+    // The resource is split once. A seated magazine uses the exact receiver mount.
+    std::optional<FirstPersonRigAttachment> magazine;
+    std::optional<FirstPersonRigAttachment> trigger;
+
+    [[nodiscard]] FirstPersonRigAttachment magazineMount() const {
+        return magazine ? *magazine : weapon;
+    }
 };
 
 [[nodiscard]] std::string_view firstPersonRigJointName(FirstPersonRigJoint joint);

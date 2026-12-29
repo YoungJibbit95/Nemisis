@@ -14,8 +14,17 @@
   ],
   "collision": "visual_only",
   "sockets": [],
-  "lods": [],
-  "triangles": 14014,
+  "lods": [
+    "env_aur_isolato_sienna_lod0",
+    "env_aur_isolato_sienna_lod1",
+    "env_aur_isolato_sienna_lod2"
+  ],
+  "index_lod_triangles": [
+    12216,
+    9512,
+    5936
+  ],
+  "triangles": 12216,
   "texture_sizes": [
     [
       512,
@@ -27,5 +36,5 @@
     ]
   ],
   "license": "Original Nemisis artwork",
-  "sha256": "77f8216fa1ec55b9dcd237de57a483ca0a9b1d54f733ad42ca7160cbd84767b5"
+  "sha256": "faebf1784433fccac78d12aa3381678800e5f453412f43950a43725788dd3890"
 }

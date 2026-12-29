@@ -1,0 +1,45 @@
+{
+  "id": "env_aur_ceramica",
+  "source": "tools/assets/aurelia/ceramica.py",
+  "export": "assets/generated/aurelia/env_aur_ceramica.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "Fornace centre at courtyard floor",
+  "dimensions_m": [
+    12.08,
+    4.424,
+    15.11
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "triangles": 12748,
+  "index_lod_triangles": [
+    12748,
+    4908,
+    668
+  ],
+  "lods": [
+    "env_aur_ceramica_lod0",
+    "env_aur_ceramica_lod1",
+    "env_aur_ceramica_lod2"
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ],
+    [
+      1024,
+      1024
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "external_assets": [],
+  "sha256": "2c70cf7a8d124b4108cb4e9d4895f96802e9ff8685e882002e925b735a1974aa"
+}

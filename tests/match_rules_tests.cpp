@@ -10,6 +10,7 @@
 #include "nemisis/weapons/WeaponSystem.hpp"
 #include "novacore/core/FixedStep.hpp"
 #include "../game/src/net/MatchSimulation.hpp"
+#include "BufferedCombatRoute.hpp"
 
 #include <array>
 #include <chrono>
@@ -983,6 +984,8 @@ void testNysaOpticsClearance() {
 }
 
 int main() {
+    expect(nemisis::buffered_tests::checkBufferedCombatRoute(),
+           "buffered combat must agree across input, training, prediction, repeated packets and authoritative ticks");
     testCoverShotAcrossPresentationRates();
     testFacadeWallRun();
     testSweptHoloStep();

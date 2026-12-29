@@ -1,6 +1,10 @@
 #include "nemisis/dev/GreyboxWorld.hpp"
 
 #include "novacore/world/WorldJson.hpp"
+#include "nemisis/world/StudioMeshCollision.hpp"
+#include "novacore/assets/AssetManifest.hpp"
+#include "novacore/assets/GltfDocument.hpp"
+#include <unordered_map>
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -47,7 +51,29 @@ GreyboxWorld loadPrototypeWorld(const PrototypeMap& map, const std::filesystem::
     const auto path = layout.empty() ? std::filesystem::path("assets/maps/prototypes") / (std::string(map.slug) + ".map") : layout;
     std::ifstream file(path);
     if (!file) throw std::runtime_error("Missing prototype layout: " + path.string());
-    return readPrototypeWorld(map, file, path.string(), !layout.empty());
+    auto world=readPrototypeWorld(map,file,path.string(),!layout.empty());
+    const auto& objects=world.studioObjects.objects;
+    if (std::ranges::none_of(objects,[](const auto& obj){return std::holds_alternative<novacore::world::WorldMeshInstance>(obj.data);})) return world;
+    novacore::assets::AssetManifest catalog;
+    const auto loaded=novacore::assets::loadAssetManifestFromJson("configs/assets/nemisis_assets.json",catalog);
+    if (!loaded.ok()) throw std::runtime_error(loaded.errors.front());
+    std::unordered_map<std::string,novacore::assets::StaticMeshBounds> bounds;
+    for (const auto& obj:objects) {
+        const auto* mesh=std::get_if<novacore::world::WorldMeshInstance>(&obj.data);
+        if (!mesh) continue;
+        const auto* record=catalog.find(mesh->assetId);
+        if (!record) throw std::runtime_error(obj.id+": unknown Studio mesh: "+mesh->assetId);
+        if (!mesh->blocksMovement.value_or(novacore::assets::hasWorldCollisionBox(*record))) continue;
+        auto [it,inserted]=bounds.try_emplace(mesh->assetId);
+        if (inserted) {
+            novacore::assets::GltfMeshData data;
+            if (auto error=novacore::assets::loadStaticWorldMesh(*record,".",data,it->second))
+                throw std::runtime_error(obj.id+" / "+mesh->assetId+" ("+record->cookedPath.generic_string()+"): "+*error);
+        }
+        if (auto error=nemisis::world::appendStudioCollider(obj,*record,it->second,world.studioColliders))
+            throw std::runtime_error(*error);
+    }
+    return world;
 }
 
 GreyboxWorld readPrototypeWorld(const PrototypeMap& map, std::istream& file, const std::string& path, bool requireIdentity) {

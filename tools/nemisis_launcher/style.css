@@ -150,11 +150,38 @@ body[data-view=home] #notice:not(:empty) {position:absolute;left:5%;top:95px;rig
 /* Manager, saved servers, profile and setup */
 .grid,#add {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 15px}
 .wide {grid-column:span 2}
+#series-tools {grid-column:1/-1;border-bottom:1px solid var(--line);padding-bottom:12px}
+.series-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.series-actions strong {margin-right:auto}
+#series-feedback {color:var(--signal);font-size:14px}
+#series-feedback:empty {display:none}
+.series-actions button {min-height:36px;font-size:14px;padding:6px 12px}
+#series-rows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin:12px 0;max-height:202px;overflow:auto;padding:4px}
+#series-rows button {text-align:left;display:grid;gap:3px;padding:9px 13px;background:var(--panel);border:1px solid var(--line)}
+#series-rows button[aria-pressed=true] {border-color:var(--signal);box-shadow:inset 3px 0 var(--signal)}
+#series-rows button:hover {background:#323957}
+#series-rows small,#series-editor>small {display:block;color:#bbc4e0;font-size:13px}
+#series-editor>small {margin-top:7px}
+#series-live {display:flex;gap:5px 16px;flex-wrap:wrap;margin-top:8px;align-items:baseline;color:#c3cae0;font-size:14px}
+#series-position {color:var(--signal);font-variant-numeric:tabular-nums}
+.match-layout {display:flex;align-items:flex-start;gap:14px 26px;flex-wrap:wrap}
+#match-details {flex:2 1 420px;min-width:0}
+#series-history {flex:1 1 230px;min-width:0;padding:10px 0 0 18px;border-left:1px solid var(--line)}
+#series-history h3 {font-size:15px}
+#series-results {list-style:none;padding:0;margin:6px 0 0;max-height:160px;overflow:auto}
+#series-results li {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;color:#d4dbeb;font-size:14px}
+#series-results strong {font-variant-numeric:tabular-nums;color:var(--signal)}
+#series-results .interrupted strong {color:var(--accent)}
+@media(max-width:1000px) {
+  #series-history {padding:8px 0 0;border-left:0;border-top:1px solid var(--line)}
+  #series-tools .series-actions:first-child strong {flex-basis:100%}
+}
 label {display:flex;flex-direction:column;gap:6px;color:#e3e3f9;font-size:14px;font-weight:600}
 label small {font-size:13px;color:var(--muted);font-weight:400}
 input,select {width:100%;background:#111529;border:1px solid #575f80;border-radius:4px;padding:8px 10px}
-#add {grid-template-columns:1fr 1.4fr auto;align-items:end}
+#add {grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto auto;align-items:end}
 .serverlist {margin-top:24px;color:var(--muted)}
+.serverrow .connection-note {color:var(--accent);line-height:1.55}
 .serverrow,.copyrow,.install-line,.existing {display:flex;align-items:center;gap:12px}
 .serverrow,.install-line {border-bottom:1px solid var(--line);padding:14px 0}
 .serverrow div,.copyrow label,.install-line div,.existing div {min-width:0;flex:1;overflow-wrap:anywhere}
@@ -164,6 +191,22 @@ input,select {width:100%;background:#111529;border:1px solid #575f80;border-radi
 .statusbox {margin-top:18px;display:grid;gap:8px}
 .copyrow {align-items:end;flex-wrap:wrap}
 .copyrow label {min-width:168px}
+.scoreline,#join-feedback {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.scoreline {padding:10px 0}
+.scoreline div:last-child {text-align:right;font-variant-numeric:tabular-nums}
+.scoreline strong {font-size:clamp(20px,2.1vw,30px);letter-spacing:-.02em}
+#match-score {color:var(--signal)}
+.seat-line {display:flex;gap:5px;margin:6px 0 10px}
+.seat-line span {height:9px;flex:1;background:var(--line);transform:skewX(-18deg)}
+.seat-line .person {background:var(--signal)}
+.seat-line .pending {background:var(--accent)}
+.seat-line .bot {background:var(--lilac)}
+#match-countdown {color:var(--accent)}
+#share-hint {margin-top:9px;font-size:14px}
+#join-feedback {background:var(--panel);border-left:3px solid var(--signal);padding:11px 15px;margin-bottom:16px}
+#join-feedback[data-warning=true] {border-left-color:var(--accent)}
+#join-feedback div {flex:1;min-width:180px;overflow-wrap:anywhere}
+body[data-view=home] #join-feedback {display:none}
 .placeholder {max-width:560px;border-color:var(--lilac)}
 .portrait {background:#695989 var(--operator) center/cover;width:98px;height:98px;border-radius:50%;margin:12px 0}
 .install-art {height:clamp(72px,13vh,184px);background:var(--hangar) center 56%/cover}

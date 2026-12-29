@@ -198,6 +198,58 @@ int main(int argc, char** argv) {
     require(frame.worldMeshes[0].mesh==frame.worldMeshes[1].mesh&&
         same(frame.worldMeshes[0].position,{1,0,1})&&same(frame.worldMeshes[0].scale,{1,2,1})&&
         frame.worldMeshes[0].yawDegrees==45&&frame.worldMeshes[0].pitchDegrees==10,"runtime shared draw/TRS");
+    auto explicitlySolid=meshMap;
+    explicitlySolid.schemaVersion=kWorldMeshCollisionSchemaVersion;
+    auto& solidMesh=explicitlySolid.objects.back();
+    solidMesh.position={6,0,5};
+    std::get<WorldMeshInstance>(solidMesh.data).blocksMovement=true;
+    GreyboxWorld solidWorld;
+    require(!nemisis::world::buildAuthoredWorld(explicitlySolid,catalog,solidWorld,projectRoot)&&
+        buildGreyboxPhysicsWorld(solidWorld).findStaticCollider(solidMesh.id+"/box"),"explicit solid mesh enters the actual movement physics world");
+    {
+        auto fitted=explicitlySolid;
+        for (auto& obj:fitted.objects) if (auto* mesh=std::get_if<WorldMeshInstance>(&obj.data)) {
+            mesh->blocksMovement=false;
+            obj.position={obj.id=="mesh-a"?-2.F:2.F,0,0};
+        }
+        fitted.objects.insert(fitted.objects.begin(),{"mesh-b.collider.1","Tread one",{2,.075F,-.5F},WorldBox{{.8F,.075F,.5F},true}});
+        fitted.objects.push_back({"mesh-b.collider.2","Tread two",{2,.15F,.5F},WorldBox{{.8F,.15F,.5F},true}});
+        fitted.objects.push_back({"mesh-a.collider.1","Obstacle",{-2,.8F,0},WorldBox{{.8F,.8F,.75F},true}});
+        fitted.objects.push_back({"other.collider.1","Ordinary box",{9,.1F,6},WorldBox{{1,.1F,.5F},true}});
+        GreyboxWorld stairs;
+        require(!nemisis::world::buildAuthoredWorld(fitted,catalog,stairs,projectRoot),"custom WorldBox import");
+        const auto kcc=buildGreyboxPhysicsWorld(stairs);
+        require(!kcc.findStaticCollider("mesh-b/box")&&kcc.findStaticCollider("mesh-b.collider.1")&&
+            kcc.findStaticCollider("mesh-b.collider.2"),"only the two authored treads block the player");
+        auto stairDesc=desc;
+        stairDesc.greyboxWorld=&stairs;
+        novacore::render::RenderFrameInfo stairFrame;
+        const auto stairStats=DevRangeRenderSceneBuilder{}.append(stairFrame,stairDesc);
+        require(stairFrame.worldMeshes.size()==2&&stairStats.worldBoxCount==stairs.primitives.size()-3&&
+            !stairs.primitives.back().rendersAsMesh,"linked bodies use model artwork, orphan stays visible");
+        GreyboxCollisionQuery walk;
+        walk.useSweep=true;
+        walk.previousPosition={-2,0,-2};
+        walk.position={-2,0,2};
+        const auto rock=resolveGreyboxPlayerCollision(stairs,kcc,walk);
+        require(rock.sweepHit&&rock.sweepPrimitiveId=="mesh-a.collider.1","fitted obstacle blocks actual capsule");
+        for (const int dir:{1,-1}) {
+            Vec3 feet{2,0,-2.F*dir};
+            const auto first=dir==1?"mesh-b.collider.1":"mesh-b.collider.2";
+            const auto second=dir==1?"mesh-b.collider.2":"mesh-b.collider.1";
+            bool a=false,b=false,grounded=true;
+            for (int step=0;step<100;++step) {
+                walk.previousPosition=feet;
+                walk.position=feet+Vec3{0,0,.04F*dir};
+                const auto hit=resolveGreyboxPlayerCollision(stairs,kcc,walk);
+                feet=hit.position;
+                grounded&=hit.grounded;
+                if (hit.groundPrimitiveId==first&&!b) a=true;
+                if (hit.groundPrimitiveId==second&&a) b=true;
+            }
+            require(grounded&&a&&b&&same(feet,{2,0,2.F*dir}),"both fitted treads support continuous walking");
+        }
+    }
     // One append exercises a hit, a miss and a shorter key with a different handle.
     auto& instances=world.authoredMeshes.instances;
     const auto shortHandle=renderer.registerMeshResource("authored:b",cpu);

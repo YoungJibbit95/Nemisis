@@ -78,6 +78,7 @@ Projection project(std::string_view original) {
         }
         offset = end;
     }
+    p.document.schemaVersion=std::max(p.document.schemaVersion,layout.studioObjects.schemaVersion);
     objects.insert(objects.end(), layout.studioObjects.objects.begin(), layout.studioObjects.objects.end());
     if (auto error = validateWorldDocument(p.document)) throw std::runtime_error(*error);
     return p;
@@ -161,7 +162,7 @@ std::optional<std::string> encodeProjectMap(std::string_view original,const worl
         for (const auto& obj : base.document.objects) originals.emplace(obj.id, &obj);
         for (const auto& obj : edited.objects) edits.emplace(obj.id, &obj);
         std::unordered_set<std::string> native;
-        WorldDocument overlay{kWorldSurfaceSchemaVersion, "nysa_studio_objects", {}};
+        WorldDocument overlay{edited.schemaVersion, "nysa_studio_objects", {}};
         std::string data;
         bool removedIdentity = false;
         for (const auto& line : base.lines) {
@@ -174,7 +175,7 @@ std::optional<std::string> encodeProjectMap(std::string_view original,const worl
                 if (line.kind == "model" || line.kind == "prop") {
                     const auto* mesh = std::get_if<WorldMeshInstance>(&obj.data);
                     if (!mesh) return "Expected a mesh: " + obj.id;
-                    if (!obj.textureAssetId.empty() || !same(mesh->scale,{1,1,1}) ||
+                    if (mesh->blocksMovement.has_value() || !obj.textureAssetId.empty() || !same(mesh->scale,{1,1,1}) ||
                         mesh->rotationDegrees.x != 0 || mesh->rotationDegrees.z != 0 ||
                         (line.kind == "prop" && mesh->rotationDegrees.y != 0) ||
                         mesh->assetId != std::get<WorldMeshInstance>(old->data).assetId) {

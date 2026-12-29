@@ -1,0 +1,45 @@
+{
+  "id": "env_aur_loggiato_belvedere",
+  "source": "tools/assets/aurelia/loggiato.py",
+  "export": "assets/generated/aurelia/env_aur_loggiato_belvedere.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "Belvedere centre at park ground level",
+  "dimensions_m": [
+    6.3,
+    4.2868,
+    4.02
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "triangles": 2020,
+  "index_lod_triangles": [
+    2020,
+    1252,
+    692
+  ],
+  "lods": [
+    "env_aur_loggiato_belvedere_lod0",
+    "env_aur_loggiato_belvedere_lod1",
+    "env_aur_loggiato_belvedere_lod2"
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ],
+    [
+      1024,
+      1024
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "external_assets": [],
+  "sha256": "9b163a3c0b6a4dc1bcd419cc7b192aae1b819e31eaa738f62ab5f1d4a4c56165"
+}

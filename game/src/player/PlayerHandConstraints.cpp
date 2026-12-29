@@ -259,11 +259,12 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
                            const animation::GlobalPose& base, const PlayerHandTargets& targets,
                            math::Vec3& position, math::Quat& rotation, math::Vec3& pole, animation::LocalPose& local,
                            PlayerHandConstraintResult& result) {
+    const bool ledge = side == 1 && targets.ledge.weight > 0.F;
     const bool throwing = targets.platformThrowAlpha > 0.F;
     const bool tryWall = !throwing && targets.supportWall && targets.supportWall->weight > 0.F;
     const bool canWithdraw = targets.withdrawal && targets.withdrawal->side == side &&
         !throwing && targets.slideAlpha <= 0.F && targets.allowWallWithdrawal;
-    if (!tryWall && !canWithdraw && (side == 0 || (!throwing && !(targets.slideAlpha > 0.F)))) return false;
+    if (!ledge && !tryWall && !canWithdraw && (side == 0 || (!throwing && !(targets.slideAlpha > 0.F)))) return false;
     UniformFrame world;
     if (!frameFromMatrix(targets.armsWorld, world)) return false;
     const auto shoulder = animation::matrixTranslation(base.joints[arm.shoulder]);
@@ -283,7 +284,17 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
     // View fading is applied afterward so head turns don't restart the timer.
     const bool bracing = wall && (!canWithdraw || wall->pose.weight >= targets.withdrawal->weight);
     const bool withdrawing = !bracing && canWithdraw;
-    if (bracing || withdrawing) {
+    if (ledge) {
+        weight = supportTurn(targets.ledge.weight);
+        offset = targets.ledge.wrist - shoulder;
+        fingers = targets.ledge.fingers;
+        palm = targets.ledge.palm;
+        bend = {.85F, -.2F, -.7F};
+        // After push-off the trailing hand comes with the body instead
+        // of trying to hold an edge that is already beyond its reach.
+        const float distance = std::sqrt(offset.lengthSquared());
+        if (distance > reach * .96F) offset = offset * (.96F * reach / distance);
+    } else if (bracing || withdrawing) {
         const auto& pose = bracing ? wall->pose : *targets.withdrawal;
         offset = pose.offset;
         fingers = pose.fingers;
@@ -310,10 +321,14 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
     } else if (side == 1 && targets.slideAlpha > 0.F) {
         weight = targets.slideAlpha;
         if (project) weight = supportTurn(weight);
-        offset = math::Vec3{.155F, -.32F, .84F} * reach;
-        fingers = {.54F, -.06F, 1.F};
+        // Model +X points left. Sweep out on a left carve, tuck in on
+        // the right and shorten the forward reach as the wrist drops.
+        const float bank = targets.slideBank;
+        const float load = targets.slideLoad;
+        offset = math::Vec3{.155F - .115F * bank, -.32F - .225F * load, .84F - .15F * load} * reach;
+        fingers = {.54F - .19F * bank, -.06F - .13F * load, 1.F};
         palm = {-.12F, -1.F, 0};
-        bend = {.78F, -1.F, -.16F};
+        bend = {.78F - .23F * bank, -1.F, -.16F};
         extension = .91F;
     } else {
         return false;
@@ -339,6 +354,14 @@ bool detail::traversalGrip(const HandIKArm& arm, std::size_t side, const animati
     const auto& socket = skeleton.sockets[arm.socketIndex].local;
     const auto target = shoulder + offset + animation::rotate(hand.rotation, socket.translation);
     const auto orientation = animation::multiply(world.rotation, animation::multiply(hand.rotation, socket.rotation));
+    if (ledge) {
+        // Pass in front of the chest before catching the fore-end. The
+        // observer's binary ADS flag can change in a single pose while
+        // the airborne hand is still returning from a lost contact.
+        const auto across = shoulder + math::Vec3{-.30F, .055F, .44F} * reach;
+        position = animation::lerp(position, animation::transformPoint(targets.armsWorld, across),
+                                   smooth(weight / .48F));
+    }
     position = animation::lerp(position, animation::transformPoint(targets.armsWorld, target), weight);
     if (project && !bracing && !withdrawing) {
         // The carried and face-down palms are nearly opposite. Pass through

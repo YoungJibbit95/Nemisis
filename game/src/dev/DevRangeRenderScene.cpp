@@ -1,17 +1,19 @@
 #include "nemisis/dev/DevRangeRenderScene.hpp"
-#include "nemisis/dev/ErbaDrawDistance.hpp"
-#include "novacore/render/WorldMeshDraw.hpp"
-#include "../render/SurfaceProfile.hpp"
+#include "nemisis/dev/HoloStepPresentation.hpp"
+#include "AuthoredSceneDraws.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
 #include "nemisis/dev/PrototypeAtmosphere.hpp"
 
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
+#include "nemisis/player/ProjectMagazine.hpp"
+#include "nemisis/player/ProjectTrigger.hpp"
 #include "nemisis/player/PlayerView.hpp"
 #include "nemisis/player/VesperCellPose.hpp"
 #include "novacore/animation/GripProfile.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <string>
 #include <stdexcept>
@@ -411,12 +413,10 @@ void applyProjectSupportTravel(const DevRangeRenderSceneDesc& desc, const player
     }
     auto& contact = *presentation.leftGripWorld;
     const auto rest = novacore::animation::matrixTranslation(contact);
-    auto reach = cookedMarkerWorld(desc, presentation.weaponAssetId, "socket_reload_l", presentation.weaponWorld);
+    const auto reloadMount = presentation.rig.magazine
+        ? player::firstPersonAttachmentMatrix(*presentation.rig.magazine) : presentation.weaponWorld;
+    auto reach = cookedMarkerWorld(desc, presentation.weaponAssetId, "socket_reload_l", reloadMount);
     if (reach && (presentation.weaponAssetId == kVesperAssetId || presentation.weaponAssetId == kProjectReadyWeaponAssetId)) {
-        const auto travel = presentation.magazineWorldOffset;
-        reach->at(0,3) += travel.x;
-        reach->at(1,3) += travel.y;
-        reach->at(2,3) += travel.z;
         contact = player::firstPersonAttachmentMatrix(blendWeaponMount(rigidChestAttachment(contact),*reach,motion.supportReloadAlpha));
         return;
     }
@@ -1403,6 +1403,22 @@ player::FirstPersonRigAttachment projectFPSPlayerAttachment(const DevRangePlayer
     return attachment;
 }
 
+std::optional<novacore::animation::Mat4> operatorWeaponMarker(
+    const novacore::render::MeshCatalog& catalog, const novacore::animation::GripProfile& profile) {
+    DevRangeRenderSceneDesc desc{};
+    desc.meshCatalog = &catalog;
+    return cookedMarkerWorld(desc,profile.weaponAsset,profile.weaponSocket,{});
+}
+
+std::optional<player::FirstPersonRigAttachment> mountedOperatorWeapon(const novacore::animation::Mat4& hand,
+    const player::FirstPersonRigAttachment& body, const novacore::animation::Mat4& marker,
+    const novacore::animation::GripProfile& profile) {
+    const auto anchor = novacore::animation::multiply(player::firstPersonAttachmentMatrix(body),hand);
+    const auto placement = novacore::animation::gripAttachmentPose(anchor,marker,profile);
+    if (!placement) return std::nullopt;
+    return rigidChestAttachment(*placement);
+}
+
 FirstPersonPresentation evaluateA1ObserverEquipment(const DevRangeRenderSceneDesc& desc,
     const novacore::animation::Mat4& chestMount, bool sidearm) {
     FirstPersonPresentation result{};
@@ -1553,7 +1569,13 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
                 novacore::animation::multiply(chestMount,exchange),w*w*(3.F-2.F*w));
         }
         result.rig.weapon = projectWeaponActionAttachment(aimedMount, motion);
+        result.rifleClearance = player::clearRifle(desc.rifleObstacles, result.rig.arms, eye, result.rig.weapon,
+                                                   animation.sprintCarryAlpha, motion.supportReloadAlpha);
         result.weaponWorld = player::firstPersonAttachmentMatrix(result.rig.weapon);
+        if (animation.rifleShot.trigger > 0.F) {
+            result.rig.trigger = rigidChestAttachment(
+                player::projectTriggerTransform(result.weaponWorld, animation.rifleShot.trigger));
+        }
         result.weaponAssetId = kProjectReadyWeaponAssetId;
         result.armsAssetId = kProjectFPSArmsAssetId;
         result.weaponColor = {0.97F, 0.98F, 1.0F, 1.0F};
@@ -1568,10 +1590,12 @@ FirstPersonPresentation evaluateFirstPersonPresentation(const DevRangeRenderScen
             throw std::runtime_error("Authored Project M4 contact/muzzle markers are missing");
         }
         if (motion.magazineExtractionAlpha > 0.0F) {
-            if (const auto marker = cookedMarkerWorld(desc, result.weaponAssetId, "Magazine", result.weaponWorld)) {
-                // The named GLB part's authored +X points out of its socket.
-                result.magazineWorldOffset = novacore::animation::transformDirection(
-                    *marker, {.082F * motion.magazineExtractionAlpha, 0, 0});
+            const auto part = cookedMarkerWorld(desc, result.weaponAssetId, "Magazine", {});
+            const auto palm = cookedMarkerWorld(desc, result.weaponAssetId, "socket_reload_l", {});
+            if (part && palm) {
+                result.rig.magazine = rigidChestAttachment(novacore::animation::multiply(
+                    result.weaponWorld, player::projectMagazineTransform(motion, *part, *palm)));
+                result.magazineWorldOffset = result.rig.magazine->position - result.rig.weapon.position;
             }
         }
         applyProjectSupportTravel(desc, motion, result);
@@ -1689,7 +1713,18 @@ DevRangeRenderSceneStats DevRangeRenderSceneBuilder::append(
     novacore::render::RenderFrameInfo& frame,
     const DevRangeRenderSceneDesc& desc) const {
     DevRangeRenderSceneStats stats{};
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+    // One prepared game world per render thread. A frame retains immutable
+    // values only; no scene or renderer references escape to the bake.
+    static thread_local AuthoredIrradiance irradiance;
+    frame.localIrradiance.reset();
+    const bool rebuilding = desc.preparedWorld && desc.greyboxWorld &&
+        desc.preparedWorld->meshes.size() != desc.greyboxWorld->authoredMeshes.instances.size();
+#endif
     if (desc.greyboxWorld == nullptr || desc.meshResources == nullptr) {
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+        irradiance.invalidate();
+#endif
         return stats;
     }
 
@@ -1794,11 +1829,16 @@ DevRangeRenderSceneStats DevRangeRenderSceneBuilder::append(
 
     const auto targetLaneCount = desc.targetRange == nullptr ? 0U : desc.targetRange->lanes.size();
     frame.worldBoxes.reserve(frame.worldBoxes.size() + desc.greyboxWorld->primitives.size() + (targetLaneCount * 3U) + 29U);
-    frame.worldMeshes.reserve(frame.worldMeshes.size() + desc.greyboxWorld->authoredMeshes.instances.size()
-                              + 13U + (targetLaneCount * 2U));
+    if (!canReuseAuthoredDraws(frame, desc)) {
+        frame.worldMeshes.reserve(frame.worldMeshes.size() + desc.greyboxWorld->authoredMeshes.instances.size()
+                                  + 13U + (targetLaneCount * 2U));
+    }
     frame.contactShadows.reserve(frame.contactShadows.size() + 12U + targetLaneCount);
 
     appendWorldGeometry(frame, desc, stats);
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+    irradiance.update(frame, desc, rebuilding);
+#endif
     if (!desc.greyboxWorld->authored) {
         appendStaticShowcaseMeshes(frame, desc, stats);
         appendTargetLaneMeshes(frame, desc, stats);
@@ -1811,18 +1851,18 @@ DevRangeRenderSceneStats DevRangeRenderSceneBuilder::append(
         appendFirstPersonMeshes(frame, desc, stats);
     }
     const auto& step = desc.player.movementTech;
-    if (step.energyPlatformSeconds > 0.0F || step.doubleJumpPlatformThrown) {
-        const float halfWidth = step.energyPlatformInFlight ? 0.11F : 0.50F;
-        appendBox(frame, step.energyPlatformCenter, {halfWidth, 0.018F, halfWidth},
-            {0.18F, 0.82F, 1.0F, 1.0F}, stats);
-        frame.worldBoxes.back().castsShadow = false;
-        appendBox(frame, step.energyPlatformCenter + novacore::math::Vec3{0.0F, 0.028F, 0.0F},
-            {halfWidth * 0.64F, 0.012F, halfWidth * 0.64F}, {0.88F, 0.98F, 1.0F, 1.0F}, stats);
-        frame.worldBoxes.back().castsShadow = false;
-        if (step.energyPlatformInFlight) {
-            frame.worldLines.push_back({step.energyPlatformPreviousCenter, step.energyPlatformCenter,
-                {0.39F, 0.91F, 1.0F, 0.75F}});
-        }
+    if (step.energyPlatformSeconds > 0.F) {
+        // GameApp supplies (fixed tick + interpolation alpha) / 60.
+        // A standalone scene without a clock shows the current endpoint.
+        const float ticks = desc.atmosphereSeconds * 60.F;
+        const float phase = ticks - std::floor(ticks);
+        // A rounded time at an exact tick can multiply back to just
+        // below that tick. Do not visit the end before the beginning.
+        const float alpha = ticks <= 0.F ? 1.F :
+            (1.F - phase <= ticks * std::numeric_limits<float>::epsilon() ? 0.F : phase);
+        const auto first = frame.worldLines.size();
+        appendHoloStep(frame, step, (alpha - 1.F) / 60.F);
+        stats.worldLineCount += frame.worldLines.size() - first;
     }
     if (desc.showWorldDebugLines) {
         appendMovementTechVisuals(frame, desc, stats);
@@ -2011,40 +2051,7 @@ void DevRangeRenderSceneBuilder::appendWorldGeometry(
         }
         appendBox(frame, primitive.center, primitive.halfExtents, color, stats);
     }
-    // Reuse key capacity across instances. Handles and transforms are resolved afresh each frame.
-    std::string key{world::kAuthoredMeshPrefix};
-    const ErbaDrawDistance erbaDetail{desc.greyboxWorld->id, frame.camera3D};
-    // Schema 2 uses exactly the same authored TRS conversion as Studio.
-    const auto& authored = desc.greyboxWorld->authoredMeshes;
-    for (std::size_t index = 0; index < authored.instances.size(); ++index) {
-        const auto& object = authored.instances[index];
-        const auto& mesh=std::get<novacore::world::WorldMeshInstance>(object.data);
-        const auto detail = erbaDetail(object, mesh);
-        if (!detail.visible()) continue;
-        key.resize(world::kAuthoredMeshPrefix.size());
-        key.append(mesh.assetId);
-        novacore::render::MeshResourceHandle handle{};
-        if (desc.meshResources) {
-            const auto resource = desc.meshResources->find(key);
-            if (resource != desc.meshResources->end()) handle = resource->second;
-        }
-        if (auto draw=novacore::render::worldMeshDraw(object,handle)) {
-#if defined(NOVACORE_RENDER_HAS_SURFACE_PROFILE)
-            draw->surfaceProfile = render::authoredSurfaceProfile(mesh.assetId, object.textureAssetId);
-#endif
-#if defined(NOVACORE_RENDER_HAS_SURFACE_WEATHER)
-            if ((desc.rainFilm > 0.F || desc.snowCover > 0.F) &&
-                index < authored.outdoor.size() && authored.outdoor[index]) {
-                draw->surfaceWetness = desc.rainFilm;
-                draw->surfaceSnow = desc.snowCover;
-            }
-#endif
-            draw->scale.y *= detail.heightScale;
-            draw->castsShadow &= detail.castsShadow;
-            frame.worldMeshes.push_back(std::move(*draw));
-            ++stats.meshInstanceCount;
-        } else ++stats.skippedMeshInstanceCount;
-    }
+    appendAuthoredSceneDraws(frame, desc, stats);
 }
 
 void DevRangeRenderSceneBuilder::appendSkyboxMesh(
@@ -2259,6 +2266,9 @@ void DevRangeRenderSceneBuilder::appendLocalPlayerBodyMesh(
     if (fpsBody && appended) {
         frame.worldMeshes.back().castsShadow = false;
         frame.worldMeshes.back().receivesShadow = false;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+        frame.worldMeshes.back().receivesLocalIrradiance = false;
+#endif
     }
     stats.projectFPSBodyActive = fpsBody && appended;
     stats.localWorldModelActive = !fpsBody && appended;
@@ -2318,14 +2328,24 @@ void DevRangeRenderSceneBuilder::appendFirstPersonMeshes(
             ++stats.firstPersonMeshCount;
         }
     }
-    if (desc.projectRifleReady) {
+    if (presentation.weaponAssetId == kProjectReadyWeaponAssetId && weaponMeshAppended) {
+        const auto trigger = findMesh(desc, kProjectReadyTriggerResourceId);
+        if (trigger.isValid()) {
+            const auto part = presentedRig.trigger.value_or(presentedRig.weapon);
+            if (appendMesh(frame, desc, presentation.weaponAssetId,
+                    part.position + desc.cameraTravelOffset, part.scale, part.yawDegrees,
+                    withAlpha(presentation.weaponColor, part.alpha), stats,
+                    part.pitchDegrees, part.rollDegrees, weaponLayer, false, trigger)) {
+                ++stats.firstPersonMeshCount;
+            }
+        }
         const auto magazine = findMesh(desc, kProjectReadyMagazineResourceId);
+        const auto mount = presentedRig.magazineMount();
         if (magazine.isValid() && appendMesh(
                 frame, desc, presentation.weaponAssetId,
-                presentedRig.weapon.position + desc.cameraTravelOffset + presentation.magazineWorldOffset,
-                presentedRig.weapon.scale, presentedRig.weapon.yawDegrees,
+                mount.position + desc.cameraTravelOffset, mount.scale, mount.yawDegrees,
                 withAlpha(presentation.weaponColor, presentedRig.weapon.alpha), stats,
-                presentedRig.weapon.pitchDegrees, presentedRig.weapon.rollDegrees,
+                mount.pitchDegrees, mount.rollDegrees,
                 novacore::render::RenderMeshLayer::World, false, magazine)) {
             ++stats.firstPersonMeshCount;
         }
@@ -2364,6 +2384,13 @@ void DevRangeRenderSceneBuilder::appendFirstPersonMeshes(
         ++stats.firstPersonMeshCount;
     }
     stats.projectFPSArmsActive = desc.projectFPSPreview && armsMeshAppended;
+    if (stats.projectFPSArmsActive && desc.player.hasAnimationFrame) {
+        // Respawning nearby can keep the camera and all mesh handles within
+        // their ordinary reprojection limits despite a new skeletal pose.
+        const auto generation = desc.player.animation.poseGeneration;
+        if (lastFpsGeneration_ && *lastFpsGeneration_ != generation) frame.resetTemporalHistory = true;
+        lastFpsGeneration_ = generation;
+    }
     if (!desc.projectFPSPreview && (!armsMeshAppended || desc.showFirstPersonRigDiagnostics)) {
         appendFirstPersonRigPrimitives(frame, presentedRig, stats);
     }
@@ -2372,10 +2399,16 @@ void DevRangeRenderSceneBuilder::appendFirstPersonMeshes(
     for (auto i = firstLocalMesh; i < frame.worldMeshes.size(); ++i) {
         frame.worldMeshes[i].castsShadow = false;
         frame.worldMeshes[i].receivesShadow = false;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+        frame.worldMeshes[i].receivesLocalIrradiance = false;
+#endif
     }
     for (auto i = firstLocalBox; i < frame.worldBoxes.size(); ++i) {
         frame.worldBoxes[i].castsShadow = false;
         frame.worldBoxes[i].receivesShadow = false;
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+        frame.worldBoxes[i].receivesLocalIrradiance = false;
+#endif
     }
 }
 

@@ -1,4 +1,5 @@
 #include "HoloStep.hpp"
+#include "nemisis/movement/HoloStepCue.hpp"
 
 #include <cmath>
 
@@ -14,9 +15,9 @@ void throwHoloStep(PlayerMovementState& state, novacore::math::Vec3 facing) {
     const novacore::math::Vec3 right{-forward.z, 0.0F, forward.x};
     // Release in front of the hand and aim down toward the leading edge of the boots.
     state.holoStep.position = state.position + forward * 0.90F + right * 0.18F +
-        novacore::math::Vec3{0.0F, 1.47F, 0.0F};
+        novacore::math::Vec3{0.0F, kStepReleaseHeight, 0.0F};
     state.holoStep.velocity = state.velocity - forward * 8.5F - right * 2.5F +
-        novacore::math::Vec3{0.0F, -23.0F, 0.0F};
+        novacore::math::Vec3{0.0F, -kStepDescentSpeed, 0.0F};
     state.holoStep.ageSeconds = 0.0F;
     state.holoStep.active = true;
     triggerDoubleJumpPlatform(state.tech, state.holoStep.position);
@@ -25,9 +26,7 @@ void throwHoloStep(PlayerMovementState& state, novacore::math::Vec3 facing) {
 void cancelHoloStep(PlayerMovementState& state) {
     state.holoStep.active = false;
     // Do not publish a throw cue for a release cancelled in the same tick.
-    state.tech.doubleJumpPlatformThrown = false;
-    state.tech.energyPlatformInFlight = false;
-    state.tech.energyPlatformSeconds = 0.0F;
+    clearStepCue(state.tech);
 }
 
 void advanceHoloStep(PlayerMovementState& state, const MovementTuning& tuning, float dt, bool legacyFloor) {

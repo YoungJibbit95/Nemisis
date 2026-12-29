@@ -4,6 +4,10 @@ from collections import Counter
 from itertools import pairwise
 from math import cos, dist, radians, sin
 
+from scorcio import WALLS
+from verify_belvedere import verify_passage
+from verify_fornace import verify_court
+from approdo import footings
 from verify_loggia import FIXED as LOGGIA_SOLIDS, verify_loggia
 from verify_rione import check_corridors
 from verify_vicoli import intersects
@@ -244,7 +248,11 @@ def verify_sentieri(objects):
         expected.add(f"sen-edicola-{i}-cover")
     verify_loggia(objects)
     expected.update(LOGGIA_SOLIDS)
+    expected.update(o["id"] for o in footings())
+    expected.update("scorcio-"+key+"-core" for key in WALLS)
     expected.update(check_gallery_stairs(by_id))
+    expected.update(verify_passage(objects))
+    expected.update(verify_court(objects))
     expected.update(check_bridge_approaches(by_id))
     if len(fixed) != 2023 + len(expected) or not expected <= {o["id"] for o in fixed}:
         raise ValueError("Unexpected city or park collision layout")

@@ -58,6 +58,10 @@
   <button id="installation" class="quiet">Installation &amp; Updates</button>
 </header>
 <div id="notice" role="status" aria-live="polite"></div>
+<div id="join-feedback" role="status" hidden>
+  <div><strong id="join-destination"></strong><p id="join-message"></p></div>
+  <button type="button" class="quiet" id="dismiss-join">Ausblenden</button>
+</div>
 <section id="home" class="view">
   <div class="hero" data-scene="hangar">
     <div class="hero-copy">
@@ -78,15 +82,35 @@
     </div>
   </div>
 </section>
-<section id="servers" class="view" hidden><div class="sectionhead"><div><h2>Server hinzufügen</h2><p>Adressen werden nur auf diesem Gerät gespeichert.</p></div>
+<section id="servers" class="view" hidden><div class="sectionhead"><div><h2>Server beitreten</h2><p>Kopierte Adresse einfügen und direkt beitreten oder für später speichern.</p></div>
 </div><form id="add">
 <label>Name <input id="name" maxlength="60" placeholder="Freunde"></label>
-<label>IPv4 und Port <input id="address" required placeholder="192.168.1.20:27015" autocomplete="off"></label>
-<button class="primary">Server hinzufügen</button></form><div id="saved" class="serverlist"></div>
+<label>IPv4 · Standardport 27015 <input id="address" required placeholder="192.168.1.20:27015" autocomplete="off"></label>
+<button type="submit">Speichern</button>
+<button type="button" class="primary" id="join-direct">Beitreten</button></form><div id="saved" class="serverlist"></div>
 </section>
-<section id="server" class="view" hidden><div class="sectionhead"><div><h2>Match konfigurieren</h2><p>Der Server läuft, solange dieses Fenster geöffnet ist.</p></div>
+<section id="server" class="view" hidden><div class="sectionhead"><div><h2 id="server-heading">Match konfigurieren</h2><p>Der Server läuft, solange dieses Fenster geöffnet ist.</p></div>
 <button id="legacy" class="quiet">Klassisches Local Match</button></div>
-<form id="setup"><div class="grid">
+<form id="setup"><div class="grid" id="server-config">
+<div id="series-tools">
+  <div class="series-actions">
+    <strong id="series-title">Einzelrunde</strong>
+    <span id="series-feedback" role="status"></span>
+    <button id="series-add" type="button">+ Runde hinzufügen</button>
+    <button id="series-load" type="button" class="quiet" hidden>Letzte Serie laden</button>
+    <button id="series-save" type="button" class="quiet" hidden>Serie speichern</button>
+  </div>
+  <div id="series-editor" hidden>
+    <div id="series-rows" role="group" aria-label="Runde zum Bearbeiten auswählen"></div>
+    <div class="series-actions">
+      <strong id="series-selected"></strong>
+      <button id="series-prev" type="button" aria-label="Runde nach vorne verschieben">← Früher</button>
+      <button id="series-next" type="button" aria-label="Runde nach hinten verschieben">Später →</button>
+      <button id="series-remove" type="button" class="quiet">Entfernen</button>
+    </div>
+    <small>Die Serie wiederholt sich. Schwierigkeit und automatisches Auffüllen gelten für alle Runden.</small>
+  </div>
+</div>
 <label>Karte<select id="map"><option value="outer-facility">Outer Facility</option><option value="dev-range">Dev Range</option><option value="helion">Helion</option><option value="nysa">Nysa-3</option><option value="aurelia">Aurelia</option></select></label>
 <label>Modus<select id="mode"><option value="duel">Duel</option><option value="tdm">Team Deathmatch</option></select></label>
 <label>Spieler pro Team<select id="team"></select></label>
@@ -95,14 +119,44 @@
 <label>Punktelimit<input id="score" type="number" min="1" max="10000" value="10" required></label>
 <label>Zeitlimit in Sekunden<input id="seconds" type="number" min="1" max="3600" value="180" required></label>
 <label>UDP-Port (0 = automatisch)<input id="port" type="number" min="0" max="65535" value="0" required></label>
-<label class="wide">Netzwerkschnittstelle<select id="bind"></select><small>127.0.0.1 ist nur auf diesem Rechner erreichbar. Wähle eine konkrete Netzwerkadresse für Freunde im selben Netz.</small></label></div>
+<label class="wide">Netzwerkschnittstelle<select id="bind"></select><small>Für Freunde im selben Netz die passende Netzwerkadresse wählen. 127.0.0.1 ist nur lokal erreichbar.</small></label>
+<label class="wide">Freie Plätze mit Bots besetzen
+  <select id="fillAfter">
+    <option id="fill-disabled" value="0">Aus · auf alle Spieler warten</option>
+    <option value="15">Nach 15 Sekunden</option>
+    <option value="30">Nach 30 Sekunden</option>
+    <option value="60">Nach 60 Sekunden</option>
+  </select>
+  <small id="seat-hint"></small>
+</label></div>
 <div class="actions">
 <button id="start" class="primary">Server starten</button>
 <button id="stop" type="button" disabled>Server stoppen</button></div>
-</form><div class="statusbox"><span class="eyebrow">SERVERSTATUS</span><strong id="server-message">Kein verwalteter Server läuft.</strong><div class="copyrow">
+</form><div class="statusbox">
+<span class="eyebrow">SERVERSTATUS</span>
+<strong id="server-message" role="status">Kein verwalteter Server läuft.</strong>
+<div id="series-live" hidden>
+  <strong id="series-position"></strong>
+  <span id="series-upcoming"></span>
+</div>
+<div class="match-layout">
+<div id="match-details" hidden>
+  <div class="scoreline"><div><strong id="match-map"></strong><p id="match-mode"></p></div>
+    <div><strong id="match-score"></strong><p id="match-clock"></p></div></div>
+  <div class="seat-line" id="roster-meter" aria-hidden="true"></div>
+  <p id="match-roster"></p><p id="match-countdown"></p>
+</div>
+<div id="series-history" hidden>
+  <h3>Ergebnisse</h3>
+  <ol id="series-results"></ol>
+</div>
+</div>
+<div id="share" hidden>
+<div class="copyrow">
 <label>Adresse <input id="online-address" readonly></label>
 <button id="copy" disabled>Adresse kopieren</button>
 <button id="test" disabled>Beitreten</button></div>
+<p id="share-hint"></p></div>
 </div>
 </section>
 

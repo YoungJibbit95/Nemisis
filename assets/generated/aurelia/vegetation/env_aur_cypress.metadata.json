@@ -19,20 +19,24 @@
     "env_aur_cypress_lod1",
     "env_aur_cypress_lod2"
   ],
-  "triangles": 11016,
+  "triangles": 10790,
   "texture_sizes": [
     [
       512,
       512
+    ],
+    [
+      1024,
+      1024
     ]
   ],
   "license": "Original Nemisis artwork",
-  "sha256": "cc2beee75490ff3ebc14a4080af86bb27383b85788a2af7e3f1f42ca30ea2175",
+  "sha256": "7cfd24643ed4906d76038a739f195437bec02834f34bf9fcf18567bc2d6de10c",
   "near_export": "assets/generated/aurelia/env_aur_cypress.glb",
-  "near_sha256": "78750624afb1abf1de2932f2c4121c88ac5f5d5f901ce54ea7816e30db61f411",
+  "near_sha256": "e27debaeec9e71a37aa075b5d569cb82ab3ae7a6d183b2ce433e66fa2220df53",
   "index_lod_triangles": [
-    11016,
-    7992,
-    7056
+    10790,
+    7890,
+    6974
   ]
 }

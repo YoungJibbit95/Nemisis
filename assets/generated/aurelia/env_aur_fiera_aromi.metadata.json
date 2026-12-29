@@ -1,0 +1,45 @@
+{
+  "id": "env_aur_fiera_aromi",
+  "source": "tools/assets/aurelia/fiera.py",
+  "export": "assets/generated/aurelia/env_aur_fiera_aromi.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "local_ground",
+  "dimensions_m": [
+    4.075,
+    1.207694,
+    1.514
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "triangles": 6492,
+  "index_lod_triangles": [
+    6492,
+    1164,
+    306
+  ],
+  "lods": [
+    "env_aur_fiera_aromi_lod0",
+    "env_aur_fiera_aromi_lod1",
+    "env_aur_fiera_aromi_lod2"
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ],
+    [
+      256,
+      256
+    ],
+    [
+      256,
+      256
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "external_assets": [],
+  "sha256": "9d25a11f86b88d1fc09ddcf0a6fe19780358c0b702d7d833fc1c1246364aeda0"
+}

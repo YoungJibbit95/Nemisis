@@ -52,10 +52,12 @@ def verify(server, client, rules, reject_only=False, old_client=None, debug=Fals
             replacement = launch(server, "--bind=127.0.0.1", "--match-test-server=" + listen.split()[1],
                                  "--round=aurelia,tdm,2,7,10")
             assert replacement.stdout.readline().startswith("MATCH_LISTEN ")
-            log = pending.communicate(timeout=10)[0]
+            log = pending.communicate(timeout=14)[0]
             print(log, flush=True)
-            assert pending.returncode and "Unsupported match profile: aurelia tdm 2v2" in log
-            assert " left" in log and " playing" not in log and replacement.poll() is None
+            # A single-round client keeps its lobby token. A restarted
+            # server on the same port cannot claim the old seat.
+            assert pending.returncode and " lost" in log and "Match server timed out" in log
+            assert " playing" not in log and "MATCH_SLOT " not in log and replacement.poll() is None
             return
         if reject_only:
             name, mode, size, *_ = rules.split(",")

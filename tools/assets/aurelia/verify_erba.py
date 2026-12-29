@@ -8,9 +8,13 @@ import math
 import struct
 from pathlib import Path
 
+from scorcio import TRAIL
+from scorcio_geometry import masks
+from canneto import NAME as SHORE
+from canneto_geometry import ANCHOR, ANGLE, SCALE, spur_mask
 from verify_giardino import parse_glb
 from verify_rione import GARDEN
-from world_precision import same_scalar
+from world_precision import same_scalar, same_vector
 
 ROOT = Path(__file__).resolve().parents[3]
 WORLD = ROOT / "configs/maps/aurelia-study.world.json"
@@ -28,6 +32,21 @@ def grid_coordinate(value):
 def box_masks(objects):
     boxes = []
     for o in objects:
+        if o.get("assetId") == SHORE:
+            assert same_vector(o["position"], ANCHOR)
+            assert same_vector(o["scale"], SCALE)
+            assert same_vector(o["rotationDegrees"], (0, ANGLE, 0))
+            boxes.append(spur_mask())
+            continue
+        if o.get("assetId") == "env_aur_riparo_belvedere":
+            assert same_vector(o["position"], (-83, 0, 15))
+            assert same_vector(o["scale"], (1, 1, 1))
+            assert same_vector(o["rotationDegrees"], (0, 0, 0))
+            boxes.append((-83., 15.5, 2.5, 1.5, 1., 0.))
+            continue
+        if o.get("assetId") == TRAIL:
+            boxes.extend(masks())
+            continue
         # Mask the actual paving, not the movable furniture above it. Casa
         # footprints include open portals. The stone mats have a 4 m module.
         if o.get("assetId") in (

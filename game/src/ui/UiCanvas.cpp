@@ -282,6 +282,15 @@ void drawMatchHud(UiCanvas& canvas, const MatchHudState& state, float textMagnif
         const float width = UiCanvas::measureText(text, size).width * textMagnification;
         canvas.shadowedText(x - width * 0.5F, y, size, color, text);
     };
+    const auto seriesText = [&](float y, float size, UiColor color, const std::string& text) {
+        const auto scale = UiCanvas::fitTextScale(text, 468.F / std::max(1.F, textMagnification), size);
+        centered(640, y, scale, color, text);
+    };
+    if (!state.seriesRound.empty() && !state.finished && (state.waiting || state.secondsRemaining <= 15)) {
+        const float y = top + 26.F + 50.F * std::max(1.F, textMagnification);
+        drawClippedPlate(canvas, {394, y, 492, 28}, hudEdge);
+        seriesText(y + 8, 1.18F, hudInk, state.waiting ? state.seriesRound : "NEXT   " + state.nextMatch);
+    }
     if (state.waiting) {
         drawClippedPlate(canvas, {521.0F, top, 238.0F, 32.0F}, hudIris);
         centered(640.0F, top + 8.0F, 1.55F, hudInk, "WAITING FOR OPERATORS");
@@ -323,12 +332,63 @@ void drawMatchHud(UiCanvas& canvas, const MatchHudState& state, float textMagnif
         centered(640.0F, top + goalRow, 1.0F, hudCaption, "FIRST TO " + std::to_string(state.scoreLimit));
     }
 
-    drawCombatVitals(canvas, state);
+    if (!state.finished || !state.rematch) drawCombatVitals(canvas, state);
 
     if (state.finished) {
         const std::string result = state.interrupted ? "MATCH INTERRUPTED" :
             state.ownScore == state.enemyScore ? "DRAW" : state.ownScore > state.enemyScore ? "VICTORY" : "DEFEAT";
-        centered(640.0F, 290.0F, 3.2F, hudAmber, result);
+        if (!state.rematch) {
+            centered(640.0F, 290.0F, 3.2F, hudAmber, result);
+            return;
+        }
+        if (!state.seriesRound.empty()) {
+            const bool room = state.participants <= state.nextCapacity;
+            const auto votes = [&](unsigned count) {
+                return "     " + std::to_string(count) + " / " + std::to_string(state.participants);
+            };
+            drawClippedPlate(canvas, {382, 168, 516, 380}, hudEdge);
+            seriesText(190, 1.28F, hudCaption, state.seriesRound);
+            seriesText(218, 2.45F, hudInk, result);
+            seriesText(256, 2.25F, hudInk,
+                       std::to_string(state.ownScore) + "  -  " + std::to_string(state.enemyScore));
+            canvas.rect({414, 294, 452, 2}, hudTrack);
+            seriesText(314, 1.44F, hudAmber, "NEXT   " + state.nextMatch);
+            if (state.nextReady || state.rematchReady)
+                canvas.rect({408, state.nextReady ? 345.F : 390.F, 464, 38}, hudTrack);
+            if (!room && !state.nextReady) {
+                seriesText(357, 1.35F, hudAmber, "NEXT MATCH LIMITED TO " +
+                           std::to_string(state.nextCapacity) + " PLAYERS");
+            } else {
+                seriesText(357, 1.55F, state.nextReady ? hudIris : hudInk,
+                           (state.nextReady ? "SPACE / A   CANCEL NEXT" : "SPACE / A   NEXT MATCH") +
+                           votes(state.nextVotes));
+            }
+            seriesText(402, 1.55F, state.rematchReady ? hudIris : hudInk,
+                       (state.rematchReady ? "R / X   CANCEL REPLAY" : "R / X   REPLAY THIS MAP") +
+                       votes(state.replayVotes));
+            seriesText(453, 1.22F, hudCaption, room ? "ALL PLAYERS MUST CHOOSE THE SAME OPTION" :
+                       "REPLAY OR LEAVE A SEAT FREE FOR THE NEXT MATCH");
+            seriesText(502, 1.2F, hudCaption, "ESC   MENU / LEAVE");
+            return;
+        }
+        const auto accent = state.rematchReady ? hudIris : hudAmber;
+        drawClippedPlate(canvas, {408, 222, 464, 256}, accent);
+        centered(640, 245, 2.45F, hudInk, result);
+        centered(640, 285, 2.2F, hudInk,
+                 std::to_string(state.ownScore) + "  -  " + std::to_string(state.enemyScore));
+        canvas.rect({448, 324, 384, 2}, hudTrack);
+        if (state.participants) {
+            canvas.rect({448, 324, 384.0F * state.consents / state.participants, 2}, hudIris);
+            std::string count = std::to_string(state.consents) + " / " +
+                std::to_string(state.participants) + " READY";
+            if (state.bots) count += "    " + std::to_string(state.bots) + (state.bots == 1 ? " BOT" : " BOTS");
+            centered(640, 346, 1.45F, hudCaption, count);
+        } else {
+            centered(640, 346, 1.45F, hudCaption, "SYNCING PLAYERS");
+        }
+        centered(640, 389, 1.65F, accent,
+                 state.rematchReady ? "R / X   CANCEL READY" : "R / X   PLAY AGAIN");
+        centered(640, 439, 1.2F, hudCaption, "ESC   MENU / LEAVE");
     } else if (state.eliminated) {
         centered(640.0F, 290.0F, 2.4F, hudAmber, "REDEPLOY  " + std::to_string(state.respawnSeconds));
     } else {

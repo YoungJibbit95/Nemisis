@@ -78,7 +78,12 @@ def package_files(root, build, tracked=None):
     outputs = set(re.findall(r"^build Novacore-Engine/generated/novacore/shaders/([^ /:]+\.spv)[ :]", plan, re.M))
     for path in sorted(shaders / name for name in outputs):
         add(path, "shaders/" + path.name)
-    for name in ("sky.vert.spv", "mesh_cull.comp.spv", "skin_mesh.comp.spv", "world_history.comp.spv"):
+    for name in ("sky.vert.spv", "mesh_cull.comp.spv", "mesh_cull_dense.comp.spv", "skin_mesh.comp.spv", "world_history.comp.spv",
+                 "pose_history.vert.spv", "pose_history.frag.spv", "world_history_pose.comp.spv",
+                 "world_history_pose_debug.comp.spv", "world_history_pose_mist.comp.spv", "world_history_pose_mist_debug.comp.spv",
+                 "world_history_contact.comp.spv", "world_history_contact_mist.comp.spv",
+                 "world_history_pose_contact.comp.spv", "world_history_pose_contact_mist.comp.spv",
+                 "hdr_resolve.frag.spv", "hdr_reduce.frag.spv", "hdr_exposure.frag.spv", "hdr_composite.frag.spv"):
         if "shaders/" + name not in files:
             raise ValueError(f"Incomplete Vulkan distribution: {name}")
     if "assets/project_assets/skybox1.metadata.json" not in files:

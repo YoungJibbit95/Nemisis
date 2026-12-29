@@ -220,7 +220,10 @@ def lampione():
         ]
         rod(m, spiral, 0.009, "brass")
     vase(m, (0, 2.30, 0), [(0, 0.1), (0.04, 0.18), (0.08, 0.18)], "iron")
-    # Opaque pale glazing remains legible without transparency support.
+    # A frosted pane encloses an opal capsule, radius 43 mm. Its optical
+    # image is solved per ray in downlight.glsl. Keep the iron and two
+    # brass retaining rings as opaque geometry in front of the glass.
+    panes = []
     for side in range(6):
         a = side * 2 * pi / 6
         b = (side + 1) * 2 * pi / 6
@@ -228,17 +231,12 @@ def lampione():
         lower2 = [0.153 * cos(b), 2.39, 0.153 * sin(b)]
         upper = [0.125 * cos(a), 2.75, 0.125 * sin(a)]
         upper2 = [0.125 * cos(b), 2.75, 0.125 * sin(b)]
-        double_patch(m, [[lower, lower2], [upper, upper2]], "marble")
+        first = len(m.positions)
+        m.patch([[lower, lower2], [upper, upper2]], "marble", reverse=True)
+        panes.append((first, (a + b) / 2))
         rod(m, [lower, upper], 0.014, "iron")
-        rod(
-            m,
-            [
-                [0.145 * cos(a), 2.56, 0.145 * sin(a)],
-                [0.145 * cos(b), 2.56, 0.145 * sin(b)],
-            ],
-            0.006,
-            "brass",
-        )
+        for y, r in ((2.42, 0.156), (2.72, 0.133)):
+            rod(m, [(r * cos(t), y, r * sin(t)) for t in (a, b)], 0.006, "brass")
     vase(
         m,
         (0, 2.76, 0),
@@ -255,6 +253,14 @@ def lampione():
         "iron",
     )
     vase(m, (0, 2.86, 0), [(0, 0.08), (0.03, 0.085), (0.05, 0.06)], "brass")
+    # Second UV set is reserved for the glass. Offsets from (+64,-64)
+    # are the pane coordinates in decimetres, relative to the socket.
+    m.texcoords1 = np.zeros((len(m.positions), 2), dtype="<f4")
+    for first, angle in panes:
+        for i in range(first, first + 4):
+            x, y, z = m.positions[i]
+            m.texcoords1[i] = (64 + 10 * (z * cos(angle) - x * sin(angle)),
+                               -64 + 10 * (y - 2.57))
     return m
 
 
@@ -402,13 +408,15 @@ def main():
     for fn in (panca, anfora, lampione, ninfee, canne, tenda, edera):
         name = "env_aur_passeggio_" + fn.__name__
         key = KIT / (name + ".glb")
+        model = fn()
         data, triangles, dims, sizes = pack(
             cooker,
             name,
             images,
-            *fn().arrays(),
+            *model.arrays(),
             material_name="Passeggio shared atlas",
             metallic_factor=1,
+            texcoords1=getattr(model, "texcoords1", None),
         )
         path = out / key
         path.write_bytes(data)

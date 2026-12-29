@@ -1,0 +1,36 @@
+{
+  "id": "env_aur_portici_insula2",
+  "source": "tools/assets/aurelia/portici.py",
+  "export": "assets/generated/aurelia/env_aur_portici_insula2.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "street level on wall",
+  "dimensions_m": [
+    2.628,
+    5.024,
+    0.22
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_portici_insula2_lod0",
+    "env_aur_portici_insula2_lod1",
+    "env_aur_portici_insula2_lod2"
+  ],
+  "triangles": 60,
+  "index_lod_triangles": [
+    60,
+    40,
+    12
+  ],
+  "texture_sizes": [
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "c6ca0abfa6f6e570baf6e3fc8aa86e95e3d51535508f470a2557cceba80f39ae"
+}

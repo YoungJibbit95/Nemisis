@@ -267,14 +267,31 @@ bool shareProjectForearmRoll(const animation::Skeleton& skeleton, const HandIKAr
     const float outward = skeleton.joints[arm.wrist].name == "DEF-hand.R" && roll > 0.F
         ? std::clamp((3.10F - roll) / .50F, 0.F, 1.F) : 0.F;
     const float carry = std::lerp(carryRoll, .5F * roll, outward * outward * (3.F - 2.F * outward));
-    const float proximalRoll = std::lerp(carry, shared, wallWeight * turn * turn * (3.F - 2.F * turn));
+    // Coupled flexion and forearm rotation. At a tight bend the two arms
+    // have opposite pronation axes. Move a little more of the restricted
+    // turn into the distal sleeve. The periodic bias is continuous at pi.
+    const auto position = [&](auto joint) { return animation::matrixTranslation(global.joints[joint]); };
+    math::Vec3 upperAxis, lowerAxis;
+    if (!unit(position(arm.elbow) - position(arm.shoulder), upperAxis) ||
+        !unit(position(arm.wrist) - position(arm.elbow), lowerAxis)) return false;
+    const float fold = std::clamp(.5F - .5F * dot(upperAxis, lowerAxis), 0.F, 1.F);
+    const float side = skeleton.joints[arm.wrist].name == "DEF-hand.R" ? -1.F : 1.F;
+    const float pronation = .5F + .5F * side * std::sin(roll);
+    const float share = (pronation * fold + (1.F - pronation) * (1.F - fold));
+    const float coupled = carry - .105F * std::sin(roll) * share;
+    const float proximalRoll = std::lerp(coupled, shared, wallWeight * turn * turn * (3.F - 2.F * turn));
     forearm.rotation = animation::multiply(forearm.rotation, around(foreAxis, proximalRoll));
     const auto foreWorld = animation::multiply(global.joints[upper], animation::matrixFromTransform(forearm));
     const auto cuffWorld = [&] { return animation::multiply(foreWorld, animation::matrixFromTransform(cuff)); };
     math::Vec3 offset;
     if (!orientWrist(skeleton, arm, desired, modelWorld, local, cuffWorld(), offset)) return false;
     const float remaining = axialRoll(hand.rotation, neutral, wristAxis);
-    constexpr float maxWristRoll = 0.18F;
+    // Leave less axial work at the carpus when the hand is already bent
+    // away from the long axis. Preserve the final palm through orientWrist.
+    const auto neutralAxis = animation::rotate(neutral, {0, 1, 0});
+    const auto bentAxis = animation::rotate(hand.rotation, {0, 1, 0});
+    const float deviation = std::clamp(1.F - dot(neutralAxis, bentAxis), 0.F, 1.F);
+    const float maxWristRoll = .18F - .055F * deviation - .025F * share;
     const float distalRoll = remaining - maxWristRoll * std::sin(remaining);
     cuff.rotation = animation::multiply(cuff.rotation, around(cuffAxis, distalRoll));
     return orientWrist(skeleton, arm, desired, modelWorld, local, cuffWorld(), offset);
@@ -531,7 +548,11 @@ PlayerHandConstraintResult applyProjectHandConstraints(const PlayerHandConstrain
                 result.iterations[side] = static_cast<unsigned>(pass + 1);
                 result.reached[side] = residual <= kPositionTolerance && angle <= kOrientationTolerance;
             }
-            if (result.reached[side]) {
+            // Refine a planted palm on a ledge or on the moving magazine
+            // within the same pass cap as an ordinary grip.
+            const bool planted = side == 1 && (targets.ledge.weight >= .999F ||
+                (targets.projectRifleGrip && targets.projectSupportRelease >= .999F));
+            if (result.reached[side] && (!planted || residual <= .0002F)) {
                 break;
             }
             if ((targets.projectRifleGrip || released) && pass + 1 < kMaximumPasses) {

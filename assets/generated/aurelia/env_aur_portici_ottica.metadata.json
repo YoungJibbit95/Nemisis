@@ -1,0 +1,36 @@
+{
+  "id": "env_aur_portici_ottica",
+  "source": "tools/assets/aurelia/portici.py",
+  "export": "assets/generated/aurelia/env_aur_portici_ottica.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    19.202,
+    10.191,
+    18.329
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_portici_ottica_lod0",
+    "env_aur_portici_ottica_lod1",
+    "env_aur_portici_ottica_lod2"
+  ],
+  "triangles": 8340,
+  "index_lod_triangles": [
+    8340,
+    4116,
+    1628
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "34004df0eaba13fb35a147b9e4f696ed730a38c596418133f69b48d72c3ba112"
+}

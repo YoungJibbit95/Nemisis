@@ -1,0 +1,12 @@
+{
+  "world": "aurelia-study",
+  "bodies": {
+    "loggiato-belvedere-pier-0-0": "loggiato-belvedere",
+    "loggiato-belvedere-pier-0-1": "loggiato-belvedere",
+    "loggiato-belvedere-pier-1-0": "loggiato-belvedere",
+    "loggiato-belvedere-pier-1-1": "loggiato-belvedere",
+    "loggiato-belvedere-pier-2-0": "loggiato-belvedere",
+    "loggiato-belvedere-pier-2-1": "loggiato-belvedere",
+    "riparo-belvedere-core": "riparo-belvedere"
+  }
+}

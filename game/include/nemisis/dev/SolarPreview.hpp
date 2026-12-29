@@ -24,20 +24,35 @@ public:
     static constexpr std::array blends{0, 2, 8, 20, 40};
 
     void seek(int quarter) {
+        ramp_ = 0;
         hour_ = .25 * std::clamp(quarter, 0, 95);
         enabled_ = cut_ = true;
     }
 
-    // Instant looks remain useful with a frozen clock. Keep the chosen
-    // duration for the next animated change from the daylight page.
+    // Cross the low-sun band continuously when entering dusk or returning
+    // to clear daylight. A frozen clock still gives an instant reference.
     void preset(int index) {
-        constexpr std::array weather{0, 2, 3, 4, 1, 0};
-        constexpr std::array hours{12., 7., 14., 11., 18.5, 0.};
+        constexpr std::array weather{0, 2, 3, 4, 1, 0, 0};
+        constexpr std::array hours{12., 7., 14., 11., 18.5, 0., 19.25};
         if (index < 0 || index >= static_cast<int>(hours.size())) return;
-        seek(static_cast<int>(hours[index] * 4));
+        const auto prior = sample();
+        if (!paused_ && (index == 6 || (index == 0 && enabled_ && (hour_ > 18. || ramp_ > 0)))) {
+            fromHour_ = enabled_ ? hour_ : 16.25;
+            hour_ = fromHour_;
+            targetHour_ = hours[index];
+            // The Night preset is midnight. Reach dusk across midnight
+            // without sweeping through sunrise and noon on the way.
+            if (targetHour_ - fromHour_ > 12.) fromHour_ += 24.;
+            ramp_ = 4.;
+            cut_ |= !enabled_;
+            enabled_ = true;
+        } else {
+            seek(static_cast<int>(hours[index] * 4));
+        }
         front_ = weather[index];
         speed_ = 0;
-        transition_ = {fronts[front_], fronts[front_], seconds_, 0, sample().sky.cloudSeconds};
+        transition_ = {ramp_ > 0 ? prior.weather : fronts[front_], fronts[front_], seconds_, ramp_,
+                       prior.sky.cloudSeconds};
     }
 
     void adjust(int row, int direction) {
@@ -48,10 +63,12 @@ public:
         switch (row) {
         case Mode: enabled_ = !enabled_; cut_ = true; break;
         case Time:
+            ramp_ = 0;
             hour_ = std::fmod(hour_ + (direction > 0 ? .25 : 23.75), 24.);
             enabled_ = cut_ = true;
             break;
         case Speed:
+            ramp_ = 0;
             speed_ = step(speed_, speeds.size());
             if (!enabled_) cut_ = true;
             enabled_ = true;
@@ -79,7 +96,11 @@ public:
         if (!active_) return config;
         if (!paused_ && std::isfinite(dt) && dt > 0) {
             seconds_ += dt;
-            if (speeds[speed_] != 0)
+            if (ramp_ > 0) {
+                ramp_ = std::max(0., ramp_ - dt);
+                const double t = 1. - ramp_ / 4.;
+                hour_ = std::fmod(std::lerp(fromHour_, targetHour_, t * t * (3. - 2. * t)), 24.);
+            } else if (speeds[speed_] != 0)
                 hour_ = std::fmod(hour_ + dt * 24.0 / speeds[speed_], 24.0);
         }
         evaluated_ = sample();
@@ -121,6 +142,7 @@ private:
 
     bool enabled_ = false, active_ = false, paused_ = false, presented_ = false, cut_ = false;
     double hour_ = 17.75, seconds_ = 0;
+    double ramp_ = 0, fromHour_ = 0, targetHour_ = 0;
     int speed_ = 0, front_ = 0, blend_ = 2;
     novacore::render::WeatherTransition transition_{fronts.front(), fronts.front()};
     novacore::render::DaylightSample evaluated_{};

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nemisis/movement/FacilityMotor.hpp"
+#include "../locomotion/Slide.hpp"
 #include "../locomotion/WallRun.hpp"
 #include "../../dev/collision/RampWallResponse.hpp"
 #include "SlideDynamics.hpp"
@@ -53,7 +54,8 @@ namespace nemisis::movement::locomotion {
 }
 
 inline void applySlideSupport(PlayerMovementState& state, const dev::GreyboxCollisionResult& hit,
-                              const MovementTuning& tuning, float dt, bool continuingSlide) {
+                              const MovementTuning& tuning, float dt, bool continuingSlide,
+                              const player::PlayerInputCommand& command) {
     if (continuingSlide && hit.nearSlideSurface) {
         // Steering already paid dry friction this tick. Reconcile only the
         // passive loss after the sweep confirms low traction. Never refund
@@ -63,7 +65,12 @@ inline void applySlideSupport(PlayerMovementState& state, const dev::GreyboxColl
         const float limit = std::min(tuning.slideMaxSpeed, tuning.maxValidatedHorizontalSpeed);
         const float drag = std::max(0.F, tuning.slideFriction) * dt;
         if (speed > .001F && speed < limit) {
-            const float returned = drag * (1.F - clamp01(surface.frictionScale));
+            // Feather low-friction assistance on the actual glide axis.
+            // A full stop request keeps the dry drag already paid by
+            // steering, even where downhill gravity exceeds slick braking.
+            const auto heading = horizontalVelocity(state.velocity) * (1.F / speed);
+            const float assist = driveFraction(heading, horizontalInput(command.move));
+            const float returned = drag * (1.F - clamp01(surface.frictionScale)) * assist;
             const float scale = std::min(limit, speed + returned) / speed;
             state.velocity.x *= scale;
             state.velocity.z *= scale;

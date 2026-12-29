@@ -1,0 +1,31 @@
+{
+  "id": "env_aur_cypress_aria",
+  "source": "tools/assets/aurelia/cypress.py",
+  "export": "assets/generated/aurelia/env_aur_cypress_aria.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    1.79839,
+    8.60817,
+    1.88756
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [],
+  "triangles": 10642,
+  "texture_sizes": [
+    [
+      512,
+      512
+    ],
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "d81b9a4bda1fb2af1d60753b8ab5939ba50b06df6a01b21debade17d6353068f"
+}

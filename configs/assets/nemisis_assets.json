@@ -1612,7 +1612,7 @@
       "streamable": true,
       "priority": 78,
       "estimated_bytes": 22144,
-      "tags": ["environment", "wall", "wall_run", "wallrun", "movement_test", "a2_visual_pack", "visual_testasset", "dev_sandbox", "object:Walls", "category:Buildings/Walls"]
+      "tags": ["environment", "wall", "wall_run", "wallrun", "collision-box", "movement_test", "a2_visual_pack", "visual_testasset", "dev_sandbox", "object:Walls", "category:Buildings/Walls"]
     },
     {
       "id": "map_a2_slide_ramp_01",
@@ -3303,7 +3303,7 @@
       "cooked": "assets/generated/aurelia/env_aur_canopy_red.glb",
       "streamable": true,
       "priority": 65,
-      "estimated_bytes": 485312,
+      "estimated_bytes": 397756,
       "tags": ["environment", "aurelia", "original", "procedural", "market", "canopy", "markise", "pbr", "object:Facades", "category:Architecture/Architecture"]
     },
     {
@@ -3313,7 +3313,7 @@
       "cooked": "assets/generated/aurelia/env_aur_canopy_ochre.glb",
       "streamable": true,
       "priority": 65,
-      "estimated_bytes": 509432,
+      "estimated_bytes": 421876,
       "tags": ["environment", "aurelia", "original", "procedural", "market", "canopy", "markise", "pbr", "object:Facades", "category:Architecture/Architecture"]
     },
     {
@@ -3664,7 +3664,43 @@
       "cooked": "assets/generated/aurelia/vegetation/env_aur_cypress.glb",
       "streamable": true,
       "priority": 42,
-      "estimated_bytes": 1102068,
+      "estimated_bytes": 1782480,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "vegetation",
+        "tree",
+        "cypress",
+        "object:Trees", "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_cypress_aria",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/vegetation_lods.py",
+      "cooked": "assets/generated/aurelia/vegetation/env_aur_cypress_aria.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1766500,
+      "tags": [
+        "environment",
+        "aurelia",
+        "original",
+        "vegetation",
+        "tree",
+        "cypress",
+        "object:Trees", "category:Nature/Trees"
+      ]
+    },
+    {
+      "id": "env_aur_cypress_riva",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/vegetation_lods.py",
+      "cooked": "assets/generated/aurelia/vegetation/env_aur_cypress_riva.glb",
+      "streamable": true,
+      "priority": 42,
+      "estimated_bytes": 1786432,
       "tags": [
         "environment",
         "aurelia",
@@ -3731,7 +3767,7 @@
       "cooked": "assets/generated/aurelia/env_aur_isolato_sienna.glb",
       "streamable": true,
       "priority": 40,
-      "estimated_bytes": 2293380,
+      "estimated_bytes": 2236144,
       "tags": [
         "environment",
         "aurelia",
@@ -3749,7 +3785,7 @@
       "cooked": "assets/generated/aurelia/env_aur_isolato_ochre.glb",
       "streamable": true,
       "priority": 40,
-      "estimated_bytes": 1784488,
+      "estimated_bytes": 1785404,
       "tags": [
         "environment",
         "aurelia",
@@ -3767,7 +3803,7 @@
       "cooked": "assets/generated/aurelia/env_aur_isolato_vino.glb",
       "streamable": true,
       "priority": 40,
-      "estimated_bytes": 1661780,
+      "estimated_bytes": 1668348,
       "tags": [
         "environment",
         "aurelia",
@@ -3785,7 +3821,7 @@
       "cooked": "assets/generated/aurelia/env_aur_bottega_market.glb",
       "streamable": true,
       "priority": 40,
-      "estimated_bytes": 1018324,
+      "estimated_bytes": 857976,
       "tags": [
         "environment",
         "aurelia",
@@ -4743,7 +4779,7 @@
       "cooked": "assets/generated/aurelia/env_aur_passeggio_lampione.glb",
       "priority": 44,
       "streamable": true,
-      "estimated_bytes": 745724,
+      "estimated_bytes": 772240,
       "tags": [
         "aurelia",
         "environment",
@@ -4983,6 +5019,238 @@
         "object:Terrain",
         "category:Nature/Ground"
       ]
-    }
+    },
+    {
+      "id": "env_aur_approdo_greto",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/approdo.py",
+      "cooked": "assets/generated/aurelia/env_aur_approdo_greto.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1711492,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "cc0",
+        "object:Terrain",
+        "category:Nature/Ground"
+      ]
+    },
+    {
+      "id": "env_aur_approdo_strati",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/approdo.py",
+      "cooked": "assets/generated/aurelia/env_aur_approdo_strati.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1175284,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "cc0",
+        "object:Rocks",
+        "category:Nature/Rocks"
+      ]
+    },
+    {
+      "id": "env_aur_approdo_rosa",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/approdo.py",
+      "cooked": "assets/generated/aurelia/env_aur_approdo_rosa.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1525084,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "cc0",
+        "object:Paving",
+        "category:Surfaces/Paving"
+      ]
+    },
+    {
+      "id": "env_aur_scorcio_traccia",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/scorcio.py",
+      "cooked": "assets/generated/aurelia/env_aur_scorcio_traccia.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1840628,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "cc0",
+        "object:Terrain",
+        "category:Nature/Ground"
+      ]
+    },
+    {
+      "id": "env_aur_scorcio_muretto",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/scorcio.py",
+      "cooked": "assets/generated/aurelia/env_aur_scorcio_muretto.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1433692,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "cc0",
+        "object:Walls",
+        "category:Architecture/Walls"
+      ]
+    },
+    {
+      "id": "env_aur_scorcio_pilastro",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/scorcio.py",
+      "cooked": "assets/generated/aurelia/env_aur_scorcio_pilastro.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1616900,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "cc0",
+        "object:Walls",
+        "category:Architecture/Walls"
+      ]
+    },
+    {
+      "id": "env_aur_fiera_grande",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/fiera.py",
+      "cooked": "assets/generated/aurelia/env_aur_fiera_grande.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1086472,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "object:Market",
+        "category:Architecture/Market"
+      ]
+    },
+    {
+      "id": "env_aur_fiera_medio",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/fiera.py",
+      "cooked": "assets/generated/aurelia/env_aur_fiera_medio.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1086448,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "object:Market",
+        "category:Architecture/Market"
+      ]
+    },
+    {
+      "id": "env_aur_fiera_piccolo",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/fiera.py",
+      "cooked": "assets/generated/aurelia/env_aur_fiera_piccolo.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1056496,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "object:Market",
+        "category:Architecture/Market"
+      ]
+    },
+    {
+      "id": "env_aur_fiera_casse",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/fiera.py",
+      "cooked": "assets/generated/aurelia/env_aur_fiera_casse.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1094364,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "object:Market",
+        "category:Architecture/Market"
+      ]
+    },
+    {
+      "id": "env_aur_fiera_aromi",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/fiera.py",
+      "cooked": "assets/generated/aurelia/env_aur_fiera_aromi.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 1100816,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "object:Market",
+        "category:Architecture/Market"
+      ]
+    },
+    {
+      "id": "env_aur_fiera_porta",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/fiera.py",
+      "cooked": "assets/generated/aurelia/env_aur_fiera_porta.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 962368,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "object:Market",
+        "category:Architecture/Market"
+      ]
+    },
+    {
+      "id": "env_aur_fiera_vela",
+      "kind": "mesh",
+      "source": "tools/assets/aurelia/fiera.py",
+      "cooked": "assets/generated/aurelia/env_aur_fiera_vela.glb",
+      "streamable": true,
+      "priority": 40,
+      "estimated_bytes": 882084,
+      "tags": [
+        "environment",
+        "aurelia",
+        "pbr",
+        "object:Market",
+        "category:Architecture/Market"
+      ]
+    },
+    {"id": "env_aur_portici_fondaco", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_fondaco.glb", "streamable": true, "priority": 54, "estimated_bytes": 2319660, "tags": ["environment", "aurelia", "original", "pbr", "object:Facades", "category:Architecture/Facades"]},
+    {"id": "env_aur_portici_stampa", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_stampa.glb", "streamable": true, "priority": 54, "estimated_bytes": 2626204, "tags": ["environment", "aurelia", "original", "pbr", "object:Facades", "category:Architecture/Facades"]},
+    {"id": "env_aur_portici_ottica", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_ottica.glb", "streamable": true, "priority": 54, "estimated_bytes": 2621260, "tags": ["environment", "aurelia", "original", "pbr", "object:Facades", "category:Architecture/Facades"]},
+    {"id": "env_aur_portici_perimetro", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_perimetro.glb", "streamable": true, "priority": 54, "estimated_bytes": 435532, "tags": ["environment", "aurelia", "original", "pbr", "object:Facades", "category:Architecture/Facades"]},
+    {"id": "env_aur_portici_insula2", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_insula2.glb", "streamable": true, "priority": 54, "estimated_bytes": 432308, "tags": ["environment", "aurelia", "original", "pbr", "object:Facades", "category:Architecture/Facades"]},
+    {"id": "env_aur_portici_insula3", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_insula3.glb", "streamable": true, "priority": 54, "estimated_bytes": 435512, "tags": ["environment", "aurelia", "original", "pbr", "object:Facades", "category:Architecture/Facades"]},
+    {"id": "env_aur_portici_insula4", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_insula4.glb", "streamable": true, "priority": 54, "estimated_bytes": 438732, "tags": ["environment", "aurelia", "original", "pbr", "object:Facades", "category:Architecture/Facades"]},
+    {"id": "env_aur_portici_bordo2", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_bordo2.glb", "streamable": true, "priority": 54, "estimated_bytes": 755888, "tags": ["environment", "aurelia", "original", "pbr", "object:Paving", "category:Architecture/Paving"]},
+    {"id": "env_aur_portici_bordo3", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_bordo3.glb", "streamable": true, "priority": 54, "estimated_bytes": 811616, "tags": ["environment", "aurelia", "original", "pbr", "object:Paving", "category:Architecture/Paving"]},
+    {"id": "env_aur_portici_bordo4", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_bordo4.glb", "streamable": true, "priority": 54, "estimated_bytes": 867344, "tags": ["environment", "aurelia", "original", "pbr", "object:Paving", "category:Architecture/Paving"]},
+    {"id": "env_aur_portici_corallo", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_corallo.glb", "streamable": true, "priority": 54, "estimated_bytes": 987648, "tags": ["environment", "aurelia", "original", "pbr", "object:Planters", "category:Architecture/Planters"]},
+    {"id": "env_aur_portici_avorio", "kind": "mesh", "source": "tools/assets/aurelia/portici.py", "cooked": "assets/generated/aurelia/env_aur_portici_avorio.glb", "streamable": true, "priority": 54, "estimated_bytes": 987644, "tags": ["environment", "aurelia", "original", "pbr", "object:Planters", "category:Architecture/Planters"]},
+    {"id": "env_aur_canneto_nord", "kind": "mesh", "source": "tools/assets/aurelia/canneto.py", "cooked": "assets/generated/aurelia/env_aur_canneto_nord.glb", "streamable": true, "priority": 47, "estimated_bytes": 4595744, "tags": ["environment", "aurelia", "cc0", "pbr", "object:Terrain", "category:Nature/Ground"]},
+    {"id": "env_aur_loggiato_belvedere", "kind": "mesh", "source": "tools/assets/aurelia/loggiato.py", "cooked": "assets/generated/aurelia/env_aur_loggiato_belvedere.glb", "streamable": true, "priority": 51, "estimated_bytes": 1990676, "tags": ["environment", "aurelia", "original", "pbr", "object:Architecture", "category:Architecture/Facades"]},
+    {"id": "env_aur_strada_belvedere", "kind": "mesh", "source": "tools/assets/aurelia/strada.py", "cooked": "assets/generated/aurelia/env_aur_strada_belvedere.glb", "streamable": true, "priority": 45, "estimated_bytes": 1252348, "tags": ["environment", "aurelia", "cc0", "pbr", "object:Terrain", "category:Nature/Ground"]},
+    {"id": "env_aur_riparo_belvedere", "kind": "mesh", "source": "tools/assets/aurelia/riparo.py", "cooked": "assets/generated/aurelia/env_aur_riparo_belvedere.glb", "streamable": true, "priority": 47, "estimated_bytes": 2332584, "tags": ["environment", "aurelia", "cc0", "pbr", "object:Furniture", "category:Architecture/Furniture"]},
+    {"id": "env_aur_fornace", "kind": "mesh", "source": "tools/assets/aurelia/fornace.py", "cooked": "assets/generated/aurelia/env_aur_fornace.glb", "streamable": true, "priority": 51, "estimated_bytes": 3429160, "tags": ["environment", "aurelia", "original", "pbr", "object:Architecture", "category:Architecture/Facades"]},
+    {"id": "env_aur_ceramica", "kind": "mesh", "source": "tools/assets/aurelia/ceramica.py", "cooked": "assets/generated/aurelia/env_aur_ceramica.glb", "streamable": true, "priority": 51, "estimated_bytes": 3280780, "tags": ["environment", "aurelia", "original", "pbr", "object:Market", "category:Architecture/Market"]}
   ]
 }

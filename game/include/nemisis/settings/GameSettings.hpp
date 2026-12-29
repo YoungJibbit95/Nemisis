@@ -39,12 +39,17 @@ struct GameplaySettings final {
 };
 
 enum class ShadowMethod { SceneDefault, Off, Contact, Sun, SunAndContact };
-enum class GraphicsPreset { Default, Performance, High, Ultra, Custom };
+enum class GraphicsPreset { Default, Performance, High, Ultra, Custom, Economy, Cinematic };
 inline constexpr std::array kGraphicsPresets{
-    GraphicsPreset::Default, GraphicsPreset::Performance, GraphicsPreset::High, GraphicsPreset::Ultra};
+    GraphicsPreset::Default, GraphicsPreset::Performance, GraphicsPreset::High, GraphicsPreset::Ultra,
+    GraphicsPreset::Cinematic, GraphicsPreset::Economy};
 inline constexpr std::array<std::uint32_t, 7> kHdrScalePercents{0, 50, 60, 70, 80, 90, 100};
 inline constexpr std::array<std::uint32_t, 5> kShadowDistances{0, 15, 25, 40, 60};
 
+inline constexpr std::array<std::uint32_t, 2> kShadowCascades{1, 2};
+inline constexpr std::array<std::uint32_t, 3> kSunContactLevels{0, 1, 2};
+inline constexpr std::array<std::uint32_t, 3> kRayContactModes{0, 1, 2};
+inline constexpr std::array<std::uint32_t, 6> kDetailLevels{0, 20, 40, 60, 80, 100};
 enum class WorldQuality { Standard, Balanced, Quality };
 inline constexpr std::array kWorldQualityLevels{
     WorldQuality::Standard, WorldQuality::Balanced, WorldQuality::Quality};
@@ -54,7 +59,8 @@ inline constexpr std::array kShadowMethods{
     ShadowMethod::SceneDefault, ShadowMethod::Off, ShadowMethod::Contact,
     ShadowMethod::Sun, ShadowMethod::SunAndContact};
 inline constexpr std::array<std::uint32_t, 4> kShadowResolutions{0, 512, 1024, 2048};
-inline constexpr std::array<std::uint32_t, 6> kMaterialImageBudgetsMiB{0, 512, 768, 1024, 1536, 2048};
+inline constexpr std::array<std::uint32_t, 14> kMaterialImageBudgetsMiB{
+    0, 256, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 8192, 12288, 16384, UINT32_MAX};
 inline constexpr std::array<std::uint32_t, 4> kMaterialAnisotropyLevels{1, 4, 8, 16};
 
 [[nodiscard]] std::string_view shadowMethodId(ShadowMethod method);
@@ -67,7 +73,7 @@ struct VideoSettings final {
     ShadowMethod shadowMethod = ShadowMethod::SceneDefault;
     std::uint32_t shadowResolution = 0; // 0 keeps the map's authored resolution.
     bool fxaaEnabled = false;
-    std::uint32_t materialImageBudgetMiB = 0; // 0 requests the renderer's automatic budget.
+    std::uint32_t materialImageBudgetMiB = 0; // 0 selects Auto, UINT32_MAX selects Maximum.
     bool frustumCullingEnabled = true;
     bool meshRangeCullingEnabled = true;
     bool skyReflectionsEnabled = true;
@@ -80,8 +86,15 @@ struct VideoSettings final {
     bool ssrEnabled = true;
     bool indirectLightEnabled = true;
     bool reducedMotion = false;
+    bool pipelinedMaterialUploads = false; // Startup only, supported by streamed world profiles.
     std::uint32_t hdrScalePercent = 0; // 0 uses the chosen world profile's scale.
     std::uint32_t shadowDistanceMeters = 0; // 0 preserves the scene's receiver radius.
+    bool localIrradianceEnabled = false;
+    std::uint32_t shadowCascades = 1;
+    std::uint32_t sunContactQuality = 0;
+    std::uint32_t detailPercent = 40;
+    bool localMistEnabled = false; // Independent of the map's base visibility and graphics presets.
+    std::uint32_t rayContactMode = 0; // 0 raster, 1 ray queries, 2 raw visibility. Hardware opt-in.
     bool operator==(const VideoSettings&) const = default;
 };
 

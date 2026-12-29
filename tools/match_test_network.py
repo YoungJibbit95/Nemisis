@@ -10,7 +10,7 @@ import threading
 import time
 
 
-MATCH_PROTOCOLS = (0x4D415405, 0x4D415406)
+MATCH_PROTOCOLS = (0x4D415407, 0x4D415408)
 READY_HEADERS = tuple(struct.pack("<IB", protocol, 6) for protocol in MATCH_PROTOCOLS)
 SNAPSHOT_HEADER = struct.Struct("<IBQBBBII")
 
