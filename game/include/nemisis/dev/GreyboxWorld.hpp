@@ -1,6 +1,7 @@
 #pragma once
 
 #include "novacore/math/Types.hpp"
+#include "novacore/physics/CharacterController.hpp"
 #include "nemisis/world/AuthoredMeshes.hpp"
 
 #include <array>
@@ -98,6 +99,7 @@ struct GreyboxWorld final {
     std::vector<PrototypeLight> lights;
     std::vector<PrototypeModel> models;
     novacore::world::WorldDocument studioObjects;
+    std::vector<novacore::physics::StaticCollider> studioColliders;
     bool night = false;
     const PrototypeMap* prototype = nullptr;
     std::array<float, 4> zenith{0.035F, 0.09F, 0.21F, 1.F};

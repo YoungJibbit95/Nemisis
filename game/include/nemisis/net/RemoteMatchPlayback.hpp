@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nemisis/net/FacilityMatch.hpp"
+#include "nemisis/movement/HoloStepCue.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -20,6 +21,7 @@ public:
     };
 
     void advance(const MatchFrame& frame, float elapsedSeconds) {
+        bool cut = false;
         if (!ready_ || frame.tick != newestTick_) {
             oldest_ = newest_;
             oldestTick_ = newestTick_;
@@ -33,12 +35,39 @@ public:
             if (!ready_ || newestTick_ < oldestTick_ || newestTick_ - oldestTick_ > maxRewindTicks) {
                 oldestTick_ = newestTick_;
                 cursor_ = newestTick_;
+                cut = true;
             }
             ready_ = true;
         }
         const auto elapsed = std::isfinite(elapsedSeconds) ? std::max(0.0F, elapsedSeconds) : 0.0F;
         cursor_ = std::clamp(cursor_ + elapsed * 60.0, static_cast<double>(oldestTick_),
                              static_cast<double>(newestTick_));
+        // A held datagram can freeze the observed root. Let the active
+        // light expire, without advancing shot time or ageing a later throw.
+        for (unsigned i = 0; i < 2 * frame.rules.teamSize; ++i) {
+            const auto& player = frame.players[i];
+            const auto& cue = player.movement.tech;
+            auto& step = steps_[i];
+            if (frame.phase != MatchPhase::Playing || player.health.eliminated || !(cue.energyPlatformSeconds > 0.F)) {
+                step = {};
+                continue;
+            }
+            // Contact restarts the timer. Index both phases by the same
+            // crossing tick so losing the transition never restarts it.
+            const auto age = static_cast<unsigned>(std::lround(
+                (movement::kEnergyPlatformCueSeconds - cue.energyPlatformSeconds) * 60.F));
+            const auto contact = frame.tick + (cue.energyPlatformInFlight ? movement::kStepFlightTicks - 1 : 0) - age;
+            if (cut || !step.active || step.spawn != player.spawnTick || step.contact != contact) {
+                const bool newLife = oldest_[i].spawn != player.spawnTick || oldest_[i].eliminated;
+                step = {newLife ? double(frame.tick) : cursor_, contact, player.spawnTick, true};
+            } else {
+                step.tick = std::max(cursor_, step.tick + elapsed * 60.);
+            }
+        }
+    }
+
+    [[nodiscard]] float stepOffsetSeconds(unsigned slot) const {
+        return steps_[slot].active ? static_cast<float>((steps_[slot].tick - newestTick_) / 60.) : 0.F;
     }
 
     [[nodiscard]] Root sample(unsigned slot) const {
@@ -58,6 +87,12 @@ public:
     }
 
 private:
+    struct StepClock {
+        double tick = 0;
+        std::uint32_t contact = 0, spawn = 0;
+        bool active = false;
+    };
+    std::array<StepClock, maxMatchPlayers> steps_{};
     std::array<Root, maxMatchPlayers> oldest_{}, newest_{};
     std::uint32_t oldestTick_ = 0, newestTick_ = 0;
     double cursor_ = 0;

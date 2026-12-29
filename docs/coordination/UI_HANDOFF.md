@@ -1,4 +1,4 @@
-# UI handoff: Phase 5
+# Phase 5 UI integration history
 
 ## Integration candidate, 2026-10-19
 
@@ -26,8 +26,7 @@ checkpoints below remain historical; no Phase5 visual acceptance has occurred.
 The actual new quality API is `RenderFrameInfo::directionalShadows`, configured
 through `DevRenderTuning` and `configs/render/dev_range_render.json`. It provides
 enabled, resolution, distance and bias values. It is currently a developer
-config/CLI preview, not a persisted interactive GameSettings menu. Agree validated
-UI actions with main before adding controls. Local FPS submissions have explicit
+config/CLI preview, not a persisted interactive GameSettings menu. Local FPS submissions have explicit
 per-instance shadow exclusions; shared world resources remain eligible.
 
 R3 adds `RenderFrameInfo::materialTexturesEnabled` (default false), optional
@@ -46,25 +45,7 @@ retain ownership. R3 texture/sampler descriptors are implemented and remain
 separate from UI atlas descriptors, slot fences and final overlay order. No
 offscreen character/weapon preview or backdrop blur is promised by this change.
 
-Keep the RmlUi 6.1 / FreeType 2.13.3 foundation from Nemisis #28. The separate
-UI chat owns its visual design, components and screen migration. Main owns
-integration with gameplay, physics and renderer work.
-
-## Exact source boundary
-
-- UI game foundation: faf02ea5f22b67f0ed3e4b27718e1c426e800a33, PR #28.
-- UI engine adapter: fb33cb5502e6a4ea59ddc6183329529f25c0c279, PR #14.
-- Engine main including accepted R0/R1:
-  38e718bad65001879b482f8039bff338855e5f0b.
-- Main's combined engine candidate:
-  5518818a6b89f20b0ad2ddb3c959116786dd9189. Includes both renderer fixes and UI;
-  original #14 conflicts were the include list and appended recovery records.
-- Main's combined game candidate:
-  143efac3693f2743e638f9f130950c61080dbf1a. Includes #27 and #28 without replacing
-  either implementation. Final tested pins/results are recorded in PROGRESS.md.
-
-These are review candidates. No PR is automatically merged and no source branch
-owned by the UI chat is rewritten.
+Nemisis #28 introduced the RmlUi 6.1 / FreeType 2.13.3 foundation.
 
 ## Existing game-owned read APIs
 
@@ -115,7 +96,7 @@ true backdrop blur are not supplied by the current bridge. Request capabilities
 before depending on them; retain honest fallbacks. Native CPU layout tests at
 720p/1080p/1440p do not establish visual resize/GPU acceptance.
 
-## Art direction for the next UI change
+## Phase 5 art direction
 
 - Give navigation, content and HUD distinct silhouettes: angled/chamfered panels,
   restrained hexagonal details, asymmetry, layered borders and vector contours.
@@ -126,21 +107,3 @@ before depending on them; retain honest fallbacks. Native CPU layout tests at
   target visibility and text contrast; support reduced motion.
 - Animate navigation, hover/selection and HUD value changes with clear hierarchy.
   Avoid constant competing glows or unbounded effects.
-- Keep UI changes on the existing foundation and agree shared backend/API changes
-  with main before implementation. R2/R3 resource changes are active work.
-
-## Message to copy to the separate UI chat
-
-> Phase 5: Bitte RmlUi-/FreeType-Foundation aus #28/#14 beibehalten. Entwickle
-> eigenständige angewinkelte/chamferte Shapes, geschichtete Glass-/Metal-/Carbon-
-> Oberflächen, klarere Hierarchie und subtile animierte Hintergründe/Transitions.
-> Competitive-Lesbarkeit und Reduced Motion erhalten. Hauptagent koordiniert
-> die Kombination mit Sky/Normals und den vorhandenen Shadow-/Texture-Ressourcen.
-> Nutze docs/coordination/UI_HANDOFF.md am veröffentlichten Integrations-Commit:
-> dort stehen exakte SHAs, bestehende Ammo/Reload/Health/Loadout/Settings-Daten
-> und Renderer-Lifetimes. UI liest State und gibt validierte Aktionen zurück;
-> keine neue Gameplay-Simulation. Für 3D-Preview/Blur/Render-Targets erst API
-> abstimmen. GameApp, CMake und VulkanBackend nur koordiniert ändern.
-
-Publication/commenting is an explicit GitHub handoff, not proof that the separate
-chat has read or accepted it. No direct cross-chat delivery is claimed.

@@ -108,6 +108,35 @@ void testPredictionHistoryComparesAuthoritativeState() {
     expect(stats.latestError.tick == 50, "prediction stats keeps latest error tick");
 }
 
+void testLatePacketsCannotReplaceAnAcknowledgedCorrection() {
+    nemisis::net::PlayerPredictionHistory history;
+    for (const auto tick : {41U, 42U, 43U})
+        expect(history.record(snapshotAt(tick)), "record history before an out-of-order acknowledgement");
+
+    auto confirmed = snapshotAt(42);
+    confirmed.movement.position.x += .25F;
+    const auto state = nemisis::net::makeAuthoritativeState(42, &confirmed.movement, nullptr, nullptr);
+    expect(history.reconcile(state).prunedSamples == 2, "first confirmation consumes both older samples");
+    for (const auto tick : {42U, 41U}) {
+        expect(!history.record(snapshotAt(tick)), "a late prediction cannot reopen an acknowledged tick");
+        auto late = state;
+        late.tick = tick;
+        const auto replay = history.reconcile(late);
+        const auto stats = history.stats();
+        expect(replay.error.tick == tick && !replay.prunedSamples && !replay.error.exceedsCorrectionThreshold,
+               "late acknowledgements do not report the same correction again");
+        expect(stats.lastAcknowledgedTick == 42 && stats.storedSamples == 1 && history.find(43),
+               "a late acknowledgement leaves the pending input intact");
+        expect(stats.latestError.tick == 42 && stats.latestError.positionErrorMeters == .25F,
+               "late acknowledgements preserve the last measured correction");
+    }
+    history.clear();
+    expect(history.record(snapshotAt(41)), "clearing a round also clears its acknowledgement floor");
+    const auto fresh = history.reconcile(nemisis::net::makeAuthoritativeState(41, &confirmed.movement, nullptr, nullptr));
+    expect(fresh.prunedSamples == 1 && fresh.error.hasPrediction && history.stats().lastAcknowledgedTick == 41,
+           "the new round can confirm a tick from the previous round");
+}
+
 } // namespace
 
 int main() {
@@ -115,6 +144,7 @@ int main() {
     testPredictionHistoryPrunesAcknowledgedTicks();
     testPredictionHistoryRejectsStaleWrappedTicks();
     testPredictionHistoryComparesAuthoritativeState();
+    testLatePacketsCannotReplaceAnAcknowledgedCorrection();
 
     if (failures > 0) {
         std::cerr << failures << " prediction history test(s) failed\n";

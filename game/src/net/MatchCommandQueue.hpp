@@ -23,6 +23,12 @@ public:
     void useAuthoritativeInput(bool enabled) { simulateLocally_ = !enabled; }
     [[nodiscard]] const Duelist& predicted() const { return predicted_; }
     [[nodiscard]] bool empty() const { return pending_.empty(); }
+    [[nodiscard]] bool stalled() const { return pending_.size() >= matchInputWindow / 2; }
+    void resume(const Duelist& confirmed) {
+        pending_.clear();
+        predicted_ = confirmed;
+        nextInput_ = confirmed.acknowledged;
+    }
 
     void reconcile(const MatchArena& arena, const Duelist& confirmed, MatchPhase phase) {
         predicted_ = confirmed;

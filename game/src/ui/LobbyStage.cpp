@@ -2,6 +2,7 @@
 
 #include "nemisis/assets/DevAssetBindings.hpp"
 #include "nemisis/dev/DevRangeRenderScene.hpp"
+#include "nemisis/net/MatchRules.hpp"
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/render/ShowcaseAtmosphere.hpp"
 #include "nemisis/settings/GameSettings.hpp"
@@ -151,7 +152,7 @@ std::optional<player::FirstPersonRigAttachment> carriedAttachment(const Mat4& ha
 }
 
 std::optional<std::string> loadBridgeDocument(novacore::world::WorldDocument& document) {
-    constexpr auto mapPath = "configs/maps/aurelia-study.world.json";
+    constexpr auto mapPath = net::kAureliaMatchMapPath;
     std::error_code fileError;
     const auto size = std::filesystem::file_size(mapPath, fileError);
     if (fileError || size == 0 || size > maxWorldBytes) return "Aurelia preview map is unavailable";

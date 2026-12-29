@@ -10,7 +10,8 @@ This notice does not restrict rights already granted under other applicable lice
 
 - [Third-party software notices](third_party/licenses)
 - [UI third-party notices](assets/ui/THIRD_PARTY_NOTICES.txt)
-- [.agents bundled skill license](.agents/LICENSE-everything-game-dev-code.txt)
+- [100STYLE motion data and adapted gait tables](tools/animation/r55_gait/NOTICE.txt) are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Game development tools license](third_party/licenses/game-dev/LICENSE-everything-game-dev-code.txt)
 
 The NovaCore Engine is a separate repository governed by its own license and notices. The game rights notice does not change those terms.
 

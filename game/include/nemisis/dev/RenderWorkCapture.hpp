@@ -2,8 +2,10 @@
 
 #include "novacore/render/Renderer.hpp"
 
+#include <chrono>
 #include <cstdint>
 #include <ostream>
+#include <sstream>
 #include <vector>
 
 namespace nemisis::dev {
@@ -12,6 +14,10 @@ namespace nemisis::dev {
 // completed submission ID, while the draw counters describe the current ID.
 class RenderWorkCapture final {
 public:
+    // Keep diagnostics from external Vulkan capture layers out of the middle
+    // of a match record, and avoid console I/O during the timed camera turn.
+    std::ostream& matchTrace() { return matchTrace_; }
+
     void append(const novacore::render::RenderBackendFrameStats& stats, const novacore::render::RenderFrameInfo& frame) {
         samples_.push_back({stats.submittedFrames, stats.gpuTimings, stats.worldMeshVisibility,
             stats.lastDirectionalShadowCasterDrawCount, stats.lastDirectionalShadowDynamicCasterDrawCount,
@@ -22,7 +28,47 @@ public:
 #endif
     }
 
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    void appendRoute(const novacore::render::RenderBackendFrameStats& stats,
+                     const novacore::render::RenderCamera3D& camera) {
+        const auto now = Clock::now();
+        if (route_.empty()) route_.reserve(2400);
+        const double ms = route_.empty() ? 0.0 : std::chrono::duration<double, std::milli>(now - last_).count();
+        last_ = now;
+        route_.push_back({ms, stats, camera});
+    }
+#endif
+
     void write(std::ostream& output) const {
+        output << matchTrace_.view();
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+        // CPU counters are current. GPU queries retire later, keyed by their own submission.
+        for (const auto& entry : route_) {
+            const auto& s = entry.stats;
+            const auto& cpu = s.cpuTimings;
+            const auto& g = s.gpuTimings;
+            const auto& cam = entry.camera;
+            const auto precision = output.precision(9);
+            output << "route_camera," << s.submittedFrames << ',' << cam.position.x << ',' << cam.position.y
+                   << ',' << cam.position.z << ',' << cam.yawDegrees << ',' << cam.pitchDegrees
+                   << ',' << cam.rollDegrees << ',' << cam.verticalFovDegrees << '\n';
+            output.precision(precision);
+            output << "route_frame," << s.submittedFrames << ',' << entry.ms << ',' << cpu.prepareMs
+                   << ',' << cpu.recordMs << ',' << cpu.fenceWaitMs << ',' << cpu.presentMs
+                   << ',' << s.lastGpuDrivenMeshDrawCount << ',' << s.lastGpuDrivenShadowMeshDrawCount
+                   << ',' << s.worldMeshVisibility.hiZOccluders << ',' << s.worldMeshVisibility.hiZCoveredTiles
+                   << ',' << s.residentMaterialImageBytes << ',' << s.materialUploads.pending
+                   << ',' << s.rayQueriesRequested << ',' << s.rayQueriesEnabled << ',' << s.rayContactMode
+                   << ',' << s.rayContactInstances << ',' << s.raySceneBytes << ',' << s.rayContactImageBytes
+                   << ',' << s.worldRenderWidth << ',' << s.worldRenderHeight << '\n';
+            if (g.submittedFrame)
+                output << "route_pass," << g.submittedFrame << ',' << g.shadowMs << ',' << g.worldMs
+                       << ',' << g.opaqueMs << ',' << g.reflectionMs << ',' << g.occlusionMs << ',' << g.historyMs
+                       << ',' << g.postMs << ',' << g.rayTimingValid << ',' << g.rayBlasMs << ',' << g.rayTlasMs
+                       << ',' << g.rayTraceMs << ',' << g.rayFilterMs << ',' << g.localMistActive
+                       << ',' << g.skinningMs << ',' << g.uiMs << '\n';
+        }
+#endif
         for (const auto& sample : samples_) {
             const auto& work = sample.visibility;
             output << "render_work," << sample.submitted << ',' << work.residentInstances << ','
@@ -44,6 +90,7 @@ public:
     }
 
 private:
+    std::ostringstream matchTrace_;
     struct Sample {
         std::uint64_t submitted;
         novacore::render::RenderGpuTimings gpu;
@@ -60,6 +107,16 @@ private:
 #endif
     };
     std::vector<Sample> samples_;
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point last_{};
+    struct RouteSample {
+        double ms;
+        novacore::render::RenderBackendFrameStats stats;
+        novacore::render::RenderCamera3D camera;
+    };
+    std::vector<RouteSample> route_;
+#endif
 };
 
 } // namespace nemisis::dev

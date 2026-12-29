@@ -1,0 +1,16 @@
+The 100STYLE Dataset - Ian Mason
+Ian Mason, Sebastian Starke and Taku Komura
+https://www.ianxmason.com/100style/
+https://zenodo.org/records/8127870
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Nemisis derives the in-place walk table in RecordedGait.hpp from Neutral_FW.bvh.
+DirectionalGaits.hpp uses Neutral_FR.bvh, Neutral_BW.bvh, Neutral_BR.bvh,
+Neutral_SW.bvh and Neutral_SR.bvh from the same dataset. Both lateral
+directions use independently recorded strides.
+Changes include forward kinematics, extraction of one stride, contact estimation,
+removal of travel, angle projection or 3D knee flexion, phase alignment
+and resampling.
+The motion data and adapted values remain available under CC BY 4.0.
+No endorsement by the authors is implied.

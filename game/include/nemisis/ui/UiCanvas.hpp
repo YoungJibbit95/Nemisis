@@ -152,6 +152,11 @@ struct MatchHudState final {
     std::string weaponId;
     std::string weaponName;
     std::string movement;
+    bool rematch = false, rematchReady = false;
+    unsigned participants = 0, consents = 0, bots = 0;
+    std::string seriesRound, nextMatch;
+    unsigned replayVotes = 0, nextVotes = 0, nextCapacity = 0;
+    bool nextReady = false;
 };
 
 void drawMatchHud(UiCanvas& canvas, const MatchHudState& state, float textMagnification = 1.0F);

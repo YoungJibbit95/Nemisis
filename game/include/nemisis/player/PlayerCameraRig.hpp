@@ -8,6 +8,8 @@
 #include "novacore/math/Types.hpp"
 
 namespace nemisis::dev { struct GreyboxCollisionResult; }
+namespace novacore::physics { class PhysicsWorld; }
+namespace novacore::render { struct RenderCamera3D; }
 
 namespace nemisis::player {
 
@@ -107,6 +109,53 @@ void resetCameraRig(CameraRigState& state);
 [[nodiscard]] novacore::math::Vec3 confirmedCameraTravel(const dev::GreyboxCollisionResult& collision,
     novacore::math::Vec3 previousFeet, const movement::PlayerMovementState& movement, float previousCrouchFraction);
 [[nodiscard]] novacore::math::Vec3 cameraTravelRenderOffset(novacore::math::Vec3 travel, double tickAlpha);
+
+// Local presentation only. A fixed tick always supplies a rig eye. Only
+// the last tick of a render frame can also supply the animated socket.
+class CameraTravel final {
+public:
+    void beginTick();
+    void confirm(const dev::GreyboxCollisionResult& sweep, novacore::math::Vec3 previousFeet,
+                 const movement::PlayerMovementState& movement, bool predicted = false);
+    // Sample the lens at simulation rate. The returned rig still drives the
+    // original weapon and animation poses, independent of user comfort.
+    [[nodiscard]] CameraRigFrame updateRig(CameraRigState& state, const CameraRigInput& input,
+        bool reducedMotion, const CameraRigTuning& tuning = {});
+    [[nodiscard]] novacore::math::Vec3 renderOffset(const novacore::physics::PhysicsWorld& world,
+        novacore::math::Vec3 feet, novacore::math::Vec3 eye, double alpha);
+    void applyLens(novacore::render::RenderCamera3D& camera, PlayerViewComponent authored, double alpha) const;
+
+private:
+    struct Lens {
+        float pitch = 0.F;
+        float roll = 0.F;
+        float fov = 74.F;
+    };
+    Lens previousLens_{}, lens_{};
+    novacore::math::Vec3 eyeOffset_{};
+    enum class WallPhase { Free, Approaching, Supported, Released };
+    WallPhase wallPhase_ = WallPhase::Free;
+    novacore::math::Vec3 supportNormal_{};
+    float bankRate_ = 0.F;
+    bool banking_ = false;
+    float previousEyeHeight_ = 0.F;
+    float slideFloor_ = 0.F;
+    float slideRiseLimit_ = 0.F;
+    bool leavingSlide_ = false;
+    bool slideAim_ = false;
+    float slideBrake_ = 0.F;
+    bool reduced_ = false;
+    [[nodiscard]] novacore::math::Vec3 stanceEye(novacore::math::Vec3 eye);
+    enum class Phase { Cut, Recording, Confirmed, Rigged, Presented };
+    Phase phase_ = Phase::Cut;
+    novacore::math::Vec3 rigEye_{}, socketOffset_{};
+    float rigYaw_ = 0.F;
+    float socketYaw_ = 0.F;
+    novacore::math::Vec3 feet_{}, from_{}, to_{}, correction_{};
+    float height_ = 0.F;
+    bool connect_ = false;
+    bool mantling_ = false;
+};
 
 [[nodiscard]] CameraRigFrame updateCameraRig(
     CameraRigState& state,

@@ -199,20 +199,20 @@ Acceptance:
 - Dev telemetry includes command packet and ack counters.
 - CMake declares `nemisis_command_messages_tests` and `nemisis_loopback_command_bridge_tests`.
 
-## Step 13 - Asset Production Handoff
+## Step 13 - Asset Production
 
 Implement:
 
 - Add a game-side asset production plan for original Blender-to-glTF content.
 - Define coordinate, scale, naming, socket, collision, material, LOD, metadata, and export rules.
-- Add first Blender-agent briefs for target dummy, AR, movement arena kit, first-person arms, and third-person player proxy.
+- Add first Blender asset specifications for target dummy, AR, movement arena kit, first-person arms, and third-person player proxy.
 - Add source/export asset directory documentation.
 - Add the first Blender-only generator script for dev primitive source/export files.
 
 Acceptance:
 
-- `docs/16_ASSET_PRODUCTION_PLAN.md` exists and can be handed to an asset agent.
-- `assets/briefs/BLENDER_AGENT_BRIEFS.md` contains concrete first asset tasks.
+- `docs/16_ASSET_PRODUCTION_PLAN.md` describes asset production.
+- `assets/briefs/BLENDER_ASSET_SPECS.md` contains concrete first asset tasks.
 - Asset README files point to the current production plan.
 - `tools/blender/make_dev_primitives.py` is ready to run when Blender is installed.
 - No unclear-license binary assets are added.
@@ -228,7 +228,7 @@ Implement:
 - Add a Visual Studio 2022 no-deps CMake preset for IDE bootstrapping.
 - Copy runtime config/asset folders beside `nemisis_game` after build.
 - Add `nemisis_game --smoke-test` as a short runtime launch mode.
-- Add Blender/Codex agent instructions, job template, and helper runner script.
+- Add a Blender job template and helper runner script.
 - Add an IDE/toolchain/Blender CLI runbook.
 
 Acceptance:
@@ -488,10 +488,3 @@ Acceptance:
 - `nemisis_game --sdl-debug-smoke-test` still reaches the explicit legacy SDL path for UI/debug testing.
 - CTest passes with 21 Nemisis tests.
 - NovaCore standalone smoke tests still pass.
-
-
-
-
-
-
-

@@ -1,7 +1,9 @@
 #include "nemisis/GameApp.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
+#include "nemisis/dev/AureliaRoute.hpp"
 #include "nemisis/ui/ShowcaseViewports.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
+#include "nemisis/world/CheckedPlaytest.hpp"
 
 #include "novacore/core/Application.hpp"
 
@@ -34,9 +36,16 @@ int main(int argc, char** argv) {
     for (int i=1; i<argc; ++i) {
         if (std::string_view(argv[i]) != "--map") continue;
         const bool check = argc == 4 && std::string_view(argv[3]) == "--check-map";
-        const bool smoke = argc == 4 && std::string_view(argv[3]) == "--vulkan-smoke";
-        if (i != 1 || (argc != 3 && !check && !smoke) || std::string_view(argv[2]).empty()) {
-            std::cerr << "Usage: nemisis_game --map FILE [--check-map | --vulkan-smoke]\n"; return 2;
+        const bool studio = argc == 4 && std::string_view(argv[3]) == novacore::editor::project_playtest::option;
+        const bool quality = argc >= 4 && std::string_view(argv[3]) == "--quality-preview";
+        const std::string_view mode = argc == 4 ? std::string_view(argv[3]) : std::string_view{};
+        const bool route = mode == "--aurelia-route" || mode == "--aurelia-route=cinematic" ||
+                           mode == "--aurelia-route=competitive";
+        const bool competitive = mode == "--competitive";
+        const int baseArgs = (quality || route || competitive) ? 4 : 3;
+        const bool smoke = argc == baseArgs + 1 && std::string_view(argv[baseArgs]) == "--vulkan-smoke";
+        if (i != 1 || (argc != baseArgs && !check && !smoke && !studio) || std::string_view(argv[2]).empty()) {
+            std::cerr << "Usage: nemisis_game --map FILE [--check-map | [--quality-preview] [--vulkan-smoke] | --competitive | --aurelia-route[=cinematic|competitive]]\n"; return 2;
         }
         try {
             const bool prototypeLayout = std::filesystem::path(argv[2]).extension() == ".map";
@@ -49,7 +58,7 @@ int main(int argc, char** argv) {
                     if (auto error = nemisis::world::loadStudioMeshInstances(world.studioObjects, catalog, world.authoredMeshes))
                         throw std::runtime_error(*error);
                     std::cout << "Nysa-3 prototype validated: boxes=" << world.primitives.size() << " models=" << world.models.size()
-                        << " props=" << world.propPositions.size() << " lights=" << world.lights.size() << " studio_objects=" << world.studioObjects.objects.size() << '\n';
+                        << " props=" << world.propPositions.size() << " lights=" << world.lights.size() << " studio_objects=" << world.studioObjects.objects.size() << " studio_mesh_colliders=" << world.studioColliders.size() << '\n';
                     return 0;
                 }
                 nemisis::dev::GreyboxWorld world;
@@ -61,7 +70,21 @@ int main(int argc, char** argv) {
                     << " mesh_assets=" << world.authoredMeshes.assets.size() << '\n';
                 return 0;
             }
+            std::optional<nemisis::world::CheckedPlaytest> prepared;
+            if (studio) prepared.emplace(nemisis::world::checkStudioPlaytest(argv[2],std::cin,std::cerr));
             nemisis::game::GameAppOptions options{};
+            options.qualityPreview = quality;
+            if (route || competitive) {
+                if (prototypeLayout) throw std::runtime_error("Aurelia route requires an authored world");
+                options.aureliaRoute = route;
+                options.matchVideo = nemisis::settings::matchVideo(
+                    mode == "--aurelia-route" ? "high-native" :
+                    mode == "--aurelia-route=cinematic" ? "cinematic" : "competitive");
+            }
+            if (quality || route || competitive) {
+                options.profileWidth = 1920;
+                options.profileHeight = 1080;
+            }
             if (prototypeLayout) {
                 options.prototypeLayout = argv[2];
                 options.prototype = &nemisis::dev::nysaPrototype();
@@ -83,7 +106,11 @@ int main(int argc, char** argv) {
             // the Windows executable's default thread stack in every profile.
             for (;;) {
                 auto game=std::make_unique<nemisis::game::GameApp>(options);
-                novacore::core::Application app({"nemisis_authored_map",60.0,smoke?120U:0U});
+                if (prepared) {
+                    game->adoptCheckedPlaytest(std::move(*prepared));
+                    prepared.reset();
+                }
+                novacore::core::Application app({"nemisis_authored_map",60.0,route ? nemisis::dev::kAureliaRouteFrames : (smoke ? 120U : 0U)});
                 app.run(*game);
                 if (smoke || !game->restartSavedMap()) break;
                 // Destroy window, colliders, streaming state and GPU resources
@@ -106,8 +133,14 @@ int main(int argc, char** argv) {
     bool smokeTest = false;
     bool stationaryReference = false;
     std::optional<std::uint32_t> surveyCaptureFrame;
+    for (int i = 1; i < argc; ++i) {
+        if (std::string_view(argv[i]) == "--quality-preview") {
+            std::cerr << "--quality-preview requires an isolated --map FILE invocation\n";
+            return 2;
+        }
+    }
     if (const auto result = nemisis::net::runMatchCommandLine(argc, argv, false,
-            gameOptions.matchHost, gameOptions.localMatchPort)) return *result;
+            gameOptions.matchHost, gameOptions.localMatchPort, &gameOptions.joinRound)) return *result;
     if (gameOptions.localMatchPort) {
         gameOptions.fullGame = true;
         gameOptions.startInFacility = true;
@@ -187,6 +220,9 @@ int main(int argc, char** argv) {
             }
             gameOptions.uiPreviewWidth = preset->width;
             gameOptions.uiPreviewHeight = preset->height;
+        } else if (argument == "--aurelia-match-run") {
+            gameOptions.aureliaDuelCheck = true;
+            gameOptions.matchCombatCheck = true;
         } else if (argument == "--match-combat-check") {
             gameOptions.matchCombatCheck = true;
         } else if (argument == "--match-respawn-check") {
@@ -199,7 +235,7 @@ int main(int argc, char** argv) {
         } else if (argument.starts_with("--profile-match-video=")) {
             const auto value = argument.substr(std::string_view("--profile-match-video=").size());
             if (gameOptions.matchVideo || !(gameOptions.matchVideo = nemisis::settings::matchVideo(value))) {
-                std::cerr << "Expected one video preset: default, performance, high, high-native or ultra\n";
+                std::cerr << "Expected one video preset: default, economy, performance, high, high-native, competitive, ultra or cinematic\n";
                 return 2;
             }
         } else if (argument == "--profile-match-combat") {
@@ -378,6 +414,11 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (gameOptions.aureliaDuelCheck &&
+        (gameOptions.matchRespawnCheck || gameOptions.joinRound || gameOptions.a1MatchPresentation)) {
+        std::cerr << "The M4 duel cannot use a respawn check, --join-round or an A1 presentation\n";
+        return 2;
+    }
     if (gameOptions.matchCombatCheck) {
         if (!gameOptions.localMatchPort || !gameOptions.preferVulkanRenderer || gameOptions.profileMatch ||
             gameOptions.profileRange || gameOptions.facilityProfileTicks || gameOptions.prototypeReferenceRun ||

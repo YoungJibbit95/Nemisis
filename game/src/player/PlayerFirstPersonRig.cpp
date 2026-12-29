@@ -1,5 +1,6 @@
 #include "nemisis/player/PlayerFirstPersonRig.hpp"
 #include "locomotion/CarryMotion.hpp"
+#include "locomotion/CombatCarry.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -117,12 +118,6 @@ struct ViewBasis final {
     const ViewBasis& basis,
     novacore::math::Vec3 local) {
     return (basis.right * local.x) + (basis.up * local.y) + (basis.forward * local.z);
-}
-
-[[nodiscard]] float normalizedReloadArc(const weapons::WeaponRuntimeState& weapon, float animationReloadAlpha) {
-    const float progress = weapon.reloading ? clamp01(weapon.reloadProgress) : 0.0F;
-    const float proceduralArc = weapon.reloading ? std::sin(progress * kPi) : 0.0F;
-    return std::max(proceduralArc, std::sin(clamp01(animationReloadAlpha) * kPi) * clamp01(animationReloadAlpha));
 }
 
 [[nodiscard]] bool isSidearm(weapons::WeaponClass weaponClass) {
@@ -502,8 +497,8 @@ FirstPersonRigFrame evaluateFirstPersonRig(const FirstPersonRigInput& input) {
     FirstPersonRigFrame frame{};
     const auto& animation = input.animation;
     const float ads = std::max(clamp01(input.adsAlpha), clamp01(input.weapon.adsAlpha));
-    const float reloadProgress = input.weapon.reloading ? clamp01(input.weapon.reloadProgress) : 0.0F;
-    frame.reloadArc = std::max(normalizedReloadArc(input.weapon, animation.reloadAlpha), reloadProgress * animation.reloadAlpha);
+    frame.reloadArc = normalizedReloadArc(input.weapon, animation.reloadActionTime, animation.reloadAlpha,
+                                         animation.simulationTick != 0);
     frame.lookDownBodyAlpha = bodyLookDownAlpha(input.view.pitchDegrees);
     frame.wallRunRollDegrees = input.hasWallRunContact ? input.cameraRollDegrees : 0.0F;
 

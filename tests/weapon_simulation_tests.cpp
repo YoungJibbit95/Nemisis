@@ -1,4 +1,5 @@
 #include "nemisis/weapons/WeaponSimulation.hpp"
+#include "../game/src/player/locomotion/CombatCarry.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -215,6 +216,61 @@ void testPartialAdsUsesTraceSpread() {
            "movement feedback shares the trace cap");
 }
 
+void testExchangeMeetsRealShotWindow() {
+    using namespace nemisis;
+    for (const bool rifle : {true, false}) {
+        auto definition = testWeapon();
+        definition.id = rifle ? "ar_01" : "sidearm_01";
+        definition.weaponClass = rifle ? weapons::WeaponClass::AssaultRifle : weapons::WeaponClass::Sidearm;
+        definition.magazineSize = rifle ? 30 : 15;
+        definition.fireRateRpm = rifle ? 720 : 420;
+        definition.reloadTimeSeconds = rifle ? 1.90F : 1.35F;
+        definition.adsTimeSeconds = rifle ? .18F : .12F;
+        weapons::WeaponRuntimeState state{};
+        state.weaponId = definition.id;
+        state.ammoInMagazine = 1;
+        state.shotIndex = 5;
+        weapons::FireRequest input{};
+        input.fixedDeltaSeconds = 1.F / 60.F;
+        input.triggerHeld = true;
+        input.reloadPressed = true;
+        input.adsHeld = true;
+        float exchange = 0.F;
+        bool seated = false, finished = false;
+        for (int tick = 0; tick < 140; ++tick) {
+            const auto result = weapons::simulateWeaponTick(definition, state, input);
+            const float previous = exchange;
+            exchange = player::advanceReloadExchange(exchange, state, result.fired, input.fixedDeltaSeconds);
+            input.reloadPressed = false;
+            expect(result.startedReload == (tick == 0), "only one reload start under trigger pressure");
+            if (result.completedReload) {
+                expect(seated && result.fired && state.shotIndex == 6 &&
+                       state.ammoInMagazine + 1 == definition.magazineSize && state.adsAlpha == 0.F,
+                       "reload completion fires exactly one round on the original tick");
+                expect(previous < .065F && exchange == 0.F && state.reloadProgress == 1.F,
+                       "shoulder settles before the first legal shot");
+                const auto blocked = weapons::simulateWeaponTick(definition, state, input);
+                expect(!blocked.fired && state.shotIndex == 6 && state.adsAlpha > 0.F &&
+                       state.ammoInMagazine + 1 == definition.magazineSize &&
+                       player::advanceReloadExchange(exchange, state, false, input.fixedDeltaSeconds) == 0.F,
+                       "cooldown and ADS resume without reopening the exchange");
+                finished = true;
+                break;
+            }
+            expect(state.reloading && !result.fired && state.ammoInMagazine == 1 && state.shotIndex == 5,
+                   "visual recovery cannot refill ammunition or release a blocked shot");
+            if (state.reloadProgress > .4F && state.reloadProgress <= .79F)
+                expect(exchange == 1.F, "shoulder holds the complete extraction and insertion");
+            if (state.reloadProgress > .79F) {
+                seated = true;
+                expect(exchange < previous && previous - exchange < .065F,
+                       "both loadouts return monotonically under the actual magazine clock");
+            }
+        }
+        expect(finished, "prototype reload must end within the replay");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -226,6 +282,7 @@ int main() {
     testAdsBlendAndRecoilRecovery();
     testMovementSpreadTelemetry();
     testPartialAdsUsesTraceSpread();
+    testExchangeMeetsRealShotWindow();
 
     if (failures > 0) {
         std::cerr << failures << " weapon simulation test(s) failed\n";

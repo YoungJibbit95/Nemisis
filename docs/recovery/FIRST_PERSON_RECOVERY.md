@@ -634,7 +634,7 @@ Do not remove legacy paths or make this developer slice the default yet.
 
 Next executable step: review the explicit Ready Vulkan build, refine the authored
 finger/stock/shoulder pose, then author and separately validate directional
-lower-body clips and ADS. Keep further work in bounded PRs; no automatic merges.
+lower-body clips and ADS.
 Final local Ready evidence (GCC13.2 Release, exact public NovaCore package at the
 pin above): complete build and 45/45 CPU CTest cases pass in 83.19 s. The Ready
 end-to-end test covers 288 fixed ticks across complete Idle/Walk/Run/stop cycles,
@@ -651,7 +651,7 @@ f6fe115bb008e447ac52fcd9fc40728a8a631062f928e9d54570e0365933ec2b.
 No GPU test or in-game visual acceptance is inferred from these CPU results.
 Published Ready follow-up: https://github.com/YoungJibbit95/Nemisis/pull/23,
 implementation b06ec18, canonical source-newline fix
-12de58466f2c883caae36f1f35a0eda16b009ba4; base is draft #22. No automatic merges.
+12de58466f2c883caae36f1f35a0eda16b009ba4; base is draft #22.
 
 Subsequent GUI evidence supersedes the earlier pre-GUI status above. The user
 explicitly renewed Phase 3 Ready/Look-down/movement GUI authorization. The

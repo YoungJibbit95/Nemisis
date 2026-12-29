@@ -16,6 +16,20 @@ MANIFEST = "configs/assets/nemisis_assets.json"
 
 
 class DevelopmentLaunch(unittest.TestCase):
+    def test_bridge_and_duel_entrypoints(self):
+        for workspace in ("World_Studio", "Content_Browser"):
+            file = ROOT / ".idea/runConfigurations" / f"NovaCore_Aurelia_{workspace}.xml"
+            config = ElementTree.parse(file).find("configuration")
+            self.assertIn("Aurelia Reference", config.get("name", ""))
+            self.assertIn("--map configs/maps/aurelia-reference.world.json", config.get("PROGRAM_PARAMS", ""))
+        studio = (ROOT / "Launch/Aurelia - Bridge Studio.cmd").read_text()
+        self.assertIn("--map configs/maps/aurelia-reference.world.json", studio)
+        self.assertIn("--studio-view -97 1.90 -29 -157 -9 74", studio)
+        self.assertNotIn("--studio-layout", studio)
+        duel = (ROOT / "Launch/Aurelia - Duel.cmd").read_text()
+        for option in ("--both", "--cpu", "--play", "aurelia_duel.py"):
+            self.assertIn(option, duel)
+
     def config(self, name, target, binary, *, singleton=None):
         file = ROOT / ".idea/runConfigurations" / (name + ".xml")
         config = ElementTree.parse(file).find("configuration")
@@ -37,8 +51,8 @@ class DevelopmentLaunch(unittest.TestCase):
                                   "--map", scene, "--asset-manifest", MANIFEST,
                                   "--studio-layout", f"build/{PRESET}/NovaCore_Aurelia_Relief_Studio.ini"])
 
-    def test_aurelia_study_uses_authored_world(self):
-        scene = "configs/maps/aurelia-study.world.json"
+    def test_aurelia_reference_uses_authored_world(self):
+        scene = "configs/maps/aurelia-reference.world.json"
         self.assertTrue((ROOT / scene).is_file())
         play = self.config("Nemisis_Aurelia_Playtest", "nemisis_latest_dev", "nemisis_game")
         self.assertEqual(play, ["--map", scene])
@@ -73,7 +87,7 @@ class DevelopmentLaunch(unittest.TestCase):
                     self.assertEqual(args, ["--game"])
                 if label == "Aurelia - Content Browser":
                     self.assertEqual(args[args.index("--workspace") + 1], "content")
-                    self.assertEqual(args[args.index("--map") + 1], "configs/maps/aurelia-study.world.json")
+                    self.assertEqual(args[args.index("--map") + 1], "configs/maps/aurelia-reference.world.json")
                     self.assertEqual(args[args.index("--asset-manifest") + 1], MANIFEST)
                     self.assertEqual(args[args.index("--game") + 1], f"build/{PRESET}/nemisis_game.exe")
                     self.assertTrue(args[args.index("--studio-layout") + 1].endswith(name + ".ini"))
@@ -144,6 +158,20 @@ class DevelopmentLaunch(unittest.TestCase):
         self.assertIn('set "mode=--practice"', script)
         self.assertIn('set "mode=--practice-check"', script)
         self.assertIn(r'"build\playtest-vulkan\nemisis_desktop.exe" %mode%', script)
+
+    def test_aurelia_squads(self):
+        args = self.config("Nemisis_Aurelia_Squads", "nemisis_desktop", "nemisis_desktop")
+        self.assertEqual(args, ["--practice-6v6"])
+        script = (ROOT / "Launch/Aurelia - 6v6.cmd").read_text(encoding="utf-8")
+        self.assertIn('set "mode=--practice-6v6"', script)
+        self.assertIn('set "mode=--practice-6v6-check"', script)
+
+    def test_aurelia_quality_preview(self):
+        args = self.config("Nemisis_Aurelia_Quality_Preview", "nemisis_latest_dev", "nemisis_game")
+        self.assertEqual(args, ["--map", "configs/maps/aurelia-reference.world.json", "--quality-preview"])
+        script = (ROOT / "Launch/Aurelia - Quality Preview.cmd").read_text(encoding="utf-8")
+        self.assertIn('"%app%" ' + " ".join(args) + " %probe%", script)
+        self.assertIn('if /i "%~1"=="-Probe" set "probe=--vulkan-smoke"', script)
 
     def test_nysa_local_duel(self):
         server = self.config("Nemisis_Nysa_3_Duel_Server", "nemisis_server_dev",

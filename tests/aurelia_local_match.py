@@ -7,6 +7,9 @@ import sys
 import tempfile
 import time
 
+from match_consensus import play, validate
+from aurelia_crossing import check_crossing
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,7 +22,8 @@ def await_lobby(directory, child):
                 row = path.read_text().split()
             except OSError:
                 continue
-            if len(row) == 12 and row[:2] == ["NEM1", path.stem] and row[10] == "waiting":
+            if len(row) == 13 and row[:2] == ["NEM2", path.stem] and row[10] == "waiting":
+                assert 0 < int(row[-1]) < 2**64
                 return path, row
         time.sleep(0.06)
     raise RuntimeError("The Aurelia host did not publish a waiting lobby.")
@@ -50,8 +54,13 @@ def main():
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, LOCALAPPDATA=home, HOME=home)
         directory = Path(home) / "Nemisis/LocalServers"
-        for mode, team, bots in (("duel", 1, 1), ("tdm", 2, 3)):
+        for mode, team, bots in (("duel", 1, 1), ("tdm", 2, 3), ("tdm", 6, 11)):
             play_round(server, env, directory, mode, team, bots)
+        # Exercise every seat over the network as well as local bot fill.
+        for mode, team in (("duel", 1), ("tdm", 2)):
+            rules = ("aurelia", mode, team, 100, 10)
+            validate(play(server, server, rules, cwd=ROOT, timeout=60, env=env, cold_start=team == 1), rules)
+        check_crossing(server, env)
 
 
 if __name__ == "__main__":

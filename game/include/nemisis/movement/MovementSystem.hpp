@@ -79,6 +79,9 @@ struct MantleCandidate final {
     bool available = false;
     novacore::math::Vec3 targetPosition{};
     novacore::math::Vec3 normal{};
+    // The hand contact can be above the destination on a running vault.
+    std::optional<novacore::math::Vec3> obstaclePoint{};
+    float approachSpeed = 0.F;
 };
 
 class MovementSystem final {

@@ -1,6 +1,7 @@
 #pragma once
-#include "nemisis/net/MatchDeployment.hpp"
 #include "nemisis/dev/DevConsole.hpp"
+#include "nemisis/net/MatchDeployment.hpp"
+#include "nemisis/net/AureliaDuel.hpp"
 
 #include "nemisis/assets/DevAssetBindings.hpp"
 #include "nemisis/assets/GameAssetCatalog.hpp"
@@ -27,6 +28,7 @@
 #include "nemisis/player/PlayerProfile.hpp"
 #include "nemisis/player/PlayerSkeletalAnimator.hpp"
 #include "nemisis/render/RenderTuning.hpp"
+#include "nemisis/render/GrassMotion.hpp"
 #include "nemisis/settings/ConfigHotReload.hpp"
 #include "nemisis/settings/GameSettings.hpp"
 #include "nemisis/settings/MatchVideo.hpp"
@@ -64,12 +66,14 @@
 #include <unordered_map>
 #include <vector>
 
+namespace nemisis::world { struct CheckedPlaytest; }
 namespace nemisis::game {
 
 inline constexpr std::uint64_t kRangeProfileWarmupFrames = 12;
 
 struct GameAppOptions final {
     std::uint16_t localMatchPort = 0;
+    std::uint64_t joinRound = 0;
     std::string matchHost = "127.0.0.1";
     bool fullGame = false;
     bool startInFacility = false;
@@ -78,6 +82,7 @@ struct GameAppOptions final {
     bool prototypeLayoutSmoke = false;
     bool prototypeNight = false;
     bool prototypeReferenceRun = false;
+    bool aureliaRoute = false;
     bool prototypeCameraSurvey = false;
     bool prototypeColonySurvey = false;
     bool profileRange = false;
@@ -86,6 +91,7 @@ struct GameAppOptions final {
     bool forceCpuSkinning = false;
     bool profileMatchCombat = false;
     bool matchCombatCheck = false;
+    bool aureliaDuelCheck = false;
     bool matchRespawnCheck = false;
     bool profileNoFrustum = false;
     bool profileNoRanges = false;
@@ -109,9 +115,9 @@ struct GameAppOptions final {
     [[nodiscard]] bool usesA1FieldKit() const {
         return ((a1HandlingCheck || traversalCheck) && !projectFPSPreview) || a1MatchPresentation;
     }
-    [[nodiscard]] bool cameraSurvey() const { return prototypeCameraSurvey || a1ShowcaseSurvey; }
+    [[nodiscard]] bool cameraSurvey() const { return aureliaRoute || prototypeCameraSurvey || a1ShowcaseSurvey; }
     [[nodiscard]] bool a1ArmsCheck() const { return traversalCheck || a1LandingCheck || a1HandlingCheck; }
-    [[nodiscard]] bool scriptedReference() const { return prototypeReferenceRun || a1ArmsCheck() || a1ShowcaseSurvey; }
+    [[nodiscard]] bool scriptedReference() const { return aureliaRoute || prototypeReferenceRun || a1ArmsCheck() || a1ShowcaseSurvey; }
     bool uiShowcase = false;
     int uiPreviewWidth = 1280;
     int uiPreviewHeight = 720;
@@ -124,11 +130,13 @@ struct GameAppOptions final {
     bool materialTextures = false;
     std::filesystem::path authoredMap;
     bool authoredVulkanSmoke = false;
+    bool qualityPreview = false;
 };
 
 class GameApp final : public novacore::core::IApplicationDelegate {
 public:
     explicit GameApp(GameAppOptions options = {});
+    void adoptCheckedPlaytest(world::CheckedPlaytest&& prepared);
     ~GameApp() override;
 
     void onStartup() override;
@@ -156,7 +164,7 @@ private:
     [[nodiscard]] player::SkinningOutput skinningOutput() const;
     [[nodiscard]] bool submitActorMesh(player::PlayerSkeletalAnimator& animator, player::PlayerMeshPart part,
                                        novacore::render::MeshResourceHandle handle, bool local);
-    void loadAssetCatalog();
+    void loadAssetCatalog(bool prepared=false);
     void applyConfig(std::string_view name);
     void applyLoadedConfigs();
     void loadUserSettings();
@@ -202,6 +210,8 @@ private:
         std::unique_ptr<player::PlayerSkeletalAnimator> animator;
         novacore::render::MeshResourceHandle mesh{};
         std::optional<dev::FirstPersonPresentation> presentation;
+        std::optional<novacore::animation::Mat4> operatorHand;
+        bool clipCorrection = true;
         player::CharacterAnimationState animation{};
         net::RemotePoseCadence cadence;
         float elapsed = 0.0F;
@@ -216,6 +226,9 @@ private:
         bool firePose = false;
         bool resourcesPrepared = false;
     };
+    novacore::animation::GripProfile operatorGrip_, neutralOperatorGrip_;
+    std::optional<novacore::animation::Mat4> operatorWeaponMarker_;
+    bool customOperatorGrip_ = false;
     std::array<RemoteMatchVisual, net::maxMatchPlayers> remoteMatchVisuals_{};
     net::RemoteMatchPlayback remotePlayback_;
     double remotePoseSeconds_ = 0;
@@ -232,6 +245,7 @@ private:
         std::string map;
         bool ended = false;
     } matchCombat_;
+    net::AureliaDuel aureliaDuel_;
     std::optional<weapons::WeaponLoadout> preDuelLoadout_;
     std::chrono::steady_clock::time_point lastProfileFrameEnd_{};
     std::uint64_t lastProfileTick_ = 0;
@@ -334,6 +348,11 @@ private:
     novacore::physics::PhysicsWorld staticCollision_;
     std::unique_ptr<dev::DevRangeRigidBodies> physicsProps_;
     dev::DevRangeRenderSceneBuilder devRangeRenderer_;
+    dev::PreparedWorldDraws preparedWorld_;
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+    render::GrassMotion grassMotion_;
+#endif
+    std::vector<novacore::render::RenderMesh3D> authoredDrawScratch_;
     bool playableResourcesLoaded_ = false;
     bool rangeResourcesLoaded_ = false;
     dev::DevRangeRenderSceneStats latestDevRangeRenderStats_;
@@ -357,6 +376,9 @@ private:
     settings::GameSettings settings_;
     movement::MovementSystem movement_;
     render::DevRenderTuning renderTuning_;
+#if defined(NOVACORE_RENDER_HAS_ADAPTIVE_HDR)
+    render::WorldHdr worldHdr_;
+#endif
     net::LoopbackCommandBridge loopbackBridge_;
     net::PlayerPredictionHistory predictionHistory_;
     net::PlayerSnapshotInterpolator localSnapshotInterpolator_;
@@ -378,7 +400,7 @@ private:
     std::uint64_t projectFPSRenderFrames_ = 0;
     bool projectFPSArmsSubmitted_ = false;
     player::CameraRigState cameraRig_;
-    novacore::math::Vec3 confirmedCameraTravel_{};
+    player::CameraTravel cameraTravel_{};
     std::optional<player::SupportWall> supportWall_;
     unsigned traversalWitnesses_ = 0;
     player::AccountStats accountStats_ = player::prototypeAccountStats();

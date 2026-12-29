@@ -79,7 +79,8 @@ constexpr std::array<unsigned,9> kSettingGroups{0,0,1,0,1,1,2,2,1};
 enum class GraphicsSetting {
     Shadows, ShadowResolution, AntiAliasing, ImageBudget, Bloom, Anisotropy,
     FrustumCulling, MeshRangeCulling, SkyReflections, TrainingFog, TrainingAtmosphere,
-    WorldQuality, Gtao, Temporal, ScreenReflections, IndirectLight, ReduceMotion, Preset, HdrScale, ShadowDistance,
+    WorldQuality, Gtao, ScreenReflections, IndirectLight, ReduceMotion, PipelinedUploads, Preset, HdrScale, ShadowDistance,
+    FogLighting, Detail, SunContact, RayContact, ShadowCascades, LocalIrradiance,
 };
 
 struct GraphicsEntry final {
@@ -93,13 +94,13 @@ constexpr std::array kGraphicsEntries{
     GraphicsEntry{GraphicsSetting::Shadows, "Shadow method", "Choose sun shadow maps, contact shadows, or the map default."},
     GraphicsEntry{GraphicsSetting::ShadowResolution, "Sun shadow resolution", "Higher resolutions sharpen edges when sun shadows are active."},
 #if defined(NOVACORE_RENDER_HAS_FXAA)
-    GraphicsEntry{GraphicsSetting::AntiAliasing, "FXAA", "Extra edge smoothing before the HUD. Balanced and Quality also use temporal AA."},
+    GraphicsEntry{GraphicsSetting::AntiAliasing, "Anti-aliasing", "FXAA smooths edges in one frame. TAA reduces shimmer over time. Combine both for softer edges."},
 #else
     GraphicsEntry{GraphicsSetting::AntiAliasing, "Antialiasing", "This renderer version has no antialiasing pass.", false},
 #endif
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     GraphicsEntry{GraphicsSetting::ImageBudget, "Material image budget",
-        "Applies next start. Below 1 GiB may reduce texture detail."},
+        "Restart to apply. Maximum uses the safe device limit. Small budgets reduce texture detail."},
 #else
     GraphicsEntry{GraphicsSetting::ImageBudget, "Material image budget",
         "The renderer sets the limit for resident material and sky images.", false},
@@ -121,18 +122,45 @@ constexpr std::array kGraphicsEntries{
         "Allow map-authored cloud motion and atmospheric effects in local sessions."},
 #endif
     GraphicsEntry{GraphicsSetting::Gtao, "Ambient occlusion", "Ground nearby surfaces with contact occlusion."},
-    GraphicsEntry{GraphicsSetting::Temporal, "Temporal antialiasing", "Accumulate samples over time to reduce shimmering."},
+    GraphicsEntry{GraphicsSetting::WorldQuality, "World rendering",
+        "Restart for HDR, temporal AA and reflections. Default scales are 80% and 100%."},
     GraphicsEntry{GraphicsSetting::ScreenReflections, "Local reflections", "Reflect visible surfaces in the current view."},
     GraphicsEntry{GraphicsSetting::IndirectLight, "Indirect lighting", "Add diffuse light bounced from the environment."},
     GraphicsEntry{GraphicsSetting::ReduceMotion, "Reduce motion", "Hold the lobby camera and use instant menu transitions."},
-    GraphicsEntry{GraphicsSetting::WorldQuality, "World rendering",
-        "Restart for HDR, temporal AA and reflections. Default scales are 80% and 100%."},
+#if defined(NOVACORE_RENDER_HAS_PIPELINED_MATERIAL_UPLOADS)
+    GraphicsEntry{GraphicsSetting::PipelinedUploads, "Texture upload overlap",
+        "Queue texture transfers while drawing. Balanced or Quality. Restart to apply."},
+#endif
     GraphicsEntry{GraphicsSetting::Preset, "Graphics preset",
         "Replace image and lighting settings. Restart for full effect. Keeps your texture budget."},
     GraphicsEntry{GraphicsSetting::HdrScale, "HDR render scale",
         "Lower the world resolution for fewer shaded pixels. HUD stays native. Restart to apply."},
     GraphicsEntry{GraphicsSetting::ShadowDistance, "Sun shadow distance",
         "A wider radius covers more ground but softens nearby shadows. Requires sun shadows."},
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+    GraphicsEntry{GraphicsSetting::LocalIrradiance, "Local bounce light",
+        "Let walls and roofs shade the sky and reflect daylight onto nearby surfaces. Used on authored maps."},
+#endif
+#if defined(NOVACORE_RENDER_HAS_SHADOW_CASCADES)
+    GraphicsEntry{GraphicsSetting::ShadowCascades, "Sun shadow cascades",
+        "Add a second shadow map for sharper nearby shadows. Requires sun shadows and extra GPU work."},
+#endif
+#if defined(NOVACORE_RENDER_HAS_SUN_CONTACTS)
+    GraphicsEntry{GraphicsSetting::SunContact, "Sun contact shadows",
+        "Trace small sun shadows from visible geometry. Requires an HDR world and sun shadows."},
+#endif
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    GraphicsEntry{GraphicsSetting::RayContact, "Ray-traced contacts",
+        "Include nearby off-screen casters. Requires sun contacts. Restart to enable hardware support."},
+#endif
+#if defined(NOVACORE_RENDER_HAS_DETAIL_RECOVERY)
+    GraphicsEntry{GraphicsSetting::Detail, "Distance clarity",
+        "Recover fine texture contrast after scaling or TAA. Applies to HDR worlds only."},
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+    GraphicsEntry{GraphicsSetting::FogLighting, "Fog lighting",
+        "Scatter sunlight in mist banks. Uses the map's fog, sun shadows and temporal AA."},
+#endif
 };
 
 constexpr UiRect kGraphicsBack{1004, 192, 230, 33};
@@ -166,6 +194,13 @@ std::string_view shadowMethodLabel(settings::ShadowMethod method) {
     return "Map default";
 }
 
+// Preserve both switches in saved profiles. Standard has no history target.
+constexpr std::array kAaModes{"Off", "FXAA", "TAA", "TAA + FXAA"};
+unsigned aaMode(const settings::VideoSettings& video) {
+    const bool temporal = video.temporalEnabled && video.worldQuality != settings::WorldQuality::Standard;
+    return (temporal ? 2U : 0U) | (video.fxaaEnabled ? 1U : 0U);
+}
+
 std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSettings& video) {
     const auto stateLabel = [](bool enabled) { return enabled ? "On" : "Off"; };
     switch (entry.setting) {
@@ -175,6 +210,8 @@ std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSetti
         case settings::GraphicsPreset::Performance: return "Performance";
         case settings::GraphicsPreset::High: return "High";
         case settings::GraphicsPreset::Ultra: return "Ultra";
+        case settings::GraphicsPreset::Economy: return "Economy";
+        case settings::GraphicsPreset::Cinematic: return "Cinematic";
         case settings::GraphicsPreset::Custom: return "Custom";
         }
         return "Custom";
@@ -186,8 +223,9 @@ std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSetti
     case GraphicsSetting::ShadowResolution:
         return video.shadowResolution ? std::to_string(video.shadowResolution) : "Map default";
     case GraphicsSetting::AntiAliasing:
-        return entry.adjustable ? (video.fxaaEnabled ? "On" : "Off") : "Unavailable";
+        return entry.adjustable ? kAaModes[aaMode(video)] : "Unavailable";
     case GraphicsSetting::ImageBudget:
+        if (entry.adjustable && video.materialImageBudgetMiB == UINT32_MAX) return "Maximum";
         return entry.adjustable && video.materialImageBudgetMiB ? std::to_string(video.materialImageBudgetMiB) + " MiB" : "Automatic";
     case GraphicsSetting::Anisotropy:
         return entry.adjustable ? std::to_string(video.materialAnisotropy) + "x" : "Unavailable";
@@ -196,11 +234,17 @@ std::string graphicsValue(const GraphicsEntry& entry, const settings::VideoSetti
     case GraphicsSetting::MeshRangeCulling: return stateLabel(video.meshRangeCullingEnabled);
     case GraphicsSetting::SkyReflections: return stateLabel(video.skyReflectionsEnabled);
     case GraphicsSetting::TrainingFog: return stateLabel(video.trainingFogEnabled);
+    case GraphicsSetting::LocalIrradiance: return video.localIrradianceEnabled ? "On" : "Off";
+    case GraphicsSetting::ShadowCascades: return video.shadowCascades == 2 ? "Near + far" : "Single";
+    case GraphicsSetting::SunContact: return video.sunContactQuality == 2 ? "High" : video.sunContactQuality ? "Low" : "Off";
+    case GraphicsSetting::RayContact: return video.rayContactMode == 2 ? "RT mask" : video.rayContactMode ? "Ray query" : "Raster";
+    case GraphicsSetting::Detail: return video.detailPercent ? std::to_string(video.detailPercent) + "%" : "Off";
+    case GraphicsSetting::FogLighting: return video.localMistEnabled ? "Local mist" : "Height fog";
     case GraphicsSetting::TrainingAtmosphere: return stateLabel(video.atmosphericEffectsEnabled);
     case GraphicsSetting::Gtao: return stateLabel(video.gtaoEnabled);
-    case GraphicsSetting::Temporal: return stateLabel(video.temporalEnabled);
     case GraphicsSetting::ScreenReflections: return stateLabel(video.ssrEnabled);
     case GraphicsSetting::ReduceMotion: return stateLabel(video.reducedMotion);
+    case GraphicsSetting::PipelinedUploads: return stateLabel(video.pipelinedMaterialUploads);
     case GraphicsSetting::IndirectLight: return stateLabel(video.indirectLightEnabled);
     case GraphicsSetting::WorldQuality:
         switch (video.worldQuality) {
@@ -788,33 +832,81 @@ constexpr UiRect kPaste{446,264,120,49};
 constexpr UiRect kAddServer{66,356,179,46};
 constexpr UiRect kConnect{258,356,308,46};
 constexpr UiRect kBackServers{66,556,174,42};
+constexpr UiRect kRefreshServers{1024,201,177,40};
 
-UiRect savedAddress(std::size_t i) { return {619,257+61.F*i,460,49}; }
-UiRect forgetAddress(std::size_t i) { return {1089,257+61.F*i,112,49}; }
+UiRect savedAddress(std::size_t i) { return {619,251+73.F*i,460,65}; }
+UiRect forgetAddress(std::size_t i) { return {1089,251+73.F*i,112,65}; }
+
+std::string statusMap(const net::ServerStatus& status) {
+    constexpr std::array maps{"Outer Facility","Dev Range","Helion","Nysa","Aurelia"};
+    const auto team = std::to_string(status.team);
+    return std::string(maps[static_cast<unsigned>(status.map)]) + " / " +
+           (status.mode == net::MatchMode::Duel ? "DUEL" : "TDM " + team + "v" + team);
+}
+
+std::string statusPhase(net::ServerPhase phase) {
+    switch (phase) {
+    case net::ServerPhase::Waiting: return "LOBBY";
+    case net::ServerPhase::Playing: return "LIVE";
+    case net::ServerPhase::Rematch: return "REMATCH";
+    default: return "ENDED";
+    }
+}
+
+std::string statusSeats(const net::ServerStatus& s) {
+    return std::to_string(s.humans) + "/" + std::to_string(2 * s.team) +
+           " P  " + std::to_string(s.bots) + " B";
+}
 
 void renderServerList(novacore::render::RenderFrameInfo& frame, const ServerList& list) {
     auto button = [&](UiRect r, std::string label, bool primary=false) {
         if (primary) illuminated(frame,r);
         else glass(frame,r,kInk,kEdge,5);
-        addText(frame,r.x+16,r.y+16,1.65F,primary?kLime:kIvory,std::move(label));
+        addText(frame,r.x+16,r.y+(r.height-13)*.5F,1.65F,primary?kLime:kIvory,std::move(label));
     };
-    addText(frame,66,220,2.25F,kIvory,"SERVER LIST");
-    addText(frame,360,225,1.34F,kMuted,"DIRECT  /  IPv4");
+    const auto* direct = list.status(list.input);
+    const bool mismatch = direct && direct->incompatible;
+    const bool locked = direct && direct->status && !direct->status->freeSeats();
+    addText(frame,66,213,2.25F,kIvory,"DIRECT CONNECT");
+    addText(frame,406,218,1.35F,kMuted,"IPv4 / PORT");
     glass(frame,kAddress,kInk,kLime,5);
     if (list.selected) addRect(frame,76,275,346,26,{.24F,.35F,.085F,.85F});
     addText(frame,82,281,1.85F,list.input.empty()?kMuted:kIvory,
-            list.input.empty()?"IP address or IP:port":list.input+(list.selected?"":"|"));
+            list.input.empty()?"IP address or IP:port":list.input);
+    if (!list.selected && !list.input.empty())
+        addRect(frame,83+1.85F*6*list.input.size(),279,2,17,kLime);
     button(kPaste,"PASTE");
     addText(frame,68,326,1.32F,list.notice.empty()?kMuted:palette::Warning,
         list.notice.empty()?"Default port 27015    /    Ctrl + V to paste":list.notice);
     button(kAddServer,"ADD SERVER");
-    button(kConnect,"CONNECT      /      ENTER",true);
-    addText(frame,67,449,1.52F,kIvory,"PLAY WITH FRIENDS");
-    addText(frame,67,479,1.46F,kMuted,"Copy the address from the host's LocalMatch app.");
-    addText(frame,67,506,1.46F,kMuted,"Add it here or connect once without saving.");
+    button(kConnect,mismatch ? "CHECK VERSION" :
+           locked ? (direct->status->phase == net::ServerPhase::Finished ? "ROUND ENDED" : "SERVER FULL") :
+           list.retry ? "RETRY        /      ENTER" : "CONNECT      /      ENTER",!locked && !mismatch);
+    glass(frame,{66,422,500,110},kInk,kEdge,5);
+    if (mismatch) {
+        addText(frame,82,438,1.6F,palette::Warning,"INCOMPATIBLE VERSION");
+        addText(frame,82,470,1.42F,kMuted,"Use the same game version as the host.");
+        addText(frame,82,498,1.42F,kMuted,"Refresh after the server restarts.");
+    } else if (direct && direct->status) {
+        const auto& s=*direct->status;
+        addText(frame,82,437,1.8F,kIvory,statusMap(s));
+        addText(frame,455,438,1.52F,kMuted,std::to_string(direct->milliseconds)+" ms");
+        addText(frame,82,469,1.5F,kMuted,statusSeats(s) + "    " + std::to_string(s.ready) + " READY");
+        addText(frame,82,499,1.53F,locked?kMuted:kLime,statusPhase(s.phase) + "   /   " +
+                std::to_string(s.freeSeats()) + " OPEN");
+    } else {
+        const bool offline = direct && direct->timedOut;
+        addText(frame,82,438,1.6F,offline?palette::Warning:kIvory,
+                offline?"NO REPLY":direct?"CHECKING SERVER":"PLAY WITH FRIENDS");
+        addText(frame,82,470,1.42F,kMuted,offline?"Check the IP, port and host. Retrying...":
+                "Paste the address from LocalMatch.");
+        addText(frame,82,498,1.42F,kMuted,offline?"Retry to check this address again.":
+                "Connect once or save the server for later.");
+    }
     button(kBackServers,"BACK   /   ESC");
-    addText(frame,619,220,2.25F,kIvory,"SAVED SERVERS");
-    addText(frame,1122,225,1.5F,kLime,std::to_string(list.saved.size())+" / 5");
+    addText(frame,619,213,2.25F,kIvory,"SAVED SERVERS");
+    addText(frame,833,218,1.5F,kLime,std::to_string(list.saved.size())+" / 5");
+    button(kRefreshServers,"REFRESH ALL");
     if (list.saved.empty()) {
         glass(frame,{619,257,582,114},kInk,kEdge,6);
         addText(frame,639,283,1.85F,kIvory,"No saved addresses");
@@ -822,10 +914,32 @@ void renderServerList(novacore::render::RenderFrameInfo& frame, const ServerList
     }
     for (std::size_t i=0;i<list.saved.size();++i) {
         const auto row=savedAddress(i);
-        button(row,list.saved[i]);
-        addText(frame,row.x+366,row.y+17,1.5F,kLime,"JOIN");
+        const auto* result = list.status(list.saved[i]);
+        const bool offline = result && result->timedOut;
+        glass(frame,row,kInk,kEdge,5);
+        addText(frame,row.x+14,row.y+12,1.6F,kIvory,list.saved[i]);
+        if (result && result->incompatible) {
+            addText(frame,row.x+14,row.y+39,1.41F,palette::Warning,"INCOMPATIBLE VERSION");
+            addText(frame,row.x+367,row.y+25,1.42F,kMuted,"CHECK");
+        } else if (result && result->status) {
+            const auto& s=*result->status;
+            const auto open=s.freeSeats();
+            const auto accent=open?kLime:kMuted;
+            addRect(frame,row.x,row.y+9,3,47,accent);
+            addText(frame,row.x+14,row.y+39,1.41F,kMuted,statusMap(s));
+            addText(frame,row.x+241,row.y+12,1.45F,kIvory,statusPhase(s.phase));
+            addText(frame,row.x+241,row.y+39,1.36F,kMuted,statusSeats(s));
+            addText(frame,row.x+367,row.y+12,1.43F,accent,open?"JOIN "+std::to_string(open):
+                    s.phase==net::ServerPhase::Finished?"CLOSED":"FULL");
+            addText(frame,row.x+367,row.y+39,1.38F,kMuted,std::to_string(result->milliseconds)+" ms");
+        } else {
+            addText(frame,row.x+14,row.y+39,1.41F,offline?palette::Warning:kMuted,
+                    offline?"NO REPLY   /   RETRYING":"CHECKING SERVER");
+            addText(frame,row.x+367,row.y+25,1.42F,kMuted,offline?"TRY JOIN":"JOIN");
+        }
         button(forgetAddress(i),"REMOVE");
     }
+    addText(frame,619,618,1.32F,kMuted,"P  Players    B  Bots    JOIN  Open seats    /    Auto refresh");
 }
 
 void renderGamemodesTab(novacore::render::RenderFrameInfo& frame, std::size_t selectedIndex,
@@ -847,10 +961,12 @@ void renderGamemodesTab(novacore::render::RenderFrameInfo& frame, std::size_t se
         const auto& s = servers[i];
         const auto rect = menuRowRect(MenuTab::Gamemodes, i + 3);
         const auto name = s.map + "  /  " + std::to_string(s.port);
-        const auto status = s.open() ? "JOIN" : s.state == "waiting" ? "FULL" :
-            s.state == "playing" ? "LIVE" : "END";
+        const auto status = s.open() ? (s.state == "playing" ? "JOIN LIVE" : "JOIN") :
+            s.state == "finished" ? "END" : "FULL";
+        const auto mode = s.mode == "duel" ? std::string("DUEL") :
+            "TDM " + std::to_string(s.team) + "v" + std::to_string(s.team);
         const auto detail = std::to_string(s.humans) + "P " + std::to_string(s.bots) + "B  " +
-            std::to_string(s.team) + "v" + std::to_string(s.team) + "  " + status;
+            mode + "  " + status;
         addSelectableRow(frame, rect.x, rect.y, rect.width, name, detail, selectedIndex == i + 3);
     }
     if (servers.size() > 6) {
@@ -993,9 +1109,16 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
             case GraphicsSetting::ShadowDistance: return step(settings::kShadowDistances, video.shadowDistanceMeters);
             case GraphicsSetting::Shadows: return step(settings::kShadowMethods, video.shadowMethod);
             case GraphicsSetting::ShadowResolution: return step(settings::kShadowResolutions, video.shadowResolution);
+            case GraphicsSetting::AntiAliasing: return std::pair{int(kAaModes.size()), int(aaMode(video))};
             case GraphicsSetting::ImageBudget: return step(settings::kMaterialImageBudgetsMiB, video.materialImageBudgetMiB);
             case GraphicsSetting::Anisotropy: return step(settings::kMaterialAnisotropyLevels, video.materialAnisotropy);
             case GraphicsSetting::WorldQuality: return step(settings::kWorldQualityLevels, video.worldQuality);
+            case GraphicsSetting::LocalIrradiance: return std::pair{2, video.localIrradianceEnabled ? 1 : 0};
+            case GraphicsSetting::ShadowCascades: return step(settings::kShadowCascades, video.shadowCascades);
+            case GraphicsSetting::SunContact: return step(settings::kSunContactLevels, video.sunContactQuality);
+            case GraphicsSetting::RayContact: return step(settings::kRayContactModes, video.rayContactMode);
+            case GraphicsSetting::Detail: return step(settings::kDetailLevels, video.detailPercent);
+            case GraphicsSetting::FogLighting: return std::pair{2, video.localMistEnabled ? 1 : 0};
             default: return std::pair{2, value == "On" ? 1 : 0};
             }
         }();
@@ -1029,7 +1152,37 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
         lineY += 20.F;
     }
     addText(frame, 932, 505, 1.2F, kMuted, entry.adjustable ? "Left / Right    Adjust" : "Unavailable");
-    if ((entry.setting == GraphicsSetting::Temporal || entry.setting == GraphicsSetting::ScreenReflections ||
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+    if (entry.setting == GraphicsSetting::AntiAliasing) {
+        const auto activeMode = (backend.temporalResolveActive ? 2U : 0U) | (backend.fxaaActive ? 1U : 0U);
+        addText(frame, 932, 445, 1.35F, kIvory, std::string("Last frame   ") + kAaModes[activeMode]);
+        if (aaMode(video) >= 2 && !backend.linearHdrActive)
+            addText(frame, 932, 465, 1.16F, kMuted, "Restart to activate HDR and TAA");
+        else if (video.worldQuality == settings::WorldQuality::Standard)
+            addText(frame, 932, 465, 1.16F, kMuted, "TAA selects Balanced rendering");
+        if (video.fxaaEnabled && !backend.fxaaSupported)
+            addText(frame, 932, 485, 1.16F, kMuted, "FXAA unavailable on this target");
+    }
+#endif
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    if (entry.setting == GraphicsSetting::RayContact && video.rayContactMode) {
+        const bool sun = video.shadowMethod != settings::ShadowMethod::Off &&
+                         video.shadowMethod != settings::ShadowMethod::Contact;
+        const char* reason = !backend.linearHdrActive ? "Requires Balanced or Quality" :
+            !sun ? "Requires sun shadows" : !video.sunContactQuality ? "Enable sun contact shadows" :
+            !backend.rayQueriesRequested ? "Restart to request ray queries" :
+            !backend.rayQueriesEnabled ? "No ray queries   Raster fallback" :
+            backend.rayContactMode == 2 ? "Raw visibility mask active" :
+            backend.rayContactMode == 1 ? "Ray queries active" : "Ray queries ready   Raster now";
+        addText(frame, 932, 485, UiCanvas::fitTextScale(reason, 286, 1.16F, .1F), kMuted, reason);
+    }
+#endif
+    if (((entry.setting == GraphicsSetting::SunContact && video.sunContactQuality && backend.linearHdrActive) ||
+         (entry.setting == GraphicsSetting::ShadowCascades && video.shadowCascades > 1)) &&
+        (video.shadowMethod == settings::ShadowMethod::Off || video.shadowMethod == settings::ShadowMethod::Contact))
+        addText(frame, 932, 485, 1.16F, kMuted, "Requires sun shadows");
+    if ((entry.setting == GraphicsSetting::SunContact || entry.setting == GraphicsSetting::Detail ||
+         entry.setting == GraphicsSetting::ScreenReflections ||
          entry.setting == GraphicsSetting::IndirectLight) && !backend.linearHdrActive)
         addText(frame, 932, 485, 1.16F, kMuted, "Requires Balanced or Quality");
     if (entry.setting == GraphicsSetting::ScreenReflections && !video.skyReflectionsEnabled)
@@ -1049,6 +1202,33 @@ void renderGraphicsSettings(novacore::render::RenderFrameInfo& frame, std::size_
         if (backend.indirectLightingActive) status += "   Indirect light";
         addText(frame, 932, 445, UiCanvas::fitTextScale(status, 286, 1.54F, .1F), kIvory, status);
     }
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+    if (entry.setting == GraphicsSetting::FogLighting && video.localMistEnabled) {
+        const char* status = "Requires fog and sun shadows";
+        if (backend.localMistActive) status = "Local mist active";
+        else if (!backend.linearHdrActive) status = "Requires Balanced or Quality";
+        else if (!video.temporalEnabled) status = "Requires temporal antialiasing";
+        else if (backend.localMistBudgetBlocked) status = "Height fog   GPU limit";
+        addText(frame, 932, 465, 1.24F, kIvory, status);
+    }
+#endif
+#if defined(NOVACORE_RENDER_HAS_PIPELINED_MATERIAL_UPLOADS)
+    if (entry.setting == GraphicsSetting::PipelinedUploads) {
+        const auto& uploads = backend.materialUploads;
+        const auto row = [&](float y, const std::string& text) {
+            addText(frame, 932, y, UiCanvas::fitTextScale(text, 286, 1.54F, .1F), kIvory, text);
+        };
+        if (uploads.enabled) {
+            row(445, "Active   In flight " + std::to_string(uploads.pending) + "   Peak " + std::to_string(uploads.peakPending));
+            row(465, "Peak staging " + std::to_string((uploads.peakStagingBytes + 1023) / 1024) + " KiB");
+            row(485, "Queued " + std::to_string(uploads.submissions) + "   Pressure waits " + std::to_string(uploads.pressureWaits));
+        } else {
+            row(445, "Active mode   Serial");
+            if (video.worldQuality == settings::WorldQuality::Standard) row(465, "Requires Balanced or Quality");
+            else if (video.pipelinedMaterialUploads) row(465, "Restart to enable overlap");
+        }
+    }
+#endif
     if (entry.setting == GraphicsSetting::ImageBudget) {
         constexpr std::uint64_t bytesPerMiB = 1024 * 1024;
         if (backend.materialImageBudgetBytes) {
@@ -1228,9 +1408,9 @@ void renderMainMenuShell(
     }
     addRect(frame,0,663,1280,57,{.008F,.010F,.016F,.925F});
     addLine(frame,0,663,1280,663,kEdge);
-    addText(frame,56,683,1.42F,kMuted,"Q / E   or   LB / RB     Tabs");
+    addText(frame,56,683,1.42F,kMuted,list.open?"Ctrl + V     Paste":"Q / E   or   LB / RB     Tabs");
     if (tab != MenuTab::Settings || graphicsPage || selectedIndex != kAimAssistSetting)
-        addText(frame,322,683,1.42F,kMuted,"Enter / A     Select");
+        addText(frame,322,683,1.42F,kMuted,list.open?"Enter / A     Connect":"Enter / A     Select");
     addText(frame,548,683,1.42F,kMuted,"Esc / B     Back");
 
 
@@ -1243,7 +1423,7 @@ void renderMainMenuShell(
         else {
             const bool browsing=selectedIndex==3+servers.size();
             renderGamemodesTab(frame, selectedIndex, servers);
-            addSelectableRow(frame,kServerList.x,kServerList.y,kServerList.width,"Server List","ADD IP  /  JOIN",browsing);
+            addSelectableRow(frame,kServerList.x,kServerList.y,kServerList.width,"Server List","IP  /  SAVED SERVERS",browsing);
         }
         break;
     case MenuTab::Loadout:
@@ -1788,11 +1968,13 @@ void GameMenu::activateSelection(
         }
         if (selectedIndex_ == 0U || selectedIndex_ >= 3U) {
             matchHost_="127.0.0.1";
+            serverRound_ = 0;
             if (selectedIndex_ >= 3U) {
                 if (selectedIndex_ - 3 >= localServers_.size()) return;
                 const auto& server = localServers_[selectedIndex_ - 3];
                 if (!server.open()) return;
                 localServerPort_ = static_cast<std::uint16_t>(server.port);
+                serverRound_ = server.round;
             } else {
                 localServerPort_ = 27015;
             }
@@ -1815,7 +1997,7 @@ void GameMenu::activateSelection(
 }
 
 void GameMenu::setScreen(GameScreen screen) {
-    serverList_.open=serverList_.pasteRequested=false;
+    serverList_.close();
     matchError_.reset();
     pausePage_ = PausePage::Closed;
     graphicsSettingsOpen_ = false;
@@ -1830,10 +2012,10 @@ void GameMenu::updateServerList(const novacore::platform::InputActionMap& action
     auto& list=serverList_;
     const auto hit=[&](UiRect rect){return pointer.primaryPressed && pointerInside(pointer,rect);};
     if (pressed(actions,input::actions::MenuBack) || hit(kBackServers)) {
-        list.open=false;
-        list.pasteRequested=false;
+        list.close();
         return;
     }
+    if (hit(kRefreshServers)) { list.poll(true); return; }
     if (hit(kPaste)) { list.pasteRequested=true; return; }
     if (hit(kAddress)) { list.selected=!list.input.empty(); return; }
     if (hit(kAddServer)) { list.add(); return; }
@@ -1842,15 +2024,17 @@ void GameMenu::updateServerList(const novacore::platform::InputActionMap& action
         if (hit(forgetAddress(i))) { list.remove(i); return; }
         if (hit(savedAddress(i))) {
             list.input=list.saved[i];
+            list.selected=true;
+            list.notice.clear();
             connect=true;
             break;
         }
     }
     if (!connect || list.pasteRequested) return;
-    if (const auto endpoint=list.target()) {
+    if (const auto endpoint=list.joinTarget()) {
         matchHost_=endpoint->host();
         localServerPort_=endpoint->port;
-        list.open=false;
+        serverRound_=list.joinRound;
         selectPrototype(nullptr);
         localDuelRequested_=true;
         startLoading(GameScreen::OuterFacility);
@@ -1860,11 +2044,15 @@ void GameMenu::updateServerList(const novacore::platform::InputActionMap& action
 void GameMenu::refreshLocalServers(const std::filesystem::path& root) {
     if (screen_ != GameScreen::MainMenu || tab_ != MenuTab::Gamemodes) return;
     const auto now = std::chrono::steady_clock::now();
+    if (serverList_.open) {
+        serverList_.load(root.empty()?net::local::directory():root);
+        serverList_.poll(false,now);
+        return;
+    }
     if (now < nextLocalPoll_) return;
     nextLocalPoll_ = now + std::chrono::milliseconds(600);
     const auto directory=root.empty()?net::local::directory():root;
     serverList_.load(directory);
-    if (serverList_.open) return;
     auto rows = net::local::discover(directory);
     if (selectedIndex_==3+localServers_.size()) selectedIndex_=3+rows.size();
     else if (selectedIndex_ >= 3 && selectedIndex_ - 3 < localServers_.size()) {
@@ -1904,7 +2092,7 @@ void GameMenu::startLoading(GameScreen target) {
 }
 
 void GameMenu::setTab(MenuTab tab) {
-    serverList_.open=serverList_.pasteRequested=false;
+    serverList_.close();
     matchError_.reset();
     activeSlider_=-1;
     graphicsSettingsOpen_ = false;
@@ -1949,7 +2137,14 @@ void GameMenu::adjustCurrentValue(
             case GraphicsSetting::ShadowResolution:
                 video.shadowResolution = cycleChoice(settings::kShadowResolutions, video.shadowResolution, direction);
                 break;
-            case GraphicsSetting::AntiAliasing: video.fxaaEnabled = !video.fxaaEnabled; break;
+            case GraphicsSetting::AntiAliasing: {
+                const auto mode = cycleChoice(std::array{0U, 1U, 2U, 3U}, aaMode(video), direction);
+                video.fxaaEnabled = (mode & 1U) != 0;
+                video.temporalEnabled = (mode & 2U) != 0;
+                if (video.temporalEnabled && video.worldQuality == settings::WorldQuality::Standard)
+                    video.worldQuality = settings::WorldQuality::Balanced;
+                break;
+            }
             case GraphicsSetting::ImageBudget:
                 video.materialImageBudgetMiB = cycleChoice(settings::kMaterialImageBudgetsMiB, video.materialImageBudgetMiB, direction);
                 break;
@@ -1961,11 +2156,29 @@ void GameMenu::adjustCurrentValue(
             case GraphicsSetting::MeshRangeCulling: video.meshRangeCullingEnabled = !video.meshRangeCullingEnabled; break;
             case GraphicsSetting::SkyReflections: video.skyReflectionsEnabled = !video.skyReflectionsEnabled; break;
             case GraphicsSetting::TrainingFog: video.trainingFogEnabled = !video.trainingFogEnabled; break;
+            case GraphicsSetting::LocalIrradiance:
+                video.localIrradianceEnabled = !video.localIrradianceEnabled;
+                break;
+            case GraphicsSetting::ShadowCascades:
+                video.shadowCascades = cycleChoice(settings::kShadowCascades, video.shadowCascades, direction);
+                break;
+            case GraphicsSetting::SunContact:
+                video.sunContactQuality = cycleChoice(settings::kSunContactLevels, video.sunContactQuality, direction);
+                break;
+            case GraphicsSetting::RayContact:
+                video.rayContactMode = cycleChoice(settings::kRayContactModes, video.rayContactMode, direction);
+                break;
+            case GraphicsSetting::Detail:
+                video.detailPercent = cycleChoice(settings::kDetailLevels, video.detailPercent, direction);
+                break;
+            case GraphicsSetting::FogLighting: video.localMistEnabled = !video.localMistEnabled; break;
             case GraphicsSetting::TrainingAtmosphere: video.atmosphericEffectsEnabled = !video.atmosphericEffectsEnabled; break;
             case GraphicsSetting::Gtao: video.gtaoEnabled = !video.gtaoEnabled; break;
-            case GraphicsSetting::Temporal: video.temporalEnabled = !video.temporalEnabled; break;
             case GraphicsSetting::ScreenReflections: video.ssrEnabled = !video.ssrEnabled; break;
             case GraphicsSetting::ReduceMotion: video.reducedMotion = !video.reducedMotion; break;
+            case GraphicsSetting::PipelinedUploads:
+                video.pipelinedMaterialUploads = !video.pipelinedMaterialUploads;
+                break;
             case GraphicsSetting::IndirectLight: video.indirectLightEnabled = !video.indirectLightEnabled; break;
             case GraphicsSetting::Preset:
                 settings::applyGraphicsPreset(video,

@@ -5,6 +5,7 @@
 #include "nemisis/net/FacilityMatch.hpp"
 #include "nemisis/player/PlayerCameraRig.hpp"
 #include "nemisis/player/PlayerHealth.hpp"
+#include "nemisis/player/PlayerView.hpp"
 #include "nemisis/weapons/WeaponMetrics.hpp"
 #include "nemisis/weapons/WeaponSimulation.hpp"
 #include "nemisis/weapons/WeaponSystem.hpp"
@@ -22,7 +23,8 @@ namespace nemisis::net {
 namespace {
 constexpr float stepSeconds = 1.0F / 60.0F;
 constexpr std::array<std::string_view, 5> mapSlugs{"outer-facility", "dev-range", "helion", "nysa", "aurelia"};
-constexpr unsigned aureliaTeamSize = 2;
+constexpr unsigned aureliaSmallSeats = 4;
+constexpr unsigned aureliaSquadSize = 6;
 
 LoreMatchLayout aureliaLayout() {
     // Market approach and eastern passage, interleaved by team. Feet and yaw
@@ -30,7 +32,16 @@ LoreMatchLayout aureliaLayout() {
     return {{
         {{0.0F, 0.0F, -13.0F}, 65.0F}, {{14.0F, 0.0F, -6.0F}, -115.0F},
         {{-3.0F, 0.0F, -15.0F}, 75.0F}, {{13.0F, 0.0F, -10.0F}, -105.0F},
-    }, 1, aureliaTeamSize};
+        // The large match uses two staggered groups behind Barca and Canti.
+        // Include both rosters in the collision fingerprint. The small-match
+        // opening and its two lines through the market stay unchanged.
+        {{-5, 0,-35}, -15}, {{ 7, 0,40}, 135},
+        {{-9, 0,-34},   0}, {{ 3, 0,40},-135},
+        {{-7, 0,-38},   0}, {{10, 0,38}, 180},
+        {{-3, 0,-39},   0}, {{ 3, 0,43},-150},
+        {{-1, 0,-32},  60}, {{ 6, 0,43}, 150},
+        {{11, 0,-34},   0}, {{11, 0,42}, 180},
+    }, 1, aureliaSquadSize};
 }
 
 dev::GreyboxWorld loadMatchWorld(MatchMap map) {
@@ -124,7 +135,10 @@ bool validMatchRules(const MatchRules& rules, const LoreMatchLayout* layout) {
     case MatchMode::Duel: return rules.teamSize == 1 && (!layout || rules.teamSize == layout->duelTeamSize);
     case MatchMode::TeamDeathmatch: {
         if (rules.map == MatchMap::Aurelia)
-            return rules.teamSize == aureliaTeamSize && (!layout || rules.teamSize == layout->tdmTeamSize);
+            return (rules.teamSize == 2 || rules.teamSize == aureliaSquadSize) &&
+                (!layout || (rules.teamSize <= layout->tdmTeamSize &&
+                    layout->spawns.size() >= (rules.teamSize == 2 ? aureliaSmallSeats :
+                                              aureliaSmallSeats + 2 * aureliaSquadSize)));
         if (!matchPrototype(rules.map)) return rules.teamSize >= 1 && rules.teamSize <= maxMatchPlayers / 2;
         return (rules.teamSize == 2 || (rules.map == MatchMap::Helion && rules.teamSize == 6)) &&
             (!layout || rules.teamSize <= layout->tdmTeamSize);
@@ -165,7 +179,9 @@ bool MatchArena::clearsSpawn(novacore::math::Vec3 feet) const {
     return contact.grounded && !contact.ceilingHit && (contact.position - feet).lengthSquared() < .000004F;
 }
 
-LoreDuelSpawn MatchArena::home(unsigned slot, MatchMode mode) const {
+LoreDuelSpawn MatchArena::home(unsigned slot, MatchMode mode, unsigned teamSize) const {
+    if (map_ == MatchMap::Aurelia && teamSize == aureliaSquadSize)
+        return layout_->spawns.at(aureliaSmallSeats + slot);
     if (layout_) return layout_->spawns.at(slot);
     if (map_ == MatchMap::OuterFacility && mode == MatchMode::TeamDeathmatch) {
         // Stage on the sheltered sides of the operations and transit buildings.
@@ -219,7 +235,7 @@ bool occupied(Vec3 point, Vec3 feet) {
 void MatchArena::startRoster(MatchFrame& frame) const {
     if (!supports(frame.rules)) throw InvalidMatchSpawn("Unsupported spawn roster");
     for (unsigned i = 0; i < frame.rules.teamSize * 2; ++i) {
-        const auto point = home(i, frame.rules.mode);
+        const auto point = home(i, frame.rules.mode, frame.rules.teamSize);
         const auto earlier = std::span(frame.players).first(i);
         if (!clearsSpawn(point.position) || std::ranges::any_of(earlier, [&](const Duelist& other) {
                 return occupied(point.position, other.movement.position);
@@ -230,59 +246,114 @@ void MatchArena::startRoster(MatchFrame& frame) const {
 }
 
 bool MatchArena::respawn(MatchFrame& frame, unsigned slot) const {
+    constexpr std::uint32_t memoryTicks = 4 * 60;
+    constexpr float spacingSquared = 4.F * 4.F;
     const auto& rules = frame.rules;
-    const auto assigned = home(slot, rules.mode);
+    const auto assigned = home(slot, rules.mode, rules.teamSize);
+    // The original range/facility duel uses a single straight firing lane.
+    // Keep its range and cover choices when there is no authored team layout.
+    const bool alternateLanes = layout_ || rules.mode == MatchMode::TeamDeathmatch;
     std::optional<LoreDuelSpawn> best;
+    bool pressured = false;
     float bestScore = -1.e6F;
     const auto consider = [&](LoreDuelSpawn point, bool reserve) {
         float nearest = 20.F;
-        unsigned exposed = 0;
+        float exposure = 0.F;
+        float crowding = 0.F;
+        float danger = 0.F;
+        const auto feet = point.position;
         for (unsigned i = 0; i < rules.teamSize * 2; ++i) {
+            const bool ally = i % 2 == slot % 2;
+            const auto& impact = impacts_[i];
+            // Samples include dead teammates and our previous life. A burst
+            // near one doorway must not outweigh a live enemy in the other.
+            const auto age = frame.tick - impact.tick;
+            if (alternateLanes && ally && impact.tick && age < memoryTicks) {
+                const float weight = 1.F - static_cast<float>(age) / memoryTicks;
+                danger = std::max(danger, weight * (spacingSquared - (feet - impact.feet).lengthSquared()));
+            }
             const auto& other = frame.players[i];
             if (i == slot || other.health.eliminated) continue;
             const auto& pose = other.movement;
-            if (occupied(point.position, pose.position)) return;
-            if (i % 2 == slot % 2) continue;
-            nearest = std::min(nearest, novacore::math::length(point.position - pose.position));
+            if (occupied(feet, pose.position)) return;
+            // Leave room for a player crossing the seat in the next few ticks.
+            const auto travel = pose.velocity * .18F;
+            const float lengthSq = travel.lengthSquared();
+            const auto delta = feet - pose.position;
+            const float along = lengthSq < .0001F ? 0.F : std::clamp(
+                (delta.x * travel.x + delta.y * travel.y + delta.z * travel.z) / lengthSq, 0.F, 1.F);
+            const auto passing = pose.position + travel * along;
+            if (occupied(feet, passing)) return;
+            if (ally) {
+                // Earlier seats in this wave have already been reserved.
+                // Prefer a separate exit, but allow a tight covered fallback.
+                if (frame.tick && other.spawnTick == frame.tick)
+                    crowding = std::max(crowding, spacingSquared - delta.lengthSquared());
+                continue;
+            }
+            nearest = std::min(nearest, novacore::math::length(feet - passing));
             weapons::ShotTraceResult ray{};
             ray.origin = player::gameplayEyePosition(pose.position, pose.mode, pose.crouchFraction);
-            const auto offset = point.position + Vec3{0, 1.35F, 0} - ray.origin;
-            ray.rangeMeters = novacore::math::length(offset);
-            if (ray.rangeMeters < .01F) return;
-            ray.direction = offset * (1.F / ray.rangeMeters);
-            if (obstructionDistance(ray) + .02F >= ray.rangeMeters) ++exposed;
+            for (const float height : {1.35F, 1.65F}) {
+                const auto offset = feet + Vec3{0, height, 0} - ray.origin;
+                ray.rangeMeters = novacore::math::length(offset);
+                if (ray.rangeMeters < .01F) return;
+                ray.direction = offset * (1.F / ray.rangeMeters);
+                if (obstructionDistance(ray) + .02F < ray.rangeMeters) continue;
+                // A low railing hiding the torso does not protect the head.
+                const auto look = player::viewVectors(other.view).forward;
+                const float facing = look.x * ray.direction.x + look.y * ray.direction.y + look.z * ray.direction.z;
+                exposure += alternateLanes ? 24.F : 12.F;
+                if (alternateLanes && facing > 0.F) {
+                    if (facing > .95F) exposure += 8.F;
+                    // A fixed angle alone misses the danger of a held line
+                    // at point-blank range and overstates it across the map.
+                    const auto miss = offset - look * (facing * ray.rangeMeters);
+                    if (miss.lengthSquared() < .75F * .75F) exposure += 32.F;
+                }
+                break;
+            }
         }
         // Prefer a screened lane and separation over an exposed doorstep.
         // Small improvements in range alone do not displace a safe home seat.
-        const float score = nearest - (nearest < 6.F ? 30.F : 0.F) - 12.F * exposed -
-            (reserve ? 5.F : 0.F) - .2F * novacore::math::length(point.position - assigned.position);
-        if (score > bestScore && clearsSpawn(point.position)) {
+        const float score = nearest - (nearest < 6.F ? 30.F : 0.F) - exposure - danger - crowding -
+            (reserve ? 5.F : 0.F) - .2F * novacore::math::length(feet - assigned.position);
+        if (score <= bestScore) return;
+        // Only pay for a standing sweep when the candidate could win.
+        if (reserve) {
+            dev::GreyboxCollisionQuery path;
+            path.previousPosition = assigned.position;
+            path.position = feet;
+            path.useSweep = true;
+            path.enableStepUp = path.enableGroundSnap = false;
+            const auto result = dev::resolveGreyboxPlayerCollision(world_, collision_, path);
+            if ((result.position - feet).lengthSquared() >= .000004F) return;
+        }
+        if (clearsSpawn(feet)) {
             bestScore = score;
+            pressured = danger > 0.F || crowding > 0.F;
             best = point;
         }
     };
     consider(assigned, false);
     for (unsigned i = slot % 2; i < rules.teamSize * 2; i += 2)
-        if (i != slot) consider(home(i, rules.mode), false);
+        if (i != slot) consider(home(i, rules.mode, rules.teamSize), false);
 
     // Short, traversable alternatives on the same team's side. Sweeping the
     // standing capsule prevents selecting an enclosed room across a thin wall.
-    if (!best || bestScore < 9.F) {
-        const auto enemy = home(slot ^ 1U, rules.mode).position;
-        for (float radius : {2.F, 4.F}) {
+    if (!best || bestScore < 9.F || pressured) {
+        const auto ownSide = home(slot % 2, rules.mode, rules.teamSize).position;
+        const auto otherSide = home(1 - slot % 2, rules.mode, rules.teamSize).position;
+        const auto enemy = home(slot ^ 1U, rules.mode, rules.teamSize).position;
+        for (float radius : {2.F, 4.F, 6.F}) {
+            if (radius > 4.F && (!alternateLanes || (bestScore >= 9.F && !pressured))) break;
             for (const Vec3 axis : std::array<Vec3, 8>{{{1,0,0},{-1,0,0},{0,0,1},{0,0,-1},
                     {.707F,0,.707F},{-.707F,0,.707F},{.707F,0,-.707F},{-.707F,0,-.707F}}}) {
                 auto point = assigned;
                 point.position = point.position + axis * radius;
                 if ((enemy - point.position).lengthSquared() <= radius * radius) continue;
-                dev::GreyboxCollisionQuery path;
-                path.previousPosition = assigned.position;
-                path.position = point.position;
-                path.useSweep = true;
-                path.enableStepUp = path.enableGroundSnap = false;
-                const auto result = dev::resolveGreyboxPlayerCollision(world_, collision_, path);
-                if ((result.position - point.position).lengthSquared() < .000004F)
-                    consider(point, true);
+                if ((otherSide - point.position).lengthSquared() <= (ownSide - point.position).lengthSquared()) continue;
+                consider(point, true);
             }
         }
     }
@@ -327,6 +398,7 @@ std::optional<weapons::ShotTraceResult> MatchArena::simulate(Duelist& actor, con
 
 void MatchArena::clearRewindHistory() {
     for (auto& sample : history_) sample.recorded = false;
+    impacts_ = {};
 }
 
 void MatchArena::record(const MatchFrame& frame) {
@@ -366,7 +438,7 @@ float MatchArena::obstructionDistance(const weapons::ShotTraceResult& shot) cons
 }
 
 void MatchArena::resolveShot(MatchFrame& frame, unsigned shooter, const weapons::ShotTraceResult& shot,
-                             std::uint32_t viewedTick) const {
+                             std::uint32_t viewedTick) {
     const auto playerCount = frame.rules.teamSize * 2;
     if (shooter >= playerCount) return;
     // An old or future report cannot extend the server's rewind window. A shot
@@ -413,7 +485,10 @@ void MatchArena::resolveShot(MatchFrame& frame, unsigned shooter, const weapons:
     const auto damage = player::applyDamage(target.health, {
         weapons::damageAtDistance(weapon, nearestDistance, false), nearestZone,
         weapon.damage.headMultiplier, 0.85F, shooter + 1, frame.tick});
-    if (damage.damageApplied > 0) ++attacker.hits;
+    if (damage.damageApplied > 0) {
+        ++attacker.hits;
+        impacts_[*nearestPlayer] = {sample.poses[*nearestPlayer].feet, frame.tick};
+    }
     if (damage.eliminated) {
         ++attacker.score;
         ++frame.teamScores[shooter % 2];

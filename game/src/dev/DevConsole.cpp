@@ -27,12 +27,15 @@ constexpr UiRect lightTab{684,114,144,40}, statsTab{684,162,144,40};
 constexpr UiRect movementButton{684, 66, 144, 40};
 constexpr UiRect movementRow(int index) { return {850, 157.F + index*49.F, 384, 45}; }
 constexpr float movementLeft = 865, movementWidth = 354;
-constexpr UiRect skyButton{850, 502, 384, 40};
+constexpr UiRect skyButton{850, 502, 289, 40};
 constexpr UiRect skyRow(int index) { return {850, 161.F + index*44.F,384,40}; }
 constexpr UiRect rainRow{850, 161, 384, 88}, snowRow{850, 257, 384, 88};
 constexpr UiRect dryRow{850, 361, 99, 40}, configRow{850, 407, 99, 40};
-constexpr std::array looks{"Clear", "Mist", "Rain", "Snow", "Sunset", "Night"};
-constexpr UiRect lookRow(int i) { return {953.F + 95 * (i % 3), 361.F + 46 * (i / 3), 91, 40}; }
+constexpr std::array looks{"Clear", "Mist", "Rain", "Snow", "Sunset", "Night", "Dusk"};
+constexpr UiRect lookRow(int i) {
+    if (i == 6) return {1143, 502, 91, 40};
+    return {953.F + 95 * (i % 3), 361.F + 46 * (i / 3), 91, 40};
+}
 constexpr UiRect clockTrack{858, 552, 368, 34};
 constexpr float trackLeft = 910, trackWidth = 264;
 constexpr ui::UiColor surface{.043F,.055F,.057F,.965F};
@@ -146,7 +149,7 @@ void DevConsole::change(int direction) {
             previewEffects_ = false;
             if (selected_ == Dry) weather_.dry();
             else weather_.followConfig();
-        } else if (selected_ >= ClearDay && selected_ <= Night) {
+        } else if (selected_ >= ClearDay && selected_ <= Dusk) {
             weather_.followConfig();
             solar_.preset(selected_ - ClearDay);
             previewEffects_ = true;
@@ -511,7 +514,7 @@ void DevConsole::drawWeather(ui::UiCanvas& canvas) const {
         canvas.roundedRect(r, 3, focused ? active : recessed);
         if (focused) canvas.rect({r.x, r.y + 4, 2, r.height - 8}, iris);
         canvas.text(r.x + 14, r.y + 13, 1.42F, ink, label);
-        canvas.text(r.x + 260, r.y + 15, 1.15F, focused ? iris : muted, hint);
+        canvas.text(r.x + r.width - 107, r.y + 15, 1.15F, focused ? iris : muted, hint);
     };
     const auto chip = [&](UiRect r, int index, const char* text) {
         const bool focused = selected_ == index;

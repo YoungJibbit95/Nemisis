@@ -1,0 +1,5 @@
+{"schemaVersion":3,"id":"Aurelia_Caffe","objects":[
+{"id":"aur-0440","name":"Caffe | Chair","position":[-0.719999313,0,0],"kind":"mesh","assetId":"env_aur_bistro_chair","rotationDegrees":[0,90,0],"scale":[1,1,1]},
+{"id":"aur-0441","name":"Caffe | Chair","position":[0.719999313,0,0],"kind":"mesh","assetId":"env_aur_bistro_chair","rotationDegrees":[0,-90,0],"scale":[1,1,1]},
+{"id":"aur-0439","name":"Caffe | Table","position":[0,0,0],"kind":"mesh","assetId":"env_aur_bistro_table","rotationDegrees":[0,0,0],"scale":[1,1,1]}
+]}

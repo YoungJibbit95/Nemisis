@@ -93,6 +93,7 @@ namespace {
         });
     }
 
+    for (const auto& collider:world.studioColliders) physicsWorld.addStaticCollider(collider);
     return physicsWorld;
 }
 

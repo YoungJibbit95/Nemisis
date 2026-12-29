@@ -4,6 +4,9 @@
 #include "nemisis/render/ShowcaseAtmosphere.hpp"
 #include "../game/src/render/SurfaceProfile.hpp"
 #include "novacore/world/WorldDocument.hpp"
+#include "novacore/world/WorldJson.hpp"
+#include "novacore/assets/GltfDocument.hpp"
+#include "novacore/render/DaylightWeather.hpp"
 
 #include <array>
 #include <cstdlib>
@@ -83,6 +86,109 @@ void testNysaWalkthrough() {
            "video overrides also apply to Nysa");
 }
 
+void testAureliaTwilight() {
+#if defined(NOVACORE_RENDER_HAS_DOWNLIGHTS)
+    using namespace novacore::render;
+    using namespace novacore::world;
+    using nemisis::render::applyAureliaTwilight;
+    DaylightSample dusk;
+    dusk.elevationDegrees = -5;
+    std::array<WorldObject, 11> objects{};
+    for (unsigned i = 0; i < objects.size(); ++i) {
+        objects[i].data = WorldMeshInstance{"env_aur_passeggio_lampione", {}, {1,1,1}};
+        objects[i].position = {2.F * i, 0, 0};
+    }
+    const auto sample = [&](std::span<const WorldObject> items) {
+        RenderFrameInfo frame;
+        frame.camera3D.enabled = true;
+        frame.camera3D.position = {0, 1.65F, 0};
+        frame.lighting.pointLights[0].intensity = 5;
+        frame.lighting.pointLightCount = 1;
+        applyAureliaTwilight(frame, "aurelia-study", items, &dusk);
+        return frame.lighting;
+    };
+    auto lights = sample(objects);
+    expect(lights.pointLightCount == 8 && lights.pointLights[0].intensity == 5 &&
+           lights.pointLights[1].downlight && lights.pointLights[1].position.y == 2.57F,
+           "dusk respects the shared light cap and keeps existing emitters");
+    objects[0].position.x = 5.F;
+    std::get<WorldMeshInstance>(objects[0].data).scale.y = 2.F;
+    lights = sample(std::span(objects).first(1));
+    expect(lights.pointLightCount == 2 && lights.pointLights[1].position.x == 5.F &&
+           lights.pointLights[1].position.y == 5.14F, "editable lamp socket follows translation and scale");
+#if defined(NOVACORE_RENDER_HAS_DIRECTED_LANTERNS)
+    auto& head = std::get<WorldMeshInstance>(objects[0].data);
+    head.rotationDegrees = {0,90,90};
+    lights = sample(std::span(objects).first(1));
+    const auto& tilted = lights.pointLights[1];
+    expect(tilted.emitterUp.z > .9999F && std::abs(tilted.position.z - 5.14F) < .0001F &&
+           tilted.radius == 18.F && tilted.intensity == 84.F, "rolled lamp aims along its scaled socket");
+    dusk.elevationDegrees = 2;
+    lights = sample(std::span(objects).first(1));
+    expect(lights.duskBlend == .5F && lights.pointLights[1].intensity == 42.F,
+           "same twilight power on the visible glass and paving");
+    objects[0].position.x = 80;
+    lights = sample(std::span(objects).first(1));
+    expect(lights.pointLightCount == 1 && lights.duskBlend == .5F,
+           "distant glass remains visible outside the local light budget");
+#endif
+    expect(sample({}).pointLightCount == 1, "deleted lamp leaves no residual source");
+    dusk.elevationDegrees = 26;
+    expect(sample(objects).pointLightCount == 1, "daylight adds no fixtures");
+#if defined(NOVACORE_RENDER_HAS_DIRECTED_LANTERNS)
+    const auto root = std::filesystem::path{NEMISIS_SOURCE_ROOT};
+    std::ifstream map(root / "configs/maps/aurelia-study.world.json");
+    const std::string json{std::istreambuf_iterator<char>{map}, std::istreambuf_iterator<char>{}};
+    WorldDocument document;
+    expect(!deserializeWorldJson(json, document), "real Aurelia placement loads");
+    const auto* lamp = findWorldObject(document, "log-luce-00");
+    expect(lamp != nullptr, "park bridge lantern exists");
+    if (!lamp) return;
+    novacore::assets::GltfMeshData asset;
+    const auto file = root / "assets/generated/aurelia/env_aur_passeggio_lampione.glb";
+    expect(novacore::assets::loadGltfMeshData(file, asset).ok(), "cooked lantern loads through game importer");
+    unsigned glassTriangles = 0, metalTriangles = 0;
+    for (const auto& mesh : asset.primitives) {
+        expect(mesh.texcoords1.size() == mesh.positions.size(), "lamp has secondary pane coordinates");
+        if (mesh.texcoords1.size() != mesh.positions.size()) continue;
+        for (std::size_t i = 0; i + 2 < mesh.indices.size(); i += 3) {
+            unsigned pane = 0;
+            for (std::size_t j = i; j < i + 3; ++j) {
+                const auto k = mesh.indices[j];
+                const auto uv = mesh.texcoords1[k];
+                if (std::abs(uv.x - 64) > .78F || std::abs(uv.y + 64) > 1.81F) continue;
+                ++pane;
+                const auto p = mesh.positions[k];
+                expect(std::abs(p.y - (2.57F + (uv.y + 64) * .1F)) < 1.e-5F,
+                       "glass is centred on the physical lamp socket");
+            }
+            expect(pane == 0 || pane == 3, "glass marker does not cross a triangle");
+            pane == 3 ? ++glassTriangles : ++metalTriangles;
+        }
+    }
+    expect(glassTriangles == 12 && metalTriangles > 0, "six glazed panels with separate opaque ironwork");
+    for (const float elevation : {8.F, 2.F, -4.F}) {
+        RenderFrameInfo frame;
+        frame.camera3D.enabled = true;
+        frame.camera3D.position = lamp->position + novacore::math::Vec3{-1.96F,1.65F,-1.13F};
+        dusk.elevationDegrees = elevation;
+        applyAureliaTwilight(frame, document.id, document.objects, &dusk);
+        const auto& world = frame.lighting;
+        const float power = (8.F - elevation) / 12.F;
+        expect(world.duskBlend == power && world.pointLightCount <= 8, "park bridge twilight and bounded work");
+        const auto& source = world.pointLights.front();
+        if (power > 0.F) {
+            const auto socket = lamp->position + novacore::math::Vec3{0,2.57F,0};
+            expect(world.pointLightCount > 0 && (source.position - socket).lengthSquared() < 1.e-6F &&
+                   source.intensity == 21.F * power, "real park bridge lamp lights its own socket");
+        } else expect(world.pointLightCount == 0, "daylight disables all park lights");
+        std::cout << "Park bridge elevation " << elevation << " degrees, glass " << world.duskBlend
+                  << ", local lights " << world.pointLightCount << ", nearest " << source.intensity << '\n';
+    }
+#endif
+#endif
+}
+
 void testAureliaAfternoon() {
     using namespace nemisis::render;
     using novacore::render::RenderFrameInfo;
@@ -138,6 +244,45 @@ void testAureliaAfternoon() {
     expect(!market.skyEnvironmentReflectionsEnabled && !market.directionalShadows.enabled,
            "Aurelia still honors user shadow and reflection overrides");
 }
+
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+void testAureliaLocalMist() {
+    using namespace nemisis::render;
+    nemisis::settings::VideoSettings video{};
+    novacore::render::RenderFrameInfo market;
+    applyShowcaseAtmosphere(market, "aurelia-study", {}, 8.F, true);
+    // Change the preference on an already running HDR target. The map's
+    // lighting and its ordinary height fog must survive both transitions.
+    auto lake = market;
+    const auto& fog = lake.lighting.heightFog;
+    applyVideoSettings(lake, video, true, true, true);
+    expect(!fog.localMist && lake.temporalResolve, "local mist is opt-in even on HDR targets");
+    video.localMistEnabled = true;
+    applyVideoSettings(lake, video, true, true, true);
+    expect(fog.localMist && fog.density == market.lighting.heightFog.density &&
+           fog.referenceHeight == market.lighting.heightFog.referenceHeight &&
+           lake.lighting.keyRadiance.x == market.lighting.keyRadiance.x && lake.sky.cloudSeconds == 8.F,
+           "Aurelia's local mist uses the live sun, clock and existing fog");
+    video.localMistEnabled = false;
+    applyVideoSettings(lake, video, true, true, true);
+    expect(!fog.localMist && fog.density == market.lighting.heightFog.density,
+           "height fog returns immediately without rebuilding the scene");
+    video.localMistEnabled = true;
+    applyVideoSettings(lake, video, true, true, false);
+    expect(!fog.localMist && fog.density > 0, "SDR falls back to the authored fog");
+    video.temporalEnabled = false;
+    applyVideoSettings(lake, video, true, true, true);
+    expect(!fog.localMist && fog.density > 0, "disabled temporal AA leaves height fog intact");
+    video.temporalEnabled = true;
+    video.shadowMethod = nemisis::settings::ShadowMethod::Contact;
+    applyVideoSettings(lake, video, true, true, true);
+    expect(!fog.localMist && fog.density > 0, "contact shadows alone cannot light the mist");
+    video.shadowMethod = nemisis::settings::ShadowMethod::Sun;
+    video.trainingFogEnabled = false;
+    applyVideoSettings(lake, video, true, true, true);
+    expect(!fog.localMist && fog.density == 0, "training fog off suppresses both layers");
+}
+#endif
 
 void testShowcaseAtmosphere() {
     using namespace nemisis::render;
@@ -509,6 +654,21 @@ void testDevRangeProfileSunIsVisibleAtLevelPitch() {
     expect(tuning.facilityHeightFog.density > 0.0F && tuning.facilityHeightFog.startDistance == 8.0F,
         "shipped Facility atmosphere leaves the first eight metres clear");
     expect(tuning.lighting.heightFog.density == 0.0F, "Dev Range keeps its separate clear air");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+    // GameApp uses the facility profile on the negotiated Aurelia map.
+    novacore::render::RenderFrameInfo match;
+    match.lighting = tuning.lighting;
+    match.lighting.heightFog = tuning.facilityHeightFog;
+    match.directionalShadows = tuning.directionalShadows;
+    match.directionalShadows.enabled |= tuning.facilityDirectionalShadows;
+    nemisis::settings::VideoSettings video;
+    video.trainingFogEnabled = false;
+    video.localMistEnabled = true;
+    nemisis::render::applyVideoSettings(match, video, true, false, true);
+    expect(match.lighting.heightFog.localMist && !match.lighting.heightFog.solarScattering &&
+           match.lighting.heightFog.density == tuning.facilityHeightFog.density,
+           "match mist uses authored visibility independently of local training and solar fog");
+#endif
 #endif
     const auto sun = tuning.lighting.sunDirection;
     const float elevation = std::atan2(sun.y, std::sqrt(sun.x * sun.x + sun.z * sun.z));
@@ -550,8 +710,176 @@ void testDirectionalShadowQualityBounds() {
         "invalid resolution/nonfinite bias falls back and finite values stay in engine limits");
 }
 
+#if defined(NOVACORE_RENDER_HAS_ADAPTIVE_HDR)
+void testWorldHdr() {
+    using namespace nemisis::render;
+    using novacore::render::RenderFrameInfo;
+    const auto setSwitch = [](const char* name, const char* value) {
+#if defined(_WIN32)
+        const int result = ::_putenv_s(name, value);
+#else
+        const int result = *value ? ::setenv(name, value, 1) : ::unsetenv(name);
+#endif
+        expect(result == 0, "HDR test process switch is writable");
+    };
+    nemisis::settings::VideoSettings video;
+    constexpr std::string_view park = "aurelia-study";
+    RenderFrameInfo source;
+    source.camera3D.enabled = true;
+    applyShowcaseAtmosphere(source, park, {}, 8.F, true);
+    applyVideoSettings(source, video, true, true, true);
+    const std::array hudColor{.75F, .34F, .85F, 1.F};
+    source.debugTexts.push_back({40.F, 28.F, 1.F, hudColor, "Ammo"});
+    for (bool exposure : {false, true}) {
+        for (bool bloom : {false, true}) {
+            setSwitch("NEMISIS_HDR_EXPOSURE", exposure ? "1" : "0");
+            setSwitch("NEMISIS_HDR_BLOOM", bloom ? "1" : "0");
+            WorldHdr hdr;
+            auto frame = source;
+            hdr.apply(frame, video, true, park);
+            expect(frame.adaptiveExposure == exposure && frame.multiscaleBloom == bloom &&
+                   (frame.exposureScene != 0) == exposure && frame.resetExposure == exposure,
+                   "the two process switches independently select HDR features");
+            expect(frame.bloomStrength == source.bloomStrength && frame.bloomThreshold == source.bloomThreshold &&
+                   frame.sky.exposure == source.sky.exposure && frame.debugTexts.size() == 1 &&
+                   frame.debugTexts.front().color == hudColor,
+                   "the legacy resolve inputs and HUD colors remain unchanged");
+        }
+    }
+
+    setSwitch("NEMISIS_HDR_EXPOSURE", "");
+    setSwitch("NEMISIS_HDR_BLOOM", "");
+    WorldHdr hdr;
+    auto frame = source;
+    hdr.apply(frame, video, true, park);
+    const auto scene = frame.exposureScene;
+    expect(frame.adaptiveExposure && frame.multiscaleBloom && scene != 0, "HDR gameplay enables both by default");
+    hdr.apply(frame, video, true, park);
+    expect(!frame.resetExposure && scene == frame.exposureScene, "standing still preserves adaptation");
+    hdr.apply(frame, video, true, "nysa");
+    expect(frame.resetExposure && frame.exposureScene != scene, "a direct map change discards exposure history");
+    hdr.apply(frame, video, true, park);
+    expect(frame.resetExposure && frame.exposureScene == scene, "the same map has a stable exposure key");
+    hdr.reset();
+    hdr.apply(frame, video, true, park);
+    expect(frame.resetExposure, "direct reload of the same map also resets exposure");
+    frame.resetTemporalHistory = true;
+    hdr.apply(frame, video, true, park);
+    expect(frame.resetExposure, "a camera cut resets exposure");
+    frame.resetTemporalHistory = false;
+    hdr.apply(frame, video, true, {});
+    expect(!frame.adaptiveExposure && !frame.multiscaleBloom && !frame.exposureScene && !frame.resetExposure,
+           "menus and the 3D lobby have no world exposure state");
+    hdr.apply(frame, video, true, park);
+    expect(frame.resetExposure, "returning from a menu starts with the visible world");
+    hdr.apply(frame, video, false, park);
+    expect(!frame.adaptiveExposure && !frame.multiscaleBloom && frame.bloomStrength == source.bloomStrength,
+           "SDR retains the original bloom input");
+    frame.camera3D.enabled = false;
+    hdr.apply(frame, video, true, park);
+    expect(!frame.adaptiveExposure && !frame.multiscaleBloom, "HUD-only frames cannot be metered");
+    frame = source;
+    frame.menuBackdropBlur = .8F;
+    hdr.apply(frame, video, true, park);
+    expect(!frame.adaptiveExposure && !frame.multiscaleBloom, "a paused world remains a menu backdrop");
+    frame = source;
+    frame.debugView = novacore::render::RenderDebugView::BaseColor;
+    hdr.apply(frame, video, true, park);
+    expect(!frame.adaptiveExposure && !frame.multiscaleBloom, "material inspection bypasses world postprocessing");
+    frame = source;
+    video.bloomEnabled = false;
+    hdr.apply(frame, video, true, park);
+    expect(frame.adaptiveExposure && !frame.multiscaleBloom, "disabled bloom stays off even after a console override");
+    video.bloomEnabled = true;
+    for (float strength : {0.F, -1.F, std::numeric_limits<float>::quiet_NaN(), std::numeric_limits<float>::infinity()}) {
+        frame.bloomStrength = strength;
+        hdr.apply(frame, video, true, park);
+        expect(!frame.multiscaleBloom && !frame.resetExposure, "invalid bloom cannot interrupt exposure");
+    }
+}
+#endif
+
 void testVideoSettingsUseRenderedFrameContracts() {
     using nemisis::settings::ShadowMethod;
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    {
+        nemisis::settings::VideoSettings video;
+        video.worldQuality = nemisis::settings::WorldQuality::Balanced;
+        video.shadowMethod = ShadowMethod::SunAndContact;
+        video.sunContactQuality = 2;
+        novacore::render::RendererCreateInfo startup;
+        novacore::render::RenderFrameInfo frame;
+        frame.camera3D.enabled = true;
+        for (auto mode : {0U, 1U, 2U, 3U, 0U}) {
+            video.rayContactMode = mode;
+            const auto valid = mode <= 2 ? mode : 0U;
+            nemisis::render::applyVideoStartupSettings(startup, video);
+            nemisis::render::applyVideoSettings(frame, video, true, false, startup.linearHdr);
+            expect(startup.requestRayQueries == (valid != 0) && frame.rayContactMode == valid &&
+                frame.sunContactQuality == 2, "optional queries preserve the selected raster quality");
+            nemisis::render::applyVideoSettings(frame, video, true, false, false);
+            expect(!frame.rayContactMode, "SDR fallback disables ray contacts");
+            nemisis::render::applyVideoSettings(frame, video, true, false, true, false);
+            expect(!frame.rayContactMode, "lobby never requests the ray contact pass");
+        }
+        video.rayContactMode = 1;
+        video.sunContactQuality = 0;
+        nemisis::render::applyVideoSettings(frame, video, true, true, true);
+        expect(!frame.rayContactMode, "sun contacts off never requests an acceleration structure");
+        video.sunContactQuality = 2;
+        video.shadowMethod = ShadowMethod::Off;
+        nemisis::render::applyVideoSettings(frame, video, true, true, true);
+        expect(!frame.rayContactMode, "no contact queries without sun shadows");
+        video.worldQuality = nemisis::settings::WorldQuality::Standard;
+        nemisis::render::applyVideoStartupSettings(startup, video);
+        expect(!startup.requestRayQueries, "standard video profile skips optional device features");
+    }
+#endif
+#if defined(NOVACORE_RENDER_HAS_NATIVE_RECONSTRUCTION)
+    {
+        nemisis::settings::VideoSettings profile;
+        profile.worldQuality = nemisis::settings::WorldQuality::Balanced;
+        profile.hdrScalePercent = 100;
+        profile.temporalEnabled = profile.fxaaEnabled = true;
+        profile.shadowMethod = ShadowMethod::SunAndContact;
+        profile.shadowDistanceMeters = 60;
+        profile.shadowResolution = 2048;
+        profile.shadowCascades = profile.sunContactQuality = 2;
+        profile.localIrradianceEnabled = true;
+        novacore::render::RendererCreateInfo startup;
+        nemisis::render::applyVideoStartupSettings(startup, profile);
+        novacore::render::RenderFrameInfo scene;
+        scene.camera3D.enabled = true;
+        nemisis::render::applyVideoSettings(scene, profile, true, false, startup.linearHdr);
+        expect(startup.linearHdrScale == 1.F && scene.nativeReconstruction && scene.temporalResolve &&
+            scene.antiAliasing == novacore::render::RenderAntiAliasing::Fxaa &&
+            scene.directionalShadows.stableFiltering && scene.directionalShadows.cascades == 2 &&
+            scene.directionalShadows.resolution == 2048 && scene.directionalShadows.distance == 60 &&
+            scene.sunContactQuality == 2 && scene.localIrradianceEnabled && scene.enhancedMaterialLighting,
+            "native Balanced gameplay requests reconstruction, stable sun and enhanced lighting together");
+        profile.temporalEnabled = false;
+        nemisis::render::applyVideoSettings(scene, profile, true, true, true);
+        expect(!scene.nativeReconstruction && scene.directionalShadows.stableFiltering &&
+            scene.enhancedMaterialLighting, "disabling TAA does not disable lighting");
+        profile.temporalEnabled = true;
+        profile.shadowMethod = ShadowMethod::Contact;
+        nemisis::render::applyVideoSettings(scene, profile, true, true, true);
+        expect(scene.nativeReconstruction && !scene.directionalShadows.stableFiltering &&
+            scene.enhancedMaterialLighting, "contact only skips directional shadow filtering");
+        profile.shadowMethod = ShadowMethod::SunAndContact;
+        const auto inactive = [&] {
+            return !scene.nativeReconstruction && !scene.directionalShadows.stableFiltering &&
+                !scene.enhancedMaterialLighting;
+        };
+        nemisis::render::applyVideoSettings(scene, profile, true, false, false);
+        expect(inactive(), "SDR fallback retains the original filters");
+        nemisis::render::applyVideoSettings(scene, profile, true, false, true, false);
+        expect(inactive(), "the lobby camera is excluded");
+        nemisis::render::applyVideoSettings(scene, profile, true, true, true);
+        nemisis::render::applyVideoSettings(scene, profile, false, true, true);
+        expect(inactive(), "a reused menu frame clears all three requests");
+    }
+#endif
     nemisis::settings::VideoSettings video;
     novacore::render::RenderFrameInfo authored;
     authored.directionalShadows = {true, 256, 45, .001F, .002F};
@@ -588,6 +916,12 @@ void testVideoSettingsUseRenderedFrameContracts() {
         expect(startup.linearHdrScale == 1.F && preview.directionalShadows.enabled &&
             preview.directionalShadows.distance == 60.F && preview.directionalShadows.resolution == 2048 &&
             preview.screenReflectionStrength > 0, "ultra supports a wider sun shadow radius");
+#if defined(NOVACORE_RENDER_HAS_SHADOW_CASCADES)
+        expect(preview.directionalShadows.cascades == 2, "ultra adds a stabilized near shadow map");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+        expect(preview.localIrradianceEnabled, "ultra enables baked local sky occlusion");
+#endif
+#endif
         applyGraphicsPreset(choice, GraphicsPreset::Default);
         expect(choice == video, "default preset restores original rendering settings");
         choice.hdrScalePercent = 50;
@@ -658,8 +992,35 @@ void testVideoSettingsUseRenderedFrameContracts() {
         const bool hdr = quality != nemisis::settings::WorldQuality::Standard;
         expect(info.linearHdr == hdr && info.materialBlockCompression == hdr &&
             info.materialStreamImagesPerFrame == (hdr ? 12U : 0U), "bounded material uploads follow the world profile");
+#if defined(NOVACORE_RENDER_HAS_PIPELINED_MATERIAL_UPLOADS)
+        auto uploadProfile = profile;
+        uploadProfile.pipelinedMaterialUploads = true;
+        nemisis::render::applyVideoStartupSettings(info, uploadProfile);
+        expect(info.pipelinedMaterialUploads == hdr, "streaming is required for asynchronous uploads");
+        uploadProfile.pipelinedMaterialUploads = false;
+        nemisis::render::applyVideoStartupSettings(info, uploadProfile);
+        expect(!info.pipelinedMaterialUploads && info.materialStreamImagesPerFrame == (hdr ? 12U : 0U),
+            "restoring eager submission leaves image and quality budgets intact");
+#endif
         expect(info.linearHdrScale == (quality == nemisis::settings::WorldQuality::Balanced ? 0.8F : 1.0F),
             "only balanced mode scales the world target");
+        if (!hdr) {
+            novacore::render::RenderFrameInfo match;
+            match.camera3D.enabled = true;
+            match.worldMeshFrustumCulling = true;
+            match.worldMeshes.resize(4096);
+            for (auto& draw : match.worldMeshes) draw.position = {0, 0, 10};
+            nemisis::render::applyVideoSettings(match, profile, true, false, false);
+            expect(match.gpuDrivenMeshes && match.gpuMeshCompaction && match.gpuMeshMultiDraw &&
+                   match.gpuMeshHiZ && !match.temporalResolve && !match.gpuDrivenWorldBoxes,
+                   "dense standard match enables mesh work independently of HDR");
+            match.camera3D.yawDegrees = 180;
+            nemisis::render::applyVideoSettings(match, profile, true, false, false);
+            expect(!match.gpuDrivenMeshes && !match.gpuMeshHiZ, "light view switches back on the cut");
+            match.camera3D.yawDegrees = 0;
+            nemisis::render::applyVideoSettings(match, profile, true, true, false);
+            expect(!match.gpuDrivenMeshes, "standard local path retained");
+        }
         auto world = authored;
         world.worldMeshFrustumCulling = true;
         nemisis::render::applyVideoSettings(world, profile, true, true, info.linearHdr);
@@ -688,6 +1049,31 @@ void testVideoSettingsUseRenderedFrameContracts() {
             world.gpuDrivenMeshes == hdr && world.lighting.contactShadowsEnabled,
             "per-effect overrides leave mesh submission and contact shadows intact");
     }
+#if defined(NOVACORE_RENDER_HAS_FXAA)
+    {
+        using namespace nemisis::settings;
+        using novacore::render::RenderAntiAliasing;
+        VideoSettings temporal{};
+        temporal.worldQuality = WorldQuality::Balanced;
+        temporal.temporalEnabled = true;
+        temporal.fxaaEnabled = false;
+        auto scene = authored;
+        nemisis::render::applyVideoSettings(scene, temporal, true, true, false);
+        expect(!scene.temporalResolve && scene.antiAliasing == RenderAntiAliasing::Fxaa,
+            "TAA on an unavailable HDR target falls back to native FXAA");
+        nemisis::render::applyVideoSettings(scene, temporal, true, true, true);
+        expect(scene.temporalResolve && scene.antiAliasing == RenderAntiAliasing::Off,
+            "TAA does not incur an extra FXAA pass when HDR is active");
+        temporal.temporalEnabled = false;
+        nemisis::render::applyVideoSettings(scene, temporal, true, true, false);
+        expect(!scene.temporalResolve && scene.antiAliasing == RenderAntiAliasing::Off,
+            "explicit AA off remains off after device fallback");
+        temporal.temporalEnabled = true;
+        temporal.worldQuality = WorldQuality::Standard;
+        nemisis::render::applyVideoSettings(scene, temporal, true, true, false);
+        expect(scene.antiAliasing == RenderAntiAliasing::Off, "Standard does not implicitly opt in to AA");
+    }
+#endif
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
     novacore::render::RendererCreateInfo startup;
     nemisis::render::applyVideoStartupSettings(startup, video);
@@ -742,6 +1128,31 @@ int main() {
            authoredSurfaceProfile("env_aur_passeggio_edera", {}) == Profile::Standard &&
            authoredSurfaceProfile("unlisted", {}) == Profile::Standard,
            "overrides, mixed atlases and unlisted materials retain the ordinary response");
+#if defined(NOVACORE_RENDER_HAS_TERRAIN_LAYERS)
+    {
+        novacore::render::RenderTerrainContacts contacts;
+        novacore::render::RenderMesh3D draw;
+        draw.assetId = "world-surface:0::...";
+        draw.position = {-99, .0482F, 12};
+        draw.scale = {78, .024F, 4};
+        nemisis::render::assignParkSurface(contacts, draw, "tex_acg_dark_gravel_basecolor");
+        expect(draw.surfaceProfile == Profile::Standard && contacts.pathCount == 0, "R56 control");
+        contacts.enabled = true;
+        nemisis::render::assignParkSurface(contacts, draw, "tex_acg_dark_gravel_basecolor");
+        expect(draw.surfaceProfile == Profile::GravelPath && contacts.pathCount == 1 &&
+               contacts.paths[0] == std::array<float,4>{-99,12,39,2}, "world-space path extents");
+        nemisis::render::assignParkSurface(contacts, draw, "tex_acg_dark_gravel_basecolor", "approdo-greto-core");
+        expect(draw.surfaceProfile == Profile::Shingle && contacts.pathCount == 1,
+               "gravel support under the fan does not introduce another rectangular path");
+        draw = {};
+        draw.assetId = "env_aur_lago_acqua";
+        nemisis::render::assignParkSurface(contacts, draw, {});
+        expect(draw.surfaceProfile == Profile::Standard, "water retains its own response");
+        draw.assetId = "env_aur_approdo_greto";
+        nemisis::render::assignParkSurface(contacts, draw, {});
+        expect(draw.surfaceProfile == Profile::Shingle, "Approdo gravel receives shore contact");
+    }
+#endif
 #endif
     {
         novacore::core::ConfigDocument post;
@@ -754,9 +1165,16 @@ int main() {
     }
     testNysaWalkthrough();
     testAureliaAfternoon();
+    testAureliaTwilight();
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+    testAureliaLocalMist();
+#endif
     testShowcaseAtmosphere();
     testDirectionalShadowQualityBounds();
     testVideoSettingsUseRenderedFrameContracts();
+#if defined(NOVACORE_RENDER_HAS_ADAPTIVE_HDR)
+    testWorldHdr();
+#endif
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
     testAtmosphereBounds();
 #endif

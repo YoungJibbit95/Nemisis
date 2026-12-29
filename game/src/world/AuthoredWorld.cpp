@@ -1,5 +1,7 @@
 #include "nemisis/world/AuthoredWorld.hpp"
+#include "nemisis/world/StudioMeshCollision.hpp"
 #include "nemisis/world/SurfaceExposure.hpp"
+#include "WaterBathymetry.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "novacore/world/WorldJson.hpp"
 #include <algorithm>
@@ -50,7 +52,7 @@ std::optional<std::string> buildAuthoredWorld(
             if (!object.textureAssetId.empty()) {
                 if (auto error = addAuthoredMesh(candidate.authoredMeshes, object, catalog, projectRoot)) return error;
                 candidate.primitives.back().rendersAsMesh = true;
-            }
+            } else if (studioCollisionBody(doc,object)) candidate.primitives.back().rendersAsMesh = true;
             auto& bounds = candidate.boundsHalfExtents;
             bounds.x = std::max(bounds.x, std::abs(object.position.x) + box->halfExtents.x + 2);
             bounds.y = std::max(bounds.y, std::abs(object.position.y) + box->halfExtents.y + 2);
@@ -63,7 +65,11 @@ std::optional<std::string> buildAuthoredWorld(
         } else if (std::holds_alternative<WorldMeshInstance>(object.data)) {
             if (auto error = addAuthoredMesh(candidate.authoredMeshes, object, catalog, projectRoot, &geometryBounds))
                 return error;
-            // Decorative instances never insert an invisible collider.
+            const auto& mesh=std::get<WorldMeshInstance>(object.data);
+            const auto* record=catalog.find(mesh.assetId);
+            if (record&&mesh.blocksMovement.value_or(novacore::assets::hasWorldCollisionBox(*record))) {
+                if (auto error=appendStudioCollider(object,*record,candidate.authoredMeshes.geometryBounds.at(mesh.assetId),candidate.studioColliders)) return error;
+            }
             // Include their origins in the out-of-world respawn envelope.
             auto& bounds=candidate.boundsHalfExtents;
             bounds.x=std::max(bounds.x,std::abs(object.position.x)+2);
@@ -102,6 +108,7 @@ std::optional<std::string> buildAuthoredWorld(
         return "Invalid authored weather mask";
     candidate.authoredMeshes.hasOutdoorReceivers =
         std::ranges::any_of(candidate.authoredMeshes.outdoor, [](std::uint8_t flag) { return flag != 0; });
+    (void)bathymetry::apply(candidate.authoredMeshes);
     out = std::move(candidate);
     return std::nullopt;
 }

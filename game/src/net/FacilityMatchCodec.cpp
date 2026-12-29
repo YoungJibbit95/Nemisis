@@ -1,6 +1,8 @@
 #include "FacilityMatchCodec.hpp"
+#include "RemoteHoloStep.hpp"
 #include "nemisis/net/CommandMessages.hpp"
 #include "nemisis/net/SnapshotMessages.hpp"
+#include "nemisis/net/ServerStatus.hpp"
 #include "novacore/net/BitStream.hpp"
 #include <algorithm>
 #include <cmath>
@@ -63,8 +65,10 @@ void sanitizeMatchCommand(player::PlayerInputCommand &command) {
     command.look = {bounded(command.look.x, 180), bounded(command.look.y, 180)};
 }
 namespace {
-constexpr std::uint32_t protocol = 0x4d415405;
-constexpr std::uint32_t loreProtocol = 0x4d415406;
+// Versions 7/8 add compact observer reloads and optional HoloStep contact data.
+// Reject a mixed build at the handshake instead of losing later snapshots.
+constexpr auto protocol = matchProtocol(false);
+constexpr auto loreProtocol = matchProtocol(true);
 // A player can advance at most one command and register one hit per server tick.
 // Even the longest supported round fits in three base-128 groups.
 void writeTickCounter(novacore::net::PacketWriter &writer, std::uint32_t value) {
@@ -91,19 +95,22 @@ std::uint8_t velocityByte(float velocity) {
 }
 void writeRemotePose(novacore::net::PacketWriter &writer, const Duelist &p) {
     const auto v = p.movement.velocity;
+    const auto step = p.health.eliminated || p.health.health <= 0.F ? 0 :
+        remote_step::flags(p.movement.tech, p.movement.position);
     writer.writeU8(velocityByte(v.x));
     writer.writeU8(velocityByte(v.y));
     writer.writeU8(velocityByte(v.z));
     writer.writeU8(
         static_cast<std::uint8_t>(90 + std::lround(std::clamp(p.view.pitchDegrees, -90.0F, 90.0F))));
     writer.writeU8(static_cast<std::uint8_t>(p.movement.mode) | (p.movement.crouched ? 8 : 0) |
-                   (p.weapon.adsAlpha > 0.5F ? 16 : 0) | (p.movement.hasWallRunContact ? 32 : 0));
+                   (p.weapon.adsAlpha > 0.5F ? 16 : 0) | (p.movement.hasWallRunContact ? 32 : 0) | step);
     writeTickCounter(writer, p.weapon.shotIndex);
+    if (step) remote_step::write(writer, p.movement.tech, p.movement.position);
 }
 bool readRemotePose(novacore::net::PacketReader &reader, Duelist &p) {
     std::uint8_t x, y, z, pitch, flags;
     if (!reader.readU8(x) || !reader.readU8(y) || !reader.readU8(z) || !reader.readU8(pitch) || pitch > 180 ||
-        !reader.readU8(flags) || flags >= 64 ||
+        !reader.readU8(flags) || (flags & 192) == remote_step::flying ||
         (flags & 7) > static_cast<unsigned>(movement::MovementMode::Mantling) ||
         !readTickCounter(reader, p.weapon.shotIndex))
         return false;
@@ -113,7 +120,8 @@ bool readRemotePose(novacore::net::PacketReader &reader, Duelist &p) {
     p.movement.crouched = (flags & 8) != 0;
     p.weapon.adsAlpha = (flags & 16) ? 1.0F : 0.0F;
     p.movement.hasWallRunContact = (flags & 32) != 0;
-    return true;
+    return !(flags & remote_step::present) || (!p.health.eliminated &&
+        remote_step::read(reader, p.movement.tech, p.movement.position, flags & remote_step::flying));
 }
 constexpr std::uint8_t joinType = 1, challengeType = 2, acceptType = 3, commandType = 4, snapshotType = 5,
                        readyType = 6, leaveType = 10;
@@ -147,6 +155,22 @@ std::vector<std::uint8_t> encodeMatchJoin(bool lore) {
     w.writeU64(0);
     return w.finish();
 }
+// A probe identifies pre-observer servers without accepting a seat on them.
+std::vector<std::uint8_t> previousMatchJoin(bool lore) {
+    novacore::net::PacketWriter writer;
+    writer.writeU32(lore ? 0x4d415406U : 0x4d415405U);
+    writer.writeU8(joinType);
+    writer.writeU64(0);
+    return writer.finish();
+}
+bool isPreviousMatchChallenge(const std::vector<std::uint8_t>& packet) {
+    novacore::net::PacketReader reader(packet);
+    std::uint32_t version;
+    std::uint8_t kind;
+    std::uint64_t token;
+    return reader.readU32(version) && (version == 0x4d415405U || version == 0x4d415406U) &&
+        reader.readU8(kind) && kind == challengeType && reader.readU64(token) && token && reader.consumed();
+}
 bool isMatchJoin(const std::vector<std::uint8_t> &b, bool lore) {
     novacore::net::PacketReader r(b);
     std::uint64_t pad;
@@ -169,6 +193,17 @@ std::vector<std::uint8_t> encodeMatchLeave(std::uint64_t token, bool lore) {
 }
 std::optional<std::uint64_t> decodeMatchLeave(const std::vector<std::uint8_t>& bytes, bool lore) {
     return readToken(bytes, leaveType, lore);
+}
+std::vector<std::uint8_t> encodeJoinDecline(JoinDecline reason, std::uint64_t token, bool lore) {
+    return tokenPacket(static_cast<std::uint8_t>(reason), token, lore);
+}
+std::optional<JoinDecline> decodeJoinDecline(const std::vector<std::uint8_t>& bytes,
+                                            std::uint64_t expectedToken, bool lore) {
+    if (!expectedToken || bytes.size() != 13) return {};
+    for (const auto reason : {JoinDecline::Full, JoinDecline::Playing, JoinDecline::Finished}) {
+        if (readToken(bytes, static_cast<std::uint8_t>(reason), lore) == expectedToken) return reason;
+    }
+    return {};
 }
 std::vector<std::uint8_t> encodeMatchReady(std::uint64_t token, std::uint64_t fingerprint) {
     if (!fingerprint)
@@ -227,7 +262,7 @@ std::optional<MatchCommandMessage> decodeMatchCommands(const std::vector<std::ui
     if (!payload)
         return {};
     auto commands = deserializeCommandPacket({payload->begin(), payload->end()});
-    if (!commands || commands->playerId != slot + 1 || commands->commands.size() != count)
+    if (!commands || commands->playerId != slot + 1U || commands->commands.size() != count)
         return {};
     for (unsigned i = 0; i < count; ++i) {
         out.inputs[i].command = commands->commands[i];
@@ -236,7 +271,7 @@ std::optional<MatchCommandMessage> decodeMatchCommands(const std::vector<std::ui
     }
     return out;
 }
-std::vector<std::uint8_t> encodeMatch(const MatchFrame &frame, unsigned slot, std::uint64_t token) {
+std::vector<std::uint8_t> encodeMatch(const MatchFrame &frame, unsigned slot, std::uint64_t token, bool loading) {
     if (frame.rules.map == MatchMap::Aurelia && !validMatchRules(frame.rules)) return {};
     const unsigned count = 2 * frame.rules.teamSize;
     if (!count || count > maxMatchPlayers || slot >= count)
@@ -248,7 +283,9 @@ std::vector<std::uint8_t> encodeMatch(const MatchFrame &frame, unsigned slot, st
     header(w, snapshotType, lore);
     w.writeU64(token);
     w.writeU8(slot);
-    w.writeU8(static_cast<std::uint8_t>(frame.phase));
+    // Keep an incoming client on the normal world preparation path until READY.
+    const auto phase = loading && frame.phase == MatchPhase::Playing ? MatchPhase::Waiting : frame.phase;
+    w.writeU8(static_cast<std::uint8_t>(phase));
     w.writeU8(frame.interrupted ? 1 : 0);
     w.writeU32(frame.tick);
     w.writeU32(frame.remaining);
@@ -284,7 +321,14 @@ std::vector<std::uint8_t> encodeMatch(const MatchFrame &frame, unsigned slot, st
             w.writeFloat(p.view.yawDegrees);
             writeTickCounter(w, static_cast<std::uint32_t>(p.acknowledged));
             writeRemotePose(w, p);
-            w.writeU8(p.weapon.weaponId == "sidearm_01" ? 1 : 0);
+            // The low bit selects the weapon. The remaining seven bits carry only
+            // an observer cue, never ammunition or the local simulation clock.
+            // 0 = idle/cancel, 1 = complete, 2..127 = active including both ends.
+            const float progress = std::isfinite(p.weapon.reloadProgress)
+                ? std::clamp(p.weapon.reloadProgress, 0.F, 1.F) : 0.F;
+            const auto phase = p.health.eliminated ? 0L : p.weapon.reloading
+                ? 2L + std::lround(125.F * progress) : (progress >= 1.F ? 1L : 0L);
+            w.writeU8(static_cast<std::uint8_t>(2 * phase + (p.weapon.weaponId == "sidearm_01")));
             w.writeU16(p.weapon.ammoInMagazine);
             w.writeU16(p.holstered.ammoInMagazine);
         }
@@ -326,7 +370,7 @@ std::optional<MatchMessage> decodeMatch(const std::vector<std::uint8_t> &b) {
     auto payload = r.readByteSpan(size);
     auto packet = payload ? deserializeSnapshotPacket({payload->begin(), payload->end()}) : std::nullopt;
     if (!packet || packet->serverTick != f.tick || packet->players.size() != 1 ||
-        packet->players[0].playerId != slot + 1)
+        packet->players[0].playerId != slot + 1U)
         return {};
     auto &local = f.players[slot];
     const auto &s = packet->players[0];
@@ -356,12 +400,16 @@ std::optional<MatchMessage> decodeMatch(const std::vector<std::uint8_t> &b) {
             std::uint32_t ack;
             if (!field(p.movement.position) || !r.readFloat(p.movement.crouchFraction) ||
                 !r.readFloat(p.view.yawDegrees) || !readTickCounter(r, ack) || !readRemotePose(r, p) ||
-                !r.readU8(weapon) || weapon > 1 || !r.readU16(p.weapon.ammoInMagazine) ||
+                !r.readU8(weapon) || !r.readU16(p.weapon.ammoInMagazine) ||
                 !r.readU16(p.holstered.ammoInMagazine))
                 return {};
             p.acknowledged = ack;
-            p.weapon.weaponId = weapon ? "sidearm_01" : "ar_01";
-            p.holstered.weaponId = weapon ? "ar_01" : "sidearm_01";
+            const auto phase = weapon >> 1;
+            p.weapon.reloading = phase >= 2 && !p.health.eliminated;
+            p.weapon.reloadProgress = p.weapon.reloading ? static_cast<float>(phase - 2) / 125.F :
+                (phase == 1 && !p.health.eliminated ? 1.F : 0.F);
+            p.weapon.weaponId = (weapon & 1) ? "sidearm_01" : "ar_01";
+            p.holstered.weaponId = (weapon & 1) ? "ar_01" : "sidearm_01";
         }
     }
     for (unsigned i = 0; i < 2 * team; ++i) {

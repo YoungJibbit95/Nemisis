@@ -1,0 +1,54 @@
+{
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "sockets": [],
+  "license": "CC0-1.0",
+  "external_assets": [
+    "https://polyhaven.com/a/hacked_concrete"
+  ],
+  "surface_pixels": [
+    1024,
+    1024
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ],
+    [
+      512,
+      512
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "id": "env_aur_scorcio_muretto",
+  "source": "tools/assets/aurelia/scorcio.py",
+  "export": "assets/generated/aurelia/env_aur_scorcio_muretto.glb",
+  "origin": "local_ground",
+  "dimensions_m": [
+    1.140359,
+    0.981438,
+    2.625912
+  ],
+  "triangles": 7820,
+  "collision": "visual_only",
+  "category": "Architecture/Walls",
+  "index_lod_triangles": [
+    7820,
+    2720,
+    780
+  ],
+  "lods": [
+    "env_aur_scorcio_muretto_lod0",
+    "env_aur_scorcio_muretto_lod1",
+    "env_aur_scorcio_muretto_lod2"
+  ],
+  "input_sha256": {
+    "assets/generated/terrain_hd/env_thd_weathered_concrete.glb": "835085defd3c7eebd8aab7100cb8d179b1c2502537c83ee6cc838efad649b75e"
+  },
+  "sha256": "3dd80c8cd08c91d13a87a41b05b9d9e6f743899da03c196e54af670718536502"
+}

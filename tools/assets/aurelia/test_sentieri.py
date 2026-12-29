@@ -73,8 +73,8 @@ class SentieriTests(unittest.TestCase):
                     check_street_tables({**self.scene, key: dict(self.scene[key], position=[0, 0, 0])})
 
     def test_paving_mask_uses_the_rotated_footprint(self):
-        paving = dict(self.scene["sosta-ingresso-caffe"], position=[-61, .016, -35],
-                      scale=[1, 1, .25])
+        paving = dict(id="test-paving", kind="mesh", assetId="env_aur_rione_selciato",
+                      position=[-61, .016, -35], rotationDegrees=[0, 0, 0], scale=[1, 1, .25])
         # Cell centre at (-59.5, -34.5). Rotating the long side releases it.
         self.assertFalse(safe_cell(87, 38, box_masks([paving])))
         self.assertTrue(safe_cell(87, 38, box_masks([dict(paving, rotationDegrees=[0, 90, 0])])))

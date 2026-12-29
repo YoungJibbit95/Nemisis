@@ -7,6 +7,7 @@
 #include "nemisis/weapons/WeaponSimulation.hpp"
 #include "nemisis/weapons/WeaponSystem.hpp"
 #include "../game/src/dev/TraversalCheck.hpp"
+#include "novacore/core/FixedStep.hpp"
 #include "../game/src/player/locomotion/TraversalContacts.hpp"
 #include "../game/src/player/locomotion/TraversalMotion.hpp"
 
@@ -17,6 +18,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -1414,6 +1416,251 @@ void testVesperWallTurn(Fixture& f, int hz, float direction, bool left) {
 }
 
 #ifdef NEMISIS_PROJECT_FPS_CANDIDATE_ROOT
+// Fixed-step presentation inputs only. The real motor, prediction, hit and
+// ammunition checks live in the match fixtures. Keep the 31 -> 34 sample
+// boundary of the measured wall route, including the shot on tick 31.
+void advanceIrisRoute(nemisis::dev::DevRangePlayerRenderState& player, CharacterAnimationState& state,
+                      int tick, float side) {
+    using namespace nemisis::movement;
+    constexpr float dt = 1.F / 60.F;
+    const bool wall = tick >= 24 && tick < 30;
+    const bool grounded = tick <= 20 || tick == 111;
+    const bool fired = tick == 31 || tick == 71 || tick == 111;
+    CharacterAnimationInput input{};
+    input.fixedDeltaSeconds = dt;
+    input.facingRight = {-1, 0, 0};
+    input.hasWallRunContact = wall;
+    input.movementMode = wall ? MovementMode::WallRunning : grounded ? MovementMode::Grounded : MovementMode::Airborne;
+    input.sprintHeld = tick < 30;
+    input.adsHeld = tick >= 30 && (tick < 71 || tick >= 77);
+    input.weaponFired = fired;
+    input.speed01 = .94F;
+    input.velocity = {0, grounded ? 0.F : 7.F - .37F * (tick - 21), 8.F};
+    if (wall) input.movementTech.wallRunNormal = {-side, 0, 0};
+    if (tick >= 30) {
+        const float rise = tick < 71 ? 6.78F - .367F * (tick - 30) :
+            tick < 111 ? 7.35F - .367F * (tick - 71) : 7.35F - .367F * (tick - 112);
+        input.velocity = {tick < 72 ? -6.2F * side : 6.2F * side, grounded ? 0.F : rise, 6.F};
+        player.position = player.position + input.velocity * dt;
+    }
+    // The early cast is cancelled by ground support, with an immediate
+    // rebound at 71. A second landing at 111 lasts a single tick.
+    if (tick == 69 || tick == 70) {
+        triggerDoubleJumpPlatform(input.movementTech, {});
+        input.movementTech.doubleJumpPlatformThrown = tick == 69;
+    }
+    auto& weapon = player.weapon;
+    weapon.adsAlpha = std::clamp(weapon.adsAlpha + (input.adsHeld ? dt : -dt) / .18F, 0.F, 1.F);
+    weapon.timeSinceLastShotSeconds += dt;
+    if (fired) {
+        ++weapon.shotIndex;
+        --weapon.ammoInMagazine;
+        weapon.timeSinceLastShotSeconds = 0.F;
+    }
+    input.weapon = weapon;
+    player.movementMode = input.movementMode;
+    player.hasWallRunContact = wall;
+    player.speed01 = input.speed01;
+    player.adsAlpha = std::lerp(player.adsAlpha, weapon.adsAlpha, 1.F - std::exp(-10.F * dt));
+    player.animation = updateCharacterAnimation(state, input);
+    player.animation.upperBodyAlpha = 0.F;
+    if (fired) expect(player.animation.fireAlpha == 1.F, "each route shot kicks in its own fixed tick");
+    if (tick == 111) expect(hasCharacterAnimationEvent(player.animation, CharacterAnimationEvent::Land),
+                            "a one-tick landing keeps its contact");
+    if (tick == 112) expect(hasCharacterAnimationEvent(player.animation, CharacterAnimationEvent::JumpStart),
+                            "the following jump is immediate");
+}
+
+void checkIrisWallReturn(const assets::GltfMeshData& arms, const assets::GltfMeshData& body,
+                         nemisis::dev::DevRangeRenderSceneDesc desc, math::Vec3 localSight, float side, int hz,
+                         bool replacement = false) {
+    namespace dev = nemisis::dev;
+    PlayerSkeletalAnimator animator;
+    if (!animator.initialize(arms, &body)) {
+        expect(false, "Iris wall return binds both meshes");
+        return;
+    }
+    const auto wrist = animation::findJoint(animator.skeleton(), "DEF-hand.L");
+    if (!wrist) {
+        expect(false, "Iris has a support wrist");
+        return;
+    }
+    auto& p = desc.player;
+    p.weapon.ammoInMagazine = 30;
+    p.weapon.timeSinceLastShotSeconds = 1.F;
+    CharacterAnimationState state{};
+    core::FixedStepAccumulator clock({60., .25});
+    constexpr std::array intervals{.004, .011, .038, .006, .015};
+    constexpr int end = 128;
+    int tick = 0;
+    float maxStep = 0.F, maxTriggerGap = 0.F, maxGripGap = 0.F, gap34 = 0.F, settledSight = 0.F;
+    math::Vec3 previousWrist{};
+    std::optional<animation::Mat4> shotMount;
+    float turn = 0.F;
+    bool braced = false, grouped = false, reboundGrouped = false;
+    for (unsigned present = 0; tick < end && present < 800; ++present) {
+        clock.advance(hz ? 1. / hz : intervals[present % intervals.size()]);
+        const int before = tick;
+        while (clock.shouldStep() && tick < end) {
+            advanceIrisRoute(p, state, ++tick, side);
+            clock.consumeStep();
+        }
+        if (before == tick) continue;
+        const auto& pose = p.animation;
+        const ProjectRifleAim aim{projectWeaponChestFollowWeight(pose, p.adsAlpha, 0),
+                                  projectRootWeight(pose) * pose.thirdPersonBodyPitchDegrees, 0};
+        animation::Mat4 eye, mount;
+        if (!animator.samplePose(pose, (tick - before) / 60.F, aim, PlayerGripPose::RifleSupport) ||
+            !animator.socketTransform("socket_fps_eye", eye) || !animator.socketTransform("socket_rifle_ready", mount)) {
+            expect(false, "the route samples the eye and weapon on the same skeleton");
+            return;
+        }
+        const auto root = firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(p));
+        p.cameraPosition = animation::transformPoint(root, animation::matrixTranslation(eye));
+        p.rifleReadyMount = mount;
+        p.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
+        const auto active = dev::evaluateFirstPersonPresentation(desc);
+        if (!active.rightGripWorld || !active.leftGripWorld || !active.muzzleWorld) {
+            expect(false, "the moving Iris provides both grips and its muzzle");
+            return;
+        }
+        PlayerHandTargets targets{root, *active.rightGripWorld, *active.leftGripWorld, {}, true};
+        std::optional<SupportWall> panel;
+        if (p.hasWallRunContact) panel = SupportWall{{.64F * side, 1.5F, 0}, {.1F, 1.45F, 2.F}, {-side, 0, 0}, 1.F};
+        if (replacement && tick >= 30 && tick <= 35) {
+            // The new panel's near face is inside the previous arm's reach
+            // plane behind the shoulder. The rig cannot plant on it.
+            panel = SupportWall{p.position + math::Vec3{.07F, 1.5F, 0}, {.1F, 1.45F, 2.F}, {-1.F, 0, 0}, 1.F};
+        }
+        applyTraversalContacts(targets, pose, p.weapon, panel);
+        animator.fitElbowPolesToHands(targets);
+        animation::Mat4 left, right, solvedEye;
+        if (!animator.skinPose(&targets, SkinningOutput::JointPalettes) || !animator.globalPose() ||
+            !animator.socketTransform("socket_fps_eye", solvedEye) ||
+            !(animator.socketTransform("socket_palm_l", left) || animator.socketTransform("socket_palm_l_proposal", left)) ||
+            !(animator.socketTransform("socket_palm_r", right) || animator.socketTransform("socket_palm_r_proposal", right))) {
+            expect(false, "the final Iris pose resolves both authored palms");
+            return;
+        }
+        expect(near(eye, solvedEye), "neither arm correction moves the sampled eye");
+        const auto& contacts = animator.stats().handConstraints;
+        if (tick == 29) braced = contacts.brace && contacts.brace->side == 1 && contacts.reached[1];
+        if (tick >= 30 || side < 0.F) expect(!contacts.brace, "a missing or trigger-side panel cannot renew a brace");
+        const auto world = [&](const animation::Mat4& socket) {
+            return animation::transformPoint(root, animation::matrixTranslation(socket));
+        };
+        const float leftGap = distance(world(left), animation::matrixTranslation(*active.leftGripWorld));
+        const float rightGap = distance(world(right), animation::matrixTranslation(*active.rightGripWorld));
+        const auto relative = world(animator.globalPose()->joints[*wrist]) - p.position;
+        const float step = distance(relative, previousWrist);
+        previousWrist = relative;
+        expect(std::isfinite(step + leftGap + rightGap), "socket measurements are finite");
+        if (tick >= 30 && tick <= 39) maxStep = std::max(maxStep, step);
+        if (tick == 31) shotMount = active.weaponWorld;
+        if (tick == 34 && shotMount) {
+            grouped = before == 31;
+            gap34 = leftGap;
+            float trace = 0.F;
+            for (const auto axis : {math::Vec3{1, 0, 0}, math::Vec3{0, 1, 0}, math::Vec3{0, 0, 1}}) {
+                const auto a = unit(animation::transformDirection(*shotMount, axis));
+                const auto b = unit(animation::transformDirection(active.weaponWorld, axis));
+                trace += a.x * b.x + a.y * b.y + a.z * b.z;
+            }
+            turn = std::acos(std::clamp(.5F * (trace - 1.F), -1.F, 1.F)) * 57.29578F;
+        }
+        if (tick == 114) reboundGrouped = before == 111;
+        if (tick >= 29) maxTriggerGap = std::max(maxTriggerGap, rightGap);
+        if (tick >= 39) maxGripGap = std::max(maxGripGap, leftGap);
+        // Seven fixed ticks after the landing shot the 105 ms recoil
+        // envelope has ended. Check the entire remaining upward flight.
+        if (tick >= 118) {
+            const float gap = distance(animation::transformPoint(active.weaponWorld, localSight),
+                                       p.cameraPosition + viewVectors(p.cameraView).forward * .14F);
+            expect(std::isfinite(gap), "the authored sight remains finite");
+            settledSight = std::max(settledSight, gap);
+        }
+    }
+    std::cout << "IRIS_RETURN side=" << side << " hz=" << hz << " replacement=" << replacement
+              << " peakStep=" << maxStep << " gap34=" << gap34
+              << " turn31to34=" << turn
+              << " trigger=" << maxTriggerGap << " returned=" << maxGripGap << " settledSight=" << settledSight << '\n';
+    expect(tick == end && p.weapon.shotIndex == 3 && grouped == (hz == 0) && reboundGrouped == (hz == 0),
+           "the route includes all shots and both irregular three-tick catch-ups");
+    expect(shotMount && turn > 0.F && turn < 13.F, "the sight settles after the shot without excessive wall roll");
+    expect(braced == (side > 0.F) && (side > 0.F ? gap34 > .06F : gap34 < .002F),
+           "only the panel-side support hand is still returning through the grouped sample");
+    expect(maxStep < (hz ? .14F : .27F), "the returning wrist has a bounded root-relative step");
+    expect(maxTriggerGap <= .00101F && maxGripGap < .002F, "both palms stay on the grips after return through rebound");
+    expect(p.adsAlpha > .999F && settledSight < .001F, "the settled sight is on the displayed ray at 14 cm");
+}
+
+// Hold the actual sampled shoulder and eye still. This isolates the exchange
+// mount from gait, which would otherwise mask a second muzzle displacement.
+void checkIrisExchangeReturn(nemisis::dev::DevRangeRenderSceneDesc desc, math::Vec3 sight) {
+    namespace dev = nemisis::dev;
+    auto& p = desc.player;
+    CharacterAnimationState state{};
+    CharacterAnimationInput input{};
+    input.weapon = p.weapon;
+    input.weapon.ammoInMagazine = 1;
+    input.weapon.timeSinceLastShotSeconds = 1.F;
+    input.movementMode = nemisis::movement::MovementMode::Sliding;
+    input.velocity = {0, 0, 7};
+    input.speed01 = .8F;
+    p.movementMode = input.movementMode;
+    for (int tick = 0; tick <= 168; ++tick) {
+        input.weapon.reloading = tick < 114;
+        input.weapon.reloadProgress = std::min(1.F, tick / 114.F);
+        input.weaponFired = tick == 114;
+        if (input.weaponFired) {
+            ++input.weapon.shotIndex;
+            input.weapon.ammoInMagazine = 29;
+            input.weapon.timeSinceLastShotSeconds = 0.F;
+        } else input.weapon.timeSinceLastShotSeconds += input.fixedDeltaSeconds;
+        input.adsHeld = tick >= 114;
+        input.weapon.adsAlpha = std::clamp((tick - 114) / 10.8F, 0.F, 1.F);
+        p.adsAlpha = std::lerp(p.adsAlpha, input.weapon.adsAlpha, 1.F - std::exp(-10.F / 60.F));
+        p.weapon = input.weapon;
+        p.animation = updateCharacterAnimation(state, input);
+        if (tick != 57 && tick != 113 && tick != 114 && tick != 168) continue;
+        const auto active = dev::evaluateFirstPersonPresentation(desc);
+        if (!active.muzzleWorld || !active.leftGripWorld || !active.rightGripWorld) {
+            expect(false, "Iris exchange retains muzzle and both grip sockets");
+            return;
+        }
+        if (tick == 57) {
+            expect(active.projectSupportRelease > .99F && active.magazineWorldOffset.lengthSquared() > .0001F,
+                   "the actual Iris magazine still leaves the receiver and takes the palm with it");
+            continue;
+        }
+        expect(active.projectSupportRelease == 0.F && active.magazineWorldOffset.lengthSquared() == 0.F,
+               "the magazine and palm are home before the first shot");
+        if (tick == 113) expect(p.animation.reloadAlpha < .043F, "last locked tick is already level");
+        if (tick == 114) {
+            auto reference = desc;
+            reference.player.animation.reloadAlpha = 0.F;
+            const auto ready = dev::evaluateFirstPersonPresentation(reference);
+            reference.player.animation.reloadAlpha = .8F; // former post-completion weight
+            const auto prior = dev::evaluateFirstPersonPresentation(reference);
+            if (!ready.muzzleWorld || !prior.muzzleWorld) {
+                expect(false, "Iris reference sockets are required");
+                return;
+            }
+            const auto muzzle = animation::matrixTranslation(*ready.muzzleWorld);
+            const float oldGap = distance(muzzle, animation::matrixTranslation(*prior.muzzleWorld));
+            const float gap = distance(muzzle, animation::matrixTranslation(*active.muzzleWorld));
+            expect(p.animation.fireAlpha == 1.F && near(active.weaponWorld, ready.weaponWorld) &&
+                   oldGap > .01F && gap < .00001F, "first shot uses the ready mount with full recoil");
+            std::cout << "PLAY35_IRIS legacyMuzzleGap=" << oldGap << " muzzleGap=" << gap << '\n';
+        }
+        if (tick == 168) {
+            const auto ray = p.cameraPosition + viewVectors(p.cameraView).forward * .14F;
+            expect(p.adsAlpha > .999F && distance(animation::transformPoint(active.weaponWorld, sight), ray) < .001F,
+                   "Iris returns to its authored sight line through slide and ADS");
+        }
+    }
+}
+
 void checkIrisResolvedLanding(const assets::GltfMeshData& arms, const assets::GltfMeshData& body,
                               nemisis::dev::DevRangeRenderSceneDesc scene) {
     using namespace nemisis;
@@ -1610,7 +1857,10 @@ void testIrisTraversal() {
     metadata.runtimeUpAxis = "Y";
     metadata.gameplayForwardAxis = "+Z";
     metadata.license = "original_project_asset";
-    expect(catalog.registerImportedGltfAsset(record, metadata, std::move(iris)).isValid(), "Iris markers registered");
+    if (!catalog.registerImportedGltfAsset(record, metadata, std::move(iris)).isValid()) {
+        expect(false, "Iris markers registered");
+        return;
+    }
     dev::DevRangeRenderSceneDesc desc;
     desc.meshCatalog = &catalog;
     desc.projectFPSPreview = desc.projectRifleReady = desc.useHandConstraints = true;
@@ -1620,6 +1870,23 @@ void testIrisTraversal() {
     checkIrisArmedIdle(arms, body);
     testRifleCaptures(desc, arms, &body);
     checkIrisResolvedLanding(arms, body, desc);
+    const auto* asset = catalog.findByAssetId(record.id);
+    if (!asset || !asset->meshData) {
+        expect(false, "Iris retains its imported mesh");
+        return;
+    }
+    const auto& markers = asset->meshData->nodeMarkers;
+    const auto sight = std::ranges::find_if(markers, [](const auto& marker) { return marker.name == "socket_ads_sight"; });
+    if (sight == markers.end()) {
+        expect(false, "Iris carries the authored sight marker");
+        return;
+    }
+    for (float side : {-1.F, 1.F}) for (int hz : {60, 120, 165, 240, 0}) {
+        checkIrisWallReturn(arms, body, desc, sight->worldPosition, side, hz);
+    }
+    for (int hz : {165, 0}) {
+        checkIrisWallReturn(arms, body, desc, sight->worldPosition, 1.F, hz, true);
+    }
     using Clip = CharacterAnimationClip;
     struct Sample { Clip clip; float panelX; float phase; };
     math::Vec3 windup{};
@@ -1657,6 +1924,8 @@ void testIrisTraversal() {
         desc.player.cameraPosition = animation::transformPoint(rootMatrix, animation::matrixTranslation(eye));
         desc.player.rifleReadyMount = mount;
         desc.player.rifleIdleCarryWeight = animator.rifleIdleCarryWeight();
+        if (sample.clip == Clip::Slide && sample.phase == 1.F)
+            checkIrisExchangeReturn(desc, sight->worldPosition);
         const auto active = dev::evaluateFirstPersonPresentation(desc);
         if (!active.rightGripWorld || !active.leftGripWorld) {
             expect(false, "Iris produces both contacts");

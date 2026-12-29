@@ -220,7 +220,11 @@ def main():
         xdo("type","--delay",40,CHARACTER)
         press_widget(wid,log,"character.asset."+CHARACTER)
         press_widget(wid,log,"character-load")
-        bind=wait_for(lambda:latest_character(log))
+        # Upload can finish after the workspace's default operator was reported.
+        def loaded_bind():
+            pose=latest_character(log)
+            return pose if pose and pose["asset"]==CHARACTER and pose["clip"]==-1 else None
+        bind=wait_for(loaded_bind)
         assert bind["asset"]==CHARACTER and bind["joints"]>0 and bind["clips"]>=1 and bind["clip"]==-1
         # This authored operator contains seven visible meshes plus four guides.
         # Check what actually reached Vulkan, independently of the CPU pose hash.

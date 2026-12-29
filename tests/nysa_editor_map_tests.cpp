@@ -1,6 +1,7 @@
 #include "novacore/editor/ProjectMapFormat.hpp"
 #include "nemisis/dev/GreyboxWorld.hpp"
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -24,10 +25,10 @@ WorldObject& object(WorldDocument& doc, std::string_view id) {
 }
 
 int main() try {
-    constexpr auto path = "assets/maps/prototypes/nysa.map";
-    const auto original = read(path);
+    constexpr auto mapPath = "assets/maps/prototypes/nysa.map";
+    const auto original = read(mapPath);
     const auto& prototype = nemisis::dev::nysaPrototype();
-    const auto baseline = nemisis::dev::loadPrototypeWorld(prototype, path);
+    const auto baseline = nemisis::dev::loadPrototypeWorld(prototype, mapPath);
     WorldDocument doc;
     success(editor::decodeProjectMap(original, doc));
     const auto& placements = baseline.studioObjects.objects;
@@ -71,6 +72,32 @@ int main() try {
     std::string stable;
     success(editor::encodeProjectMap(saved,reopened,stable));
     require(stable == saved, "Secondary round trip changed saved content");
+    const auto nativeOnly = original.substr(0, original.find("studio-world"));
+    WorldDocument panelDoc;
+    success(editor::decodeProjectMap(nativeOnly, panelDoc));
+    panelDoc.schemaVersion=kWorldMeshCollisionSchemaVersion;
+    const WorldObject panel{"panel-test","Wall panel",{-30,0,14.75F},WorldMeshInstance{"map_a2_wallrun_panel_01",{0,-90,0},{1,2,1}}};
+    panelDoc.objects.push_back(panel);
+    auto duplicate=panel; duplicate.id="panel-copy"; duplicate.position.z-=4; panelDoc.objects.push_back(duplicate);
+    auto off=panel; off.id="panel-off"; std::get<WorldMeshInstance>(off.data).blocksMovement=false; panelDoc.objects.push_back(off);
+    panelDoc.objects.push_back({"sky-test","Sky",{},WorldMeshInstance{"map_nysa_sky",{},{200,200,200}}});
+    std::string panelMap; success(editor::encodeProjectMap(nativeOnly,panelDoc,panelMap));
+    const auto path=std::filesystem::temp_directory_path()/("nysa-collision-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".map");
+    struct Cleanup { std::filesystem::path path; ~Cleanup(){std::error_code ec;std::filesystem::remove(path,ec);} } cleanup{path};
+    std::ofstream(path,std::ios::binary)<<panelMap;
+    const auto loaded=nemisis::dev::loadPrototypeWorld(nemisis::dev::nysaPrototype(),path);
+    require(loaded.studioColliders.size()==2,"Exactly the two enabled panels get colliders");
+    physics::PhysicsWorld physics;
+    physics.setImplicitBoundaryCollision(false);
+    for(const auto& solid:loaded.studioColliders) physics.addStaticCollider(solid);
+    for(const auto& solid:loaded.studioColliders) {
+        physics::CharacterSweepQuery query;
+        query.startPosition={solid.center.x-2,1,solid.center.z}; query.desiredDisplacement={4,0,0};
+        query.enableGroundSnap=false; query.enableStepUp=false;
+        const auto hit=physics.sweepCharacter(query);
+        require(hit.hit&&hit.firstHitFraction<0.6F&&std::ranges::any_of(hit.sweepContacts,[&](const auto& c){return c.colliderId==solid.id;})&&solid.halfExtents.y>2&&solid.halfExtents.z>1.8F,
+            "KCC sweep must hit the independently placed scaled/rotated panel");
+    }
     auto promoted = reopened;
     auto& vault = object(promoted,"nysa.model.1");
     vault.textureAssetId = "tex_frontier_ironstone_basecolor";

@@ -2,6 +2,10 @@
 #include "nemisis/player/VesperCellPose.hpp"
 #include "FirstPersonElbow.hpp"
 #include "PlayerPoseMath.hpp"
+#include "locomotion/AnatomicalMotion.hpp"
+#include "locomotion/CombatCarry.hpp"
+#include "locomotion/SlideTorso.hpp"
+#include "locomotion/TriggerContact.hpp"
 #include "locomotion/TraversalMotion.hpp"
 
 #include <algorithm>
@@ -65,10 +69,14 @@ using PalmBasis = std::array<novacore::math::Vec3, 3>;
     PalmBasis actual, desired;
     if (!palmBasis(multiply(targets.armsWorld, palm), actual) || !palmBasis(goal, desired)) return false;
     float trace = 0.F;
-    for (int i = 0; i < 3; ++i) trace += dot(actual[i], desired[i]);
+    novacore::math::Vec3 skew{};
+    for (int i = 0; i < 3; ++i) {
+        trace += dot(actual[i], desired[i]);
+        skew = skew + cross(actual[i], desired[i]);
+    }
     const auto offset = transformPoint(targets.armsWorld, matrixTranslation(palm)) - matrixTranslation(goal);
     result.residualMeters[side] = std::sqrt(offset.lengthSquared());
-    result.orientationResidualDegrees[side] = std::acos(std::clamp(.5F * (trace - 1.F), -1.F, 1.F)) * 57.29578F;
+    result.orientationResidualDegrees[side] = std::atan2(std::sqrt(skew.lengthSquared()), trace - 1.F) * 57.29578F;
     if (!std::isfinite(result.residualMeters[side])) return false;
     result.reached[side] = result.residualMeters[side] <= .001F && result.orientationResidualDegrees[side] <= .5F;
     return true;
@@ -333,19 +341,7 @@ bool PlayerSkeletalAnimator::initializeShared(std::shared_ptr<const novacore::as
         }
         projectAimChest_ = {*control, *deform};
     }
-    activeClip_ = selectClip(CharacterAnimationClip::Idle);
-    if (activeClip_ == nullptr && !animationAsset_.clips.empty()) {
-        activeClip_ = &animationAsset_.clips.front();
-    }
-    if (activeClip_ == nullptr || !runtime_.play(*activeClip_, novacore::animation::WrapMode::Loop).valid()) {
-        errors_.push_back("Character skin has no playable animation clip");
-        return false;
-    }
-
-    if (!runtime_.update(0.0F)) {
-        errors_.push_back("Initial character animation pose evaluation failed");
-        return false;
-    }
+    if (!startIdlePlayback()) return false;
 
     if (!bindObserverGait()) {
         errors_.push_back("A1 observer gait requires the authored pelvis, spine and leg hierarchy");
@@ -403,6 +399,22 @@ bool PlayerSkeletalAnimator::initializeShared(std::shared_ptr<const novacore::as
     stats_.currentClip = activeClip_->name;
     stats_.initialized = true;
     stats_.poseReady = true;
+    return true;
+}
+
+bool PlayerSkeletalAnimator::startIdlePlayback() {
+    activeClip_ = selectClip(CharacterAnimationClip::Idle);
+    if (activeClip_ == nullptr && !animationAsset_.clips.empty()) {
+        activeClip_ = &animationAsset_.clips.front();
+    }
+    if (activeClip_ == nullptr || !runtime_.play(*activeClip_, novacore::animation::WrapMode::Loop).valid()) {
+        errors_.push_back("Character skin has no playable animation clip");
+        return false;
+    }
+    if (!runtime_.update(0.0F)) {
+        errors_.push_back("Initial character animation pose evaluation failed");
+        return false;
+    }
     rifleIdleCarryWeight_ = activeClip_ == armedIdleClip_ ? 1.0F : 0.0F;
     return true;
 }
@@ -427,33 +439,19 @@ void PlayerSkeletalAnimator::reset() {
     samplePending_ = false;
     runtime_ = {};
     handRig_ = {};
-    previousGripPoles_.reset();
-    sampledGrip_ = PlayerGripPose::Standard;
-    gripDelta_ = 0.F;
-    lastBrace_.reset();
-    withdrawalAge_ = 0.0F;
+    poseGeneration_ = 0;
+    clearPoseHistory();
     constrainedLocal_ = {};
     constrainedGlobal_ = {};
     constrainedPoseReady_ = false;
     observerLegs_ = {};
     observerPelvis_.reset();
     observerSpine_ = {};
-    previousObserverOrigin_.reset();
-    observerTravel_ = {};
-    observerGaitPhase_ = 0.0F;
-    observerGaitWeight_ = 0.0F;
     traversalRig_ = {};
-    traversalRise_ = 0.0F;
-    traversalFall_ = 0.0F;
-    traversalStrafe_ = 0.0F;
     activeClip_ = nullptr;
     landClip_ = nullptr;
     gloveCarryClip_ = nullptr;
     gloveReloadClip_ = nullptr;
-    equippedGripAnchor_.reset();
-    equippedGripDisplacement_ = {};
-    gripFadeRemaining_ = 0.0F;
-    rifleIdleCarryWeight_ = 0.0F;
     readyClip_ = nullptr;
     armedIdleClip_ = nullptr;
     readyWalkClip_ = nullptr;
@@ -464,6 +462,26 @@ void PlayerSkeletalAnimator::reset() {
     stats_ = {};
     warnings_.clear();
     errors_.clear();
+}
+
+void PlayerSkeletalAnimator::clearPoseHistory() {
+    previousGripPoles_.reset();
+    sampledGrip_ = PlayerGripPose::Standard;
+    sampledShot_ = {};
+    sampledAds_ = 0.F;
+    gripDelta_ = 0.F;
+    lastBrace_.reset();
+    withdrawalAge_ = 0.F;
+    previousObserverOrigin_.reset();
+    observerTravel_ = {};
+    observerGaitPhase_ = 0.F;
+    observerGaitWeight_ = 0.F;
+    supportHistory_ = {};
+    traversalRise_ = traversalFall_ = traversalStrafe_ = 0.F;
+    equippedGripAnchor_.reset();
+    equippedGripDisplacement_ = {};
+    gripFadeRemaining_ = 0.F;
+    rifleIdleCarryWeight_ = 0.F;
 }
 
 bool PlayerSkeletalAnimator::update(const CharacterAnimationFrame& frame, float deltaSeconds,
@@ -502,9 +520,42 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         return false;
     }
     stats_.poseReady = false;
+    // Drop a malformed presentation sample before it can poison phase and
+    // inertia history on later, otherwise valid frames.
+    for (const float v : {deltaSeconds, aim.weight, aim.modelPitchDegrees, aim.modelYawDegrees,
+                          frame.stride01, frame.gaitPhase, frame.variationPhase, frame.locomotionForward,
+                          frame.locomotionRight, frame.crouchAlpha, frame.adsAlpha, frame.fireAlpha,
+                          frame.slideAlpha, frame.wallRunAlpha, frame.wallRunLean, frame.landAlpha,
+                          frame.airborneAlpha, frame.platformThrowAlpha, frame.idleBreath01, frame.mantleAlpha,
+                          frame.ledge.edge.x, frame.ledge.edge.y, frame.ledge.edge.z,
+                          frame.ledge.forward.x, frame.ledge.forward.z, frame.ledge.phase, frame.ledge.roll,
+                          frame.ledge.weight, frame.ledge.brace, frame.ledge.clearance,
+                          frame.step.drive, frame.step.speed, frame.step.braking, frame.step.impulse,
+                          frame.step.heading.x, frame.step.heading.z, frame.step.support,
+                          frame.step.loadedSide, frame.step.lead, frame.step.plant}) {
+        if (!std::isfinite(v)) {
+            ++stats_.failedFrameCount;
+            return false;
+        }
+    }
 
+    // A cut restarts playback without rebinding the rig. The old crossfade
+    // can otherwise move the new eye and both hands for several draws.
+    if (poseGeneration_ != frame.poseGeneration) {
+        if (stats_.sampledFrameCount != 0) {
+            clearPoseHistory();
+            runtime_.clearLayer(0U);
+            if (!startIdlePlayback()) {
+                ++stats_.failedFrameCount;
+                return false;
+            }
+        }
+        poseGeneration_ = frame.poseGeneration;
+    }
     if (sampledGrip_ != grip || !(deltaSeconds > 0.F && deltaSeconds < .1F)) previousGripPoles_.reset();
     sampledGrip_ = grip;
+    sampledShot_ = grip == PlayerGripPose::RifleSupport ? frame.rifleShot : RifleShot{};
+    sampledAds_ = frame.adsAlpha;
     gripDelta_ = deltaSeconds;
     const auto* requestedClip = selectClip(frame.locomotionClip);
     // NovaCore deliberately rejects overlapping fades. Finish the short active
@@ -560,7 +611,9 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
     }
     const float dt = std::max(0.0F, deltaSeconds);
     if (lastBrace_) {
-        withdrawalAge_ = advanceWallWithdrawal(withdrawalAge_, dt, frame, lastBrace_->side == 0);
+        const auto hand = lastBrace_->side == 0 ? WallHand::Trigger :
+            grip == PlayerGripPose::RifleSupport ? WallHand::RifleSupport : WallHand::Support;
+        withdrawalAge_ = advanceWallWithdrawal(withdrawalAge_, dt, frame, hand);
         if (withdrawalAge_ >= kWallWithdrawalSeconds) {
             lastBrace_.reset();
         }
@@ -591,6 +644,7 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
 
     ++stats_.sampledFrameCount;
     constrainedPoseReady_ = false;
+    const auto load = pose_detail::sampleLoad(frame);
     if (!sampleObserverGait(frame, dt, observerRoot)) {
         errors_.push_back("A1 observer gait pose could not be evaluated");
         ++stats_.failedFrameCount;
@@ -634,7 +688,10 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
                 const auto& name = joint.name;
                 if ((name == "ORG-shoulder.R" || name == "ORG-shoulder.L") && !track.rotation.keys.empty()) {
                     auto& q = constrainedLocal_.joints[track.joint].rotation;
-                    q = rifleShoulder(joint, track.rotation.keys.front().value, q, frame, name.ends_with(".L"));
+                    const bool support = name.ends_with(".L");
+                    q = rifleShoulder(joint, track.rotation.keys.front().value, q, frame, support);
+                    q = novacore::animation::multiply(pose_detail::clavicleSwing(
+                        frame, load, aim.modelPitchDegrees, support, !hasCompanion_), q);
                     continue;
                 }
                 // The exchange clip is a delta from armed idle. The older
@@ -663,11 +720,13 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         const auto* exchange = field ? animationAsset_.findClip("vesper_field_exchange") : rifleExchange;
         if (grasp || exchange) {
             if (!constrainedPoseReady_) constrainedLocal_ = runtime_.localPose();
-            weapons::WeaponRuntimeState exchangeState{};
-            exchangeState.reloading = frame.reloadAlpha > 0.F;
-            exchangeState.reloadProgress = frame.reloadActionTime;
-            const float release = field ? vesperCellContactWeight(frame.reloadActionTime,frame.reloadAlpha)
-                : evaluateProjectWeaponMotion(frame,exchangeState,weapons::WeaponClass::AssaultRifle,0.F,0.F).supportReloadAlpha;
+            // Fingers and palm must follow the same part while the shoulder
+            // settles. A cancelled exchange releases at its retained phase.
+            const bool exchanging = frame.upperBodyClip == CharacterAnimationClip::Reload;
+            const float release = field
+                ? vesperCellContactWeight(frame.reloadActionTime, exchanging ? 1.F : frame.reloadAlpha)
+                : supportExchangeWeight(frame.reloadActionTime,
+                    exchanging ? 1.F : frame.reloadAlpha * (1.F - frame.fireAlpha));
             const auto applyGrip = [&](const AnimationClip* clip, bool working) {
                 if (!clip) return;
                 for (const auto& track : clip->tracks) {
@@ -689,7 +748,9 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
             constrainedPoseReady_ = true;
         }
     }
-    if (!sampleTraversalPose(frame, dt)) {
+    // Resolve Project ankles against the final pelvis, after traversal
+    // has moved both torso branches. The following aim only turns the chest.
+    if (!sampleTraversalPose(frame, dt) || !sampleProjectGait(frame, load)) {
         errors_.push_back("Traversal skeletal pose could not be evaluated");
         ++stats_.failedFrameCount;
         stats_.poseReady = false;
@@ -710,6 +771,16 @@ bool PlayerSkeletalAnimator::samplePose(const CharacterAnimationFrame& frame, fl
         }
         constrainedPoseReady_ = true;
     }
+    // Load the weighted chest and clavicles on the aimed pose. Eye and
+    // rifle mount stay available to the presentation before hand IK.
+    if (frame.slideAlpha > .001F && readyClip_ && constrainedPoseReady_ && handRig_.valid &&
+        pose_detail::applySlideTorso(animationAsset_.skeleton, handRig_, constrainedLocal_, frame) &&
+        !runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_)) {
+        errors_.push_back("Slide torso pose could not be evaluated");
+        ++stats_.failedFrameCount;
+        stats_.poseReady = false;
+        return false;
+    }
     studioFrame_ = false;
     stats_.currentClip = activeClip_ != nullptr ? activeClip_->name : std::string{};
     samplePending_ = true;
@@ -724,6 +795,7 @@ void PlayerSkeletalAnimator::abortSample() noexcept {
     constrainedPoseReady_ = false;
     studioFrame_ = false;
     previousGripPoles_.reset();
+    supportHistory_ = {};
     lastBrace_.reset();
 }
 
@@ -743,6 +815,18 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
     samplePending_ = false;
     stats_.poseReady = false;
     stats_.handConstraints = {};
+    // Remote Project operators use the same rig and weapon markers but
+    // submit their grip targets directly, without the local pre-fit call.
+    std::optional<PlayerHandTargets> fitted;
+    if (handTargets && !handTargets->elbowPolesModel &&
+        (handTargets->projectRifleGrip || sampledGrip_ == PlayerGripPose::Sidearm) &&
+        !hasCompanion_ && readyClip_ && traversalRig_.legLength > 0.F && handRig_.valid) {
+        fitted = *handTargets;
+        const auto& pose = constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose();
+        fitted->elbowPolesModel = pose_detail::fittedElbows(skeleton(), pose, handRig_, *fitted,
+                                                           previousGripPoles_, gripDelta_);
+        handTargets = &*fitted;
+    }
     previousGripPoles_.reset();
     if (!handTargets) lastBrace_.reset();
     if (handTargets != nullptr) {
@@ -767,34 +851,48 @@ bool PlayerSkeletalAnimator::skinPose(const PlayerHandTargets* handTargets, Skin
             handRig_, animationAsset_.skeleton, constrainedPoseReady_ ? constrainedLocal_ : runtime_.localPose(),
             constrainedPoseReady_ ? constrainedGlobal_ : runtime_.globalPose(), *handTargets, constrainedLocal_,
             constrainedGlobal_, runtime_.globalPoseEvaluator());
+        // Use the solved wrist as the finger reference. The Studio take
+        // still owns explicitly keyed fingers on the final local pose.
+        if (handTargets->projectRifleGrip && stats_.handConstraints.applied() &&
+            (sampledShot_.trigger > 0.F || sampledShot_.squeeze > 0.F) &&
+            pose_detail::applyTriggerContact(handRig_, constrainedLocal_, sampledShot_.trigger, sampledShot_.squeeze) &&
+            !studioFrame_ && !runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_)) {
+            stats_.handConstraints.status = HandConstraintStatus::Invalid;
+        }
         if (studioFrame_ && stats_.handConstraints.applied()) {
             // Anchor drags key the upper arm and forearm. They already fed
             // the solve above. Replaying those absolute keys would detach
             // a held palm. Project reload moves the target to the magazine,
             // so opening the fingers does not free the arm. Direct wrist
             // edits can break the grip. Traversal owns its separate contact.
-            const auto solved = constrainedLocal_;
-            studioTake_.apply(constrainedLocal_);
-            std::array<bool, 2> overridden{};
+            // A holstered reload can leave this same take running while
+            // the pistol owns the palms. Preserve its solved grip as well.
+            const bool held = handTargets->projectRifleGrip || sampledGrip_ == PlayerGripPose::Sidearm;
+            std::array<bool, 2> traversal{}, freeArm{};
             for (std::size_t side = 0; side < handRig_.arms.size(); ++side) {
                 const auto& arm = handRig_.arms[side];
                 const auto& brace = stats_.handConstraints.brace;
-                const bool contact = (brace && brace->side == side) ||
+                traversal[side] = (brace && brace->side == side) ||
                     (handTargets->withdrawal && handTargets->withdrawal->side == side) ||
-                    (side == 1 && (handTargets->slideAlpha > 0.F || handTargets->platformThrowAlpha > 0.F));
-                const bool wristKey = novacore::animation::matrixFromTransform(constrainedLocal_.joints[arm.wrist]).values !=
-                                      novacore::animation::matrixFromTransform(solved.joints[arm.wrist]).values;
-                overridden[side] = !contact && (!handTargets->projectRifleGrip || wristKey);
-                if (overridden[side]) continue;
-                const auto cuff = animationAsset_.skeleton.joints[arm.wrist].parent;
-                constrainedLocal_.joints[arm.shoulder] = solved.joints[arm.shoulder];
-                constrainedLocal_.joints[arm.elbow] = solved.joints[arm.elbow];
-                constrainedLocal_.joints[cuff] = solved.joints[cuff];
-                constrainedLocal_.joints[arm.wrist] = solved.joints[arm.wrist];
+                    (side == 1 && (handTargets->slideAlpha > 0.F || handTargets->platformThrowAlpha > 0.F ||
+                                   handTargets->ledge.weight > 0.F));
+                freeArm[side] = !traversal[side] && (!held || studioTake_.keyed(arm.wrist));
             }
+            // The take was sampled before the cover fit. Only restore
+            // intentionally free arms and finger keys after the solve.
+            studioTake_.applyWhere(constrainedLocal_, [&](auto joint) {
+                for (std::size_t side = 0; side < handRig_.arms.size(); ++side) {
+                    const auto& arm = handRig_.arms[side];
+                    if (joint == arm.shoulder || joint == arm.elbow || joint == arm.wrist ||
+                        static_cast<std::int32_t>(joint) == animationAsset_.skeleton.joints[arm.wrist].parent)
+                        return freeArm[side];
+                }
+                const auto& name = animationAsset_.skeleton.joints[joint].name;
+                return name.starts_with("DEF-f_") || name.starts_with("DEF-thumb");
+            });
             bool valid = runtime_.evaluatePose(constrainedLocal_, constrainedGlobal_);
-            for (std::size_t side = 0; valid && side < overridden.size(); ++side) {
-                if (!overridden[side]) continue;
+            for (std::size_t side = 0; valid && side < handRig_.arms.size(); ++side) {
+                if (traversal[side]) continue;
                 novacore::animation::Mat4 palm;
                 valid = novacore::animation::evaluateSocket(animationAsset_.skeleton, constrainedGlobal_,
                                                            handRig_.arms[side].socketIndex, palm) &&

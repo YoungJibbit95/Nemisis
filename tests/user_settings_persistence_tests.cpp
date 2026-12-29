@@ -40,6 +40,11 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.video.hdrScalePercent = 70;
     snapshot.settings.video.shadowDistanceMeters = 40;
     snapshot.settings.video.shadowResolution = 2048;
+    snapshot.settings.video.localIrradianceEnabled = true;
+    snapshot.settings.video.shadowCascades = 2;
+    snapshot.settings.video.sunContactQuality = 2;
+    snapshot.settings.video.rayContactMode = 1;
+    snapshot.settings.video.detailPercent = 80;
     snapshot.settings.video.fxaaEnabled = true;
     snapshot.settings.video.gtaoEnabled = false;
     snapshot.settings.video.temporalEnabled = false;
@@ -48,11 +53,13 @@ nemisis::settings::UserSettingsSnapshot makeSnapshot() {
     snapshot.settings.video.reducedMotion = true;
     snapshot.settings.video.materialImageBudgetMiB = 1536;
     snapshot.settings.video.materialAnisotropy = 16;
+    snapshot.settings.video.pipelinedMaterialUploads = true;
     snapshot.settings.video.worldQuality = nemisis::settings::WorldQuality::Balanced;
     snapshot.settings.video.frustumCullingEnabled = false;
     snapshot.settings.video.meshRangeCullingEnabled = false;
     snapshot.settings.video.skyReflectionsEnabled = false;
     snapshot.settings.video.trainingFogEnabled = false;
+    snapshot.settings.video.localMistEnabled = true;
     snapshot.settings.video.atmosphericEffectsEnabled = false;
     snapshot.loadout = nemisis::weapons::defaultPrototypeLoadout("smg_01");
     nemisis::weapons::setAttachment(snapshot.loadout, nemisis::weapons::AttachmentSlot::Magazine, "mag_ext_45_01");
@@ -86,16 +93,43 @@ void testSerializeSaveAndLoadUserSettings() {
         loaded.snapshot.settings.video.hudScale == snapshot.settings.video.hudScale && !loaded.snapshot.settings.video.bloomEnabled,
         "hit markers, camera motion and HUD scale survive reopening the profile");
     expect(loaded.snapshot.loadout.weaponId == "smg_01", "loaded weapon id survives round trip");
+    expect(loaded.snapshot.settings.video.rayContactMode == 1, "ray contact choice survives reopening the profile");
     expect(nemisis::weapons::selectedAttachmentId(loaded.snapshot.loadout, nemisis::weapons::AttachmentSlot::Magazine) == "mag_ext_45_01", "loaded magazine attachment survives round trip");
 
     auto edited = snapshot;
     edited.settings.video.materialAnisotropy = 1;
+    edited.settings.video.pipelinedMaterialUploads = false;
+    edited.settings.video.localMistEnabled = false;
     edited.settings.controller.aimAssistEnabled = true;
     edited.settings.gameplay.showHitMarkers = true;
     expect(nemisis::settings::saveUserSettingsSnapshot(path, edited).saved, "editing replaces the existing profile");
     const auto reload = nemisis::settings::loadUserSettingsSnapshot(path, snapshot, attachments);
     expect(reload.snapshot.settings.controller.aimAssistEnabled, "profile retains an enabled aim-assist preference");
     expect(reload.loaded && reload.snapshot.settings == edited.settings, "reopening sees the complete edited settings");
+
+    for (auto budget : nemisis::settings::kMaterialImageBudgetsMiB) {
+        auto candidate = snapshot;
+        candidate.settings.video.materialImageBudgetMiB = budget;
+        for (auto preset : nemisis::settings::kGraphicsPresets) {
+            nemisis::settings::applyGraphicsPreset(candidate.settings.video, preset);
+            expect(nemisis::settings::saveUserSettingsSnapshot(path, candidate).saved, "save profile and budget");
+            auto other = snapshot;
+            other.settings.video.materialImageBudgetMiB = budget ? 0U : 256U;
+            const auto reopened = nemisis::settings::loadUserSettingsSnapshot(path, other, attachments);
+            expect(reopened.loaded && reopened.snapshot.settings == candidate.settings &&
+                   reopened.snapshot.settings.video.materialImageBudgetMiB == budget &&
+                   nemisis::settings::graphicsPreset(reopened.snapshot.settings.video) == preset,
+                   "every profile and budget survives a file round trip");
+        }
+    }
+    {
+        std::ofstream legacy(path);
+        legacy << R"({"video":{"material_image_budget_mib":2048}})";
+    }
+    const auto legacy = nemisis::settings::loadUserSettingsSnapshot(path, snapshot, attachments);
+    auto expected = snapshot.settings;
+    expected.video.materialImageBudgetMiB = 2048;
+    expect(legacy.loaded && legacy.snapshot.settings == expected, "load existing files without new fields");
 
     const auto directoryTarget = path.parent_path() / "directory";
     std::filesystem::create_directory(directoryTarget);

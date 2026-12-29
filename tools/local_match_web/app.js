@@ -4,7 +4,7 @@ const byId = (id) => document.getElementById(id);
 const token = location.hash.slice(1);
 const auth = { Authorization: `Bearer ${token}` };
 const modes = { duel: "Duel", tdm: "Team Deathmatch" };
-const phases = { waiting: "Lobby", playing: "Playing", finished: "Finished" };
+const phases = { waiting: "Lobby", playing: "Playing", finished: "Finished", rematch: "Rematch" };
 const samplesByServer = new Map();
 let entries = [];
 let servers = [];
@@ -162,7 +162,10 @@ function renderServers() {
   list.replaceChildren();
   for (const row of servers) {
     const state = row.joinable ? "Ready" : row.phase === "waiting" ? "Full" : phases[row.phase];
-    const button = buttonRow(row.map, `${row.players}/${row.humanSlots} · ${state}`,
+    const note = row.phase === "rematch"
+      ? "Rematch · " + (row.joinable ? `${2 * row.team - row.players} open` : "Full")
+      : `${row.players}/${row.humanSlots} · ${state}`;
+    const button = buttonRow(row.map, note,
       activeServer?.id === row.id, () => selectServer(row.id));
     button.dataset.server = row.id;
     list.append(button);
@@ -179,10 +182,12 @@ function displayServer() {
   const capacity = Number(byId("team").value) * 2;
   const bots = Number(byId("bot-count").value);
   const seconds = row ? row.remaining : Number(byId("seconds").value);
-  byId("dashboard-heading").textContent = row ? "Server dashboard" : "Match preview";
+  const rematch = row?.phase === "rematch";
+  byId("dashboard-heading").textContent = rematch ? `Final ${row.blue}–${row.red} · ${row.ready}/${row.players} ready` :
+    row ? "Server dashboard" : "Match preview";
   byId("current-server").textContent = row ? `${row.map} · ${row.mode} · ${row.team}v${row.team}` :
     serverMap ? serverMap.title + " · Proposed lineup" : "Solo session";
-  byId("players").textContent = row ? `${row.players} / ${row.humanSlots}` : capacity ? capacity - bots : 1;
+  byId("players").textContent = row ? `${row.players} / ${rematch ? 2 * row.team : row.humanSlots}` : capacity ? capacity - bots : 1;
   byId("bots").textContent = row?.bots ?? (capacity ? bots : "—");
   byId("round-clock").textContent = row || (capacity && seconds >= 1 && seconds <= 3600) ?
     `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}` : "—";
@@ -304,6 +309,9 @@ function updateDetailView(details) {
     }));
   }
   byId("round-placeholder").hidden = !!last;
+  if (!last) byId("round-placeholder").textContent = activeServer?.phase === "rematch"
+    ? `Blue ${activeServer.blue} · Red ${activeServer.red}. Confirm the rematch in the game.`
+    : "Round results appear after a match completes.";
   byId("round-stats").hidden = !last;
   if (last) {
     byId("round-score").textContent = last[0];

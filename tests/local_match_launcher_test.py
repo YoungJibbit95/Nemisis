@@ -37,7 +37,10 @@ def check_backend(service):
     executable, = service.binaries("nemisis_game")
     with patch.object(service, "spawn") as spawn:
         service.play(occupied)
-        spawn.assert_called_once_with(executable, [f"--join-local={occupied.port}"])
+        spawn.assert_called_once()
+        binary, args = spawn.call_args.args
+        assert binary == executable and args[0] == f"--join-local={occupied.port}"
+        assert occupied.round_id > 0 and args[1:] == [f"--join-round={occupied.round_id}"]
     server, = service.binaries("nemisis_match_server")
     probe = subprocess.run([server, f"--match-probe={occupied.port}"], cwd=ROOT, timeout=14,
                            capture_output=True, text=True, check=True)
@@ -100,8 +103,11 @@ def check_web(service):
             assert set(maps) == {entry.id for entry in map_catalog()}
             assert {"outer-facility", "dev-range", "helion", "nysa", "boreas", "kairon", "khepra",
                     "orison", "umbra", "aurelia"} <= maps.keys()
-            assert maps["aurelia"]["modes"] == {"duel": [1], "tdm": [2]}
-            assert "configs/maps/aurelia-study.world.json" not in maps
+            assert maps["aurelia"]["modes"] == {"duel": [1], "tdm": [2, 6]}
+            assert "configs/maps/aurelia-reference.world.json" not in maps
+            assert "configs/maps/aurelia-study.world.json" in maps
+            server_entry = next(item for item in map_catalog() if item.id == "aurelia")
+            assert server_entry.arguments == ("--map", "configs/maps/aurelia-reference.world.json")
             request("POST", "/api/action", {"action": "start", "map": "kairon", "mode": "duel",
                     "team": 1, "bots": 1, "score": 10, "seconds": 180}, write, status=400)
             start = {"action": "start", "map": "aurelia", "mode": "tdm",

@@ -15,7 +15,7 @@
   "collision": "visual_only",
   "sockets": [],
   "lods": [],
-  "triangles": 4968,
+  "triangles": 2088,
   "texture_sizes": [
     [
       256,
@@ -27,5 +27,5 @@
     ]
   ],
   "license": "Original Nemisis artwork",
-  "sha256": "d03bf9dd085315bd930a447cd4f030eb91a7aa91cd45878e8a7486a1937f0edf"
+  "sha256": "4b613f740ad401fcd2574f191b3b3a36a6564c392a279a43fc16998aa946d3d3"
 }

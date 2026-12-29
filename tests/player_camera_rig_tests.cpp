@@ -4,6 +4,7 @@
 #include "novacore/render/CameraProjection.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -321,6 +322,85 @@ void testCameraFollowsSolvedTravelAndJumpOnTheSameTick() {
     const auto stepped = player::updateCameraRig(state, input);
     expect(stepped.position.y > 1.65F && stepped.position.y < 1.85F,
         "stepping onto a stair retains gradual vertical camera travel");
+}
+
+void testSupportTravelAndAim() {
+    using namespace nemisis;
+    using Mode = movement::MovementMode;
+    for (float direction : {-1.F, 1.F}) {
+        player::CameraRigInput input;
+        input.playerVelocity.z = 7.F;
+        input.sprintHeld = true;
+        player::CameraRigState state;
+        (void)player::updateCameraRig(state, input);
+        for (int tick = 1; tick <= 6; ++tick) {
+            input.playerPosition.y += direction * .28F;
+            input.authoredView.yawDegrees = (tick % 2 ? 179.F : -179.F) * direction;
+            input.authoredView.pitchDegrees = direction * tick;
+            const auto eye = player::gameplayEyePosition(input.playerPosition, Mode::Grounded, 0);
+            const auto frame = player::updateCameraRig(state, input);
+            const float residual = frame.position.y - eye.y - frame.headBobOffset.y;
+            expect(residual * direction < 0 && std::abs(residual) < .15F, "repeated steps stay within headroom");
+            expectNear(residual, state.airEyeOffset, .00001F, "socket and fallback receive the same support travel");
+            expectNear(frame.view.yawDegrees, input.authoredView.yawDegrees, .00001F, "instant yaw through wrap");
+            expectNear(frame.view.pitchDegrees, input.authoredView.pitchDegrees, .00001F, "stride does not aim the shot");
+        }
+        auto takeoff = input;
+        takeoff.movementMode = Mode::Airborne;
+        takeoff.playerVelocity.y = 7.F;
+        auto flight = state;
+        (void)player::updateCameraRig(flight, takeoff);
+        expect(std::abs(flight.airEyeOffset) <= player::CameraRigTuning{}.airTravelMeters,
+               "a step cannot be carried into flight");
+        input.playerPosition.y += 6 * direction;
+        const auto corrected = player::updateCameraRig(state, input);
+        expectNear(corrected.position.y - corrected.headBobOffset.y, input.playerPosition.y + 1.65F, .00001F,
+                   "correction outside step range resets support lag");
+        expect(state.airEyeOffset == 0.F, "warp clears socket offset");
+        input.movementMode = Mode::WallRunning;
+        input.wallRunNormal.x = direction;
+        player::resetCameraRig(state);
+        float previous = 0;
+        for (int yaw = 85; yaw <= 95; ++yaw) {
+            input.authoredView.yawDegrees = static_cast<float>(yaw);
+            const auto frame = player::updateCameraRig(state, input);
+            expect(std::abs(frame.rollDegrees - previous) < 2.F, "camera crosses the wall normal continuously");
+            expectNear(frame.view.yawDegrees, input.authoredView.yawDegrees, .00001F, "wall stride preserves yaw");
+            previous = frame.rollDegrees;
+        }
+        expect(previous * direction < 0, "bank follows the wall after crossing");
+        input.visualMotionScale = 0.F;
+        expect(player::updateCameraRig(state, input).rollDegrees == 0.F, "disabling bank clears it immediately");
+    }
+}
+
+void testWallExitKeepsAim() {
+    using namespace nemisis;
+    for (float side : {-1.F, 1.F}) {
+        for (bool detach : {false, true}) {
+            player::CameraRigInput input;
+            input.movementMode = movement::MovementMode::WallRunning;
+            input.wallRunNormal.x = side;
+            input.playerVelocity.z = 8.F;
+            player::CameraRigState state;
+            float previous = 0, largest = 0;
+            for (float yaw : {87.F, 89.F, 90.F, 91.F, 93.F}) {
+                input.authoredView.yawDegrees = yaw;
+                if (detach && yaw >= 90.F) {
+                    input.movementMode = movement::MovementMode::Airborne;
+                    input.playerVelocity = {side * 6.2F, 6.78F, 5.4F};
+                }
+                const auto frame = player::updateCameraRig(state, input);
+                const auto aim = player::viewVectors(input.authoredView).forward;
+                expect((player::viewVectors(frame.view).forward - aim).lengthSquared() == 0.F,
+                    "wall release leaves the authored aiming vector untouched");
+                if (yaw != 87.F) largest = std::max(largest, std::abs(previous - frame.rollDegrees));
+                previous = frame.rollDegrees;
+            }
+            std::cout << "WALL_LOOK side=" << side << " detach=" << detach << " largest_roll_delta=" << largest << '\n';
+            expect(largest < 1.F, "wall release and crossing stay below one degree per sample");
+        }
+    }
 }
 
 void testWeaponRecoilAffectsVisualView() {
@@ -672,9 +752,502 @@ void testCameraLoad() {
     }
 }
 
+void testPresentedLoadAndCuts() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    using novacore::math::Vec3;
+    novacore::physics::PhysicsWorld world;
+    CameraRigState state;
+    CameraTravel travel;
+    CameraRigInput input;
+    input.authoredView = {90, 12};
+    dev::GreyboxCollisionResult hit;
+    hit.swept = true;
+    const auto sample = [&](bool reduced = false, double alpha = 1.) {
+        movement::PlayerMovementState m;
+        m.mode = input.movementMode;
+        m.crouchFraction = input.crouchFraction;
+        m.hasWallRunContact = hit.nearWallRunSurface = m.mode == movement::MovementMode::WallRunning;
+        m.wallRunNormal = hit.wallNormal = input.wallRunNormal;
+        travel.beginTick();
+        travel.confirm(hit, {}, m);
+        const auto frame = travel.updateRig(state, input, reduced);
+        // A new animated eye and a late mouse sample arrive after the tick.
+        const Vec3 socket{0, input.crouchFraction == 1.F ? 1.18F : 1.65F, .03F};
+        novacore::render::RenderCamera3D camera;
+        camera.position = socket + travel.renderOffset(world, {}, socket, alpha);
+        camera.pitchDegrees = frame.view.pitchDegrees + 2.F;
+        camera.yawDegrees = frame.view.yawDegrees + 1.F;
+        travel.applyLens(camera, {91,14}, alpha);
+        return camera;
+    };
+    (void)sample();
+    input.playerVelocity = {7,0,5};
+    input.sprintHeld = true;
+    for (int i = 0; i < 4; ++i) (void)sample();
+    const auto push = sample();
+    expect(push.position.x < -.014F && push.position.z < .023F && push.pitchDegrees > 14.4F,
+        "forward and lateral loads oppose acceleration in the current camera basis");
+    input.playerVelocity = {-7,0,-5};
+    for (int i = 0; i < 4; ++i) (void)sample();
+    const auto brake = sample();
+    expect(brake.position.x > .014F && brake.position.z > .037F && brake.pitchDegrees < 13.6F,
+        "reversing direction reverses both loads without a mode change");
+    input.visualMotionScale = 0.F;
+    const auto muted = sample();
+    expect(muted.pitchDegrees == 14 && muted.rollDegrees == 0 && muted.verticalFovDegrees > 74 &&
+           muted.position.x == 0, "shake mute leaves the sprint field of view available");
+    input.visualMotionScale = 2.F;
+    input.weapon.recoilPitchOffsetDegrees = 2.F;
+    input.movementMode = movement::MovementMode::WallRunning;
+    input.wallRunNormal = {0,0,1};
+    const auto quiet = sample(true);
+    expect(quiet.pitchDegrees == 14 && quiet.yawDegrees == 91 && quiet.rollDegrees == 0 &&
+           quiet.verticalFovDegrees == 74 && quiet.position.z == 0 && state.view.pitchDegrees > 12,
+        "reduce motion keeps late look while cancelling socket gait, roll, pitch and speed zoom");
+    const auto active = sample();
+    expect(std::abs(active.rollDegrees) > 2.F, "restoring full movement restores the bank");
+    resetCameraRig(state);
+    input = {};
+    input.authoredView = {90,12};
+    const auto respawn = sample(false, 0.);
+    expect(respawn.pitchDegrees == 14 && respawn.rollDegrees == 0 && respawn.verticalFovDegrees == 74 &&
+           (respawn.position - Vec3{0,1.65F,.03F}).lengthSquared() == 0.F,
+        "same-position respawn does not inherit lens or travel history");
+
+    input.movementMode = movement::MovementMode::Sliding;
+    input.crouchFraction = 1.F;
+    const auto slide = sample();
+    expectNear(slide.pitchDegrees, 14.F, .00001F, "first slide frame preserves late look");
+    input.movementMode = movement::MovementMode::Airborne;
+    input.playerVelocity.y = 6.F;
+    const auto interrupted = sample();
+    expectNear(interrupted.pitchDegrees, 14.F, .00001F, "immediate jump preserves late look");
+    expect(slide.position.y > 1.54F && interrupted.position.y < slide.position.y &&
+           interrupted.position.y > slide.position.y - .1F, "jump on the next tick cannot drop the entire stance");
+    world.addStaticCollider({"lintel", novacore::physics::SurfaceKind::Wall, {0,1.44F,0}, {2,.04F,2}, true});
+    expect(sample(false, 0.).position.y < 1.32F, "a low roof immediately cancels slide descent lag");
+    input.movementMode = movement::MovementMode::Grounded;
+    input.playerVelocity = {};
+    input.landingSpeed = 11.F;
+    (void)sample();
+    input.movementMode = movement::MovementMode::Airborne;
+    input.landingSpeed = 0;
+    input.playerVelocity.y = 6.F;
+    const auto again = sample();
+    expect(again.pitchDegrees < 13.8F && again.rollDegrees > -4.F, "jump retains a bounded landing response");
+    input.playerVelocity = {};
+    input.movementMode = movement::MovementMode::Grounded;
+    for (int i = 0; i < 90; ++i) (void)sample();
+    const auto still = sample();
+    expectNear(still.pitchDegrees, 14.F, .00001F, "no pitch drift after the interrupted landing");
+    expectNear(still.rollDegrees, 0.F, .00001F, "no remaining slide bank");
+    expectNear(still.verticalFovDegrees, 74.F, .0001F, "no remaining speed zoom");
+
+    input.movementMode = movement::MovementMode::Sliding;
+    input.playerVelocity = {0,0,9};
+    for (int tick = 0; tick < 10; ++tick) (void)sample();
+    input.playerVelocity = {4,0,6};
+    for (int tick = 0; tick < 5; ++tick) (void)sample();
+    expect(std::abs(sample().rollDegrees) > .3F, "slide has a load before the comfort cut");
+    const auto reduced = sample(true, 0.);
+    expect(reduced.pitchDegrees == 14 && reduced.rollDegrees == 0 && reduced.verticalFovDegrees == 74 &&
+           reduced.position.x == 0 && reduced.position.z == 0, "reduce motion clears a loaded slide on this tick");
+    input.weapon.adsAlpha = 1.F;
+    input.playerVelocity = {-4,0,6};
+    const auto aimed = sample();
+    expect(aimed.rollDegrees == 0 && aimed.pitchDegrees == 14, "full ADS prevents a new slide bank");
+    expectNear(aimed.verticalFovDegrees, 74.F * (1.F - .18F * state.adsAlpha), .00001F,
+        "braking never changes the ADS target");
+    resetCameraRig(state);
+    input = {};
+    input.authoredView = {90,12};
+    const auto clean = sample(false, 0.);
+    expect(clean.pitchDegrees == 14 && clean.rollDegrees == 0 && clean.verticalFovDegrees == 74,
+           "new life clears slide and braking history");
+}
+
+void testSlideLens() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    using Mode = movement::MovementMode;
+    using novacore::math::Vec3;
+    novacore::physics::PhysicsWorld world;
+    for (int hz : {60, 120, 165, 240}) {
+        // Same physical curve on both sides, including the same abrupt
+        // mouse turn. Sample at the display rate, advance at 60 Hz only.
+        std::array<float, 75 * 4> rightRoll{};
+        float rate = 0.F, mirrorError = 0.F, horizontalError = 0.F, aimError = 0.F;
+        for (int side : {1, -1}) {
+            CameraTravel path;
+            CameraRigState state;
+            movement::PlayerMovementState m;
+            int sample = 0;
+            float previous = 0.F, first = 0.F, opposite = 0.F, priorEye = 0.F;
+            for (int tick = 0; tick < 75; ++tick) {
+                const bool slide = tick > 0 && tick <= 42;
+                const bool landed = tick == 74;
+                const auto before = m.position;
+                const int curve = std::clamp(tick - 10, 0, 12) - std::clamp(tick - 22, 0, 20);
+                const float angle = side * (.03F * curve + .012F * std::clamp(tick - 59, 0, 12));
+                const float speed = 11.5F - .25F * std::min(tick, 10) - .09F * std::clamp(tick - 10, 0, 32);
+                m.mode = slide ? Mode::Sliding : (landed ? Mode::Grounded : Mode::Airborne);
+                m.crouchFraction = slide ? 1.F : 0.F;
+                const float flight = tick == 0 ? -8.F : 6.F - .4F * (tick - 43);
+                m.velocity = {-std::sin(angle) * speed, slide || landed ? 0.F : flight, std::cos(angle) * speed};
+                m.position = tick == 0 ? Vec3{0,.13F,0} : before + m.velocity * (1.F / 60.F);
+                if (slide || landed) m.position.y = 0.F;
+                dev::GreyboxCollisionResult hit;
+                hit.swept = true;
+                hit.grounded = slide || landed;
+                hit.position = m.position;
+                hit.sweepStartPosition = before;
+                hit.appliedDisplacement = m.position - before;
+                path.beginTick();
+                path.confirm(hit, before, m, true);
+                CameraRigInput input;
+                input.playerPosition = m.position;
+                input.playerVelocity = m.velocity;
+                input.movementMode = m.mode;
+                input.crouchFraction = m.crouchFraction;
+                input.landingSpeed = tick == 1 ? 8.F : (landed ? 6.F : 0.F);
+                input.authoredView = {tick < 7 ? 0.F : 155.F, 6.F};
+                input.weapon.adsAlpha = std::clamp(std::min(tick - 42, 66 - tick) * .1F, 0.F, 1.F);
+                input.weapon.recoilPitchOffsetDegrees = 1.5F;
+                input.weapon.recoilYawOffsetDegrees = -.75F;
+                const auto pose = path.updateRig(state, input, false);
+                const auto socket = tick == 0 ? pose.position : pose.position + Vec3{.015F,0,-.025F};
+                while (sample * 60 < (tick + 1) * hz) {
+                    const double alpha = double((sample * 60) % hz) / hz;
+                    novacore::render::RenderCamera3D camera;
+                    camera.position = socket + path.renderOffset(world, m.position, socket, alpha);
+                    camera.pitchDegrees = pose.view.pitchDegrees + 1.F;
+                    camera.yawDegrees = pose.view.yawDegrees - 3.F;
+                    const auto aim = novacore::render::cameraFrame(camera).forward;
+                    path.applyLens(camera, input.authoredView, alpha);
+                    aimError = std::max(aimError, (novacore::render::cameraFrame(camera).forward - aim).lengthSquared());
+                    if (tick > 0) {
+                        const auto expected = before + (m.position - before) * static_cast<float>(alpha);
+                        horizontalError = std::max({horizontalError, std::abs(camera.position.x - expected.x),
+                                                     std::abs(camera.position.z - expected.z)});
+                    }
+                    const float roll = camera.rollDegrees;
+                    if (side > 0) rightRoll[sample] = roll;
+                    else mirrorError = std::max(mirrorError, std::abs(rightRoll[sample] + roll));
+                    rate = std::max(rate, std::abs(roll - previous) * hz);
+                    previous = roll;
+                    if (tick <= 10) expectNear(roll, 0.F, .0001F, "straight braking and a fast look cannot bank");
+                    if (tick == 22) first = roll;
+                    if (tick == 42) opposite = roll;
+                    ++sample;
+                }
+                const auto finalEye = socket + path.renderOffset(world, m.position, socket, 1.);
+                horizontalError = std::max({horizontalError, std::abs(finalEye.x - m.position.x),
+                                            std::abs(finalEye.z - m.position.z)});
+                const float eye = finalEye.y;
+                if (tick >= 43) expect(eye - priorEye <= 8.01F / 60.F, "standing up cannot add a second takeoff");
+                priorEye = eye;
+                if (tick == 10) {
+                    novacore::render::RenderCamera3D stop;
+                    path.applyLens(stop, input.authoredView, 1.);
+                    expect(stop.verticalFovDegrees < pose.verticalFovDegrees - .15F,
+                           "braking compresses the lens even above the sprint FOV speed limit");
+                }
+            }
+            expect(first * side < -.8F && opposite * side > .8F, "slide tracks the turn and countersteer");
+            expectNear(previous, 0.F, .002F, "slide jump levels without a residual bank");
+        }
+        std::cout << "SLIDE_LENS hz=" << hz << " peak_deg_s=" << rate << " mirror=" << mirrorError
+                  << " horizontal_m=" << horizontalError << " aim_error_sq=" << aimError << '\n';
+        expect(rate < 22.F && mirrorError < .0001F, "slide roll has a bounded and symmetric reversal");
+        expect(horizontalError < .00001F && aimError < 1.e-12F, "slide and jump preserve eye path, late look and recoil");
+    }
+}
+
+void testSweptWallLens() {
+    using namespace nemisis;
+    using namespace nemisis::player;
+    using Mode = movement::MovementMode;
+    using novacore::math::Vec3;
+    using namespace novacore::physics;
+    PhysicsWorld world;
+    world.addStaticCollider({"east", SurfaceKind::WallRun, {.7F, 3, 5}, {.2F, 3, 14}, true});
+    world.addStaticCollider({"west", SurfaceKind::WallRun, {-1.5F, 3, 5}, {.2F, 3, 14}, true});
+    for (int hz : {60, 120, 165, 240}) {
+        CameraTravel path;
+        CameraRigState rig;
+        movement::PlayerMovementState m;
+        m.position = {0, 1, 0};
+        int sample = 0;
+        float last = 0, rate = 0, first = 0, opposite = 0, aimError = 0, residual = 0;
+        for (int tick = 1; tick <= 115; ++tick) {
+            const bool crossing = tick >= 21 && tick <= 28;
+            CharacterSweepQuery query;
+            query.startPosition = m.position;
+            query.radius = dev::kPlayerCapsuleRadius;
+            query.height = dev::kPlayerStandingHeight;
+            query.wallProbeDistance = .12F;
+            query.enableStepUp = query.enableGroundSnap = false;
+            query.desiredDisplacement = {crossing ? -.1F : 0.F, 0, .13F};
+            const auto sweep = world.sweepCharacter(query);
+            dev::GreyboxCollisionResult hit;
+            hit.swept = true;
+            hit.position = sweep.resolve.position;
+            hit.appliedDisplacement = sweep.appliedDisplacement;
+            hit.sweepStartPosition = sweep.startPosition;
+            hit.wallNormal = sweep.resolve.wallNormal;
+            hit.nearWallRunSurface = sweep.resolve.nearWallRunSurface;
+            m.position = hit.position;
+            m.velocity = hit.appliedDisplacement * 60.F;
+            m.hasWallRunContact = hit.nearWallRunSurface && tick >= 4 && !crossing && tick < 52;
+            m.mode = m.hasWallRunContact ? Mode::WallRunning : Mode::Airborne;
+            if (m.hasWallRunContact) m.wallRunNormal = hit.wallNormal;
+            m.tech.wallJumpDetachTriggered = tick == 21;
+            // Stale movement state after losing support must not sustain
+            // the bank. Leave the old normal and mode in the rig input.
+            if (tick >= 52 && tick < 110) m.mode = Mode::WallRunning;
+            path.beginTick();
+            path.confirm(hit, query.startPosition, m, true);
+            CameraRigInput input;
+            input.playerPosition = m.position;
+            input.playerVelocity = m.velocity;
+            input.movementMode = m.mode;
+            input.wallRunNormal = m.wallRunNormal;
+            input.authoredView = {5.F, -3.F};
+            input.weapon.adsAlpha = std::clamp((tick - 31) * .1F, 0.F, 1.F);
+            if (tick >= 30) input.weapon.recoilPitchOffsetDegrees = 2.F;
+            const auto pose = path.updateRig(rig, input, false);
+            while (sample * 60 < tick * hz) {
+                const double alpha = double((sample * 60) % hz) / hz;
+                novacore::render::RenderCamera3D camera;
+                camera.position = pose.position + path.renderOffset(world, m.position, pose.position, alpha);
+                camera.pitchDegrees = pose.view.pitchDegrees + 1.F;
+                camera.yawDegrees = pose.view.yawDegrees - 2.F;
+                const auto before = novacore::render::cameraFrame(camera).forward;
+                path.applyLens(camera, {3.F, -2.F}, alpha);
+                if (tick >= 4 && tick < 52) {
+                    const auto delta = novacore::render::cameraFrame(camera).forward - before;
+                    aimError = std::max(aimError, delta.lengthSquared());
+                }
+                rate = std::max(rate, std::abs(camera.rollDegrees - last) * hz);
+                last = camera.rollDegrees;
+                if (tick == 20) first = last;
+                if (tick == 51) opposite = last;
+                if (tick == 109) residual = last;
+                if (tick >= 110) expect(std::abs(last) < .05F, "clearing stale mode cannot revive the old bank");
+                ++sample;
+            }
+        }
+        std::cout << "WALL_LENS hz=" << hz << " peak_deg_s=" << rate << " bank=" << first << "/"
+                  << opposite << " aim_error_sq=" << aimError << " residual=" << residual << '\n';
+        expect(first < -13.F && opposite > 13.F, "swept contact steers the lens through both banks");
+        expect(rate < 113.F, "contact reversal keeps a bounded angular speed");
+        expect(aimError < 1.e-12F, "wall approach, push-off and opposite catch preserve late look and recoil");
+        expectNear(residual, 0.F, .001F, "a stale normal cannot sustain a wall bank");
+    }
+}
+
+void testCameraTravelHistory() {
+    using namespace nemisis;
+    using novacore::math::Vec3;
+    novacore::physics::PhysicsWorld world;
+    movement::PlayerMovementState motion;
+    player::CameraTravel path;
+    const auto publish = [&](float previous, float start, float end, bool predicted = true) {
+        motion.position.x = end;
+        dev::GreyboxCollisionResult hit;
+        hit.swept = hit.grounded = true;
+        hit.sweepStartPosition.x = start;
+        hit.position = motion.position;
+        hit.requestedDisplacement = hit.appliedDisplacement = hit.position - hit.sweepStartPosition;
+        path.beginTick();
+        path.confirm(hit, {previous,0,0}, motion, predicted);
+    };
+    const auto sample = [&](double alpha, float socket = 0.F) {
+        const auto eye = motion.position + Vec3{socket, 1.65F, 0};
+        return eye + path.renderOffset(world, motion.position, eye, alpha);
+    };
+    publish(0,0,0);
+    (void)sample(1);
+    publish(0, .1F, .2F);
+    expectNear(sample(0).x, 0, .00001F, "correction starts at the last displayed tick endpoint");
+    const auto halfway = sample(.5);
+    const auto end = sample(1);
+    expect(end.x > .1F && end.x < .2F, "prediction correction is spread over several ticks");
+    expectNear(halfway.x, .5F * end.x, .00001F, "interpolate the corrected endpoint");
+    expectNear(sample(.5).x, halfway.x, .00001F, "sampling order cannot advance correction time");
+    expectNear(motion.position.x, .2F, 0, "camera never writes to the corrected motor");
+    for (int tick = 0; tick < 30; ++tick) {
+        publish(.2F,.2F,.2F);
+        (void)sample(.25);
+    }
+    expectNear(sample(1).x, .2F, .00001F, "small corrections settle at the predicted position");
+    publish(.2F, 7.F, 7.1F);
+    expectNear(sample(0).x, 7.1F, .00001F, "large correction cuts the camera path");
+    publish(7.1F, 7.2F, 7.3F, false);
+    expectNear(sample(0).x, 7.3F, .00001F, "a local depenetration cannot become a network correction");
+    publish(7.4F, 7.4F, 7.5F);
+    expectNear(sample(0).x, 7.5F, .00001F, "teleport before a short sweep breaks continuity");
+    path = {};
+    publish(7.5F, 7.5F, 7.6F);
+    expectNear(sample(0).x, 7.6F, .00001F, "same-position respawn starts with a new socket");
+    publish(7.6F, 7.6F, 7.7F);
+    publish(7.7F, 7.7F, 7.8F);
+    expectNear(sample(0).x, 7.8F, .00001F, "catch-up without an intervening socket never replays a stale pose");
+    path.beginTick();
+    expectNear(sample(0).x, 7.8F, .00001F, "missing sweep clears the previous path");
+
+    // A ground hit may arrive in the same sweep as a hard obstruction.
+    // Only the walkable contact alone may keep the replay interpolation.
+    for (int obstruction : {0, 1, 2}) {
+        path = {};
+        publish(0, 0, 0);
+        (void)sample(1);
+        dev::GreyboxCollisionResult hit;
+        hit.swept = hit.grounded = hit.sweepHit = hit.blocked = true;
+        hit.sweepNormal = {0, 1, 0};
+        hit.sweepStartPosition.x = .12F;
+        motion.position = hit.position = {.22F, 0, 0};
+        hit.appliedDisplacement.x = .10F;
+        hit.ceilingHit = obstruction == 1;
+        if (obstruction == 2) {
+            dev::GreyboxContact wall;
+            wall.normal = {-1, 0, 0};
+            wall.blocking = true;
+            hit.sweepContacts.push_back(wall);
+        }
+        path.beginTick();
+        path.confirm(hit, {}, motion, true);
+        expectNear(sample(0).x, obstruction ? .22F : 0.F, .00001F,
+            "only a clear landing can bridge a small owner correction");
+        expectNear(sample(1).x, obstruction ? .22F : .136F, .00001F,
+            "a wall or ceiling discards the correction residual");
+    }
+}
+
+void testCatchUpCameraSafety() {
+    using namespace nemisis;
+    using novacore::math::Vec3;
+    using novacore::physics::SurfaceKind;
+    novacore::physics::PhysicsWorld world;
+    movement::PlayerMovementState motion;
+    player::CameraTravel path;
+    player::CameraRigState state;
+    auto tick = [&](float x, bool low, float yaw = 0.F) {
+        const auto prior = motion.position;
+        motion.position.x = x;
+        motion.crouchFraction = low ? 1.F : 0.F;
+        dev::GreyboxCollisionResult hit;
+        hit.swept = hit.grounded = true;
+        hit.sweepStartPosition = prior;
+        hit.position = motion.position;
+        hit.appliedDisplacement = hit.position - prior;
+        path.beginTick();
+        path.confirm(hit, prior, motion, true);
+        player::CameraRigInput input;
+        input.playerPosition = motion.position;
+        input.crouchFraction = motion.crouchFraction;
+        input.authoredView.yawDegrees = yaw;
+        return path.updateRig(state, input, false).position;
+    };
+    const auto at = [&](Vec3 eye, double alpha) {
+        return eye + path.renderOffset(world, motion.position, eye, alpha);
+    };
+    // Two intervening sweeps and no socket. The first point on screen
+    // must use the last simulated pose, never the older visible pose.
+    (void)at(tick(0, false), 1.);
+    (void)tick(.1F, false);
+    const auto intermediate = tick(.2F, false);
+    auto eye = tick(.3F, false);
+    expect((at(eye, 0.) - intermediate).lengthSquared() < 1.e-10F,
+           "catch-up begins at the preceding fixed pose");
+    expectNear(at(eye, .5).x, .25F, .00001F, "catch-up interpolates only the last segment");
+
+    // A real socket can sit off the rig axis. Its offset turns with
+    // the body during the skipped tick, even across a yaw wrap.
+    path = {};
+    player::resetCameraRig(state);
+    (void)at(tick(.3F, false, 135.F) + Vec3{.03F, -.02F, 0}, 1.);
+    const auto turn = tick(.35F, false, -135.F);
+    eye = tick(.38F, false, -45.F) + Vec3{-.03F, -.02F, 0};
+    expect((at(eye, 0.) - (turn + Vec3{0, -.02F, -.03F})).lengthSquared() < 1.e-10F,
+           "the missed pose uses a body-relative socket offset");
+    (void)tick(.4F, false);
+    world.addStaticCollider({"beam", SurfaceKind::Wall, {0,1.46F,0}, {2,.04F,2}, true});
+    eye = tick(.5F, true);
+    for (double alpha : {0., .25, .5, .75, 1.}) {
+        expect(at(eye, alpha).y < 1.34F, "a skipped socket cannot interpolate through a beam");
+    }
+
+    (void)tick(.6F, true);
+    eye = tick(7.F, true);
+    expectNear(at(eye, 0.).x, 7.F, .00001F, "teleport discards an unpresented pose");
+    (void)tick(7.1F, true);
+    path = {};
+    player::resetCameraRig(state);
+    eye = tick(7.1F, false);
+    expectNear(at(eye, 0.).y, 1.65F, .00001F, "same-position respawn clears unpresented crouch");
+}
+
+void testCameraTravelObstructions() {
+    using namespace nemisis;
+    using novacore::math::Vec3;
+    using novacore::physics::SurfaceKind;
+    novacore::physics::PhysicsWorld world;
+    player::CameraTravel path;
+    movement::PlayerMovementState motion;
+    dev::GreyboxCollisionResult hit;
+    hit.swept = hit.grounded = true;
+    const auto publish = [&] {
+        path.beginTick();
+        path.confirm(hit, {}, motion);
+    };
+    const auto eyeAt = [&](Vec3 eye, double alpha) {
+        return eye + path.renderOffset(world, motion.position, eye, alpha);
+    };
+    publish();
+    (void)eyeAt({0,1.65F,0}, 1);
+    // Drop into a passage in one tick. The old eye lies above the new
+    // beam and the whole chord must be rejected, even with clear ends.
+    world.addStaticCollider({"beam", SurfaceKind::Wall, {0,1.46F,0}, {2,.04F,2}, true});
+    motion.crouchFraction = 1;
+    publish();
+    for (double alpha : {0., .25, .5, .75, 1.}) {
+        const auto eye = eyeAt({0,1.18F,0}, alpha);
+        expect(eye.y < 1.34F, "no interpolation through a newly obstructed ceiling");
+    }
+    publish();
+    expect(eyeAt({0,1.75F,0}, 1).y < 1.34F, "animated socket cannot pass above the ceiling");
+    world.addStaticCollider({"stop", SurfaceKind::Wall, {.46F,1,0}, {.03F,1,2}, true});
+    publish();
+    for (double alpha : {0., .25, .5, .75, 1.}) {
+        expect(eyeAt({.62F,1.18F,0}, alpha).x < .35F, "socket on far side of the stop is constrained");
+    }
+    // A respawn has no sweep to replay. Seed only the current pose, as the
+    // match client does before presenting the first frame of the new life.
+    path = {};
+    player::CameraRigState fresh;
+    player::CameraRigInput spawn;
+    spawn.playerPosition = motion.position;
+    spawn.crouchFraction = motion.crouchFraction;
+    (void)path.updateRig(fresh, spawn, false);
+    for (double alpha : {0., .5, 1.}) {
+        const auto eye = eyeAt({.62F,1.18F,0}, alpha);
+        expect(eye.x < .35F && eye.y < 1.34F, "respawn constrains the eye before the first sweep");
+    }
+}
+
 } // namespace
 
 int main() {
+    testSlideLens();
+    testSweptWallLens();
+    testPresentedLoadAndCuts();
+    testCameraTravelHistory();
+    testCatchUpCameraSafety();
+    testCameraTravelObstructions();
+    testWallExitKeepsAim();
+    testSupportTravelAndAim();
     testCameraLoad();
     testTraversalViewEnvelopes();
     testRenderCameraTravelReplaysOnlyConfirmedGroundMotion();

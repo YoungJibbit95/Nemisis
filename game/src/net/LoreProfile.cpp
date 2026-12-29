@@ -1,4 +1,5 @@
 #include "nemisis/net/LoreProfile.hpp"
+#include "nemisis/net/AureliaDuel.hpp"
 
 #include "nemisis/dev/DevTargetRange.hpp"
 #include "nemisis/net/FacilityMatch.hpp"
@@ -215,10 +216,15 @@ player::PlayerInputCommand loreCombatViewInput(const MatchFrame& frame, unsigned
 }
 
 namespace {
-int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
+enum class ProfileRun { Movement, Combat, Aurelia };
+
+int runLoreBot(novacore::net::DatagramEndpoint remote, ProfileRun run) {
     using namespace std::chrono_literals;
     using Clock = std::chrono::steady_clock;
     FacilityMatchClient client(remote);
+    const bool combat = run == ProfileRun::Combat;
+    const bool crossing = run == ProfileRun::Aurelia;
+    AureliaDuel duel;
     RouteSamples route;
     auto next = Clock::now();
     auto deadline = next + 300s;
@@ -228,17 +234,24 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
     while (Clock::now() < deadline) {
         const auto& observed = client.authoritative();
         const auto slot = client.slot();
-        const auto command = combat || helionSquads(observed.rules)
-            ? loreCombatViewInput(observed, slot, client.predicted(), observed.players[slot ^ 1U].movement.position)
-            : loreProfileInput(observed, slot);
         // A slow host can trail wall time. Avoid steering from stale snapshots
         // while keeping two snapshot intervals of input available for resend.
         const bool polling = !combat && aureliaDuel(observed.rules) &&
             observed.phase == MatchPhase::Playing && client.pendingInputs() >= 4;
-        if (polling) client.tick(std::nullopt);
-        else client.tick(command);
+        if (polling) {
+            client.tick(std::nullopt);
+        } else if (crossing) {
+            // Polls must not consume a single-tick trigger press while waiting for acknowledgements.
+            client.tick(duel.next(observed, slot, client.predicted()));
+        } else if (combat || helionSquads(observed.rules)) {
+            client.tick(loreCombatViewInput(observed, slot, client.predicted(), observed.players[slot ^ 1U].movement.position));
+        } else {
+            client.tick(loreProfileInput(observed, slot));
+        }
         const auto& frame = client.authoritative();
         if (const auto* world = client.negotiatedWorld()) {
+            if (crossing && !aureliaDuel(frame.rules))
+                throw std::invalid_argument("Aurelia peer needs an Aurelia duel");
             requireLoreProfile(frame.rules, combat);
             if (!announced) {
                 std::cout << "MATCH_SLOT " << client.slot() << std::endl;
@@ -246,8 +259,8 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
             }
             if (frame.phase == MatchPhase::Waiting) {
                 // A timed-out lobby can renegotiate another map at this endpoint.
-                // Only the Aurelia route reads exclusively confirmed poses.
-                client.useAuthoritativeInput(!combat && aureliaDuel(frame.rules));
+                // Only the market benchmark reads exclusively confirmed poses.
+                client.useAuthoritativeInput(run == ProfileRun::Movement && aureliaDuel(frame.rules));
                 client.confirmMapReady();
             }
             if (frame.phase == MatchPhase::Playing) {
@@ -264,6 +277,15 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
             if (frame.phase == MatchPhase::Finished) {
                 const auto ack = frame.players[client.slot()].acknowledged;
                 if (helionSquads(frame.rules) || aureliaDuel(frame.rules)) printMatchResult(frame);
+                if (crossing) {
+                    const auto& actor = frame.players[client.slot()];
+                    const auto feet = actor.movement.position;
+                    std::cout << "AURELIA_DUEL slot=" << client.slot() << " tick=" << frame.tick
+                              << " layout=" << frame.layoutFingerprint << " shots=" << actor.weapon.shotIndex
+                              << " hits=" << actor.hits << " health=" << actor.health.health
+                              << " x=" << feet.x << " z=" << feet.z << " done=" << duel.finished() << '\n';
+                    return !frame.interrupted && ack && duel.finished() && actor.hits == 1 ? 0 : 3;
+                }
                 const auto label = combat ? "MATCH_COMBAT" : "MATCH_PROFILE";
                 std::cout << label << "_ROUTE slot=" << client.slot() << " samples=" << route.samples
                           << " moving=" << route.moving << " visible=" << route.visible
@@ -290,6 +312,7 @@ int runLoreBot(novacore::net::DatagramEndpoint remote, bool combat) {
 }
 } // namespace
 
-int runLoreProfileBot(novacore::net::DatagramEndpoint remote) { return runLoreBot(remote, false); }
-int runLoreCombatBot(novacore::net::DatagramEndpoint remote) { return runLoreBot(remote, true); }
+int runLoreProfileBot(novacore::net::DatagramEndpoint remote) { return runLoreBot(remote, ProfileRun::Movement); }
+int runLoreCombatBot(novacore::net::DatagramEndpoint remote) { return runLoreBot(remote, ProfileRun::Combat); }
+int runAureliaDuelPeer(novacore::net::DatagramEndpoint remote) { return runLoreBot(remote, ProfileRun::Aurelia); }
 } // namespace nemisis::net

@@ -153,8 +153,7 @@ If Blender is not in PATH:
 
 The preview script imports the generated A2 GLBs, arranges them in a simple studio scene, and writes `assets/generated/a2_visual_pack/a2_visual_pack_preview.png` plus a reusable preview `.blend` file.
 
-## Codex Agent Handoff
+## Asset jobs
 
-- `CODEX_ASSET_AGENT.md` describes the expected agent workflow.
 - `asset_job_template.json` is a reusable job shape for single-asset tasks.
 - `configs/assets/nemisis_assets.json` is the runtime contract for asset ids that Nemisis expects.

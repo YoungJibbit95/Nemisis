@@ -1,0 +1,12 @@
+{
+  "studioRoute": 1,
+  "world": "aurelia-study",
+  "name": "Belvedere-Axis",
+  "points": [
+    [-87, 0, 12],
+    [-83, 0, 12],
+    [-76.6, 0, 12],
+    [-72, 0, 12],
+    [-61, 0, 12]
+  ]
+}

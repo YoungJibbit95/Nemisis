@@ -14,7 +14,7 @@ if errorlevel 1 (
     set "result=3"
     goto finish
 )
-"%app%" --studio-ui --workspace animation --project-root . --map configs/maps/aurelia-study.world.json --asset-manifest build/studio-fpv46/assets.json --game build/playtest-vulkan/nemisis_game.exe --studio-layout build/studio-fpv46/FPS.ini %probe%
+"%app%" --studio-ui --workspace animation --project-root . --map configs/maps/aurelia-reference.world.json --asset-manifest build/studio-fpv46/assets.json --game build/playtest-vulkan/nemisis_game.exe --studio-layout build/studio-fpv46/FPS.ini %probe%
 set "result=%errorlevel%"
 goto finish
 :missing

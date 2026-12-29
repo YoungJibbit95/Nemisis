@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from canopy import pack
 from cook import KIT, load_cooker, write_json
+from isolato_corte import Corte, add_levels
 from isolato_material import texture, uv
 
 HOUSES = {"sienna": (14, 10, 5), "ochre": (10, 9, 4), "vino": (10, 9, 3)}
@@ -111,6 +112,8 @@ def window(f, x, floor, balcony, pattern, style, attic, radius):
                 "oak",
             )
         elif not boarded and (pattern != 4 or s == 1):
+            if isinstance(f, Corte):
+                f.hinge = s
             f.trim(
                 x + s * (radius * 1.5 + 0.105),
                 radius,
@@ -277,6 +280,8 @@ def elevation(f, style, floors):
             (centers[terrace[0]] + centers[terrace[-1]]) / 2,
             step * (len(terrace) - 1) + 2.02,
         )
+    if isinstance(f, Corte):
+        f.finish(style, centers, doors, STORY)
     # Continuous plinth, broken only at the two portal jambs.
     start = -f.length / 2 + 0.033
     for i in sorted(doors):
@@ -300,8 +305,9 @@ def elevation(f, style, floors):
         x = centers[2]
         f.trim(x, 2.24, 2.38, 2.959, 0.158, "oak")
         f.trim(x, 2.14, 2.428, 2.91, 0.191, "vinous", 0.156, "brass")
-    for i in range(round(f.length / 0.44)):
-        x = (i + 0.5) * f.length / round(f.length / 0.44) - f.length / 2
+    count = round(f.length / (0.713 if isinstance(f, Corte) else 0.44))
+    for i in range(count):
+        x = (i + 0.5) * f.length / count - f.length / 2
         f.trim(x, 0.166, f.height - 0.208, f.height - 0.059, 0.263)
 
 
@@ -325,7 +331,9 @@ def roof(walls, style, *, open_stairwell=False):
     front.face(
         [(-w / 2, 0, 0), (-w / 2, 0, -d), (w / 2, 0, -d), (w / 2, 0, 0)], "stone"
     )
-    for x in (-w / 2, w / 2):
+    # Closed houses use a wrapped corner shell instead of buried stone cubes.
+    corners = () if isinstance(front, Corte) else (-w / 2, w / 2)
+    for x in corners:
         for z in (-d / 2, d / 2):
             for i, y in enumerate(np.arange(0.03, h - 0.56, 0.445)):
                 size = 0.372 if i % 2 else 0.535
@@ -382,19 +390,27 @@ def roof(walls, style, *, open_stairwell=False):
             block(x + offset, z, y + 0.446, 0.29, 0.29, 0.086, "iron")
 
 
+class StreetHouse(Corte, Facade):
+    """Keep the original Facade contract for the open Casa interiors."""
+
+
 def geometry(style):
     width, depth, floors = HOUSES[style]
     vertices, triangles = [], []
     walls = [
-        Facade(vertices, triangles, side, width, depth, floors * STORY)
+        StreetHouse(vertices, triangles, side, width, depth, floors * STORY)
         for side in range(4)
     ]
+    tiers = []
     for wall in walls:
+        wall.tiers = tiers
         elevation(wall, style, floors)
+    for wall in walls:
+        wall.roof = True
     roof(walls, style)
     if len(vertices) >= 65536:
         raise ValueError(f"{style} exceeds the 16-bit index budget")
-    return np.array(vertices, dtype="<f4"), np.array(triangles, dtype="<u2")
+    return np.array(vertices, dtype="<f4"), np.array(triangles, dtype="<u2"), np.array(tiers)
 
 
 def main():
@@ -407,14 +423,17 @@ def main():
     for style in HOUSES:
         name = "env_aur_isolato_" + style
         relative = KIT / (name + ".glb")
+        vertices, triangles, tiers = geometry(style)
         data, faces, dimensions, sizes = pack(
             art,
             name,
-            texture(style),
-            *geometry(style),
+            texture(style, corte=True),
+            vertices,
+            triangles,
             material_name="Aurelia - " + style,
             metallic_factor=1,
         )
+        data, counts = add_levels(data, tiers)
         path = args.output_root / relative
         path.write_bytes(data)
         meta = {
@@ -429,7 +448,8 @@ def main():
             "dimensions_m": dimensions,
             "collision": "visual_only",
             "sockets": [],
-            "lods": [],
+            "lods": [f"{name}_lod{i}" for i in range(3)],
+            "index_lod_triangles": counts,
             "triangles": faces,
             "texture_sizes": sizes,
             "license": "Original Nemisis artwork",

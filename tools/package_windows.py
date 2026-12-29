@@ -43,6 +43,9 @@ def package_files(root, build, tracked=None):
     if not any(name.endswith(".dll") for name in files):
         raise ValueError("Missing MinGW runtime DLLs")
     add(root / "LICENSE.md", "LICENSE.md")
+    # Keep the relative link in LICENSE.md valid in both the checkout and the ZIP.
+    gait_notice = "tools/animation/r55_gait/NOTICE.txt"
+    add(root / gait_notice, gait_notice)
     for folder in ("configs", "assets"):
         for path in sorted((root / folder).rglob("*")):
             rel = path.relative_to(root)
@@ -51,6 +54,9 @@ def package_files(root, build, tracked=None):
             if not path.is_file() or "user" in rel.parts or "briefs" in rel.parts:
                 continue
             if any(part.startswith(".") for part in rel.parts):
+                continue
+            # The development scan records the local checkout path.
+            if rel.as_posix() == "assets/processed/readiness/asset_readiness_scan.json":
                 continue
             if "source" in rel.parts and not (
                 rel.parts[:3] == ("assets", "source", "textures") and
@@ -78,7 +84,12 @@ def package_files(root, build, tracked=None):
     outputs = set(re.findall(r"^build Novacore-Engine/generated/novacore/shaders/([^ /:]+\.spv)[ :]", plan, re.M))
     for path in sorted(shaders / name for name in outputs):
         add(path, "shaders/" + path.name)
-    for name in ("sky.vert.spv", "mesh_cull.comp.spv", "skin_mesh.comp.spv", "world_history.comp.spv"):
+    for name in ("sky.vert.spv", "mesh_cull.comp.spv", "mesh_cull_dense.comp.spv", "skin_mesh.comp.spv", "world_history.comp.spv",
+                 "pose_history.vert.spv", "pose_history.frag.spv", "world_history_pose.comp.spv",
+                 "world_history_pose_debug.comp.spv", "world_history_pose_mist.comp.spv", "world_history_pose_mist_debug.comp.spv",
+                 "world_history_contact.comp.spv", "world_history_contact_mist.comp.spv",
+                 "world_history_pose_contact.comp.spv", "world_history_pose_contact_mist.comp.spv",
+                 "hdr_resolve.frag.spv", "hdr_reduce.frag.spv", "hdr_exposure.frag.spv", "hdr_composite.frag.spv"):
         if "shaders/" + name not in files:
             raise ValueError(f"Incomplete Vulkan distribution: {name}")
     if "assets/project_assets/skybox1.metadata.json" not in files:

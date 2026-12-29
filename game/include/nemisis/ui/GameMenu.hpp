@@ -96,12 +96,17 @@ public:
     void showControl();
     bool consumeLocalDuelRequest();
     [[nodiscard]] std::uint16_t localServerPort() const { return localServerPort_; }
+    [[nodiscard]] std::uint64_t serverRound() const { return serverRound_; }
     [[nodiscard]] const std::string& matchHost() const { return matchHost_; }
     [[nodiscard]] bool editingServer() const { return serverList_.open; }
     void editServer(const novacore::platform::TextEdit& event) { if (editingServer()) serverList_.edit(event); }
     void pasteServer(std::string_view text) { if (editingServer()) serverList_.paste(text); }
     [[nodiscard]] bool wantsServerPaste() const { return editingServer() && serverList_.pasteRequested; }
     void refreshLocalServers(const std::filesystem::path& root = {});
+    void showServerFailure(std::string_view host, std::uint16_t port, std::string_view reason) {
+        showMainMenu(MenuTab::Gamemodes);
+        serverList_.connectionFailed(host, port, reason);
+    }
     bool consumePrivateMatchRequest();
     void showDuelConnectionError();
     void showAureliaLoadError();
@@ -197,6 +202,7 @@ private:
     bool quitRequested_ = false;
     bool localDuelRequested_ = false;
     std::uint16_t localServerPort_ = 27015;
+    std::uint64_t serverRound_{};
     std::string matchHost_ = "127.0.0.1";
     ServerList serverList_;
     void updateServerList(const novacore::platform::InputActionMap& actions, MenuPointerState pointer);

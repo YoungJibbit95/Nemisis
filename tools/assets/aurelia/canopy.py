@@ -91,7 +91,9 @@ def canopy_geometry():
     u = (x + 2.2) / 1.76
     for side in (-1, 1):
         for inside in (False, True):
-            t = np.linspace(0, 1, 8)[:, None]
+            # Keep all 61 scallop samples and the continuous seam. Three spans
+            # describe the shallow sag, with one ruled strip below the eave.
+            t = np.linspace(0, 1, 4)[:, None]
             span = np.broadcast_to(x, (len(t), len(x)))
             ripple = np.sin(8 * np.pi * u + side * t * 1.8)
             sag = (0.017 * ripple - 0.036 * np.cos(x * 0.9) ** 2) * np.sin(np.pi * t)
@@ -101,7 +103,7 @@ def canopy_geometry():
             uv = np.stack(np.broadcast_arrays(u, 0.02 + 0.61 * t), axis=2)
             panel(roof, uv, (side < 0) != inside)
 
-            t = np.linspace(0, 1, 4)[:, None]
+            t = np.linspace(0, 1, 2)[:, None]
             span = np.broadcast_to(x, (len(t), len(x)))
             drop = 0.161 + 0.085 * np.abs(np.sin(4 * np.pi * u))
             y = 0.30 - t * drop - 0.006 * inside
@@ -148,7 +150,7 @@ def canopy_geometry():
 
 def pack(
     architecture, name, images, vertices, triangles, *, material_name="Woven canvas on timber", metallic_factor=0,
-    double_sided=False,
+    double_sided=False, texcoords1=None,
 ):
     """Pass an in-memory glTF through the same tangent and GLB path as the furniture."""
     binary = bytearray()
@@ -172,6 +174,10 @@ def pack(
         "indices": stream(triangles.ravel(), "SCALAR", 5123),
         "material": 0,
     }
+    if texcoords1 is not None:
+        if texcoords1.shape != (len(vertices), 2):
+            raise ValueError("Secondary UVs must cover every vertex")
+        primitive["attributes"]["TEXCOORD_1"] = stream(texcoords1.astype("<f4"), "VEC2")
     doc = {
         "nodes": [{"name": name, "mesh": 0}],
         "meshes": [{"primitives": [primitive]}],

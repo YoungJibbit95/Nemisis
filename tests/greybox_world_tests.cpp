@@ -1,5 +1,6 @@
 #include "nemisis/dev/GreyboxWorld.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
+#include "nemisis/dev/AureliaRoute.hpp"
 
 #include <cstdlib>
 #include <iostream>
@@ -35,6 +36,24 @@ void testDevRangeGreyboxComposition() {
     expect(nemisis::dev::findPrimitive(world, "asset_a2_wallrun_panel_collision") != nullptr, "A2 wallrun panel collision proxy exists");
     expect(nemisis::dev::findPrimitive(world, "asset_a2_cover_crate_collision") != nullptr, "A2 cover crate collision proxy exists");
     expect(world.playerSpawn.z < 0.0F, "player spawn starts near shooting lane entrance");
+}
+
+void testAureliaRoute() {
+    using namespace nemisis::dev;
+    auto last = aureliaCamera(0);
+    expect(last.station == "Mercato", "route opens in the market");
+    for (const auto& key : kAureliaRoute) {
+        const auto shot = aureliaCamera(key.frame);
+        expect(shot.station == key.camera.station && (shot.eye - key.camera.eye).lengthSquared() < 1e-8F,
+               "reference route hits the recorded poses");
+    }
+    for (unsigned frame = 1; frame < kAureliaRouteFrames; ++frame) {
+        auto shot = aureliaCamera(frame);
+        expect((shot.eye - last.eye).lengthSquared() < .0101F &&
+               std::abs(shot.yawDegrees - last.yawDegrees) < 2.26F, "no position or azimuth cut on the walk");
+        last = shot;
+    }
+    expect(last.station == "Lago", "route ends at the lake");
 }
 
 void testLoreCameraSurvey() {
@@ -95,6 +114,7 @@ void testLoreCameraSurvey() {
 
 int main() {
     testDevRangeGreyboxComposition();
+    testAureliaRoute();
     testLoreCameraSurvey();
 
     if (failures > 0) {

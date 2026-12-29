@@ -1,6 +1,8 @@
 #include "nemisis/GameApp.hpp"
+#include "nemisis/dev/HoloStepPresentation.hpp"
 #include "MatchWeaponPresentation.hpp"
 #include "../player/locomotion/TraversalContacts.hpp"
+#include "../player/locomotion/ObservedLedge.hpp"
 #include "nemisis/input/InputBindings.hpp"
 #include "nemisis/player/PlayerView.hpp"
 #include "nemisis/player/PlayerSpawn.hpp"
@@ -97,6 +99,8 @@ bool GameApp::prepareMatchRoster() {
 }
 
 void GameApp::leaveFacilityMatch() {
+    cameraTravel_ = {};
+    player::resetCameraRig(cameraRig_);
     facilityMatch_.reset();
     privateMap_.reset();
     predictedMatchShot_.reset();
@@ -107,6 +111,7 @@ void GameApp::leaveFacilityMatch() {
     confirmedHitUntil_ = 0;
     confirmedEliminationUntil_ = 0;
     options_.localMatchPort = 0;
+    options_.joinRound = 0;
     if (preDuelLoadout_) {
         activeLoadout_ = std::move(*preDuelLoadout_);
         preDuelLoadout_.reset();
@@ -199,6 +204,25 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
                     (observer.errors.empty() ? std::string("incomplete binding") : observer.errors.front()));
             }
         }
+        if (!options_.a1MatchPresentation) {
+            auto error = novacore::animation::loadGripProfile("configs/characters/operator_m4.grip.json",operatorGrip_);
+            if (error || operatorGrip_.characterAsset != dev::kLocalPlayerBodyAssetId || operatorGrip_.weaponAsset != "wpn_project_rifle_m4a1") {
+                novacore::core::logWarning("match","Using default operator grip: " + error.value_or("unexpected asset pair"));
+                operatorGrip_ = {"chr_project_male1","wpn_project_rifle_m4a1","socket_hand_r","socket_grip_r",""};
+            }
+            const std::array<std::string_view,1> ids{operatorGrip_.weaponAsset};
+            const auto imported = devAssetBindings_.bindMissingAssets(assetCatalog_,ids,".");
+            if (imported.ready() && !devMeshResources_.contains(operatorGrip_.weaponAsset)) registerDevMeshResources(ids,false);
+            operatorWeaponMarker_ = dev::operatorWeaponMarker(devAssetBindings_.meshCatalog(),operatorGrip_);
+            if (!devMeshResources_.contains(operatorGrip_.weaponAsset)) operatorWeaponMarker_.reset();
+            if (!operatorWeaponMarker_)
+                novacore::core::logWarning("match","Operator M4 or selected grip unavailable: " + operatorGrip_.weaponSocket);
+            neutralOperatorGrip_ = operatorGrip_;
+            neutralOperatorGrip_.translation = {};
+            neutralOperatorGrip_.rotationDegrees = {};
+            customOperatorGrip_ = operatorGrip_.handJoint != "socket_hand_r" || operatorGrip_.weaponSocket != "socket_grip_r"
+                || operatorGrip_.translation.lengthSquared() != 0 || operatorGrip_.rotationDegrees.lengthSquared() != 0;
+        }
         if (privateMap_) {
             facilityMatch_ = std::make_unique<net::FacilityMatchClient>(
                 net::MatchRules{*privateMap_, net::MatchMode::TeamDeathmatch, 2, 20, 5 * 60 * 60});
@@ -206,6 +230,10 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
             const auto endpoint = novacore::net::DatagramEndpoint::parse(options_.matchHost, options_.localMatchPort);
             if (!endpoint) throw std::runtime_error("Invalid match host");
             facilityMatch_ = std::make_unique<net::FacilityMatchClient>(*endpoint);
+            if (!options_.profileMatch && !options_.matchCombatCheck) {
+                facilityMatch_->verifyServer(options_.joinRound);
+                facilityMatch_->enableRematch();
+            }
         }
         audio_.resetEvents();
     }
@@ -214,23 +242,58 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     const auto& before = facilityMatch_->authoritative();
     const auto oldTick = before.tick;
     const auto oldPhase = before.phase;
+    if (oldPhase == net::MatchPhase::Finished) {
+        // A replay and the next fixture are mutually exclusive. Consume
+        // the input edge before the next spawn. Escape stays with the menu.
+        if (command.jumpPressed && facilityMatch_->rematchAvailable() && facilityMatch_->series())
+            facilityMatch_->setNextRoundReady(!facilityMatch_->nextRoundReady());
+        else if (command.reloadPressed && facilityMatch_->rematchAvailable())
+            facilityMatch_->setRematchReady(!facilityMatch_->rematchReady());
+        command = {};
+    }
     const auto oldWeapon = facilityMatch_->predicted().weapon;
     auto clientTimer = measureMatchPhase(matchProfile_.cpu.clientTickMs);
     const auto previousFeet = facilityMatch_->predicted().movement.position;
-    const float previousCrouch = facilityMatch_->predicted().movement.crouchFraction;
     dev::GreyboxCollisionResult predictedSweep{};
-    facilityMatch_->tick(command, remotePlayback_.observedTick(), &predictedSweep);
+    try {
+        facilityMatch_->tick(command, remotePlayback_.observedTick(), &predictedSweep);
+    } catch (const std::runtime_error& error) {
+        if (privateMap_ || options_.profileMatch || options_.matchCombatCheck || options_.runPrivateMatchSmoke) throw;
+        novacore::core::logWarning("match", error.what());
+        menu_.showServerFailure(options_.matchHost, options_.localMatchPort, facilityMatch_->connectionStatus());
+        leaveFacilityMatch();
+        return;
+    }
     clientTimer.finish();
     const auto& snapshot = facilityMatch_->authoritative();
     const auto& confirmed = snapshot.players[facilityMatch_->slot()];
     const bool continuingLife = oldPhase == net::MatchPhase::Playing && snapshot.phase == net::MatchPhase::Playing &&
         snapshot.tick >= oldTick && confirmed.spawnTick == oldState.spawnTick && !confirmed.health.eliminated;
-    if (!continuingLife) {
+    const bool sameLocalLife = continuingLife && oldSlot == facilityMatch_->slot() && !oldState.health.eliminated;
+    const bool showConfirmation = sameLocalLife && facilityMatch_->connectionStatus() != "reconnecting";
+    if (!showConfirmation) {
         confirmedHitUntil_ = 0;
         confirmedEliminationUntil_ = 0;
     }
     if (facilityMatch_->negotiatedWorld()) syncMatchMap(snapshot.rules.map);
-    if (snapshot.phase == net::MatchPhase::Waiting) return;
+    // The local ECS mirror can outlive a round or retain a frozen dead
+    // player's cue. Never edit the acknowledged or predicted movement here.
+    const auto clearLocalStep = [&] {
+        if (auto* local = world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_))
+            movement::clearStepCue(local->tech);
+    };
+    if (snapshot.phase == net::MatchPhase::Waiting) {
+        clearLocalStep();
+        cameraTravel_ = {};
+        if (oldPhase == net::MatchPhase::Finished) {
+            lobbyMapConfirmed_ = false;
+            matchDeployment_ = {};
+            predictedMatchShot_.reset();
+            audio_.resetEvents();
+            gameplayInputBuffer_.clear();
+        }
+        return;
+    }
     auto presentationTimer = measureMatchPhase(matchProfile_.cpu.tickPresentationMs);
     const bool roundStarted = oldPhase == net::MatchPhase::Waiting || snapshot.tick < oldTick;
     if (roundStarted) {
@@ -244,27 +307,28 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     }
     const auto& actor = facilityMatch_->predicted();
     const auto& motion = actor.movement;
-    const bool sameLocalLife = continuingLife && oldSlot == facilityMatch_->slot() && !oldState.health.eliminated;
     if (sameLocalLife) {
-        confirmedCameraTravel_ = player::confirmedCameraTravel(predictedSweep, previousFeet, motion, previousCrouch);
+        cameraTravel_.confirm(predictedSweep, previousFeet, motion, true);
         supportWall_ = player::confirmedSupportWall(greyboxWorld_, predictedSweep, motion);
+    } else {
+        cameraTravel_ = {};
     }
     if (!player::mirrorLocalPlayer(world_, localPlayerEntity_, motion, actor.view, actor.weapon, actor.health)) {
         throw std::runtime_error("Local match player no longer has a complete presentation state");
     }
+    if (snapshot.phase != net::MatchPhase::Playing || confirmed.health.eliminated || actor.health.eliminated)
+        clearLocalStep();
     const bool resetPose = roundStarted || (oldState.health.eliminated && !actor.health.eliminated);
-    if (resetPose) {
-        player::resetCameraRig(cameraRig_);
-    }
     // Two accepted snapshots can straddle the entire eliminated interval.
     // A new life must not inherit the previous weapon kick or reload blend.
     if (resetPose || oldSlot != facilityMatch_->slot() || oldState.spawnTick != confirmed.spawnTick) {
+        player::resetCameraRig(cameraRig_);
         player::resetCharacterAnimation(characterAnimation_);
     }
-    const auto camera = player::updateCameraRig(cameraRig_,{motion.position,motion.velocity,motion.mode,
+    const auto camera = cameraTravel_.updateRig(cameraRig_,{motion.position,motion.velocity,motion.mode,
         actor.view,actor.weapon,command.adsHeld,command.sprintHeld,command.tacticalSprintHeld,motion.crouchFraction,
         1.0F/60.0F,settings_.gameplay.screenShakeScale,motion.wallRunNormal,
-        predictedSweep.swept && motion.landedThisTick ? motion.lastLandingSpeed : 0.0F});
+        predictedSweep.swept && motion.landedThisTick ? motion.lastLandingSpeed : 0.0F}, settings_.video.reducedMotion);
     const auto facing = player::viewVectors(actor.view);
     player::CharacterAnimationInput animation{motion.velocity,motion.mode,motion.tech,actor.weapon,
         camera.speed01,camera.rollDegrees,0.0F,1.0F/60.0F,motion.hasWallRunContact && predictedSweep.nearWallRunSurface,command.adsHeld,
@@ -278,11 +342,12 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
         .sameLife = sameLocalLife,
         .canShowFlash = snapshot.phase == net::MatchPhase::Playing && !actor.health.eliminated});
     animation.weaponFired = fire.fired;
-    latestCharacterAnimationFrame_ = player::updateCharacterAnimation(characterAnimation_,animation);
+    latestCharacterAnimationFrame_ = player::updateCharacterAnimation(
+        characterAnimation_, animation, motion, movement_.tuning());
     hasCharacterAnimationFrame_ = true;
     pendingAnimationSeconds_ += 1.0F/60.0F;
-    const bool newHit = continuingLife && confirmed.hits > oldState.hits;
-    const bool newElimination = continuingLife && confirmed.score > oldState.score;
+    const bool newHit = showConfirmation && confirmed.hits > oldState.hits;
+    const bool newElimination = showConfirmation && confirmed.score > oldState.score;
     if (newHit) confirmedHitUntil_ = snapshot.tick + hitCueTicks;
     if (newElimination) confirmedEliminationUntil_ = snapshot.tick + eliminationCueTicks;
     const auto weaponClass = actor.weapon.weaponId == "ar_01" ? weapons::WeaponClass::AssaultRifle
@@ -293,16 +358,21 @@ void GameApp::tickFacilityMatch(player::PlayerInputCommand command) {
     const auto queued = audio_.onTick(tickAudio);
     if (options_.matchCombatCheck && newHit) {
         const auto cue = newElimination ? audio::Cue::Elimination : audio::Cue::Hit;
-        std::cout << "MATCH_FEEDBACK tick=" << snapshot.tick << " hits=" << confirmed.hits
+        auto& trace = options_.aureliaDuelCheck ? renderWorkCapture_.matchTrace() : std::cout;
+        trace << "MATCH_FEEDBACK tick=" << snapshot.tick << " hits=" << confirmed.hits
                   << " score=" << confirmed.score << " eliminated_target=" << newElimination
                   << " audio_queued=" << queued.test(static_cast<std::size_t>(cue)) << '\n';
     }
 }
 
+static float remoteShotAge(std::uint32_t tick, std::uint32_t fireTick) {
+    return fireTick ? static_cast<float>(tick - fireTick) / 60.F : 1.F;
+}
+
 void GameApp::updateRemoteMatchPoses(float deltaSeconds, const novacore::render::RenderCamera3D& camera, float aspect) {
     auto timer = measureMatchPhase(matchProfile_.cpu.remoteUpdateMs);
     const auto& snapshot = facilityMatch_->authoritative();
-    if (snapshot.phase == net::MatchPhase::Waiting || !camera.enabled) return;
+    if (snapshot.phase == net::MatchPhase::Waiting) return;
     const float elapsed = std::isfinite(deltaSeconds) ? std::clamp(deltaSeconds, 0.0F, 0.1F) : 0.0F;
     remotePoseSeconds_ += elapsed;
     remotePlayback_.advance(snapshot, elapsed);
@@ -311,9 +381,12 @@ void GameApp::updateRemoteMatchPoses(float deltaSeconds, const novacore::render:
     const float coneCos = 1.0F / std::hypot(1.0F, slope);
     const float coneSin = slope * coneCos;
     for (unsigned slot = 0; slot < 2 * snapshot.rules.teamSize; ++slot) {
-        if (slot == facilityMatch_->slot()) continue;
-        const auto& other = snapshot.players[slot];
         auto& visual = remoteMatchVisuals_[slot];
+        if (slot == facilityMatch_->slot()) {
+            visual.observed = false;
+            continue;
+        }
+        const auto& other = snapshot.players[slot];
         if (other.health.eliminated) {
             visual.observed = false;
             continue;
@@ -328,8 +401,12 @@ void GameApp::updateRemoteMatchPoses(float deltaSeconds, const novacore::render:
         } else if (visual.sidearm != sidearm) {
             // A partly used weapon can become active without firing a shot.
             visual.fireTick = visual.presentedFireTick = 0;
+            visual.animation.shotStart = {};
             visual.immediatePose = true;
         } else if (other.weapon.shotIndex > visual.shotIndex) {
+            // Consume each new rifle marker before camera and cadence culling.
+            if (!sidearm) player::recordObservedRifleShot(
+                visual.animation, remoteShotAge(snapshot.tick, visual.fireTick));
             visual.fireTick = snapshot.tick;
             visual.immediatePose = true;
         }
@@ -340,7 +417,7 @@ void GameApp::updateRemoteMatchPoses(float deltaSeconds, const novacore::render:
 
         const auto root = remotePlayback_.sample(slot);
         const auto offset = root.position + novacore::math::Vec3{0, 0.9F, 0} - camera.position;
-        if (!operatorInCameraCone(offset, forward, camera.farPlane, coneCos, coneSin)) {
+        if (!camera.enabled || !operatorInCameraCone(offset, forward, camera.farPlane, coneCos, coneSin)) {
             visual.immediatePose = true;
             continue;
         }
@@ -366,13 +443,15 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
     input.movementMode = motion.mode;
     input.movementTech = motion.tech;
     input.weapon = other.weapon;
-    input.weapon.timeSinceLastShotSeconds = visual.fireTick != 0
-        ? static_cast<float>(tick - visual.fireTick) / 60.0F : 1.0F;
+    input.useObservedShotAge = true;
+    input.weapon.timeSinceLastShotSeconds = remoteShotAge(tick, visual.fireTick);
     input.speed01 = std::clamp(player::cameraRigHorizontalSpeed(motion.velocity) /
         movement_.tuning().tacticalSprintSpeed, 0.0F, 1.0F);
     input.fixedDeltaSeconds = elapsed;
     input.hasWallRunContact = motion.hasWallRunContact;
     input.adsHeld = other.weapon.adsAlpha > 0.5F;
+    if (options_.projectRifleReady && !options_.a1MatchPresentation && !visual.sidearm)
+        player::prepareObservedRifleAds(visual.animation, input);
     input.sprintHeld = input.speed01 > 0.7F;
     input.crouchHeld = motion.crouched;
     input.facingForward = forward.horizontalForward;
@@ -380,7 +459,9 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
     input.aimPitchDegrees = other.view.pitchDegrees;
     input.weaponFired = visual.fireTick > visual.presentedFireTick && tick - visual.fireTick <= 6;
     visual.presentedFireTick = visual.fireTick;
-    const auto pose = player::updateCharacterAnimation(visual.animation, input);
+    const auto pose = player::updateObservedCharacterAnimation(
+        visual.animation, input, motion, movement_.tuning(),
+        physicsProps_ ? physicsProps_->collisionWorld() : staticCollision_, remotePlayback_.sample(slot).position);
     std::optional<dev::FirstPersonPresentation> presentation;
     bool skinned = false;
     const player::PlayerSkeletalAnimator::AbortUnskinnedSample abortOnExit{animator};
@@ -419,7 +500,8 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
         const bool rifle = !visual.sidearm;
         auto observerPose = pose;
         observerPose.upperBodyAlpha = 0.0F;
-        const player::ProjectRifleAim aim{other.weapon.adsAlpha,
+        const float ads = rifle ? observerPose.adsAlpha : other.weapon.adsAlpha;
+        const player::ProjectRifleAim aim{ads,
             other.view.pitchDegrees + player::projectRootWeight(observerPose) * observerPose.thirdPersonBodyPitchDegrees, 0.0F};
         const auto grip = visual.sidearm ? player::PlayerGripPose::Sidearm : player::PlayerGripPose::RifleSupport;
         if (!animator.samplePose(observerPose, elapsed, aim, grip)) return;
@@ -445,7 +527,8 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
         state.activeWeaponId = other.weapon.weaponId;
         state.activeWeaponClass = rifle ? weapons::WeaponClass::AssaultRifle : weapons::WeaponClass::Sidearm;
         state.weapon = input.weapon;
-        state.adsAlpha = other.weapon.adsAlpha;
+        state.adsAlpha = ads;
+        state.weapon.adsAlpha = ads;
         if (visual.fireTick != 0 && input.weapon.timeSinceLastShotSeconds < 0.115F) {
             state.shotFeedback = dev::FirstPersonShotFeedback{input.weapon.weaponId, input.weapon.shotIndex};
         }
@@ -457,13 +540,19 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
             player::firstPersonAttachmentMatrix(dev::projectFPSPlayerAttachment(state)),
             novacore::animation::matrixTranslation(eye));
 
+        const auto shown = remotePlayback_.sample(slot);
+        const auto root = player::firstPersonAttachmentMatrix({.position = shown.position, .yawDegrees = shown.yaw});
+        desc.rifleObstacles = {physicsProps_ ? &physicsProps_->collisionWorld() : &staticCollision_, root};
         presentation = dev::evaluateFirstPersonPresentation(desc);
         if (!presentation->rightGripWorld || !presentation->leftGripWorld) return;
         player::PlayerHandTargets targets{
             player::firstPersonAttachmentMatrix(presentation->rig.arms),
             *presentation->rightGripWorld, *presentation->leftGripWorld, {},
             presentation->weaponAssetId == dev::kProjectReadyWeaponAssetId, presentation->projectSupportRelease};
-        player::applyTraversalContacts(targets, pose, input.weapon);
+        player::applyTraversalContacts(targets, pose, rifle ? state.weapon : input.weapon);
+        animator.fitGroundedFeet(observerPose, motion.mode, physicsProps_ ? physicsProps_->collisionWorld() : staticCollision_,
+            shown.position, novacore::animation::multiply(root, targets.armsWorld));
+        animator.fitRifleShoulders(presentation->rifleClearance);
         poseTimer.finish();
         auto timer = measureMatchPhase(matchProfile_.cpu.remoteSkinMs);
         skinned = animator.skinPose(&targets, skinningOutput());
@@ -474,6 +563,23 @@ void GameApp::updateRemoteMatchOperator(unsigned slot, const net::Duelist& other
         skinned = animator.skinPose(nullptr, skinningOutput());
     }
     if (!skinned) return;
+    visual.operatorHand.reset();
+    visual.clipCorrection = operatorGrip_.clip.empty() || operatorGrip_.clip == animator.stats().currentClip;
+    const bool changedBinding = operatorGrip_.handJoint != "socket_hand_r" || operatorGrip_.weaponSocket != "socket_grip_r";
+    if (operatorWeaponMarker_ && !options_.a1MatchPresentation && !visual.sidearm &&
+        (!options_.projectRifleReady || (customOperatorGrip_ && (visual.clipCorrection || changedBinding)))) {
+        novacore::animation::Mat4 hand;
+        if (animator.socketTransform(operatorGrip_.handJoint,hand)) visual.operatorHand = hand;
+        else {
+            const auto index = novacore::animation::findJoint(animator.skeleton(),operatorGrip_.handJoint);
+            const auto* pose = animator.globalPose();
+            if (index && pose && *index < pose->joints.size()) visual.operatorHand = pose->joints[*index];
+            else {
+                novacore::core::logWarning("match","Unknown operator hand: " + operatorGrip_.handJoint);
+                operatorWeaponMarker_.reset();
+            }
+        }
+    }
     auto uploadTimer = measureMatchPhase(matchProfile_.cpu.remoteUploadMs);
     if (!submitActorMesh(animator, player::PlayerMeshPart::Primary, visual.mesh, false)) return;
     uploadTimer.finish();
@@ -515,12 +621,37 @@ GameApp::MatchCombatFrame GameApp::drawFacilityMatch(novacore::render::RenderFra
     ui::MatchHudState hudState;
     hudState.waiting = snapshot.phase == net::MatchPhase::Waiting;
     hudState.finished = snapshot.phase == net::MatchPhase::Finished;
+    hudState.rematch = facilityMatch_->rematchAvailable();
+    hudState.rematchReady = facilityMatch_->rematchReady();
+    if (const auto series = facilityMatch_->series(); series &&
+        (hudState.waiting || hudState.finished || snapshot.remaining <= 15 * 60)) {
+        constexpr std::array names{"OUTER FACILITY", "DEV RANGE", "HELION", "NYSA-3", "AURELIA"};
+        const auto& next = series->next;
+        const auto size = std::to_string(next.teamSize);
+        const auto mode = next.mode == net::MatchMode::Duel ? std::string("DUEL") : "TDM " + size + "V" + size;
+        hudState.seriesRound = "SERIES " + std::to_string(series->index) + " / " + std::to_string(series->count)
+                             + "   " + names.at(static_cast<unsigned>(snapshot.rules.map));
+        hudState.nextMatch = std::string(names.at(static_cast<unsigned>(next.map))) + "   " + mode + "   "
+                           + std::to_string(next.scoreLimit) + " PTS   " + std::to_string(next.durationTicks / 60) + " SEC";
+        hudState.nextReady = facilityMatch_->nextRoundReady();
+        hudState.nextCapacity = 2 * next.teamSize;
+        hudState.nextVotes = series->nextVotes;
+        hudState.replayVotes = series->replayVotes;
+        hudState.participants = series->humans;
+    }
+    if (hudState.rematch && hudState.seriesRound.empty()) {
+        if (const auto count = facilityMatch_->population()) {
+            hudState.participants = count->humans;
+            hudState.consents = count->ready;
+            hudState.bots = count->bots;
+        }
+    }
     hudState.interrupted = snapshot.interrupted;
     hudState.eliminated = me.health.eliminated;
     hudState.teamMode = snapshot.rules.mode == net::MatchMode::TeamDeathmatch;
     hudState.reloading = predicted.weapon.reloading;
     hudState.showHitMarkers = settings_.gameplay.showHitMarkers;
-    hudState.reducedMotion = settings_.gameplay.screenShakeScale <= 0.0F;
+    hudState.reducedMotion = settings_.video.reducedMotion || settings_.gameplay.screenShakeScale <= 0.0F;
     hudState.ownScore = ownScore;
     hudState.enemyScore = otherScore;
     hudState.scoreLimit = snapshot.rules.scoreLimit;
@@ -552,6 +683,22 @@ GameApp::MatchCombatFrame GameApp::drawFacilityMatch(novacore::render::RenderFra
         ? player::projectRifleAimWeight(cameraRig_.adsAlpha) : 0.0F;
     hudState.safeArea = settings_.video.menuSafeArea;
     ui::drawMatchHud(hud, hudState, settings_.video.hudScale);
+    if (facilityMatch_->connectionStatus() == "reconnecting") {
+        constexpr std::string_view message = "CONNECTION LOST   /   RECOVERING YOUR SEAT...";
+        const auto width = ui::UiCanvas::measureText(message, 1.4F).width * settings_.video.hudScale;
+        hud.shadowedText(640.F - width * .5F, 146.F, 1.4F, {1.F,.82F,.32F,1.F}, std::string(message));
+    }
+    if (const auto count = facilityMatch_->population(); count && !hudState.finished) {
+        const auto top = 16.F + (1.F - std::clamp(hudState.safeArea, .80F, 1.F)) * 360.F;
+        const float scale = std::max(1.F, settings_.video.hudScale);
+        std::string label = hudState.teamMode ? "TDM" : "DUEL";
+        label += "   /   " + std::to_string(count->humans) + (count->humans == 1 ? " PLAYER" : " PLAYERS");
+        label += "   /   " + std::to_string(count->bots) + (count->bots == 1 ? " BOT" : " BOTS");
+        if (count->ready < count->humans)
+            label += "   /   " + std::to_string(count->humans - count->ready) + " LOADING";
+        const auto width = ui::UiCanvas::measureText(label, 1.15F).width * settings_.video.hudScale;
+        hud.shadowedText(640.F - width * .5F, top + 24.F + 32.F * scale, 1.15F, {.9F,.96F,1.F,1.F}, label);
+    }
     if (!hudState.waiting && !hudState.finished && !hudState.eliminated && !devConsole_.isOpen() && !menu_.debugOverlayEnabled()) {
         std::array<novacore::math::Vec3,net::maxMatchPlayers / 2> teammates{};
         std::size_t count = 0;
@@ -573,6 +720,10 @@ GameApp::MatchCombatFrame GameApp::drawFacilityMatch(novacore::render::RenderFra
         if (i == index) continue;
         const auto& other = snapshot.players[i];
         if (other.health.eliminated) continue;
+        // The abandoned step can stay visible after its owner's mesh
+        // leaves the frustum or skips a pose sample.
+        if (snapshot.phase == net::MatchPhase::Playing)
+            dev::appendHoloStep(frame, other.movement.tech, remotePlayback_.stepOffsetSeconds(i));
         const auto& visual = remoteMatchVisuals_[i];
         if (!visual.poseReady) continue;
         const auto shown = remotePlayback_.sample(i);
@@ -588,12 +739,16 @@ GameApp::MatchCombatFrame GameApp::drawFacilityMatch(novacore::render::RenderFra
 #if defined(NOVACORE_RENDER_HAS_GEOMETRY_LODS)
             frame.worldMeshes.back().geometryLodHeightMeters = 1.80F * heightScale;
 #endif
-            if (const auto weapon = devMeshResources_.find(std::string(presentation.weaponAssetId));
+            const auto custom = visual.operatorHand && operatorWeaponMarker_ ? dev::mountedOperatorWeapon(*visual.operatorHand,presentation.rig.arms,
+                *operatorWeaponMarker_,visual.clipCorrection ? operatorGrip_ : neutralOperatorGrip_) : std::nullopt;
+            const auto heldId = custom ? std::string_view(operatorGrip_.weaponAsset) : presentation.weaponAssetId;
+            if (const auto weapon = devMeshResources_.find(std::string(heldId));
                 weapon != devMeshResources_.end()) {
-                frame.worldMeshes.push_back(observerMesh(weapon->second, presentation.weaponAssetId,
-                    presentation.rig.weapon, root, presentation.weaponColor));
+                frame.worldMeshes.push_back(observerMesh(weapon->second, heldId, custom.value_or(presentation.rig.weapon), root, presentation.weaponColor));
                 if (options_.matchCombatCheck && frame.camera3D.enabled) {
-                    const auto offset = position + novacore::math::Vec3{0, 0.9F, 0} - frame.camera3D.position;
+                    // Measure the raised rifle at chest height. Waist-high
+                    // cover hides the capsule centre even while aiming over it.
+                    const auto offset = position + novacore::math::Vec3{0, 1.38F * heightScale, 0} - frame.camera3D.position;
                     const float length = std::sqrt(offset.lengthSquared());
                     const auto facing = player::viewVectors({frame.camera3D.yawDegrees, frame.camera3D.pitchDegrees});
                     const float depth = offset.x*facing.forward.x + offset.y*facing.forward.y + offset.z*facing.forward.z;
@@ -618,20 +773,29 @@ GameApp::MatchCombatFrame GameApp::drawFacilityMatch(novacore::render::RenderFra
                         }
                     }
                 }
-            }
-            if (presentation.weaponAssetId == dev::kProjectReadyWeaponAssetId) {
-                if (const auto magazine = devMeshResources_.find(std::string(dev::kProjectReadyMagazineResourceId));
-                    magazine != devMeshResources_.end()) {
-                    auto attachment = presentation.rig.weapon;
-                    attachment.position = attachment.position + presentation.magazineWorldOffset;
-                    frame.worldMeshes.push_back(observerMesh(magazine->second, presentation.weaponAssetId,
-                        attachment, root, presentation.weaponColor));
+                if (!custom && heldId == dev::kProjectReadyWeaponAssetId) {
+                    if (const auto trigger = devMeshResources_.find(std::string(dev::kProjectReadyTriggerResourceId));
+                        trigger != devMeshResources_.end()) {
+                        frame.worldMeshes.push_back(observerMesh(trigger->second, heldId,
+                            presentation.rig.trigger.value_or(presentation.rig.weapon), root, presentation.weaponColor));
+                    }
+                    if (const auto magazine = devMeshResources_.find(std::string(dev::kProjectReadyMagazineResourceId));
+                        magazine != devMeshResources_.end()) {
+                        frame.worldMeshes.push_back(observerMesh(magazine->second, heldId,
+                            presentation.rig.magazineMount(), root, presentation.weaponColor));
+                    }
                 }
             }
             continue;
         }
         const player::FirstPersonRigAttachment local{.scale = {0.92F, 0.92F * heightScale, 0.92F}};
         frame.worldMeshes.push_back(observerMesh(visual.mesh, dev::kLocalPlayerBodyAssetId, local, root, color));
+        if (visual.operatorHand && operatorWeaponMarker_) {
+            const auto held = dev::mountedOperatorWeapon(*visual.operatorHand,local,*operatorWeaponMarker_,
+                visual.clipCorrection ? operatorGrip_ : neutralOperatorGrip_);
+            if (held) frame.worldMeshes.push_back(observerMesh(devMeshResources_.at(operatorGrip_.weaponAsset),operatorGrip_.weaponAsset,
+                *held, root, {1,1,1,1}));
+        }
     }
     sceneTimer.finish();
     auto hudAppendTimer = measureMatchPhase(matchProfile_.cpu.hudMs);

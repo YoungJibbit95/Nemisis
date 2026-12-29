@@ -14,8 +14,9 @@ const fakeInstaller={checkRelease:async()=>fixtureRelease,current:async()=>null,
 const load=Module._load;Module._load=function(request,...args){if(request==='./installer.cjs')return fakeInstaller;return load.call(this,request,...args);};
 dialog.showOpenDialog=async()=>({canceled:false,filePaths:[root]});
 const core = require('../tools/nemisis_launcher/core.cjs');
+core.checkServer = async () => ({phase:'open', round:'18446744073709551614'});
 const calls = [];
-core.launch = (name,args,folder,options) => { calls.push({name,args,folder,options}); const p=new EventEmitter();p.stdout=new PassThrough();p.stderr=new PassThrough();p.unref=()=>{};p.kill=()=>{setTimeout(()=>p.emit('exit',0,null),10);return true;};if(name==='nemisis_match_server'){setTimeout(()=>p.stdout.write('MATCH_LISTEN 28'),20);setTimeout(()=>p.stdout.write('123\n'),120);}else if(args[0]==='--join=192.168.1.20:27015')setTimeout(()=>p.emit('error',new Error('Testfehler')),20);return p; };
+core.launch = (name,args,folder,options) => { calls.push({name,args,folder,options}); const p=new EventEmitter();p.stdout=new PassThrough();calls.at(-1).stream=p.stdout;p.stderr=new PassThrough();p.unref=()=>{};p.kill=()=>{setTimeout(()=>p.emit('exit',0,null),10);return true;};if(name==='nemisis_match_server'){setTimeout(()=>p.stdout.write('MATCH_LISTEN 28'),20);setTimeout(()=>p.stdout.write('123\n'),120);}else if(args[0]==='--join=192.168.1.20:27015')setTimeout(()=>p.emit('error',new Error('Testfehler')),20);return p; };
 process.env.NEMISIS_MANAGER='1';
 require('../tools/nemisis_launcher/main.cjs');
 app.whenReady().then(async()=>{
@@ -27,12 +28,16 @@ app.whenReady().then(async()=>{
   await wait(180);
   assert.equal(await run(`document.getElementById('online-address').value`),'127.0.0.1:28123');
   assert.deepEqual(calls[0].args,['--bind=127.0.0.1','--match-server=0','--round=outer-facility,duel,1,10,180','--match-bots=1','--bot-difficulty=normal']);
+  assert.equal(await run(`document.getElementById('test').disabled`),true);
+  calls[0].stream.write('MATCH_STATUS 1 28123 waiting outer-facility duel 1 0 0 1 180 0 0 0 normal 10\n');
+  await wait(100);
+  assert.equal(await run(`document.getElementById('test').disabled`),false);
   await run(`document.getElementById('test').click()`); await wait(100);
-  assert.deepEqual(calls[1].args,['--join=127.0.0.1:28123']);
+  assert.deepEqual(calls[1].args,['--join=127.0.0.1:28123','--join-round=18446744073709551614']);
   await run(`document.querySelector('[data-view="servers"]').click(); document.getElementById('name').value='Friends';document.getElementById('address').value='192.168.1.20:27015';document.getElementById('add').requestSubmit()`); await wait(150);
   assert.equal(await run(`document.querySelector('.serverrow strong').textContent`),'Friends');
   await run(`document.querySelector('.serverrow .primary').click()`); await wait(100);
-  assert.deepEqual(calls[2].args,['--join=192.168.1.20:27015']);
+  assert.deepEqual(calls[2].args,['--join=192.168.1.20:27015','--join-round=18446744073709551614']);
   assert.match(await run(`document.getElementById('notice').textContent`),/Testfehler/);
   await run(`document.querySelector('[data-view="server"]').click();document.getElementById('stop').click()`);await wait(100);
   assert.equal(await run(`document.getElementById('server-message').textContent`),'Server beendet.');

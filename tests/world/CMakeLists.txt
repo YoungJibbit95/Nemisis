@@ -1,6 +1,10 @@
 # Included from the game root to preserve executable and CTest identities.
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    add_test(NAME nemisis_studio_playtest
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/studio_playtest.py"
+                "$<TARGET_FILE:nemisis_game>" "${CMAKE_CURRENT_SOURCE_DIR}")
+    set_tests_properties(nemisis_studio_playtest PROPERTIES TIMEOUT 150)
     add_test(NAME nemisis_clion_launch
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/world/clion_launch.py")
     add_test(NAME nemisis_aurelia_assets
@@ -31,6 +35,7 @@ add_executable(nemisis_authored_world_tests
     game/src/dev/GreyboxWorld.cpp
     game/src/dev/GreyboxCollision.cpp
     game/src/dev/DevRangeRenderScene.cpp
+    game/src/dev/HoloStepPresentation.cpp
     game/src/dev/DevTargetRange.cpp
     game/src/dev/DebugTarget.cpp
     game/src/assets/GameAssetCatalog.cpp
@@ -59,7 +64,7 @@ add_test(NAME nemisis_material_yard_check COMMAND nemisis_game
 set_tests_properties(nemisis_material_yard_check PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)
 
 foreach(scene IN ITEMS nysa-field-depot nysa-signal-lab nysa-finish-gallery cedarwatch-cabin sunward-outpost cedarwatch-clearing cedarwatch-sundown
-        cedarwatch-meadow cedarwatch-terrace terrain-hd-pond-study architecture-study nysa-service-yard aurelia-study aurelia-relief-study)
+        cedarwatch-meadow cedarwatch-terrace terrain-hd-pond-study architecture-study nysa-service-yard aurelia-study aurelia-reference aurelia-relief-study)
     add_test(NAME "nemisis_map_${scene}" COMMAND nemisis_game
         --map "${CMAKE_CURRENT_SOURCE_DIR}/configs/maps/${scene}.world.json" --check-map)
     set_tests_properties("nemisis_map_${scene}" PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" TIMEOUT 30)

@@ -3,8 +3,29 @@
 Start from the Nemisis checkout. Use **Aurelia - Playtest.cmd** on Windows or
 `sh Launch/Studio-Playtest.sh` on a Unix host with a working native Vulkan build.
 The optional first argument selects a different saved map. CLion uses the same
-flow with the project as working directory and `--map configs/maps/aurelia-study.world.json`.
+flow with the project as working directory and `--map configs/maps/aurelia-reference.world.json`.
 Keep the checkout, maps and personal StudioClips together. Builds do not publish personal takes.
+
+## Aurelia bridge and lake
+
+Build the playtest-vulkan targets nemisis_game, nemisis_match_server and novacore_world_editor.
+From the checkout run `"Launch\Aurelia - Duel.cmd"` for a scripted M4 duel on a local UDP host.
+The first player sprints from spawn through Mercato, Parco and Ponte, stops behind the planter,
+aims, misses, hits, sees the return shot and turns into the trees before climbing to Lago.
+Both clients and the server use the reference scene. The console prints the session log folder.
+Python 3 is required. Each participant has a separate log. Manual play uses your regular game settings.
+
+* -Both opens both scripted viewpoints. Without a switch the opponent runs headless.
+* -Probe runs the same two scripted clients without windows and verifies the server trace.
+* -Play gives you the first seat for four minutes. Take the path north over the bridge,
+  turn right at the end and stop by the planter at X -94.1, Z -38.8. The second player waits
+  across the opening at X -93, Z -48 and returns fire after your first confirmed hit.
+  The manual session does not score the route.
+
+Open **Aurelia - Bridge Studio.cmd** for the Ponte view at 74 degrees. In **View costs**,
+filter for **obj-0101**, select the instance and inspect its geometry. Compare it with
+**sen-bot-10-05**. Triangle counts describe mesh data. Individual GPU time is unavailable.
+Use **Aurelia - Reference Route.cmd -Original** to revisit the earlier study.
 
 In the Windows `playtest-vulkan` preset, choose **NovaCore Studio - First Person**.
 Its `nemisis_first_person_dev` target builds the game and editor, then prepares the
@@ -52,6 +73,17 @@ location with `update`, `rollback` or `uninstall`. Personal layouts in
 `Settings\NovaCore Studio\Layouts` survive removal. Omitting the variable
 continues to select the original per-user location. For direct use of
 `tools/studio/studio_setup.py` the equivalent option is `--location F:\Games`.
+
+## Aurelia 6v6
+
+Run **Nemisis - Aurelia 6v6** in CLion or **Aurelia - 6v6.cmd** on Windows.
+This starts one private loopback host, 11 bots and the local player. The
+first team to reach 60 points wins, with a five-minute limit. Close the game
+to stop the private host. Use LocalMatch and select Aurelia, TDM, 6 per side
+to leave seats open for friends. The duel and 2v2 openings remain at the
+market. The two full squads start behind the northern and southern buildings.
+Use matching game and server versions because the map handshake includes
+both sets of starts.
 
 ## Aurelia Benchmark
 

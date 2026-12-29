@@ -21,7 +21,9 @@ namespace {
 template <std::size_t Size>
 [[nodiscard]] std::uint32_t videoNumberOr(const novacore::core::ConfigDocument& document,
     std::string_view key, std::uint32_t fallback, const std::array<std::uint32_t, Size>& choices) {
-    const auto value = document.numberOr(key, fallback);
+    // Keep the full unsigned range, including the Maximum sentinel. A float
+    // would round UINT32_MAX to 2^32 before checking the allowed choices.
+    const double value = document.numberOr(key, fallback);
     const auto choice = std::ranges::find(choices, value);
     return choice != choices.end() ? *choice : fallback;
 }
@@ -52,18 +54,24 @@ void applyGraphicsPreset(VideoSettings& video, GraphicsPreset preset) {
     if (preset == GraphicsPreset::Custom) return;
     // Leave accessibility, memory limits, streaming and local weather under user control.
     const VideoSettings defaults{};
-    const bool low = preset == GraphicsPreset::Performance;
-    const bool ultra = preset == GraphicsPreset::Ultra;
+    const bool economy = preset == GraphicsPreset::Economy;
+    const bool cinematic = preset == GraphicsPreset::Cinematic;
+    const bool low = economy || preset == GraphicsPreset::Performance;
+    const bool ultra = cinematic || preset == GraphicsPreset::Ultra;
     const bool standard = preset == GraphicsPreset::Default;
     video.worldQuality = standard ? defaults.worldQuality : ultra ? WorldQuality::Quality : WorldQuality::Balanced;
-    video.hdrScalePercent = low ? 60U : 0U;
+    video.hdrScalePercent = economy ? 50U : low ? 60U : cinematic ? 100U : 0U;
     video.shadowMethod = standard ? defaults.shadowMethod : low ? ShadowMethod::Off : ShadowMethod::SunAndContact;
     video.shadowResolution = ultra ? 2048U : preset == GraphicsPreset::High ? 1024U : 0U;
-    video.shadowDistanceMeters = 0;
+    video.shadowDistanceMeters = cinematic ? 60U : 0U;
     video.materialAnisotropy = standard ? defaults.materialAnisotropy : low ? 1U : ultra ? 16U : 8U;
     video.frustumCullingEnabled = video.meshRangeCullingEnabled = true;
-    video.temporalEnabled = true;
-    video.fxaaEnabled = false;
+    video.localIrradianceEnabled = ultra;
+    video.shadowCascades = ultra ? 2U : 1U;
+    video.sunContactQuality = cinematic ? 2U : ultra ? 1U : 0U;
+    video.detailPercent = economy ? 0U : cinematic ? 60U : defaults.detailPercent;
+    video.temporalEnabled = !economy;
+    video.fxaaEnabled = cinematic;
     video.bloomEnabled = video.skyReflectionsEnabled = video.gtaoEnabled = !low;
     video.ssrEnabled = video.indirectLightEnabled = !low;
 }
@@ -118,18 +126,25 @@ GameSettings gameSettingsFromConfig(
     video.shadowResolution = videoNumberOr(document, "video.shadow_resolution", video.shadowResolution, kShadowResolutions);
     video.fxaaEnabled = boolOr(document, "video.fxaa_enabled", video.fxaaEnabled);
     video.gtaoEnabled = boolOr(document, "video.gtao_enabled", video.gtaoEnabled);
+    video.shadowCascades = videoNumberOr(document, "video.shadow_cascades", video.shadowCascades, kShadowCascades);
+    video.sunContactQuality = videoNumberOr(document, "video.sun_contact_quality", video.sunContactQuality, kSunContactLevels);
+    video.rayContactMode = videoNumberOr(document, "video.ray_contact_mode", video.rayContactMode, kRayContactModes);
+    video.detailPercent = videoNumberOr(document, "video.detail_percent", video.detailPercent, kDetailLevels);
     video.temporalEnabled = boolOr(document, "video.temporal_enabled", video.temporalEnabled);
     video.ssrEnabled = boolOr(document, "video.ssr_enabled", video.ssrEnabled);
     video.indirectLightEnabled = boolOr(document, "video.indirect_light_enabled", video.indirectLightEnabled);
     video.reducedMotion = boolOr(document, "video.reduced_motion", video.reducedMotion);
     video.materialImageBudgetMiB = videoNumberOr(document, "video.material_image_budget_mib",
         video.materialImageBudgetMiB, kMaterialImageBudgetsMiB);
+    video.pipelinedMaterialUploads = boolOr(document, "video.pipelined_material_uploads", video.pipelinedMaterialUploads);
     video.materialAnisotropy = videoNumberOr(document, "video.material_anisotropy",
         video.materialAnisotropy, kMaterialAnisotropyLevels);
     video.frustumCullingEnabled = boolOr(document, "video.frustum_culling_enabled", video.frustumCullingEnabled);
     video.meshRangeCullingEnabled = boolOr(document, "video.mesh_range_culling_enabled", video.meshRangeCullingEnabled);
     video.skyReflectionsEnabled = boolOr(document, "video.sky_reflections_enabled", video.skyReflectionsEnabled);
     video.trainingFogEnabled = boolOr(document, "video.training_fog_enabled", video.trainingFogEnabled);
+    video.localIrradianceEnabled = boolOr(document, "video.local_irradiance", video.localIrradianceEnabled);
+    video.localMistEnabled = boolOr(document, "video.local_mist_enabled", video.localMistEnabled);
     video.atmosphericEffectsEnabled = boolOr(document, "video.atmospheric_effects_enabled", video.atmosphericEffectsEnabled);
 
     fallback.mouse.sensitivityX = clamped(fallback.mouse.sensitivityX, 0.05F, 8.0F);

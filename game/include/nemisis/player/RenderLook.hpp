@@ -51,6 +51,8 @@ public:
                            &rig.supportElbow, &rig.muzzle}) {
             move(part->position, *part);
         }
+        if (rig.magazine) move(rig.magazine->position, *rig.magazine);
+        if (rig.trigger) move(rig.trigger->position, *rig.trigger);
         for (auto& joint : rig.joints) move(joint.worldPosition, joint);
         for (auto& socket : rig.sockets) {
             if (socket.valid) move(socket.worldPosition, socket);

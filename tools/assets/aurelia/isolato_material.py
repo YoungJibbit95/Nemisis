@@ -29,7 +29,14 @@ COLORS = {
 
 
 def uv(material, u, v):
-    x, y, x1, y1 = ATLAS[material]
+    if material in ("fregio", "maiolica", "cantina"):
+        x, y, x1, y1 = {
+            "fregio": (640, 928, 896, 992),
+            "maiolica": (896, 928, 960, 992),
+            "cantina": (640, 992, 1024, 1024),
+        }[material]
+    else:
+        x, y, x1, y1 = ATLAS[material]
     return (x + 8 + u * (x1 - x - 16)) / 1024, (y + 8 + v * (y1 - y - 16)) / 1024
 
 
@@ -47,7 +54,7 @@ def sign():
     return np.asarray(img) / 255
 
 
-def texture(style):
+def texture(style, *, corte=False):
     seed, plaster, paint = COLORS[style]
     rng = np.random.default_rng(seed)
     color = np.zeros((1024, 1024, 3), np.float32)
@@ -110,6 +117,25 @@ def texture(style):
             )
             rgb = np.where(bare[..., None], exposed, base)
             shade = weather + 0.025 * streaks - water * (0.20 - 0.06 * streaks)
+            grooves = 0
+            if corte:
+                # The ground storey is ruled while the render is still wet.
+                # A continuous projection lets the grooves meet at the corners.
+                stories = {"sienna": 5, "ochre": 4, "vino": 3}[style]
+                height_m = (1 - v) * (stories * 3.05)
+                basecoat = {
+                    "sienna": (190, 143, 107),
+                    "ochre": (207, 159, 97),
+                    "vino": (159, 103, 78),
+                }[style]
+                ground = (height_m < 3.05) & ~bare
+                rgb = np.where(ground[..., None], basecoat, rgb)
+                course = (height_m / 0.435 + 0.007 * flecks) % 1
+                grooves = np.clip((0.082 - abs(course - 0.5)) * 27, 0, 1) * ground
+                stain = np.exp(-abs(height_m - 2.98) * 5.3) * ground
+                shade -= grooves * 0.31 + stain * (0.28 + 0.042 * streaks)
+                shade += 0.075 * ground * (course > 0.58) * (course < 0.65)
+                shade -= 0.19 * np.exp(-np.abs(height_m - (stories - 1) * 3.05) * 6)
             put(
                 rgb,
                 shade,
@@ -117,7 +143,8 @@ def texture(style):
                 + 0.18 * flecks
                 - 0.52 * worn
                 - 0.72 * bare
-                - 0.38 * (bare & joints),
+                - 0.38 * (bare & joints)
+                - 0.52 * grooves,
                 213 + 12 * age,
             )
         elif key == "coppi":
@@ -198,6 +225,29 @@ def texture(style):
                 161,
                 foil * 123,
             )
+            if corte:
+                # The original sign and all five hand-painted ceramics share
+                # its atlas cell. The open Casa houses keep their original UVs.
+                for field in (color[region], relief[region], mr[region]):
+                    field[64:] = field[1::3].copy()
+                fy, fx = np.indices((64, 384), dtype=np.float32) + 0.5
+                a = np.where(fx >= 256, (fx - 264) / 48, 4 * (fx - 8) / 240) % 1 - 0.5
+                b = (fy - 8) / 48 - 0.5
+                r = np.hypot(a, b)
+                theta = np.arctan2(b, a)
+                petals = {"sienna": 4, "ochre": 3, "vino": 6}[style]
+                leaf = r < 0.233 + 0.124 * np.cos(petals * theta)
+                diamond = np.abs(a) + np.abs(b)
+                ivory = (diamond < 0.462) | (diamond > 0.829) | (np.abs(b) > 0.421)
+                base = np.where(ivory[..., None], (244, 216, 159), paint)
+                glaze = np.where(leaf[..., None], paint, base)
+                ochre = (r < 0.093) | (np.abs(diamond - 0.613) < 0.063) | (np.abs(b) > 0.465)
+                glaze = np.where(ochre[..., None], (221, 143, 49), glaze)
+                seam = np.abs(a) > 0.476
+                color[region][:64] = glaze * (weather[:64] - seam * 0.27)[..., None]
+                relief[region][:64] = 0.09 * leaf - 0.52 * seam + 0.05 * flecks[:64]
+                mr[region][:64, :, 1] = 114 + 12 * age[:64] + 68 * seam
+                mr[region][:64, :, 2] = 0
         else:
             put(
                 (49, 53, 51) if key == "iron" else (221, 163, 70),

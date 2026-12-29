@@ -1,0 +1,36 @@
+{
+  "id": "env_aur_portici_stampa",
+  "source": "tools/assets/aurelia/portici.py",
+  "export": "assets/generated/aurelia/env_aur_portici_stampa.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "base_center",
+  "dimensions_m": [
+    19.202,
+    10.191,
+    18.329
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_portici_stampa_lod0",
+    "env_aur_portici_stampa_lod1",
+    "env_aur_portici_stampa_lod2"
+  ],
+  "triangles": 8388,
+  "index_lod_triangles": [
+    8388,
+    4124,
+    1628
+  ],
+  "texture_sizes": [
+    [
+      1024,
+      1024
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "680a8a4f57ddc2c3a370f02fe1129b9a0e8a8bbdb21b4709a7de081b2102de60"
+}

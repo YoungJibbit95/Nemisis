@@ -1,0 +1,11 @@
+{"schemaVersion":3,"id":"Aurelia_Mercato","objects":[
+{"id":"obj-0160","name":"Market stall counter","position":[0,0.5,0],"kind":"box","halfExtents":[2,0.5,0.75],"blocksMovement":true,"textureAssetId":"tex_acg_wood_parquet_basecolor","textureTiling":2},
+{"id":"obj-0161","name":"Market stall post","position":[-1.79999924,1.70000005,0],"kind":"box","halfExtents":[0.0799999982,1.70000005,0.0799999982],"blocksMovement":true},
+{"id":"obj-0162","name":"Market stall post","position":[1.79999924,1.70000005,0],"kind":"box","halfExtents":[0.0799999982,1.70000005,0.0799999982],"blocksMovement":true},
+{"id":"obj-0163","name":"Mercato | Textile canopy","position":[0,3.4000001,0],"kind":"mesh","assetId":"env_aur_canopy_red","rotationDegrees":[0,0,0],"scale":[1,1,1]},
+{"id":"obj-0160-citrus","name":"Piazza | Wicker lemon basket","position":[0,1,0.300000191],"kind":"mesh","assetId":"env_aur_lemon_basket","rotationDegrees":[0,-9,0],"scale":[1,1,1]},
+{"id":"aur-frutta-obj-0160--1","name":"Mercato | Pesche e verdure","position":[-1.02499962,1,-0.0399999619],"kind":"mesh","assetId":"env_aur_bottega_market","rotationDegrees":[0,-3,0],"scale":[0.970000029,0.970000029,0.970000029]},
+{"id":"aur-frutta-obj-0160-1","name":"Mercato | Pesche e verdure","position":[1.02499962,1,0.0399999619],"kind":"mesh","assetId":"env_aur_bottega_market","rotationDegrees":[0,3,0],"scale":[0.970000029,0.970000029,0.970000029]},
+{"id":"aur-counter-trim-obj-0160","name":"Mercato | Detailed counter trim","position":[0,0,0],"kind":"mesh","assetId":"env_aur_market_counter_trim","rotationDegrees":[0,0,0],"scale":[1.37931037,1.0869565,1.20967746]},
+{"id":"fiera-obj-0163","name":"Fiera | grande","position":[0,0,0],"kind":"mesh","assetId":"env_aur_fiera_grande","rotationDegrees":[0,0,0],"scale":[1,1,1]}
+]}

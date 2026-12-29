@@ -1,4 +1,5 @@
 #include "nemisis/player/PlayerAnimation.hpp"
+#include "CombatCarry.hpp"
 #include "TraversalMotion.hpp"
 #include "CarryMotion.hpp"
 
@@ -69,6 +70,7 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     float ads,
     float shotCue) {
     const auto profile = projectWeaponProfile(weaponClass);
+    const bool rifle = weaponClass == weapons::WeaponClass::AssaultRifle;
     const float shot = weapon.weaponId.empty() ? 0.0F : clamp01(std::max(shotCue, frame.fireAlpha));
     const auto kick = projectShotMotion(weaponClass, ads, shot);
     const float free = 1.0F - clamp01(ads);
@@ -76,7 +78,7 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     const float carryOverlap = breachRifle ? smoothstep01(std::max(frame.sprintCarryAlpha, frame.slideAlpha)) : 0.0F;
     const float equip = smoothstep01(frame.equipLowerAlpha) * free * (1.0F - shot) * (1.0F - .68F * carryOverlap);
     const float sprint = smoothstep01(frame.sprintCarryAlpha) * free;
-    const float lowRifleCarry = weaponClass == weapons::WeaponClass::AssaultRifle ? sprint : 0.0F;
+    const float lowRifleCarry = rifle ? sprint : 0.0F;
     const float gait = frame.stride01 * free * (1.0F - frame.airborneAlpha) * (1.0F - frame.slideAlpha);
     const float slide = frame.slideAlpha * free;
     const float jump = (frame.simulationTick ? frame.airborneCarry : airborneCarryTarget(frame)) * free;
@@ -88,29 +90,30 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     // support arm can stay on that contact through the stride.
     const float breachCarry = breachRifle ? frame.breachCarryAlpha * free : 0.0F;
     const float progress = clamp01(weapon.reloading ? weapon.reloadProgress : frame.reloadActionTime);
+    // On cancellation the magazine is already home. The palm and stock
+    // have one return clock. Suppressing that blend with the kick would
+    // first pin the palm to the grip and then pull it away again.
     const float reloadWeight = weapon.reloading ? 1.0F :
-        (weapon.weaponId.empty() ? 0.0F : frame.reloadAlpha * (1.0F - shot));
+        (weapon.weaponId.empty() ? 0.0F : frame.reloadAlpha * (rifle ? 1.F : 1.F - shot));
     const float reload = ease(progress, 0.0F, 0.19F) * (1.0F - ease(progress, 0.69F, 1.0F)) * reloadWeight;
-    const float release = ease(progress, 0.18F, 0.38F) * (1.0F - ease(progress, 0.66F, 0.94F)) * reloadWeight;
+    const float release = supportExchangeWeight(progress, reloadWeight, rifle);
     const float seat = (ease(progress, 0.50F, 0.62F) - ease(progress, 0.62F, 0.76F)) * reloadWeight;
     // Slow modulation of the secondary carry keeps the feet on their
     // authored markers. Sliding trades the gait for low, irregular vibration.
     const float drift = 0.63F * std::sin(frame.variationPhase * 3.0F) +
                         0.37F * std::sin(frame.variationPhase * 7.0F);
-    const float phase = frame.gaitPhase + 0.085F * drift;
+    const float phase = frame.swayPhase() + 0.085F * drift;
     const float side = std::sin(phase) * gait;
     const float footfall = std::cos(2.0F * phase + 0.14F * std::sin(phase)) * gait;
     const float available = 1.0F - std::max({shot, reloadWeight, equip});
-    const float cast = frame.platformThrowAlpha * free * available;
-    // Recoil is additive to the rifle's wall carry. Cancelling the bank on
-    // the shot tick would move both grips sideways and roll the sights.
-    const float bank = wall * (weaponClass == weapons::WeaponClass::AssaultRifle
-        ? 1.0F - std::max(reloadWeight, equip) : available);
-    // Keep the rifle indexed through a burst. Recoil already has its
-    // own pitch and depth. Dropping the slide pose on each shot would
-    // swing both grips by eight degrees of yaw and nine degrees of roll.
-    const float glide = slide * (weaponClass == weapons::WeaponClass::AssaultRifle
-        ? 1.F - std::max(reloadWeight, equip) : available);
+    const float castFree = rifle && liveRifleCast(frame) ? 1.F - std::max(reloadWeight, equip) : available;
+    const float cast = (rifle ? rifleCastWeight(frame, weapon) : frame.platformThrowAlpha) * free * castFree;
+    // The magazine is either active or not, but the shoulder takes time
+    // to reach the exchange mount. Follow that mount through both ends.
+    // A shot adds its kick immediately without cancelling the lateral carry.
+    const float rifleCarry = 1.F - std::max(smoothstep01(frame.reloadAlpha), equip);
+    const float bank = wall * (rifle ? rifleCarry : available);
+    const float glide = slide * (rifle ? rifleCarry * (1.F - frame.slideGripAlpha) : available);
     const float vibration = glide * frame.stride01 *
         (0.65F * std::sin(4.0F * phase) + 0.35F * std::sin(5.0F * phase + drift));
     ProjectWeaponMotion result{};
@@ -140,12 +143,16 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
     result.position.z -= .016F * glide + .009F * cast;
     result.pitchDegrees += .32F * vibration + 4.0F * cast - 1.6F * glide;
     result.yawDegrees += 8.0F * glide - 6.0F * cast + 5.0F * bank;
-    result.rollDegrees += -9.0F * glide + 9.0F * cast - 8.0F * bank + .55F * drift * gait;
+    // The shouldered rifle already rolls with the chest and the four-degree
+    // wall lean above. Keep the clearance translation and avoid adding
+    // another eight degrees at the wrists as the sights come up.
+    const float wristRoll = rifle ? 0.F : -8.F * bank;
+    result.rollDegrees += -9.0F * glide + 9.0F * cast + wristRoll + .55F * drift * gait;
     // A Project rifle replaces the generic first-person mount with the
     // sampled chest attachment. Apply the same load there exactly once.
     // Model +X points left for a +Z camera. Both palm markers, muzzle
     // and magazine are evaluated from the resulting rigid transform.
-    if (weaponClass == weapons::WeaponClass::AssaultRifle) {
+    if (rifle) {
         const auto carry = motion::mountCarry(frame, ads);
         result.position.x -= carry.position.x;
         result.position.y += carry.position.y;
@@ -155,18 +162,49 @@ ProjectWeaponMotion evaluateProjectWeaponMotion(
         // Carving can displace the mount, never fight that orientation.
         result.yawDegrees += carry.yawDegrees * (1.F - frame.slideAlpha);
         result.rollDegrees += carry.rollDegrees * (1.F - frame.slideAlpha);
+        // The shoulder catches the stock on the loaded side, then seats
+        // it as aim closes. Move all markers rigidly along the mount axes.
+        const auto& step = frame.step;
+        const float load = motion::freeCarry(std::max(frame.adsAlpha, ads)) *
+            (1.F - std::max({reload, equip, cast, frame.mantleAlpha, frame.wallRunAlpha}));
+        result.position.x += .014F * frame.shoulderLoad() * load;
+        result.position.y -= (.019F * step.braking + .004F * step.plant) * load;
+        result.position.z -= (.025F * step.braking + .009F * step.plant) * load;
+        // Take up the stock along the bore, retaining a little compression
+        // through a burst. Full aim excludes this travel and the existing
+        // firing impulse alone owns sight rotation.
+        const auto& pulse = frame.rifleShot;
+        result.position.z -= (.004F * pulse.shoulder + .002F * pulse.burst) * load;
+        // Tuck the barrel before the shoulder crosses a high face. Keep
+        // the existing aim and recoil rotations and the rigid grip pair.
+        const auto& ledge = frame.ledge;
+        const float tuck = ledge.weight * free;
+        result.position.x -= (ledge.vault ? .055F : .035F) * tuck;
+        result.position.y += .155F * ledge.clearance * free + .065F * tuck;
+        result.position.z -= .075F * ledge.clearance * free + .055F * tuck;
     }
     result.supportTravel = profile.supportTravel * release + novacore::math::Vec3{0.0F, .018F * seat, .01F * seat};
     result.supportReloadAlpha = release;
-    result.magazineExtractionAlpha = ease(progress, 0.32F, 0.51F) *
-        (1.0F - ease(progress, 0.60F, 0.79F)) * reloadWeight;
+    // The weapon clock also owns a resumed holstered reload. A retained
+    // hand blend after cancellation must never keep a loose part alive.
+    if (rifle && weapon.reloading) {
+        result.magazineExtractionAlpha = ease(progress, kMagazineHeld, kMagazineClear) *
+            (1.F - ease(progress, kMagazineAligned, kMagazineSeated));
+        result.magazineSweep = ease(progress, kMagazineClear, .59F) *
+            (1.F - ease(progress, .59F, kMagazineAligned));
+        result.magazineFeed = ease(progress, kMagazineClear, kMagazineAligned);
+    }
     return result;
 }
 
 float projectWeaponChestFollowWeight(
     const CharacterAnimationFrame& frame, float ads, float viewPitchDegrees, bool cameraMountedWeapon) {
-    // Guide the actual shoulder frame when locomotion pulls the weapon off screen.
-    const float carry = smoothstep01(std::max(frame.sprintCarryAlpha, frame.slideAlpha));
+    // Both sides of the sprint-to-slide transfer guide the same rifle
+    // shoulder. Taking just the larger weight briefly releases the chest
+    // halfway through the transfer, then pitches the barrel back again.
+    const float carry = smoothstep01(cameraMountedWeapon
+        ? std::max(frame.sprintCarryAlpha, frame.slideAlpha)
+        : std::min(1.F, frame.sprintCarryAlpha + frame.slideAlpha));
     const float look = ease(std::abs(viewPitchDegrees), 8.0F, 60.0F);
     const float gait = cameraMountedWeapon
         ? std::max(ease(frame.stride01, 0.10F, 0.46F), frame.breachCarryAlpha) : 0.0F;

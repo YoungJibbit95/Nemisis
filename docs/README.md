@@ -95,7 +95,6 @@ Known limitations:
 - [Project status](PROJECT_STATUS.md) — development records and historical milestones.
 - [Master roadmap](00_MASTER_ROADMAP.md) — longer-term vision.
 - [Project Kanban notes](19_PROJECT_KANBAN.md) — historical planning reference; check current issues and progress.
-- [Agent working rules](../AGENTS.md) — ownership, validation and integration requirements.
 
 <p align="center">
   <a href="../README.md">← Project home</a> ·

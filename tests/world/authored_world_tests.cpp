@@ -2,6 +2,7 @@
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "nemisis/movement/MovementSystem.hpp"
+#include "nemisis/net/MatchRules.hpp"
 #include "novacore/world/WorldJson.hpp"
 #include "novacore/assets/WorldSurface.hpp"
 #include <algorithm>
@@ -30,7 +31,7 @@ void checkAureliaHeadroom(const std::filesystem::path& project) {
     using nemisis::world::kAuthoredPlaytestObjectLimit;
     static_assert(kAuthoredPlaytestObjectLimit == 8192, "Studio playtest capacity contract");
     // Measure authored objects directly. Textured boxes also appear in the mesh list.
-    std::ifstream file(project / "configs/maps/aurelia-study.world.json", std::ios::binary);
+    std::ifstream file(project / nemisis::net::kAureliaMatchMapPath, std::ios::binary);
     require(file.is_open(), "open Aurelia for the playtest capacity check");
     const std::string bytes{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
     WorldDocument study;
@@ -198,6 +199,58 @@ int main(int argc, char** argv) {
     require(frame.worldMeshes[0].mesh==frame.worldMeshes[1].mesh&&
         same(frame.worldMeshes[0].position,{1,0,1})&&same(frame.worldMeshes[0].scale,{1,2,1})&&
         frame.worldMeshes[0].yawDegrees==45&&frame.worldMeshes[0].pitchDegrees==10,"runtime shared draw/TRS");
+    auto explicitlySolid=meshMap;
+    explicitlySolid.schemaVersion=kWorldMeshCollisionSchemaVersion;
+    auto& solidMesh=explicitlySolid.objects.back();
+    solidMesh.position={6,0,5};
+    std::get<WorldMeshInstance>(solidMesh.data).blocksMovement=true;
+    GreyboxWorld solidWorld;
+    require(!nemisis::world::buildAuthoredWorld(explicitlySolid,catalog,solidWorld,projectRoot)&&
+        buildGreyboxPhysicsWorld(solidWorld).findStaticCollider(solidMesh.id+"/box"),"explicit solid mesh enters the actual movement physics world");
+    {
+        auto fitted=explicitlySolid;
+        for (auto& obj:fitted.objects) if (auto* mesh=std::get_if<WorldMeshInstance>(&obj.data)) {
+            mesh->blocksMovement=false;
+            obj.position={obj.id=="mesh-a"?-2.F:2.F,0,0};
+        }
+        fitted.objects.insert(fitted.objects.begin(),{"mesh-b.collider.1","Tread one",{2,.075F,-.5F},WorldBox{{.8F,.075F,.5F},true}});
+        fitted.objects.push_back({"mesh-b.collider.2","Tread two",{2,.15F,.5F},WorldBox{{.8F,.15F,.5F},true}});
+        fitted.objects.push_back({"mesh-a.collider.1","Obstacle",{-2,.8F,0},WorldBox{{.8F,.8F,.75F},true}});
+        fitted.objects.push_back({"other.collider.1","Ordinary box",{9,.1F,6},WorldBox{{1,.1F,.5F},true}});
+        GreyboxWorld stairs;
+        require(!nemisis::world::buildAuthoredWorld(fitted,catalog,stairs,projectRoot),"custom WorldBox import");
+        const auto kcc=buildGreyboxPhysicsWorld(stairs);
+        require(!kcc.findStaticCollider("mesh-b/box")&&kcc.findStaticCollider("mesh-b.collider.1")&&
+            kcc.findStaticCollider("mesh-b.collider.2"),"only the two authored treads block the player");
+        auto stairDesc=desc;
+        stairDesc.greyboxWorld=&stairs;
+        novacore::render::RenderFrameInfo stairFrame;
+        const auto stairStats=DevRangeRenderSceneBuilder{}.append(stairFrame,stairDesc);
+        require(stairFrame.worldMeshes.size()==2&&stairStats.worldBoxCount==stairs.primitives.size()-3&&
+            !stairs.primitives.back().rendersAsMesh,"linked bodies use model artwork, orphan stays visible");
+        GreyboxCollisionQuery walk;
+        walk.useSweep=true;
+        walk.previousPosition={-2,0,-2};
+        walk.position={-2,0,2};
+        const auto rock=resolveGreyboxPlayerCollision(stairs,kcc,walk);
+        require(rock.sweepHit&&rock.sweepPrimitiveId=="mesh-a.collider.1","fitted obstacle blocks actual capsule");
+        for (const int dir:{1,-1}) {
+            Vec3 feet{2,0,-2.F*dir};
+            const auto first=dir==1?"mesh-b.collider.1":"mesh-b.collider.2";
+            const auto second=dir==1?"mesh-b.collider.2":"mesh-b.collider.1";
+            bool a=false,b=false,grounded=true;
+            for (int step=0;step<100;++step) {
+                walk.previousPosition=feet;
+                walk.position=feet+Vec3{0,0,.04F*dir};
+                const auto hit=resolveGreyboxPlayerCollision(stairs,kcc,walk);
+                feet=hit.position;
+                grounded&=hit.grounded;
+                if (hit.groundPrimitiveId==first&&!b) a=true;
+                if (hit.groundPrimitiveId==second&&a) b=true;
+            }
+            require(grounded&&a&&b&&same(feet,{2,0,2.F*dir}),"both fitted treads support continuous walking");
+        }
+    }
     // One append exercises a hit, a miss and a shorter key with a different handle.
     auto& instances=world.authoredMeshes.instances;
     const auto shortHandle=renderer.registerMeshResource("authored:b",cpu);
@@ -232,7 +285,9 @@ int main(int argc, char** argv) {
         {"aur-erba-00008","Coincident",{0,0.022F,61},WorldMeshInstance{"env_aur_erba_1m",{}, {1,1,1}}},
         {"aur-erba-00005","Tilted",{0,0.022F,62},WorldMeshInstance{"env_aur_erba_1m",{6,0,0}, {1,1,1}}},
         {"aur-erba-00006","Other asset",{0,0.022F,63},WorldMeshInstance{"map_cover_crate_01",{}, {1,1,1}}},
-        {"aur-erba-00007","Wide",{0,0.022F,34},WorldMeshInstance{"env_aur_erba_4m",{}, {1,1,2}}}
+        {"aur-erba-00007","Wide",{0,0.022F,34},WorldMeshInstance{"env_aur_erba_4m",{}, {1,1,2}}},
+        {"aur-erba-00009","Trimmed near",{0,0.022F,8},WorldMeshInstance{"env_aur_erba_4m",{}, {1,0.025F,1}}},
+        {"aur-erba-00010","Trimmed far",{0,0.022F,65},WorldMeshInstance{"env_aur_erba_4m",{}, {1,0.025F,1}}}
     });
     GreyboxWorld grassWorld;
     require(!nemisis::world::buildAuthoredWorld(grassMap,catalog,grassWorld,projectRoot),"load real Erba mats");
@@ -263,8 +318,10 @@ int main(int argc, char** argv) {
         fading->geometryLodFromBounds,"Erba smooth fade preserves regular index LOD path");
     require(!atDistance(60)&&full(61,true)&&full(62,true)&&full(63,true),
         "only eligible distant Erba omits its draw");
-    require(grassStats.meshInstanceCount==7 && grassStats.skippedMeshInstanceCount==0 &&
-        grassWorld.authoredMeshes.instances.size()==9 && buildGreyboxPhysicsWorld(grassWorld).staticColliders().size()==1,
+    require(atDistance(8) && atDistance(8)->scale.y==0.025F && !atDistance(65),
+        "trimmed bridge grass retains authored height up close and omits the distant draw");
+    require(grassStats.meshInstanceCount==8 && grassStats.skippedMeshInstanceCount==0 &&
+        grassWorld.authoredMeshes.instances.size()==11 && buildGreyboxPhysicsWorld(grassWorld).staticColliders().size()==1,
         "distance omission preserves instances, resource diagnostics and collision");
     grassFrame={};
     grassDesc.verticalFovDegrees=40;
@@ -274,6 +331,7 @@ int main(int argc, char** argv) {
     grassDesc.verticalFovDegrees=0;
     (void)DevRangeRenderSceneBuilder{}.append(grassFrame,grassDesc);
     require(full(60,true),"invalid projection keeps authored grass draw");
+    require(atDistance(65) && atDistance(65)->scale.y==0.025F,"invalid projection keeps trimmed grass draw");
 
     constexpr auto textureId = "tex_frontier_service_deck_basecolor";
     auto surfaces = meshMap;

@@ -16,7 +16,8 @@ ENGINE = "Novacore-Engine/"
 EDITOR = ENGINE + "novacore_world_editor.exe"
 GAME = "nemisis_game.exe"
 CATALOG = "configs/assets/nemisis_assets.json"
-AURELIA = "configs/maps/aurelia-study.world.json"
+AURELIA = "configs/maps/aurelia-reference.world.json"
+STUDY = "configs/maps/aurelia-study.world.json"
 NYSA = "configs/maps/nysa-sample-bay.world.json"
 SHADERS = ENGINE + "generated/novacore/shaders/"
 FONTS = ENGINE + "studio-fonts/"
@@ -37,8 +38,19 @@ world_mesh_textured_environment.frag world_mesh_textured_instanced.vert world_me
 world_mesh_textured_shadowed.vert world_mesh_textured_shadowed_environment.frag
 world_mesh_textured_shadowed_instanced.vert
 """.split()
-FILES = (EDITOR, GAME, "ozz-animation-MIT.txt", *DLLS, *(ENGINE + name for name in DLLS),
+LEGACY_FILES = (EDITOR, GAME, "ozz-animation-MIT.txt", *DLLS, *(ENGINE + name for name in DLLS),
          *(FONTS + name for name in FONT_FILES), *(SHADERS + name + ".spv" for name in SHADER_NAMES))
+HISTORY_FILES = (*LEGACY_FILES, *(SHADERS + name + ".comp.spv" for name in
+          ("world_history_debug", "world_history_mist", "world_history_mist_debug")))
+HDR_FILES = (*HISTORY_FILES, SHADERS + "hdr_reduce.frag.spv", SHADERS + "hdr_exposure.frag.spv",
+         SHADERS + "hdr_composite.frag.spv", SHADERS + "planar_capture.frag.spv")
+DENSE_FILES = (*HDR_FILES, SHADERS + "mesh_cull_dense.comp.spv")
+POSE_FILES = (*DENSE_FILES, *(SHADERS + name + ".spv" for name in
+         ("pose_history.vert", "pose_history.frag", "world_history_pose.comp",
+          "world_history_pose_debug.comp", "world_history_pose_mist.comp", "world_history_pose_mist_debug.comp")))
+FILES = (*POSE_FILES, *(SHADERS + name + ".spv" for name in
+         ("world_history_contact.comp", "world_history_contact_mist.comp",
+          "world_history_pose_contact.comp", "world_history_pose_contact_mist.comp")))
 WORKSPACES = {APP: ("world", NYSA), "Aurelia": ("world", AURELIA),
               "Assets": ("content", AURELIA), "Animation": ("animation", AURELIA)}
 LINKS = tuple(name + ".lnk" for name in (*WORKSPACES, "Play Aurelia"))
@@ -129,11 +141,17 @@ def shortcuts(menu, project, current, data, create=False):
                     "--asset-manifest", CATALOG, "--game", str(current / GAME), "--studio-layout", str(layout)]
         path = check(menu / name)
         require(not create or not path.exists(), f"Shortcut exists: {path}")
-        jobs.append(dict(path=str(path), target=str(target), args=subprocess.list2cmdline(args),
+        legacy = [STUDY if value == AURELIA else value for value in args]
+        # WScript expands an 8.3 parent only if the target already exists.
+        jobs.append(dict(path=str(path), target=str(target), expanded=str(check(target).resolve()),
+                         args=subprocess.list2cmdline(args),
+                         legacy=subprocess.list2cmdline(legacy),
                          cwd=str(project), create=create))
     script = r"""
 $ErrorActionPreference = 'Stop'
 $shell = New-Object -ComObject WScript.Shell
+$current = $true
+$legacy = $true
 foreach ($job in (ConvertFrom-Json -InputObject $env:NOVACORE_LINKS)) {
     if ($job.create) {
         $link = $shell.CreateShortcut($job.path)
@@ -143,14 +161,22 @@ foreach ($job in (ConvertFrom-Json -InputObject $env:NOVACORE_LINKS)) {
         $link.Save()
     }
     $link = $shell.CreateShortcut($job.path)
-    if ($link.TargetPath -ne $job.target -or $link.WorkingDirectory -ne $job.cwd -or
-        $link.Arguments -cne $job.args) { throw "Shortcut mismatch $($job.path)" }
+    if (($link.TargetPath -ne $job.target -and $link.TargetPath -ne $job.expanded) -or
+        $link.WorkingDirectory -ne $job.cwd) {
+        throw "Shortcut mismatch $($job.path)"
+    }
+    $current = $current -and ($link.Arguments -ceq $job.args)
+    $legacy = $legacy -and ($link.Arguments -ceq $job.legacy)
 }
+if ($current) { 'current' } elseif ($legacy) { 'legacy' }
 """
     powershell = known_folder(0x25) / "WindowsPowerShell/v1.0/powershell.exe"
-    subprocess.run([powershell, "-NoProfile", "-NonInteractive", "-Command", script],
-                   env=dict(os.environ, NOVACORE_LINKS=json.dumps(jobs)), check=True,
-                   creationflags=subprocess.CREATE_NO_WINDOW)
+    menu_format = subprocess.check_output([powershell, "-NoProfile", "-NonInteractive", "-Command", script],
+                                          env=dict(os.environ, NOVACORE_LINKS=json.dumps(jobs)),
+                                          creationflags=subprocess.CREATE_NO_WINDOW).strip()
+    require(menu_format == b"current" or (not create and menu_format == b"legacy"),
+            f"Mixed or modified Studio shortcuts: {menu}")
+    return menu_format == b"legacy"
 
 
 def inspect_build(project):
@@ -238,18 +264,24 @@ class Installation:
 
     def verify_shaders(self, hashes):
         # The current renderer embeds this absolute CLion output directory.
-        for name in FILES:
+        for name in hashes:
             if name.startswith(SHADERS):
                 require(digest(self.build / name) == hashes[name],
                         f"Restore matching CLion shaders before launch: {name}")
 
     def verify_slot(self, slot, links):
-        exact_tree(slot, (*FILES, RECEIPT))
-        receipt = slot / RECEIPT
+        receipt = check(slot / RECEIPT)
         require(receipt.stat().st_size < 65536, f"Invalid receipt: {receipt}")
-        files = inventory(slot, FILES)
+        record = json.loads(receipt.read_bytes())
+        # Older installations can be updated or rolled back only as a complete set.
+        require(isinstance(record, dict) and isinstance(record.get("files"), dict), f"Invalid receipt: {receipt}")
+        names = next((items for items in (FILES, POSE_FILES, DENSE_FILES, HDR_FILES, HISTORY_FILES, LEGACY_FILES)
+                      if record["files"].keys() == set(items)), None)
+        require(names is not None, f"Unknown file inventory: {receipt}")
+        exact_tree(slot, (*names, RECEIPT))
+        files = inventory(slot, names)
         expected = dict(self.owner, files=files, shortcuts=links)
-        require(json.loads(receipt.read_bytes()) == expected, f"Foreign or modified installation: {slot}")
+        require(record == expected, f"Foreign or modified installation: {slot}")
         return dict(files, **{RECEIPT: digest(receipt)})
 
     def verify(self):
@@ -259,8 +291,30 @@ class Installation:
         links = inventory(self.menu, LINKS)
         active = self.verify_slot(self.current, links)
         previous = self.verify_slot(self.previous, links) if check(self.previous).exists() else None
-        shortcuts(self.menu, self.project, self.current, self.data)
-        return active, previous, links
+        legacy = shortcuts(self.menu, self.project, self.current, self.data)
+        return active, previous, links, legacy
+
+    def replace_menu(self, move, menu_stage, receipts, slots, links):
+        # Both slots refer to the same menu. Rebind only the retained receipts,
+        # inside the same reversible move sequence as the binary update.
+        old_menu = self.menu.parent / (menu_stage.name + "-old")
+        move(self.menu, old_menu)
+        move(menu_stage, self.menu)
+        receipts.mkdir()
+        backups = {}
+        for slot, validated in slots:
+            if not validated:
+                continue
+            files = validated.copy()
+            backups[slot.name] = files.pop(RECEIPT)
+            # Each rename needs its own destination for a two-slot rollback.
+            pending = receipts / (slot.name + ".pending")
+            with pending.open("x", encoding="utf-8") as out:
+                json.dump(dict(self.owner, files=files, shortcuts=links), out, indent=2)
+            move(slot / RECEIPT, receipts / slot.name)
+            require(digest(receipts / slot.name) == backups[slot.name], f"Receipt changed during update: {slot}")
+            move(pending, slot / RECEIPT)
+        return old_menu, backups
 
     def stage(self, stage, files, links):
         stage.mkdir()
@@ -299,11 +353,11 @@ class Installation:
             with transaction() as move:
                 move(stage, self.root)
                 move(menu_stage, self.menu)
-                active, _, _ = self.verify()
+                active, _, _, _ = self.verify()
                 self.verify_shaders(active)
             return files
 
-        active, previous, links = self.verify()
+        active, previous, links, legacy = self.verify()
         if action == "validate":
             self.verify_shaders(active)
             return active
@@ -330,17 +384,33 @@ class Installation:
                 self.verify()
             return previous
         require(action == "update", "Unknown operation")
-        if all(active[name] == files[name] for name in FILES):
+        changed = any(active.get(name) != files[name] for name in FILES)
+        if not changed and not legacy:
             return files
-        self.stage(stage, files, links)
+        new_links = links
+        if legacy:
+            menu_stage.mkdir()
+            shortcuts(menu_stage, self.project, self.current, self.data, create=True)
+            new_links = inventory(menu_stage, LINKS)
+        if changed:
+            self.stage(stage, files, new_links)
         with transaction() as move:
-            if previous:
-                move(self.previous, retired)
-            move(self.current, self.previous)
-            move(stage, self.current)
+            if changed:
+                if previous:
+                    move(self.previous, retired)
+                move(self.current, self.previous)
+                move(stage, self.current)
+            if legacy:
+                receipts = check(self.root.parent / (token + "-receipts"))
+                slots = [(self.previous, active)] if changed else [(self.current, active), (self.previous, previous)]
+                old_menu, backups = self.replace_menu(move, menu_stage, receipts, slots, new_links)
+                require(inventory(old_menu, LINKS) == links, f"Shortcuts changed during update: {old_menu}")
             self.verify()
             self.verify_shaders(files)
-        if previous:
+        if legacy:
+            remove_files(old_menu, links)
+            remove_files(receipts, backups)
+        if changed and previous:
             remove_files(retired, previous)
         return files
 

@@ -179,9 +179,31 @@ struct CharacterAnimationInput final {
     float aimPitchDegrees = 0.0F;
     float aimYawDegrees = 0.0F;
     bool weaponFired = false;
+    // Match observers receive an absolute shot age in the weapon sample.
+    // A pose may be skipped even though the shot was already observed.
+    bool useObservedShotAge = false;
     // Vertical speed immediately before confirmed support. Zero means no
     // contact this tick, negative selects inference for previews/observers.
     float landingSpeed = -1.0F;
+};
+
+// Normalized presentation weights from confirmed fire events, shared by both rigs.
+struct RifleShot final {
+    float trigger = 0.F;
+    float squeeze = 0.F;
+    float shoulder = 0.F;
+    float rebound = 0.F;
+    float burst = 0.F;
+};
+
+// Unweighted slide sample. Both rigs apply slideAlpha once at the pose.
+struct SlideLoad final {
+    float speed = 0.F;  // Planar metres per second.
+    float drift = 0.F;  // Lateral travel and steering are positive to player right.
+    float turn = 0.F;
+    float impact = 0.F;
+    float settle = 0.F; // Compression to glide.
+    float exit = 0.F;   // Glide to stand or jump.
 };
 
 struct CharacterAnimationState final {
@@ -230,6 +252,32 @@ struct CharacterAnimationState final {
     std::uint64_t simulationTick = 0U;
     std::array<CharacterAnimationEventMarker, kMaxCharacterAnimationEvents> events{};
     std::size_t eventCount = 0U;
+    // Positive once the rifle is being brought back to both hands in this slide.
+    float slideGripProgress = 0.0F;
+    float slideSupportAlpha = 0.0F;
+    float slideReachProgress = 0.F;
+    float slideReachSeconds = .1F;
+    float wallReachProgress = 1.0F;
+    // Camera bob continues through flight and idle. Foot contacts do not.
+    float bobPhase = 0.F;
+    StepMotion step{};
+    LedgePose ledge{};
+    float ledgeRelease = 0.F;
+    movement::MantleCandidate observedLedge{};
+    novacore::math::Vec3 observedEntry{};
+    novacore::math::Vec3 previousTravel{};
+    float stopImpulse = 0.F;
+    float stopSide = 0.F;
+    // Load carried into the latest shot. The sight has a shorter recovery.
+    RifleShot shotStart{};
+    float shotRemaining = 0.F;
+    SlideLoad slideLoad{};
+    float slideSeconds = 0.F;
+    float slideSteering = 0.F;
+    float contactImpact = 0.F;
+    float observedFallAcceleration = 0.F;
+    // Local presentation only. A draw can skip tick one after a respawn.
+    std::uint32_t poseGeneration = 0;
 };
 
 struct CharacterAnimationFrame final {
@@ -305,6 +353,22 @@ struct CharacterAnimationFrame final {
     float thirdPersonBodyPitchDegrees = 0.0F;
     float thirdPersonBodyRollDegrees = 0.0F;
     CarryPose carry{};
+    float slideGripAlpha = 0.0F;
+    float slideSupportAlpha = 0.0F;
+    float wallReachAlpha = 1.0F;
+    float bobPhase = 0.F;
+    StepMotion step{};
+    LedgePose ledge{};
+    RifleShot rifleShot{};
+    SlideLoad slideLoad{};
+    std::uint32_t poseGeneration = 0;
+
+    [[nodiscard]] float swayPhase() const { return simulationTick ? bobPhase : gaitPhase; }
+
+    [[nodiscard]] float shoulderLoad() const {
+        return step.loadedSide + step.support *
+            (.38F * step.drive + .56F * slideAlpha + .42F * step.plant + .24F * crouchAlpha);
+    }
 };
 
 // Shared between root placement and the model-space pitch correction.
@@ -324,6 +388,8 @@ struct ProjectWeaponMotion final {
     novacore::math::Vec3 supportTravel{};
     float supportReloadAlpha = 0.0F;
     float magazineExtractionAlpha = 0.0F;
+    float magazineSweep = 0.F;
+    float magazineFeed = 0.F;
 };
 
 [[nodiscard]] ProjectWeaponMotion projectShotMotion(weapons::WeaponClass weaponClass, float ads, float shot);
@@ -340,9 +406,16 @@ struct ProjectWeaponMotion final {
 
 void resetCharacterAnimation(CharacterAnimationState& state);
 
+// Record one confirmed remote rifle marker, even if its pose is culled.
+void recordObservedRifleShot(CharacterAnimationState& state, float secondsSincePreviousShot);
+
 [[nodiscard]] CharacterAnimationFrame updateCharacterAnimation(
     CharacterAnimationState& state,
     const CharacterAnimationInput& input);
+
+[[nodiscard]] CharacterAnimationFrame updateCharacterAnimation(
+    CharacterAnimationState& state, const CharacterAnimationInput& input,
+    const movement::PlayerMovementState& motion, const movement::MovementTuning& tuning);
 
 [[nodiscard]] CharacterAnimationFrame evaluateCharacterAnimation(
     const CharacterAnimationState& state,

@@ -1,4 +1,6 @@
+#include "nemisis/dev/DevTargetRange.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
+#include "nemisis/net/MatchRules.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
 #include "novacore/assets/GltfDocument.hpp"
 
@@ -64,10 +66,13 @@ struct Lane {
     Vec3 tangent;
     Vec3 half;
     Vec3 bounds;
+    std::string_view expectedMesh{};
 
     Vec3 local(Vec3 p) const {
         p = p - center;
-        return {p.x*tangent.x + p.z*tangent.z, p.y, p.z*tangent.x - p.x*tangent.z};
+        const float along = p.x*tangent.x + p.z*tangent.z;
+        // Flatten a sloped sightline. Walking lanes are always level.
+        return {along, p.y - along*tangent.y, p.z*tangent.x - p.x*tangent.z};
     }
 };
 
@@ -185,6 +190,7 @@ void checkVisualClearance(const GreyboxWorld& world, const WalkSurvey& survey) {
     for (const auto& p : world.primitives) boxes.insert(p.id);
     std::map<const novacore::assets::GltfPrimitiveData*, MeshBounds> cache;
     std::vector<const Lane*> nearby;
+    std::set<const Lane*> confirmed;
     std::size_t tested = 0;
     for (const auto& object : world.authoredMeshes.instances) {
         if (boxes.contains(object.id)) continue;
@@ -208,15 +214,22 @@ void checkVisualClearance(const GreyboxWorld& world, const WalkSurvey& survey) {
                     };
                     for (auto i = first; i < end; i += 3) {
                         ++tested;
-                        if (intersectsLane(vertex(i),vertex(i+1),vertex(i+2),lane->half))
-                            throw std::runtime_error(object.id + " obstructs " + lane->name +
-                                " near " + location(lane->center) + ", triangle " + std::to_string(i/3));
+                        if (!intersectsLane(vertex(i),vertex(i+1),vertex(i+2),lane->half)) continue;
+                        if (lane->expectedMesh == object.id) {
+                            confirmed.insert(lane);
+                            continue;
+                        }
+                        throw std::runtime_error(object.id + " obstructs " + lane->name +
+                            " near " + location(lane->center) + ", triangle " + std::to_string(i/3));
                     }
                 }
             }
         }
     }
     check(tested > 0, "no visual geometry checked");
+    for (const auto& lane : survey.lanes)
+        if (!lane.expectedMesh.empty())
+            check(confirmed.contains(&lane), lane.name + " missing visible " + std::string(lane.expectedMesh));
     std::cout << survey.lanes.size() << " level segments, " << tested << " GLB triangle tests\n";
 }
 
@@ -543,6 +556,217 @@ void checkRiva(const GreyboxWorld& world, WalkSurvey& survey) {
     }
 }
 
+void checkApprodo(const GreyboxWorld& world, WalkSurvey& survey) {
+    // The dry channel between the two shoulders opens onto two low risers.
+    // Probe the treads as well as the final platform, including the return.
+    float worst = 0;
+    for (const float x : {-128.28F, -127.95F, -127.69F}) {
+        Vec3 feet{x, 0, -44.53F};
+        auto advance = [&](float z, float y, float trim) {
+            walk(world, survey, "Approdo", feet, {x,y,z}, trim);
+            worst = std::max(worst, std::abs(feet.y-y));
+            check(worst < .008F, "Approdo support at " + location(feet));
+        };
+        advance(-43.82F, .031F, .12F);
+        advance(-40.66F, .031F, .12F);
+        advance(-39.96F, .186F, .22F);
+        advance(-38.37F, .392F, .22F);
+        advance(-37.82F, .392F, .12F);
+        advance(-38.37F, .392F, .12F);
+        advance(-39.96F, .186F, .22F);
+        advance(-40.66F, .031F, .22F);
+        advance(-43.82F, .031F, .12F);
+        advance(-44.53F, 0, .12F);
+    }
+    std::cout << "Approdo three lanes both ways, max height error " << worst*1000.F << " mm\n";
+    roundTrip(world, survey, "Approdo wind rose", {
+        {-128.28F,.392F,-38.34F}, {-127.69F,.392F,-38.34F}});
+
+    // Requiring the actual hit also detects a missing paired rock core.
+    const auto probe = [&](const char* id, Vec3 from, Vec3 to) {
+        GreyboxCollisionQuery query{};
+        query.previousPosition = from;
+        query.position = to;
+        query.useSweep = true;
+        const auto result = resolveGreyboxPlayerCollision(world, survey.physics, query);
+        check(result.sweepHit && result.sweepPrimitiveId == id && result.sweepFraction < 1.F,
+              std::string("Approdo expected ") + id + ", hit " + result.sweepPrimitiveId);
+    };
+    probe("approdo-tramontana-core", {-127.95F,.031F,-43.38F}, {-130,.031F,-43.38F});
+    probe("approdo-levante-core", {-125.63F,0,-41.8F}, {-125.63F,0,-39.4F});
+    probe("approdo-risacca-core", {-124.92F,0,-36}, {-124.92F,0,-37.9F});
+}
+
+void checkScorcio(const GreyboxWorld& world, WalkSurvey& survey) {
+    // Keep a single continuous foot position from the promenade, over the
+    // two landing risers, then back down and onto the bridge, in both directions.
+    const std::vector<Vec3> route{
+        {-143.18F,0,-45.3F}, {-138.15F,0,-45.3F}, {-137.5F,0,-44.98F},
+        {-136.37F,0,-43.47F}, {-135.69F,0,-43.06F}, {-134.47F,0,-42.97F},
+        {-133.45F,0,-43.26F}, {-131.63F,0,-45.08F}, {-130.73F,0,-45.51F},
+        {-128.95F,0,-45.49F}, {-127.95F,0,-44.53F}, {-127.95F,.031F,-43.82F},
+        {-127.95F,.031F,-40.66F}, {-127.95F,.186F,-39.96F}, {-127.95F,.392F,-38.37F},
+        {-127.95F,.392F,-37.82F}, {-127.95F,.392F,-38.37F}, {-127.95F,.186F,-39.96F},
+        {-127.95F,.031F,-40.66F}, {-127.95F,.031F,-41.7F}, {-126.1F,0,-41.78F},
+        {-125.74F,0,-42.56F}, {-125.71F,0,-44.46F}, {-125.38F,0,-45.22F},
+        {-124.47F,0,-45.8F}, {-121,0,-45.65F}, {-116,0,-45.65F},
+        {-113.84F,0,-45.25F}, {-111.22F,0,-44.32F}, {-108.95F,0,-44.12F},
+        {-105.8F,0,-45.65F}, {-102,0,-44.86F}, {-99.33F,0,-44.01F},
+        {-97,0,-43.82F}, {-97,0,-43}, {-97,.08F,-36.3F}, {-97,.16F,-35.7F}, {-97,.24F,-29}};
+    Vec3 feet = route.front();
+    float worst = 0;
+    const auto visit = [&](Vec3 target) {
+        const bool riser = std::abs(target.y-feet.y) > .14F;
+        walk(world, survey, "Scorcio", feet, target, riser ? .22F : .12F);
+        worst = std::max(worst, std::abs(target.y-feet.y));
+        check(worst < .008F, "Scorcio support at " + location(feet));
+    };
+    for (auto it = route.begin()+1; it != route.end(); ++it) visit(*it);
+    for (auto it = route.rbegin()+1; it != route.rend(); ++it) visit(*it);
+    std::cout << "Scorcio park-landing-bridge both ways, max height error "
+              << worst*1000.F << " mm\n";
+}
+
+
+void checkPonteNord(const GreyboxWorld& world, WalkSurvey& survey) {
+    // Both duel starts join Fiera at Mercato. The northern branch connects
+    // Scorcio to the firing position and the opponent's lateral movement.
+    roundTrip(world, survey, "Mercato A", {
+        {0,0,-13}, {-3,0,-4}, {-10,0,4}, {-12,0,11}, {-20,0,11}});
+    roundTrip(world, survey, "Mercato B", {
+        {14,0,-6}, {9,0,-6.2F}, {-3,0,-4}, {-10,0,4}, {-12,0,11}, {-20,0,11}});
+    constexpr Vec3 stop{-94.1F,0,-38.8F}, target{-93,0,-48};
+    roundTrip(world, survey, "PonteNord", {
+        {-97,.08F,-36.3F}, {-97,0,-38.8F}, stop, {-97,0,-38.8F},
+        {-97,0,-43}, {-93,0,-43}, target, {-94,0,-48}, {-92,0,-48}});
+
+    GreyboxCollisionQuery query{};
+    query.previousPosition = stop;
+    query.position = {-94.1F,0,-41};
+    query.useSweep = true;
+    const auto hit = resolveGreyboxPlayerCollision(world, survey.physics, query);
+    check(hit.sweepHit && hit.sweepPrimitiveId == "ref-riparo-ponte.collider.1" &&
+          hit.grounded && hit.sweepFraction < 1.F, "PonteNord expected trough, hit " + hit.sweepPrimitiveId);
+
+    // Compare the box trace and actual imported GLBs along the same line.
+    const auto sight = [&](float height, std::string_view expectedMesh) {
+        const auto from = stop + Vec3{0,height,0};
+        const auto to = target + Vec3{0,1.2F,0};
+        const auto d = to-from;
+        const float distance = novacore::math::length(d);
+        const nemisis::weapons::ShotTraceResult shot{from, d*(1.F/distance), distance};
+        const auto contact = traceDevRangeShot({}, shot, world.primitives);
+        const float length = std::hypot(d.x,d.z);
+        if (expectedMesh.empty())
+            check(contact.distanceMeters >= distance-.001F, "PonteNord chest shot blocked");
+        else
+            check(std::abs(contact.distanceMeters - .856F*distance / -d.z) < .01F,
+                  "PonteNord low shot missed stone face");
+        constexpr float radius = .035F;
+        const Vec3 bounds{.5F*std::abs(d.x)+radius, .5F*std::abs(d.y)+radius, .5F*std::abs(d.z)+radius};
+        survey.lanes.push_back({"PonteNord sight", (from+to)*.5F, d*(1.F/length),
+                                {.5F*length,radius,radius}, bounds, expectedMesh});
+    };
+    sight(1.66F, {});
+    sight(.8F, "ref-riparo-ponte");
+}
+
+void checkCanneto(const GreyboxWorld& world, WalkSurvey& survey) {
+    // Continue from the existing Scorcio route to the low gap between the willow and the azalea.
+    roundTrip(world, survey, "Canneto", {
+        {-113.84F,0,-45.25F}, {-112.58F,0,-44.84F},
+        {-112.58F,0,-42.25F}, {-112.58F,0,-40.41F}, {-112.58F,0,-39.91F}});
+}
+
+
+void checkBelvedere(const GreyboxWorld& world, WalkSurvey& survey) {
+    // Continue directly from the last Scorcio contact to the market loop.
+    roundTrip(world, survey, "Belvedere bridge to Fiera", {
+        {-97,.24F,-29}, {-97,.16F,-22.3F}, {-97,.08F,-21.7F}, {-97,0,-11},
+        {-89,0,-11}, {-89,0,0}, {-95,0,0}, {-94.25F,0,.65F},
+        {-94.25F,.36F,2.65F}, {-94.25F,.36F,11.22F},
+        {-89.5F,.36F,11.22F}, {-87.7F,0,11.22F}, {-83,0,12},
+        {-57.65F,0,12}, {-57.65F,0,7}, {-45,0,7}, {-34,0,7}, {-32,0,5},
+        {-28,0,4}, {-26,0,0}});
+    roundTrip(world, survey, "Belvedere covered flank", {
+        {-87,0,12}, {-84.9F,0,12}, {-84.9F,0,16.05F}, {-81.1F,0,16.05F},
+        {-81.1F,0,12}, {-76.6F,0,12}, {-72,0,12}});
+    const auto probe = [&](const char* id, Vec3 from, Vec3 to) {
+        GreyboxCollisionQuery query{};
+        query.previousPosition = from;
+        query.position = to;
+        query.useSweep = true;
+        const auto result = resolveGreyboxPlayerCollision(world, survey.physics, query);
+        check(result.sweepHit && result.sweepPrimitiveId == id && result.sweepFraction < 1.F,
+              std::string("Belvedere expected ") + id + ", hit " + result.sweepPrimitiveId);
+    };
+    probe("riparo-belvedere-core", {-83,0,16.1F}, {-83,0,13.2F});
+    probe("loggiato-belvedere-pier-1-0", {-76.6F,0,12}, {-76.6F,0,10});
+    std::cout << "Belvedere bridge to Fiera, covered flank, pier and trough checked both routes\n";
+}
+
+
+void checkFornace(const GreyboxWorld& world, WalkSurvey& survey) {
+    // The market approach joins the Fioraio route at both ends. Two different
+    // flights let players cross the upper level without turning back.
+    float maximumError = 0;
+    for (const float side : {-.36F, 0.F, .36F}) {
+        const float west = -44.3F + side;
+        const float east = -35.7F + side;
+        const std::vector<Vec3> stops{
+            {-30,0,-6.5F}, {-40,0,-6.5F}, {-40,0,-11.2F}, {west,0,-11.2F},
+            {west,3.24F,-21.45F}, {east,3.24F,-21.45F}, {east,0,-11.2F},
+            {-32.95F,0,-11.2F}, {-32.95F,0,-6.5F}, {-30,0,-6.5F}};
+        Vec3 feet = stops.front();
+        auto visit = [&](Vec3 target) {
+            walk(world, survey, "Fornace stair circuit", feet, target);
+            maximumError = std::max(maximumError, std::abs(feet.y-target.y));
+            check(maximumError < .008F, "Fornace floor contact at " + location(feet));
+        };
+        for (auto it = stops.begin()+1; it != stops.end(); ++it) visit(*it);
+        for (auto it = stops.rbegin()+1; it != stops.rend(); ++it) visit(*it);
+    }
+    roundTrip(world, survey, "Fornace ground floor", {
+        {-40,0,-6.5F}, {-40,0,-11.2F}, {-41.95F,0,-11.2F},
+        {-41.95F,0,-21.7F}, {-38.05F,0,-21.7F}, {-38.05F,0,-11.2F},
+        {-32.95F,0,-11.2F}, {-32.95F,0,-6.5F}});
+    const auto probe = [&](const char* id, Vec3 from, Vec3 to) {
+        GreyboxCollisionQuery query{};
+        query.previousPosition = from;
+        query.position = to;
+        query.useSweep = true;
+        const auto result = resolveGreyboxPlayerCollision(world, survey.physics, query);
+        check(result.sweepHit && result.sweepPrimitiveId == id && result.sweepFraction < 1.F,
+              std::string("Fornace expected ") + id + ", hit " + result.sweepPrimitiveId);
+    };
+    probe("fornace-parapetto", {-40,3.24F,-21.45F}, {-40,3.24F,-19.5F});
+    probe("fornace-e-davanzale", {-35.7F,3.24F,-21.45F}, {-33,3.24F,-21.45F});
+    probe("fornace-w-davanzale", {-44.3F,3.24F,-21.45F}, {-47,3.24F,-21.45F});
+    probe("ceramica-banco-core", {-40,0,-13}, {-40,0,-16});
+    probe("ceramica-loggia-core", {-40,3.24F,-21.45F}, {-40,3.24F,-23});
+    std::cout << "Fornace two entrances, court, both stair flights in three lanes and loggia, "
+              << "landing error " << maximumError*1000.F << " mm\n";
+}
+
+
+void checkFiera(const GreyboxWorld& world, WalkSurvey& survey) {
+    // Both park approaches, the opening between cases and herb bed, and
+    // the two rows under the new fabric spans. No teleports between corners.
+    roundTrip(world, survey, "Fiera park loop", {
+        {-62,0,6}, {-58.75F,0,6}, {-57,0,7}, {-45,0,7}, {-34,0,7},
+        {-32,0,5}, {-28,0,4}, {-26,0,0}, {-30,0,0}, {-30,0,-6.5F},
+        {-45,0,-6.5F}, {-50,0,-7}, {-50,0,-13}, {-56,0,-14.5F},
+        {-56,0,-23.5F}, {-62,0,-23.5F}});
+    roundTrip(world, survey, "Fiera passage", {
+        {-30,0,-6.5F}, {-30,0,-4.64F}, {-27.6F,0,-4.64F}, {-26.5F,0,-4.1F},
+        {-23,0,-4.1F}, {-20,0,-8},
+        {-20,0,-12}, {-20,0,-17.5F}, {-25,0,-17.5F}});
+    roundTrip(world, survey, "Fiera south", {
+        {-26,0,0}, {-26,0,6}, {-24,0,11}, {-20,0,11}, {-20,0,17}});
+    std::cout << "Fiera both park entrances, low cover passage and both textile rows, both ways\n";
+}
+
+
 void checkGalleriaStairs(const GreyboxWorld& world, WalkSurvey& survey) {
     // Both flights used to lose support on the way down. Ascend from the
     // street, turn onto the mosaic balcony, then walk the same route back.
@@ -619,7 +843,7 @@ int checkAurelia(const char* root) {
         check(catalog.loadFromJson(project/"configs/assets/nemisis_assets.json").ok(), "catalog");
         GreyboxWorld world;
         if (auto error = nemisis::world::loadAuthoredWorld(
-                project/"configs/maps/aurelia-study.world.json",catalog,world,project))
+                project/nemisis::net::kAureliaMatchMapPath,catalog,world,project))
             throw std::runtime_error(*error);
         const auto physics = buildGreyboxPhysicsWorld(world);
         checkArcadeWall(world, physics);
@@ -627,9 +851,16 @@ int checkAurelia(const char* root) {
         WalkSurvey survey{physics, {}};
         checkStreetPaths(world, survey);
         checkMarketPaths(world, survey);
+        checkFiera(world, survey);
         checkParkPaths(world, survey);
         checkParkLanes(world, survey);
         checkRiva(world, survey);
+        checkApprodo(world, survey);
+        checkScorcio(world, survey);
+        checkPonteNord(world, survey);
+        checkCanneto(world, survey);
+        checkBelvedere(world, survey);
+        checkFornace(world, survey);
         checkGalleriaStairs(world, survey);
         int houses = 0;
         int storeys = 0;

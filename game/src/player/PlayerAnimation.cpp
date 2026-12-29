@@ -1,9 +1,11 @@
 #include "nemisis/player/PlayerAnimation.hpp"
+#include "locomotion/CombatCarry.hpp"
 #include "locomotion/TraversalMotion.hpp"
 #include "locomotion/CarryMotion.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace nemisis::player {
 
@@ -14,7 +16,7 @@ constexpr float kTwoPi = kPi * 2.0F;
 constexpr float kRadiansToDegrees = 180.0F / kPi;
 constexpr float kDegreesToRadians = kPi / 180.0F;
 constexpr float kFireKickDurationSeconds = 0.105F;
-constexpr float kThrowSeconds = 0.36F;
+constexpr float kRifleRecoverySeconds = .28F;
 constexpr float kLandDurationSeconds = 0.24F;
 
 [[nodiscard]] constexpr std::size_t boneIndex(CharacterBone bone) {
@@ -62,6 +64,43 @@ constexpr float kLandDurationSeconds = 0.24F;
 
 [[nodiscard]] float ease(float value, float start, float end) {
     return smoothstep01((value - start) / (end - start));
+}
+
+// Sample in seconds from the fire marker. A render-only evaluation, a
+// repeated snapshot and a low-rate observer must not integrate extra kicks.
+[[nodiscard]] RifleShot sampleRifleShot(const CharacterAnimationState& state) {
+    if (state.shotRemaining <= 0.F) return {};
+    const auto& start = state.shotStart;
+    const float t = kRifleRecoverySeconds - state.shotRemaining;
+    const float load = start.burst;
+    const auto pulse = [t](float from, float peak, float attack, float hold, float end) {
+        return std::lerp(from, peak, ease(t, 0.F, attack)) * (1.F - ease(t, hold, end));
+    };
+    // The trigger stays back through consecutive rounds. The stock loads
+    // the shoulder before the remaining fingers tighten. Let the body
+    // follow through after the separate 105 ms sight correction has ended.
+    return {
+        pulse(start.trigger, 1.F, .012F, .085F + .025F * load, .172F + .030F * load),
+        pulse(start.squeeze, .84F + .16F * load, .045F, .070F, .200F + .052F * load),
+        pulse(start.shoulder, .88F + .12F * load, .032F, .036F, .134F + .045F * load),
+        start.rebound * (1.F - ease(t, 0.F, .045F)) +
+            ease(t, .062F, .116F) * (1.F - ease(t, .116F, .212F + .055F * load)),
+        load * (1.F - ease(t, .120F, kRifleRecoverySeconds))
+    };
+}
+
+void beginRifleShot(CharacterAnimationState& state) {
+    // Only the local fire result or the observer's unpresented fire marker
+    // can start a pulse. A restored weapon's shot counter is not an event.
+    auto incoming = sampleRifleShot(state);
+    const float interval = kRifleRecoverySeconds - state.shotRemaining;
+    const float rapid = 1.F - ease(interval, .115F, .245F);
+    incoming.burst = clamp01(incoming.burst + .42F * rapid);
+    incoming.trigger = std::max(incoming.trigger, .74F);
+    incoming.squeeze = std::max(incoming.squeeze, .12F);
+    incoming.shoulder = std::max(incoming.shoulder, .08F);
+    state.shotStart = incoming;
+    state.shotRemaining = kRifleRecoverySeconds;
 }
 
 [[nodiscard]] float horizontalSpeed(novacore::math::Vec3 velocity) {
@@ -265,14 +304,6 @@ constexpr float kLandDurationSeconds = 0.24F;
     }
 }
 
-[[nodiscard]] float normalizedReloadArc(const weapons::WeaponRuntimeState& weapon, float reloadBlend) {
-    if (!weapon.reloading && reloadBlend <= 0.0F) {
-        return 0.0F;
-    }
-    const float progress = weapon.reloading ? clamp01(weapon.reloadProgress) : (1.0F - reloadBlend);
-    return std::sin(progress * kPi) * std::max(reloadBlend, weapon.reloading ? 1.0F : 0.0F);
-}
-
 [[nodiscard]] novacore::math::Vec3 makeVec(float x, float y, float z) {
     return novacore::math::Vec3{x, y, z};
 }
@@ -318,6 +349,124 @@ void pushEvent(
     const float before = std::floor(previous - marker);
     const float after = std::floor(previous + std::max(0.0F, advance) - marker);
     return after > before;
+}
+
+// Sample before advanceStep replaces the incoming world velocity. Both the
+// owner and compact remote poses carry velocity, but only the owner has
+// steering input, the slide timer and measured landing speed.
+void advanceSlide(CharacterAnimationState& state, const CharacterAnimationInput& input,
+                  float speed, float dt) {
+    using Mode = movement::MovementMode;
+    auto& load = state.slideLoad;
+    if (input.movementMode != Mode::Sliding) {
+        state.slideSeconds = state.slideSteering = 0.F;
+        if (state.slideBlend <= .00001F) {
+            load = {};
+        } else {
+            // Freeze the outgoing shape, then release on slideAlpha. The
+            // jump or first running step can already point the other way.
+            load.exit = ease(1.F - state.slideBlend, 0.F, .8F);
+        }
+        return;
+    }
+
+    const bool entry = state.previousMode != Mode::Sliding;
+    const auto right = normalizedHorizontal(input.facingRight, {1, 0, 0});
+    const float lateral = dotHorizontal(input.velocity, right) / std::max(speed, 1.F);
+    const float before = horizontalSpeed(state.previousTravel);
+    const float oldLateral = before > 1.F ? dotHorizontal(state.previousTravel, right) / before : lateral;
+    const float midpoint = .5F * (lateral + oldLateral);
+    state.slideSeconds += dt;
+    load.speed = speed;
+    load.drift = std::clamp(std::lerp(entry ? oldLateral : load.drift, midpoint, traversalResponse(dt)), -1.F, 1.F);
+    load.exit = 0.F;
+    const float contactAge = std::max(state.slideSeconds, kLandDurationSeconds - state.landSeconds);
+    load.impact = state.contactImpact * (1.F - ease(contactAge, .085F, kLandDurationSeconds));
+    load.settle = ease(state.slideSeconds, .045F, .225F);
+
+    // Measure lateral acceleration from the change in *world* direction.
+    // Project both headings onto today's right, so neither drag nor turning
+    // only the view banks the shoulders. Filter twice to reject the remote
+    // velocity quantizer (0.25 m/s). Exact constant-input response over dt.
+    if (entry) load.turn = state.slideSteering = 0.F;
+    if (dt > .00001F) {
+        const float impulse = (lateral - oldLateral) * std::min(before, speed);
+        const float fullSteer = movement::MovementTuning{}.slideSteeringAcceleration * dt;
+        // A single diagonal quantization step can span several fast frames.
+        const float limit = std::max(.36F, 2.F * fullSteer);
+        const float target = std::clamp(impulse, -limit, limit) / fullSteer;
+        const float time = 24.F * dt;
+        const float decay = std::exp(-time);
+        const float excess = state.slideSteering - target;
+        load.turn = std::clamp(target + (load.turn - target + time * excess) * decay, -1.F, 1.F);
+        state.slideSteering = target + excess * decay;
+    }
+}
+
+// Keep support on the simulation sample. Local camera speed is filtered,
+// remote speed isn't, and either renderer can skip or repeat a sample.
+void advanceStep(CharacterAnimationState& state, const CharacterAnimationInput& input,
+                 float speed, float dt, float fireAlpha) {
+    if (dt <= 0.F) return;
+    auto& step = state.step;
+    const bool floor = input.movementMode == movement::MovementMode::Grounded;
+    const bool slide = input.movementMode == movement::MovementMode::Sliding;
+    const float response = 1.F - std::exp(-18.F * dt);
+    const novacore::math::Vec3 travel{finiteOr(input.velocity.x), 0.F, finiteOr(input.velocity.z)};
+    const auto incoming = state.previousTravel;
+    const float before = horizontalSpeed(incoming);
+    // Measure the loss along the incoming velocity, including a cut or
+    // reversal at constant speed. Turning only the camera transfers no load.
+    const float loss = before > .01F && (floor || slide) && isGroundedLike(state.previousMode)
+        ? std::clamp((before - dotHorizontal(travel, incoming) / before) / 8.6F, 0.F, 1.F) : 0.F;
+    // A unit stop peaks after 1/14 s. Integrate the impulse and its
+    // signed support together so reversing direction cannot teleport
+    // the stock or immediately swap the loaded shoulder.
+    const float time = 14.F * dt;
+    const float decay = std::exp(-time);
+    state.stopImpulse += loss;
+    state.stopSide += loss * step.support;
+    const float gain = std::numbers::e_v<float> * time;
+    step.braking = clamp01((step.braking + gain * state.stopImpulse) * decay);
+    step.loadedSide = std::clamp((step.loadedSide + gain * state.stopSide) * decay, -step.braking, step.braking);
+    state.stopImpulse *= decay;
+    state.stopSide *= decay;
+    state.previousTravel = travel;
+
+    // A contact belongs to the last crossed half-cycle. Keep that boot
+    // through the slide, flight and catch, including an interrupted exit.
+    const float priorLead = step.lead;
+    if (state.simulationTick == 1 || (floor && state.slideBlend == 0.F && state.airborneBlend == 0.F)) {
+        step.lead = state.locomotionPhase < kPi ? 1.F : -1.F;
+    }
+    // Split a sample at the actual heel strike. Otherwise a 30 Hz
+    // observer takes the entire frame on the new leg.
+    if (priorLead != step.lead && state.simulationTick > 1 && speed > .1F) {
+        const float after = std::min(dt, std::fmod(state.locomotionPhase, kPi) /
+            gaitRadiansPerSecond(speed, input.movementMode));
+        step.support = std::lerp(step.support, priorLead, 1.F - std::exp(-18.F * (dt - after)));
+        step.support = std::lerp(step.support, step.lead, 1.F - std::exp(-18.F * after));
+    } else {
+        step.support = std::lerp(step.support, step.lead, response);
+    }
+    step.speed = std::lerp(step.speed, std::min(speed, 9.F), response);
+    step.drive = std::lerp(step.drive, floor ? ease(speed, .1F, 1.6F) : 0.F, response);
+    if (input.weapon.weaponId != "ar_01") {
+        step.impulse = std::lerp(step.impulse, fireAlpha, 1.F - std::exp(-(fireAlpha > step.impulse ? 48.F : 13.F) * dt));
+    }
+    if (speed > .1F && (floor || slide)) {
+        const auto forward = normalizedHorizontal(input.facingForward, {0, 0, 1});
+        const auto right = normalizedHorizontal(input.facingRight, {1, 0, 0});
+        const novacore::math::Vec3 direction{-dotHorizontal(travel, right) / speed, 0.F,
+                                              dotHorizontal(travel, forward) / speed};
+        step.heading = step.heading.lengthSquared() < 1.e-6F && step.drive < .5F
+            ? direction : step.heading + (direction - step.heading) * response;
+    }
+
+    // A stationary landing has a full two-boot contact even on a soft
+    // impact. Its release is independent of the shoulder compression.
+    const bool catchFloor = floor && state.landSeconds > 0.F && speed < .1F;
+    step.plant = approach(step.plant, catchFloor ? 1.F : 0.F, catchFloor ? 12.5F : 9.F, dt);
 }
 
 void updateClipState(
@@ -378,7 +527,8 @@ void buildSkeletonPose(CharacterAnimationFrame& frame, const CharacterAnimationI
     const float crouch = frame.crouchAlpha;
     const float slide = frame.slideAlpha;
     const float mantle = frame.mantleAlpha;
-    const float reloadArc = normalizedReloadArc(input.weapon, frame.reloadAlpha);
+    const float reloadArc = normalizedReloadArc(input.weapon, frame.reloadActionTime, frame.reloadAlpha,
+                                                frame.simulationTick != 0);
     const float aimPitch = std::clamp(finiteOr(input.aimPitchDegrees), -85.0F, 85.0F) * frame.adsAlpha;
     const float aimYaw = std::clamp(finiteOr(input.aimYawDegrees), -90.0F, 90.0F) * frame.adsAlpha;
     const float lowerBodyPitch = (-15.0F * crouch) + (-26.0F * slide) + (9.0F * mantle);
@@ -467,7 +617,16 @@ void appendAdditiveLayer(
 } // namespace
 
 void resetCharacterAnimation(CharacterAnimationState& state) {
+    const auto nextGeneration = state.poseGeneration + 1U;
     state = {};
+    state.poseGeneration = nextGeneration;
+}
+
+void recordObservedRifleShot(CharacterAnimationState& state, float secondsSincePreviousShot) {
+    // Measure the preceding impulse at this marker, not at the last draw.
+    // This also preserves the load of several shots during a visibility gap.
+    state.shotRemaining = consumeTimer(kRifleRecoverySeconds, secondsSincePreviousShot);
+    beginRifleShot(state);
 }
 
 CharacterAnimationFrame updateCharacterAnimation(
@@ -478,20 +637,22 @@ CharacterAnimationFrame updateCharacterAnimation(
     const float horizontal = horizontalSpeed(input.velocity);
     const float strideRate = gaitRadiansPerSecond(horizontal, input.movementMode);
     const float previousGait01 = wrap01(state.locomotionPhase / kTwoPi);
-    const float gaitAdvance01 = (strideRate * dt) / kTwoPi;
+    const bool stepping = input.movementMode == movement::MovementMode::Grounded && horizontal > .1F;
+    const float gaitAdvance01 = stepping ? (strideRate * dt) / kTwoPi : 0.F;
 
+    if (!state.simulationTick) state.bobPhase = state.locomotionPhase;
     ++state.simulationTick;
     state.eventCount = 0U;
-    state.locomotionPhase = wrapPhase(state.locomotionPhase + (strideRate * dt));
+    state.bobPhase = wrapPhase(state.bobPhase + strideRate * dt);
+    if (stepping) state.locomotionPhase = wrapPhase(state.locomotionPhase + strideRate * dt);
     state.idleBreathPhase = wrapPhase(state.idleBreathPhase + (1.45F * dt));
     // A smooth, deterministic variation in weight transfer. Never advance the
     // authoritative stride markers with this secondary motion.
     state.variationPhase = wrapPhase(state.variationPhase + (0.87F + 0.042F * horizontal) * dt);
     const bool throwing = input.movementTech.doubleJumpPlatformThrown || input.movementTech.energyPlatformInFlight;
-    if (throwing && !state.wasThrowing) state.throwSeconds = kThrowSeconds;
+    if (throwing && !state.wasThrowing) state.throwSeconds = kPlatformCastSeconds;
     state.wasThrowing = throwing;
     state.throwSeconds = consumeTimer(state.throwSeconds, dt);
-    state.fireKickSeconds = consumeTimer(state.fireKickSeconds, dt);
     // A landing hold belongs to the contact that started it. Once a jump or
     // traversal leaves that contact, let the existing pose weight release.
     state.landSeconds = groundedLike ? consumeTimer(state.landSeconds, dt) : 0.0F;
@@ -502,8 +663,19 @@ CharacterAnimationFrame updateCharacterAnimation(
         state.landSeconds = kLandDurationSeconds;
         const float impactSpeed = measured ? input.landingSpeed : std::abs(state.previousVerticalVelocity);
         const float impact = clamp01(impactSpeed / 12.0F);
+        // The observer's vertical speed is already clipped on contact.
+        // Extrapolate only an established descent over the missing interval.
+        const float descent = std::max(0.F, -state.previousVerticalVelocity);
+        state.contactImpact = measured ? impact : clamp01((descent + dt * state.observedFallAcceleration) / 12.F);
         state.landStrength = measured ? impact : 1.0F;
         pushEvent(state, CharacterAnimationEvent::Land, 0.0F, impact);
+    }
+    if (!measured && dt > 0.F && input.movementMode == movement::MovementMode::Airborne &&
+        state.previousMode == movement::MovementMode::Airborne && state.previousVerticalVelocity < 0.F) {
+        state.observedFallAcceleration = std::clamp(
+            (state.previousVerticalVelocity - finiteOr(input.velocity.y)) / dt, 0.F, -movement::MovementTuning{}.gravity);
+    } else {
+        state.observedFallAcceleration = 0.F;
     }
     // A buffered contact jump can begin without a grounded frame. The
     // positive velocity change also identifies a real HoloStep lift.
@@ -540,7 +712,7 @@ CharacterAnimationFrame updateCharacterAnimation(
         pushEvent(state, CharacterAnimationEvent::MantlePull, input.mantleProgress01);
     }
     if (state.previousMode == movement::MovementMode::Mantling &&
-        input.movementMode != movement::MovementMode::Mantling) {
+        input.movementMode == movement::MovementMode::Grounded) {
         pushEvent(state, CharacterAnimationEvent::MantleComplete, 1.0F);
     }
 
@@ -549,13 +721,30 @@ CharacterAnimationFrame updateCharacterAnimation(
         state.equipLower = !state.previousWeaponId.empty() && !input.weapon.weaponId.empty() ? 1.0F : 0.0F;
         state.previousWeaponId = input.weapon.weaponId;
         state.fireKickSeconds = 0.0F;
+        state.shotRemaining = 0.F;
+        // The match may have recorded the new weapon's first shot before
+        // this actor was visible enough to sample an equip pose.
+        if (!input.useObservedShotAge) state.shotStart = {};
+        state.step.impulse = 0.F;
         state.previousReloading = false;
         state.previousReloadProgress01 = 0.0F;
         state.reloadBlend = 0.0F;
         state.reloadActionTime = 0.0F;
     }
+    const bool rifle = input.weapon.weaponId == "ar_01";
+    if (input.useObservedShotAge) {
+        const float age = input.weapon.timeSinceLastShotSeconds;
+        state.fireKickSeconds = consumeTimer(kFireKickDurationSeconds, age);
+        state.shotRemaining = rifle ? consumeTimer(kRifleRecoverySeconds, age) : 0.F;
+        if (state.shotRemaining == 0.F) state.shotStart = {};
+    } else {
+        state.fireKickSeconds = input.weaponFired ? kFireKickDurationSeconds : consumeTimer(state.fireKickSeconds, dt);
+        if (rifle) {
+            state.shotRemaining = consumeTimer(state.shotRemaining, dt);
+            if (input.weaponFired) beginRifleShot(state);
+        }
+    }
     if (input.weaponFired) {
-        state.fireKickSeconds = kFireKickDurationSeconds;
         state.equipLower = 0.0F;
         pushEvent(state, CharacterAnimationEvent::Fire, 0.0F);
     }
@@ -596,10 +785,7 @@ CharacterAnimationFrame updateCharacterAnimation(
         desiredUpperBody == CharacterAnimationClip::Fire ? 0.025F : 0.08F,
         dt);
 
-    if ((desiredLocomotion == CharacterAnimationClip::Walk ||
-            desiredLocomotion == CharacterAnimationClip::Sprint ||
-            desiredLocomotion == CharacterAnimationClip::Crouch) &&
-        state.locomotionTransitionAlpha > 0.35F) {
+    if (stepping && desiredLocomotion != CharacterAnimationClip::Land) {
         const float weight = clamp01(input.speed01 * (desiredLocomotion == CharacterAnimationClip::Crouch ? 0.75F : 1.0F));
         if (crossedLoopMarker(previousGait01, gaitAdvance01, 0.0F)) {
             pushEvent(state, CharacterAnimationEvent::FootstepLeft, 0.0F, weight);
@@ -609,7 +795,6 @@ CharacterAnimationFrame updateCharacterAnimation(
         }
     }
 
-    const float reloadTarget = input.weapon.reloading ? 1.0F : 0.0F;
     const float adsTarget = (input.adsHeld || input.weapon.adsAlpha > 0.01F) ?
         std::max(input.weapon.adsAlpha, input.adsHeld ? 1.0F : 0.0F) : 0.0F;
     const float wallRunTarget = input.movementMode == movement::MovementMode::WallRunning ? 1.0F : 0.0F;
@@ -624,23 +809,34 @@ CharacterAnimationFrame updateCharacterAnimation(
     const float landTarget = state.landSeconds > 0.0F ? state.landStrength * recovery : 0.0F;
     const float turnTarget = std::clamp(finiteOr(input.turnDeltaDegrees) / 35.0F, -1.0F, 1.0F);
 
-    state.reloadBlend = approach(state.reloadBlend, reloadTarget, input.weapon.reloading ? 7.0F : 12.0F, dt);
+    // A cancelled exchange can leave the palm below the receiver. Keep
+    // the existing withdrawal even when a shot arrives during the return.
+    // A completed reload still hands the ready mount back immediately.
+    const bool interrupt = rifle && !input.weapon.reloading && input.weapon.reloadProgress < 1.F;
+    state.reloadBlend = advanceReloadExchange(state.reloadBlend, input.weapon, input.weaponFired && !interrupt, dt);
     if (input.weapon.reloading || input.weapon.reloadProgress >= 1.0F) {
         state.reloadActionTime = clamp01(input.weapon.reloadProgress);
     }
     if (!changedWeapon) {
         state.equipLower = approach(state.equipLower, 0.0F, adsActive ? 10.0F : 5.8F, dt);
     }
+    // Do not reach back to a wall between rounds.
+    // Only the part of the current sample after the hold can start a reach.
+    const float released = kRifleRecoverySeconds - state.shotRemaining - (.12F + .02F * state.shotStart.burst);
+    const bool firing = state.fireKickSeconds > 0.F || released < 0.F;
+    // This carry also drives the eye branch. Keep its original timing.
+    // Extended burst recovery belongs to the arm and weapon only.
     const bool sprinting = desiredLocomotion == CharacterAnimationClip::Sprint && !adsActive &&
         !input.weapon.reloading && state.fireKickSeconds == 0.0F;
     // The full-length rifle turns across the chest in a sprint. On the
     // ground give it one ready-up stroke, including a stop without ADS.
     // Other actions still take the hand back on their original schedule.
-    const bool runningRifle = input.weapon.weaponId == "ar_01" &&
+    const bool runningRifle = rifle &&
         input.movementMode == movement::MovementMode::Grounded && !input.weapon.reloading &&
         !changedWeapon && state.fireKickSeconds == 0.F;
     constexpr float rifleCarrySeconds = 0.18F;
     const float carryRate = runningRifle ? 1.F / rifleCarrySeconds : (sprinting ? 7.F : 12.F);
+    const float incomingCarry = state.sprintCarry;
     state.sprintCarry = approach(state.sprintCarry, sprinting ? 1.F : 0.F, carryRate, dt);
     if (runningRifle && input.adsHeld) {
         // A faster kit can finish early. Consume the remaining carry here
@@ -669,6 +865,14 @@ CharacterAnimationFrame updateCharacterAnimation(
         state.breachCarryHoldSeconds = 0.0F;
     }
     state.adsBlend = approach(state.adsBlend, adsTarget, 9.5F, dt);
+    // Keep an existing brace's withdrawal separate from permission to
+    // acquire another one. Recoil pulses overlap during automatic fire.
+    if (firing || input.weapon.reloading) {
+        state.wallReachProgress = 0.F;
+    } else {
+        state.wallReachProgress = changedWeapon ? 1.F :
+            approach(state.wallReachProgress, 1.F, 1.F / kRifleSupportReturnSeconds, std::min(dt, released));
+    }
     state.wallRunBlend = approach(state.wallRunBlend, wallRunTarget, 8.0F, dt);
     if (wallRunTarget > 0.0F) {
         const float side = -dotHorizontal(input.movementTech.wallRunNormal, input.facingRight);
@@ -679,7 +883,34 @@ CharacterAnimationFrame updateCharacterAnimation(
             ? desiredSide : approach(state.wallSide, desiredSide, 12.0F, dt);
     }
     state.mantleBlend = approach(state.mantleBlend, mantleTarget, 10.0F, dt);
+    const bool enteringSlide = state.slideBlend <= 0.F && slideTarget > 0.F;
     state.slideBlend = approach(state.slideBlend, slideTarget, 10.0F, dt);
+    // A rifle already turned across the chest needs more time to turn
+    // the palm from the fore-end to the ground. Keep the pelvis on its
+    // original timing and take the reach duration from the entering pose.
+    if (enteringSlide) {
+        state.slideGripProgress = 0.F;
+        state.slideReachSeconds = std::lerp(.10F, rifleCarrySeconds, ease(incomingCarry, .65F, 1.F));
+    }
+    const float reachSeconds = slideTarget > 0.F ? state.slideReachSeconds : kRifleSupportReturnSeconds;
+    state.slideReachProgress = approach(state.slideReachProgress, slideTarget, 1.F / reachSeconds, dt);
+    // Move the low hand and its carry together. Repeated recoil pulses must
+    // neither restart the return nor reach back out between rounds.
+    if (state.slideReachProgress <= .00001F) {
+        state.slideReachProgress = 0.F;
+        state.slideGripProgress = 0.F;
+    } else if (changedWeapon && !enteringSlide) {
+        state.slideGripProgress = 1.F;
+    } else if (state.slideGripProgress > 0.F || fireAlpha > 0.F || input.weapon.reloading) {
+        state.slideGripProgress = enteringSlide ? 1.F :
+            approach(state.slideGripProgress, 1.F, 1.F / kRifleSupportReturnSeconds, dt);
+    }
+    // Letting go of ADS during recoil must not send a hand that's already
+    // on the fore-end back toward the floor. Keep the prop's slower return.
+    const float slideReach = smoothstep01(state.slideReachProgress) * (1.F - smoothstep01(state.slideGripProgress)) *
+        (1.F - std::max(state.adsBlend, clamp01(input.weapon.adsAlpha)));
+    state.slideSupportAlpha = state.slideGripProgress > 0.F
+        ? std::min(state.slideSupportAlpha, slideReach) : slideReach;
     state.airborneBlend = approach(state.airborneBlend, airborneTarget, 8.0F, dt);
     state.crouchBlend = approach(state.crouchBlend, crouchTarget, 8.0F, dt);
     const float landBlendRate = landTarget > 0.0F || !groundedLike ? 16.0F : 7.0F;
@@ -687,6 +918,8 @@ CharacterAnimationFrame updateCharacterAnimation(
     state.turnLean = approach(state.turnLean, turnTarget, 8.0F, dt);
 
     motion::advanceCarry(state.carry, input, state.wallSide, dt);
+    advanceSlide(state, input, horizontal, dt);
+    advanceStep(state, input, horizontal, dt, fireAlpha);
     state.previousMode = input.movementMode;
     state.previousVerticalVelocity = finiteOr(input.velocity.y);
     state.previousMantleProgress01 = clamp01(input.mantleProgress01);
@@ -699,6 +932,66 @@ CharacterAnimationFrame updateCharacterAnimation(
     // incoming motion across a push-off, landing or interrupted recovery.
     state.airborneCarry = std::lerp(state.airborneCarry, airborneCarryTarget(frame), traversalResponse(dt));
     frame.airborneCarry = state.airborneCarry;
+    return frame;
+}
+
+CharacterAnimationFrame updateCharacterAnimation(
+    CharacterAnimationState& state, const CharacterAnimationInput& input,
+    const movement::PlayerMovementState& motion, const movement::MovementTuning& tuning) {
+    using novacore::math::Vec3;
+    const bool active = motion.mode == movement::MovementMode::Mantling && motion.mantleTimeRemaining > 0.F;
+    if (!active && state.ledge.weight == 0.F && state.ledge.clearance == 0.F) {
+        return updateCharacterAnimation(state, input);
+    }
+    auto sample = input;
+    const float phase = active ? clamp01(motion.mantleProgressSeconds /
+        std::max(.001F, tuning.mantleDurationSeconds)) : 0.F;
+    sample.mantleProgress01 = phase;
+    auto frame = updateCharacterAnimation(state, sample);
+    auto& pose = state.ledge;
+    const auto lip = motion.tech.mantleTargetPosition;
+    const auto normal = motion.tech.mantleNormal;
+    const float dt = std::clamp(finiteOr(input.fixedDeltaSeconds), 0.F, .1F);
+    if (active && horizontalSpeed(normal) > .5F && std::isfinite(lip.y) &&
+        (lip - motion.position).lengthSquared() < 36.F) {
+        const auto forward = normalizedHorizontal(input.facingForward, {0, 0, 1});
+        const auto local = [forward](Vec3 v) {
+            return Vec3{v.x * forward.z - v.z * forward.x, v.y, dotHorizontal(v, forward)};
+        };
+        pose.edge = local(lip - motion.position);
+        pose.forward = local(normalizedHorizontal(normal, {0, 0, -1})) * -1.F;
+        pose.vault = lip.y > motion.mantleTargetPosition.y + .01F;
+        pose.phase = phase;
+        pose.roll = finiteOr(input.cameraRollDegrees);
+        // The serialized progress is scaled to the base clip duration.
+        // Recover elapsed motor time even when entering view mid-route.
+        const float age = phase * motion.mantleTimeRemaining / std::max(.0001F, 1.F - phase);
+        const float distance = dotHorizontal(pose.edge, pose.forward);
+        const float face = ease(pose.forward.z, .35F, .8F);
+        // A distant observer can first see the vault already in its rise.
+        // Finish the reach before the apex even on that shorter approach.
+        const float remainingRise = (lip.y - motion.mantleStartPosition.y) / std::max(1.F, tuning.jumpVelocity);
+        const float reachTime = pose.vault ? std::clamp(1.25F * remainingRise, .10F, .13F) : .125F;
+        const float reach = ease(age, 0.F, reachTime);
+        const float push = pose.vault ? ease(.08F - distance, 0.F, 1.12F) : ease(phase, .54F, .93F);
+        pose.brace = reach * (1.F - push) * face;
+        pose.weight = (pose.vault ? reach : ease(age, 0.F, .105F)) *
+            (1.F - ease(phase, pose.vault ? .63F : .68F, 1.F)) * face;
+        pose.clearance = pose.vault ? 0.F : ease(age + dt, 0.F, .028F) *
+            (1.F - ease(age, .055F, .15F));
+        state.ledgeRelease = 0.F;
+        frame.ledge = pose;
+    } else if (pose.weight > 0.F || pose.clearance > 0.F) {
+        // A cancelled sweep removes the collider immediately. Keep only
+        // the outgoing pose in actor space, never a world-space attachment.
+        state.ledgeRelease += dt;
+        const float release = 1.F - ease(state.ledgeRelease, 0.F, .17F);
+        if (release <= 0.F) pose = {};
+        frame.ledge = pose;
+        frame.ledge.weight *= release;
+        frame.ledge.brace *= release;
+        frame.ledge.clearance *= release;
+    }
     return frame;
 }
 
@@ -715,6 +1008,10 @@ CharacterAnimationFrame evaluateCharacterAnimation(
     frame.locomotionAlpha = locomotionAlphaFor(frame.locomotionClip, input);
     frame.upperBodyAlpha = upperBodyAlphaFor(frame.upperBodyClip, input, fireAlpha);
     frame.gaitPhase = state.locomotionPhase;
+    frame.bobPhase = state.bobPhase;
+    frame.step = state.step;
+    frame.rifleShot = sampleRifleShot(state);
+    if (input.weapon.weaponId == "ar_01") frame.step.impulse = frame.rifleShot.shoulder;
     frame.stride01 = clamp01(input.speed01);
     frame.idleBreath01 = (std::sin(state.idleBreathPhase) * 0.5F) + 0.5F;
     frame.adsAlpha = std::max(state.adsBlend, clamp01(input.weapon.adsAlpha));
@@ -725,8 +1022,12 @@ CharacterAnimationFrame evaluateCharacterAnimation(
     frame.breachCarryAlpha = state.breachCarryAlpha;
     frame.fireAlpha = fireAlpha;
     frame.slideAlpha = smoothstep01(state.slideBlend);
+    frame.slideLoad = state.slideLoad;
+    frame.slideGripAlpha = smoothstep01(state.slideGripProgress);
+    frame.slideSupportAlpha = state.slideSupportAlpha;
     frame.airborneAlpha = state.airborneBlend;
     frame.wallRunAlpha = smoothstep01(state.wallRunBlend);
+    frame.wallReachAlpha = smoothstep01(state.wallReachProgress);
     frame.mantleAlpha = std::max(state.mantleBlend, clamp01(input.mantleProgress01));
     frame.crouchAlpha = state.crouchBlend;
     frame.landAlpha = state.landBlend;
@@ -739,11 +1040,8 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         input.movementTech.energyPlatformSeconds,
         movement::kEnergyPlatformCueSeconds);
     frame.variationPhase = state.variationPhase;
-    const float throwTime = 1.0F - clamp01(state.throwSeconds / kThrowSeconds);
-    // The projected step crosses the boots after about four fixed ticks.
-    // Finish the downstroke then, leaving the rest of the gesture to recover.
-    constexpr float strike = 4.F / (60.F * kThrowSeconds);
-    frame.platformThrowPhase = .48F * ease(throwTime, 0.F, strike) + .52F * ease(throwTime, strike, 1.F);
+    const float throwTime = 1.0F - clamp01(state.throwSeconds / kPlatformCastSeconds);
+    frame.platformThrowPhase = platformCastPhase(throwTime);
     frame.platformThrowAlpha = ease(throwTime, 0.0F, .125F) *
         (1.0F - ease(throwTime, 0.34F, 1.0F)) * frame.airborneAlpha *
         (1.0F - std::max(frame.wallRunAlpha, frame.mantleAlpha));
@@ -757,6 +1055,7 @@ CharacterAnimationFrame evaluateCharacterAnimation(
     frame.upperBodyTransitionAlpha = state.upperBodyTransitionAlpha;
     frame.turnLean = state.turnLean;
     frame.simulationTick = state.simulationTick;
+    frame.poseGeneration = state.poseGeneration;
     frame.eventCount = std::min(state.eventCount, frame.events.size());
     std::copy_n(state.events.begin(), frame.eventCount, frame.events.begin());
 
@@ -807,12 +1106,13 @@ CharacterAnimationFrame evaluateCharacterAnimation(
         frame.reloadAlpha,
         clamp01(input.weapon.reloadProgress));
 
-    const float gaitSin = std::sin(frame.gaitPhase);
-    const float gaitCos = std::cos(frame.gaitPhase);
+    const float gaitSin = std::sin(frame.swayPhase());
+    const float gaitCos = std::cos(frame.swayPhase());
     const float groundedStride = isGroundedLike(input.movementMode) ? frame.stride01 : frame.stride01 * 0.35F;
     const float freeWeapon = 1.0F - (frame.adsAlpha * 0.78F);
     const float sprintAlpha = smoothstep01(frame.sprintCarryAlpha);
-    const float reloadArc = normalizedReloadArc(input.weapon, frame.reloadAlpha);
+    const float reloadArc = normalizedReloadArc(input.weapon, frame.reloadActionTime, frame.reloadAlpha,
+                                                frame.simulationTick != 0);
     const float mantleEase = smoothstep01(input.mantleProgress01);
     const float wallRunLean = state.wallSide * frame.wallRunAlpha;
     const float crouch = frame.crouchAlpha;

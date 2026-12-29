@@ -1,12 +1,15 @@
 #include "nemisis/GameApp.hpp"
+#include "nemisis/world/CheckedPlaytest.hpp"
 #include "nemisis/player/RenderLook.hpp"
 #include "nemisis/ui/LobbyParty.hpp"
 #include "nemisis/net/LoreProfile.hpp"
 #include "nemisis/net/MatchRules.hpp"
+#include "net/MatchLobby.hpp"
 #include "nemisis/movement/FacilityMotor.hpp"
 #include "nemisis/dev/OuterFacility.hpp"
 #include "dev/TraversalCheck.hpp"
 #include "nemisis/dev/LoreCameraSurvey.hpp"
+#include "nemisis/dev/AureliaRoute.hpp"
 #include "nemisis/render/ShowcaseAtmosphere.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
 
@@ -191,6 +194,19 @@ GameApp::~GameApp() {
     stopAssetImport();
 }
 
+void GameApp::adoptCheckedPlaytest(world::CheckedPlaytest&& prepared) {
+    preparedWorld_ = {};
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+    grassMotion_.reset();
+#endif
+    greyboxWorld_=std::move(prepared.world);
+    assetCatalog_=std::move(prepared.catalog);
+    devAssetBindings_=std::move(prepared.bindings);
+    devAssetSummary_=std::move(prepared.summary);
+    loadAssetCatalog(true);
+    assetCatalogInitialized_=true;
+}
+
 void GameApp::stopAssetImport() {
     if (assetImportThread_.joinable()) {
         assetImportThread_.request_stop();
@@ -218,7 +234,8 @@ void GameApp::onStartup() {
         menu_.showLoadingScreen(ui::GameScreen::DevRange);
     } else if (options_.startInFacility) {
         if (!options_.prototypeLayout.empty()) {
-            auto layout = dev::loadPrototypeWorld(*options_.prototype, options_.prototypeLayout);
+            auto layout = assetCatalogInitialized_ ? std::move(greyboxWorld_) :
+                dev::loadPrototypeWorld(*options_.prototype, options_.prototypeLayout);
             menu_.setMatchWorld(layout);
         } else menu_.selectPrototype(options_.localMatchPort ? nullptr : options_.prototype);
         menu_.showOuterFacility();
@@ -257,7 +274,16 @@ void GameApp::onStartup() {
         }
         if (!options_.fullGame) { activeLoadout_ = weapons::defaultPrototypeLoadout(std::string(kDefaultWeaponId)); }
     }
-    if (options_.profileMatch && options_.matchVideo) options_.matchVideo->apply(settings_.video);
+    if (options_.matchVideo) options_.matchVideo->apply(settings_.video);
+    if (options_.qualityPreview) {
+        auto& video = settings_.video;
+        settings::applyGraphicsPreset(video, settings::GraphicsPreset::Ultra);
+        video.hdrScalePercent = 100;
+        video.shadowMethod = settings::ShadowMethod::SunAndContact;
+        video.atmosphericEffectsEnabled = video.trainingFogEnabled = true;
+        video.localMistEnabled = true;
+        novacore::core::logInfo("game", "Quality preview: 1080p, native HDR, temporal AA, local mist, temporary settings");
+    }
     novacore::platform::WindowDesc windowDesc{};
     windowDesc.title = menu_.title();
     windowDesc.width = options_.uiShowcase ? options_.uiPreviewWidth : options_.profileWidth;
@@ -291,14 +317,19 @@ void GameApp::onStartup() {
     if (!options_.authoredMap.empty()) {
         if (window_.isHeadless() || renderer_.backendName() != "vulkan-world")
             throw std::runtime_error("Authored playtest requires actual Vulkan; use --check-map for CPU validation");
-        novacore::render::RenderFrameInfo loading;
-        loading.debugTexts.push_back({24,24,2,{1,1,1,1},"Loading map..."});
-        renderer_.beginFrame(loading);
-        renderer_.endFrame();
-        loadAssetCatalog();
-        assetCatalogInitialized_ = true;
-        if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
-            throw std::runtime_error("Authored map: " + *error);
+        // The camera track and Vulkan capture use the first present as frame zero.
+        if (!options_.aureliaRoute) {
+            novacore::render::RenderFrameInfo loading;
+            loading.debugTexts.push_back({24,24,2,{1,1,1,1},"Loading map..."});
+            renderer_.beginFrame(loading);
+            renderer_.endFrame();
+        }
+        if (!assetCatalogInitialized_) {
+            loadAssetCatalog();
+            assetCatalogInitialized_ = true;
+            if (auto error = world::loadAuthoredWorld(options_.authoredMap, assetCatalog_, greyboxWorld_))
+                throw std::runtime_error("Authored map: " + *error);
+        }
         // A renamed study file can also reach this path from a general Studio profile.
         if (greyboxWorld_.id == "aurelia-relief-study" && !options_.authoredVulkanSmoke)
             throw std::runtime_error("Aurelia Relief is a Studio study without terrain collision. "
@@ -306,6 +337,8 @@ void GameApp::onStartup() {
         novacore::core::logInfo("game", "Authored world loaded: " + greyboxWorld_.id +
             " spawn=" + greyboxWorld_.playerSpawnId + " boxes=" + std::to_string(greyboxWorld_.primitives.size()));
     }
+    if (options_.aureliaRoute && (!greyboxWorld_.authored || greyboxWorld_.id != "aurelia-study"))
+        throw std::runtime_error("Aurelia route requires the Aurelia study or its reference variant");
     if (!options_.fullGame || menu_.gameplayActive()) {
         loadPlayableResources(menu_.screen());
         if (physicsProps_) { physicsProps_->reset(greyboxWorld_); }
@@ -366,7 +399,10 @@ void GameApp::onShutdown() {
     renderWorkCapture_.write(std::cout);
     if (options_.profileMatch) writeMatchProfile();
     if (options_.matchCombatCheck) {
-        matchCombat_.ended = matchCombat_.ended && matchCombat_.map == "helion" &&
+        const bool routeComplete = options_.aureliaDuelCheck
+            ? matchCombat_.map == "aurelia" && aureliaDuel_.finished() && matchCombat_.confirmedHits == 1
+            : matchCombat_.map == "helion";
+        matchCombat_.ended = matchCombat_.ended && routeComplete &&
             matchCombat_.fpFlashFrames && matchCombat_.fpWeaponFrames && matchCombat_.remoteFireFrames &&
             matchCombat_.remoteBodyWeaponFrames && matchCombat_.confirmedHits && matchCombat_.inputAck;
         std::cout << "MATCH_COMBAT_VIEW map=" << matchCombat_.map << " slot=" << matchCombat_.slot
@@ -500,7 +536,7 @@ void GameApp::onShutdown() {
 
 void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     auto context = frame;
-    confirmedCameraTravel_ = {};
+    cameraTravel_.beginTick();
     supportWall_.reset();
     // The local overlay owns input. A remote match still needs its simulation tick and acknowledgements.
     if (matchRequested() && (menu_.gameplayActive() || menu_.trainingPaused())) {
@@ -513,7 +549,9 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             (options_.matchCombatCheck || options_.profileMatch)) {
             const auto& match = facilityMatch_->authoritative();
             const auto slot = facilityMatch_->slot();
-            if (options_.matchCombatCheck || options_.profileMatchCombat || match.rules.teamSize == 6) {
+            if (options_.aureliaDuelCheck) {
+                command = aureliaDuel_.next(match, slot, facilityMatch_->predicted());
+            } else if (options_.matchCombatCheck || options_.profileMatchCombat || match.rules.teamSize == 6) {
                 const auto target = slot ^ 1U;
                 const auto position = remotePlayback_.observedTick() ? remotePlayback_.sample(target).position
                     : match.players[target].movement.position;
@@ -522,12 +560,17 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             } else {
                 command = net::loreProfileInput(match, slot);
             }
-        } else if (!menu_.trainingPaused() && !uiConfirmReleasePending_ && !devConsole_.isOpen()) {
+        } else if (!options_.aureliaDuelCheck && !menu_.trainingPaused() && !uiConfirmReleasePending_ && !devConsole_.isOpen()) {
             command = gameplayInputBuffer_.consumeTick(actions_, context.tickIndex);
         }
         try {
             command.tick = context.tickIndex;
             tickFacilityMatch(command);
+            if (options_.aureliaDuelCheck && facilityMatch_ && facilityMatch_->negotiatedWorld()) {
+                const auto& rules = facilityMatch_->authoritative().rules;
+                if (rules.map != net::MatchMap::Aurelia || rules.mode != net::MatchMode::Duel || rules.teamSize != 1)
+                    throw std::runtime_error("--aurelia-match-run requires an Aurelia duel");
+            }
             // Reject an incompatible profile before the render path can
             // acknowledge the world. The client destructor releases its seat.
             if (options_.profileMatch && facilityMatch_ && facilityMatch_->negotiatedWorld()) {
@@ -537,11 +580,17 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
         } catch (const std::runtime_error& error) {
             if (options_.profileMatch || options_.matchCombatCheck || options_.runPrivateMatchSmoke) throw;
             novacore::core::logWarning("match", error.what());
-            auto failure = ui::MatchError::DuelServer;
-            if (privateMap_) {
-                failure = dynamic_cast<const net::InvalidMatchSpawn*>(&error)
-                    ? ui::MatchError::PrivateSpawn : ui::MatchError::PrivateSession;
+            // The socket or initial resource load can fail before the first
+            // client tick. Preserve the address and the browser on that path too.
+            if (!privateMap_) {
+                if (const auto remote = novacore::net::DatagramEndpoint::parse(options_.matchHost, options_.localMatchPort))
+                    net::reportMatchJoin(*remote, "setup-error");
+                menu_.showServerFailure(options_.matchHost, options_.localMatchPort, "setup-error");
+                leaveFacilityMatch();
+                return;
             }
+            const auto failure = dynamic_cast<const net::InvalidMatchSpawn*>(&error)
+                ? ui::MatchError::PrivateSpawn : ui::MatchError::PrivateSession;
             leaveFacilityMatch();
             menu_.showMatchError(failure);
         }
@@ -624,13 +673,12 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     dev::GreyboxCollisionResult collisionSample{};
     if (movementState != nullptr) {
         const auto previousFeet = movementState->position;
-        const auto previousCrouchFraction = movementState->crouchFraction;
         const auto& collisionWorld = physicsProps_ ? physicsProps_->collisionWorld() : staticCollision_;
         const auto forward = view ? player::viewVectors(*view).forward : novacore::math::Vec3{0, 0, 1};
         collisionSample = movement::stepFacilityMotor(*movementState, localMotor, greyboxWorld_,
             collisionWorld, movementCommand, forward, static_cast<float>(context.fixedDeltaSeconds));
-        confirmedCameraTravel_ = player::confirmedCameraTravel(
-            collisionSample, previousFeet, *movementState, previousCrouchFraction);
+        if (!cameraRig_.initialized) cameraTravel_ = {};
+        cameraTravel_.confirm(collisionSample, previousFeet, *movementState);
         supportWall_ = player::confirmedSupportWall(greyboxWorld_, collisionSample, *movementState);
         if (auto* transform = world_.getComponent<novacore::ecs::TransformComponent>(localPlayerEntity_);
             transform != nullptr) {
@@ -825,7 +873,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
     }
 
     if (movementState != nullptr && view != nullptr) {
-        const auto cameraFrame = player::updateCameraRig(
+        const auto cameraFrame = cameraTravel_.updateRig(
             cameraRig_,
             player::CameraRigInput{
                 movementState->position,
@@ -841,7 +889,7 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
                 settings_.gameplay.screenShakeScale,
                 movementState->wallRunNormal,
                 movementState->landedThisTick ? movementState->lastLandingSpeed : 0.0F,
-            });
+            }, settings_.video.reducedMotion);
         if (auto* cameraTransform = world_.getComponent<novacore::ecs::TransformComponent>(cameraEntity_);
             cameraTransform != nullptr) {
             cameraTransform->position = cameraFrame.position;
@@ -880,7 +928,8 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             .weaponFired = fireResult.fired,
             .landingSpeed = movementState->landedThisTick ? movementState->lastLandingSpeed : 0.0F,
         };
-        latestCharacterAnimationFrame_ = player::updateCharacterAnimation(characterAnimation_, animationInput);
+        latestCharacterAnimationFrame_ = player::updateCharacterAnimation(
+            characterAnimation_, animationInput, *movementState, movement_.tuning());
         hasCharacterAnimationFrame_ = true;
 
         pendingAnimationSeconds_ += static_cast<float>(context.fixedDeltaSeconds);
@@ -1113,6 +1162,8 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
     presentationDesc.useHandConstraints = usesFirstPersonHandConstraints();
     presentationDesc.projectFPSPreview = projectRig;
     presentationDesc.projectRifleReady = usesProjectRifleReady();
+    if (presentationDesc.projectRifleReady && presentationDesc.player.hasMovementState)
+        presentationDesc.rifleObstacles.world = physicsProps_ ? &physicsProps_->collisionWorld() : &staticCollision_;
     presentationDesc.a1MatchPrimary = options_.usesA1FieldKit() &&
         presentedWeaponId() == kDefaultWeaponId;
     const bool a1Rifle = !projectRig && armsSampled && presentationDesc.useHandConstraints &&
@@ -1125,6 +1176,13 @@ void GameApp::updateVisiblePlayerPose(float animationDelta) {
         offset = offset + novacore::math::Vec3{-grip.x, grip.y, grip.z};
     }
     firstPersonPresentation_ = dev::evaluateFirstPersonPresentation(presentationDesc);
+    if (projectRig && presentationDesc.player.hasMovementState) {
+        const auto& playerState = presentationDesc.player;
+        animator.fitGroundedFeet(armsAnimationFrame, playerState.movementMode,
+            physicsProps_ ? physicsProps_->collisionWorld() : staticCollision_, playerState.position,
+            player::firstPersonAttachmentMatrix(firstPersonPresentation_->rig.arms));
+        animator.fitRifleShoulders(firstPersonPresentation_->rifleClearance);
+    }
     poseTimer.finish();
 
     const auto bodyMesh = devMeshResources_.find(std::string(dev::kLocalPlayerBodyResourceId));
@@ -1310,6 +1368,7 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     if (menu_.consumeLocalDuelRequest()) {
         options_.matchHost = menu_.matchHost();
         options_.localMatchPort = menu_.localServerPort();
+        options_.joinRound = menu_.serverRound();
     } else if (menu_.consumePrivateMatchRequest()) {
         privateMap_ = net::parseMatchMap(menu_.prototypePreview()->prototype->slug);
     } else if (matchRequested() && menu_.screen() == ui::GameScreen::MainMenu) {
@@ -1410,11 +1469,15 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     auto sceneTimer = measureMatchPhase(matchProfile_.cpu.sceneMs);
     const auto meshStats = renderer_.meshResourceStats();
     novacore::render::RenderFrameInfo frameInfo{};
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+    frameInfo.localIrradianceEnabled = settings_.video.localIrradianceEnabled;
+#endif
     frameInfo.worldMeshFrustumCulling = !options_.profileNoFrustum;
     frameInfo.worldBoxFrustumCulling = !options_.profileNoFrustum;
     frameInfo.worldMeshRangeCulling = !options_.profileNoRanges;
-    frameInfo.gpuTimingEnabled = fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
-    frameInfo.cpuTimingEnabled = options_.profileMatch;
+    const bool captureRoute = options_.aureliaRoute || options_.aureliaDuelCheck;
+    frameInfo.gpuTimingEnabled = captureRoute || fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
+    frameInfo.cpuTimingEnabled = captureRoute || options_.profileMatch;
     frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck ||
         options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke;
     frameInfo.bloomStrength = renderTuning_.bloomStrength;
@@ -1439,6 +1502,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     if (options_.runInteractionProbe && lobbyVisible) interactionProbe_.stageReady = true;
     const bool connecting = options_.localMatchPort && !privateMap_ && !displayedMatchWorld_;
     const bool showWorld = !lobbyVisible && !connecting && (menu_.gameplayActive() || menu_.trainingPaused());
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+    novacore::math::Vec3 grassTravel{};
+#endif
     // A deliberate local preset can preview effects with training FX off.
     // Keep the persisted settings and the match presentation untouched.
     const bool weatherPreview = showWorld && !matchRequested() &&
@@ -1460,6 +1526,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             frameInfo.skyEnvironmentReflectionsEnabled = frameInfo.materialTexturesEnabled && renderTuning_.facilitySkyReflections;
         }
         auto renderPlayer = currentPlayerRenderState();
+        // The socket and the stance ceiling are both final here. Shift the
+        // lens and first-person meshes together, leaving the gameplay eye alone.
+        const bool playCamera = renderPlayer.hasCameraRig && renderPlayer.hasMovementState &&
+            menu_.gameplayActive() && !options_.cameraSurvey();
+        const auto cameraTravelOffset = playCamera
+            ? cameraTravel_.renderOffset(physicsProps_ ? physicsProps_->collisionWorld() : staticCollision_,
+                renderPlayer.position, renderPlayer.cameraPosition, context.alpha)
+            : novacore::math::Vec3{};
         // Polling occurs after the fixed steps. Reflect displacement already
         // sampled this frame without changing aim, snapshots, IK or tick rate.
         const auto* renderPose = firstPersonPresentation_ ? &*firstPersonPresentation_ : nullptr;
@@ -1477,6 +1551,10 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 }
             }
         }
+        const auto authoredLook = renderPlayer.view;
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+        grassTravel = cameraTravelOffset;
+#endif
         if (nysaWalkthrough || (greyboxWorld_.authored && !matchRequested() && render::isLandscapeStudy(greyboxWorld_.id))) {
             // Preserve the actual walk camera without attaching a preview rig to the lens.
             if (renderPlayer.hasCameraRig) {
@@ -1487,7 +1565,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             renderPlayer.hasMovementState = false;
         }
         if (options_.cameraSurvey()) {
-            const auto camera = options_.a1ShowcaseSurvey ? dev::a1ShowcaseCamera(context.tickIndex) : dev::loreSurveyCamera(
+            const auto camera = options_.aureliaRoute ? dev::aureliaCamera(context.frameIndex) :
+                options_.a1ShowcaseSurvey ? dev::a1ShowcaseCamera(context.tickIndex) : dev::loreSurveyCamera(
                 options_.prototype->slug, context.tickIndex, options_.prototypeColonySurvey).value();
             // The source eye feeds map LOD, camera extraction and lighting.
             // A survey has no local character or camera-mounted weapon.
@@ -1495,14 +1574,10 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             renderPlayer.position = camera.eye - novacore::math::Vec3{0, 1.65F, 0};
             renderPlayer.view.yawDegrees = camera.yawDegrees;
             renderPlayer.view.pitchDegrees = camera.pitchDegrees;
-            std::cout << "survey_camera," << context.frameIndex << ',' << context.tickIndex << ',' << camera.station
+            if (!options_.aureliaRoute) std::cout << "survey_camera," << context.frameIndex << ',' << context.tickIndex << ',' << camera.station
                       << ',' << camera.eye.x << ',' << camera.eye.y << ',' << camera.eye.z << ','
                       << camera.yawDegrees << ',' << camera.pitchDegrees << '\n';
         }
-        const auto cameraTravelOffset = (usesProjectRig() || facilityMatch_ || options_.a1MatchPresentation) &&
-            firstPersonPresentation_ && !options_.cameraSurvey()
-            ? player::cameraTravelRenderOffset(confirmedCameraTravel_, context.alpha)
-            : novacore::math::Vec3{};
         latestDevRangeRenderStats_ = devRangeRenderer_.append(
             frameInfo,
             dev::DevRangeRenderSceneDesc{
@@ -1526,9 +1601,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
                 cameraTravelOffset,
                 false,
+                &authoredDrawScratch_,
                 weather.rainFilm,
                 weather.snowCover,
+                {},
+                &preparedWorld_,
             });
+        // Final projection only. Keep the sampled weapon, IK and late look intact.
+        if (playCamera) cameraTravel_.applyLens(frameInfo.camera3D, authoredLook, context.alpha);
 #if defined(NOVACORE_RENDER_HAS_LOCAL_LIGHTS)
         if (menu_.screen() == ui::GameScreen::OuterFacility && greyboxWorld_.prototype == nullptr) {
             frameInfo.lighting.heightFog = renderTuning_.facilityHeightFog;
@@ -1542,12 +1622,17 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             render::applyNysaWalkthrough(frameInfo, greyboxWorld_.studioObjects.objects,
                 static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
                 greyboxWorld_.night, settings_.video.atmosphericEffectsEnabled || weatherPreview);
-        } else if (greyboxWorld_.authored && !matchRequested()) {
+        } else if (greyboxWorld_.authored && (!matchRequested() || greyboxWorld_.id == "aurelia-study")) {
+            // The negotiated Aurelia map uses the same lake, sun and fog inputs as Play Map.
             render::applyShowcaseAtmosphere(frameInfo, greyboxWorld_.id, greyboxWorld_.authoredMeshes.instances,
-                static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
+                options_.aureliaRoute ? static_cast<float>(context.frameIndex) / 60.F : static_cast<float>((static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds),
                 settings_.video.atmosphericEffectsEnabled || weatherPreview);
         }
         devConsole_.applySky(frameInfo);
+        if (!matchRequested() && greyboxWorld_.authored) {
+            render::applyAureliaTwilight(frameInfo, greyboxWorld_.id,
+                greyboxWorld_.authoredMeshes.instances, devConsole_.previewDaylight());
+        }
         devConsole_.appendPrecipitation(frameInfo);
         projectFPSBodySubmitted_ |= latestDevRangeRenderStats_.projectFPSBodyActive;
         projectFPSArmsSubmitted_ |= latestDevRangeRenderStats_.projectFPSArmsActive;
@@ -1571,6 +1656,40 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         auto hudTimer = measureMatchPhase(matchProfile_.cpu.hudMs);
         ui::fitInterfaceCanvas(frameInfo, backendStats, rectStart, lineStart, textStart, settings_.video.hudScale);
     }
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+    // Both the walk camera (which hides its rig) and multiplayer use real
+    // motor feet. Remote playback has now advanced to the roots just drawn.
+    if (showWorld && greyboxWorld_.id == "aurelia-study") {
+        const auto seconds = options_.aureliaRoute ? static_cast<double>(context.frameIndex) / 60.0 :
+            (static_cast<double>(context.tickIndex) + context.alpha) * context.fixedDeltaSeconds;
+        grassMotion_.begin(seconds, frameInfo.camera3D.position, render::grassMotionMode());
+        const auto* match = facilityMatch_ ? &facilityMatch_->authoritative() : nullptr;
+        if (menu_.gameplayActive() && !options_.cameraSurvey() &&
+            // A reconnect freezes the last Playing snapshot. Leave the
+            // tracks unseen so finish() drops them before the root snaps.
+            (!match || (match->phase == net::MatchPhase::Playing &&
+                        (facilityMatch_->isPrivateMatch() || facilityMatch_->connectionStatus() == "playing")))) {
+            const auto local = match ? facilityMatch_->slot() : 0U;
+            const auto* motor = world_.getComponent<movement::PlayerMovementState>(localPlayerEntity_);
+            if (motor && (!match || !match->players[local].health.eliminated))
+                grassMotion_.observe(0, motor->position + grassTravel, motor->mode,
+                                     match ? match->players[local].spawnTick : 0U);
+            if (match && remotePlayback_.observedTick()) {
+                for (unsigned i = 0; i < 2 * match->rules.teamSize; ++i) {
+                    if (i == local || match->players[i].health.eliminated) continue;
+                    const auto shown = remotePlayback_.sample(i);
+                    const auto& player = match->players[i];
+                    if (!shown.eliminated && shown.spawn == player.spawnTick)
+                        grassMotion_.observe(i + 1U, shown.position, player.movement.mode,
+                                             shown.spawn, player.movement.position);
+                }
+            }
+        }
+        frameInfo.grassMotion = grassMotion_.finish();
+    } else {
+        grassMotion_.reset();
+    }
+#endif
     const bool matchHud = facilityMatch_ && menu_.gameplayActive();
     if ((!matchHud || menu_.debugOverlayEnabled())
 #if NEMISIS_HAS_RMLUI
@@ -1609,7 +1728,8 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     auto frameVideo = settings_.video;
     frameVideo.atmosphericEffectsEnabled |= weatherPreview;
     if (showWorld && !matchRequested() && devConsole_.previewEffects()) frameVideo.trainingFogEnabled = true;
-    render::applyVideoSettings(frameInfo, frameVideo, showWorld || lobbyVisible, !matchRequested(), backendStats.linearHdrActive);
+    render::applyVideoSettings(frameInfo, frameVideo, showWorld || lobbyVisible, !matchRequested(),
+                               backendStats.linearHdrActive, showWorld && menu_.gameplayActive());
     if (greyboxWorld_.authored && !greyboxWorld_.authoredMeshes.instances.empty())
         frameInfo.materialTexturesEnabled = true;
     if (menu_.debugOverlayEnabled() && menu_.gameplayActive()) {
@@ -1618,6 +1738,13 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     }
     devConsole_.apply(frameInfo, practiceTargets ? &targetRange_ : nullptr, privateFrame,
                       privateFrame ? facilityMatch_->slot() : 0);
+#if defined(NOVACORE_RENDER_HAS_ADAPTIVE_HDR)
+    // The lobby also has a camera. Only meter live gameplay, after all
+    // lighting and bloom overrides, before the renderer composites the HUD.
+    const auto playableWorld = showWorld && menu_.gameplayActive()
+        ? std::string_view(greyboxWorld_.id) : std::string_view{};
+    worldHdr_.apply(frameInfo, frameVideo, backendStats.linearHdrActive, playableWorld);
+#endif
     if (options_.runPrivateMatchSmoke && privateFrame && consoleSmokeStep_ == 8) {
         const unsigned live = static_cast<unsigned>(std::count_if(privateFrame->players.begin() + 1,
             privateFrame->players.begin() + privateFrame->rules.teamSize*2, [](const auto& p) { return !p.health.eliminated; }));
@@ -1781,6 +1908,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     }
     renderTimer.finish();
     const auto renderedAt = options_.profileMatch ? Clock::now() : Clock::time_point{};
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    if (captureRoute) renderWorkCapture_.appendRoute(renderer_.backendFrameStats(), frameInfo.camera3D);
+#endif
     if (options_.cameraSurvey() || options_.a1ArmsCheck()) {
         const auto actual = renderer_.backendFrameStats();
         if (actual.submittedFrames != context.frameIndex + 1 || actual.skippedFrames != 0 || actual.swapchainRecreateCount != 0 ||
@@ -1860,6 +1990,17 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             renderer_.backendFrameStats().submittedFrames > backendStats.submittedFrames) {
             ++matchCombat_.submittedFrames;
             matchCombat_.lastPlayingSubmission = renderer_.backendFrameStats().submittedFrames;
+            if (options_.aureliaDuelCheck) {
+                const auto& actor = match.players[matchCombat_.slot];
+                const auto feet = actor.movement.position;
+                renderWorkCapture_.matchTrace() << "AURELIA_VIEW submitted=" << matchCombat_.lastPlayingSubmission
+                          << " tick=" << match.tick << " slot=" << matchCombat_.slot
+                          << " x=" << feet.x << " y=" << feet.y << " z=" << feet.z
+                          << " yaw=" << actor.view.yawDegrees << " pitch=" << actor.view.pitchDegrees
+                          << " ads=" << actor.weapon.adsAlpha << " shots=" << actor.weapon.shotIndex
+                          << " hits=" << actor.hits << " cue=" << (match.tick < confirmedHitUntil_)
+                          << " remote_shots=" << match.players[matchCombat_.slot ^ 1U].weapon.shotIndex << '\n';
+            }
             if (options_.matchRespawnCheck && match.tick != matchCombat_.lastLifeSampleTick &&
                 match.rules.mode == net::MatchMode::Duel && match.rules.teamSize == 1) {
                 matchCombat_.lastLifeSampleTick = match.tick;
@@ -1884,6 +2025,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         }
         if (match.phase == net::MatchPhase::Finished) {
             if (!matchCombat_.ended) net::printMatchResult(match);
+            if (options_.aureliaDuelCheck && !matchCombat_.ended) {
+                const auto& actor = match.players[matchCombat_.slot];
+                const auto feet = actor.movement.position;
+                std::cout << "AURELIA_DUEL slot=" << matchCombat_.slot << " tick=" << match.tick
+                          << " layout=" << match.layoutFingerprint << " shots=" << actor.weapon.shotIndex
+                          << " hits=" << actor.hits << " health=" << actor.health.health
+                          << " x=" << feet.x << " z=" << feet.z << " done=" << aureliaDuel_.finished() << '\n';
+            }
             matchCombat_.ended = !match.interrupted;
             uiQuitRequested_ = true;
         }
@@ -2020,6 +2169,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         }
         lastProfileFrameEnd_ = end;
     }
+
+    // The renderer, smoke checks and profiling have finished reading this frame.
+    // Recycle its owned storage only for authored scenes without a prototype.
+    if (showWorld && greyboxWorld_.authored && !greyboxWorld_.prototype) {
+        authoredDrawScratch_.swap(frameInfo.worldMeshes);
+    } else if (authoredDrawScratch_.capacity()) {
+        decltype(authoredDrawScratch_){}.swap(authoredDrawScratch_);
+    }
 }
 
 void GameApp::writeMatchProfile() {
@@ -2097,6 +2254,9 @@ void GameApp::writeMatchProfile() {
               << " frames=" << matchProfile_.samples.size()
               << " gpu_samples=" << gpuCount << " visible_moving_pose_frames=" << visibleMovingPoses << " submitted=" << stats.submittedFrames
               << " skipped=" << stats.skippedFrames << " recreates=" << stats.swapchainRecreateCount
+#if defined(NOVACORE_RENDER_HAS_NATIVE_RECONSTRUCTION)
+              << " native_history=" << stats.nativeReconstructionActive
+#endif
               << " extent_mismatches=" << stats.swapchainExtentMismatchCount << " drawable_width=" << stats.swapchainWidth
               << " drawable_height=" << stats.swapchainHeight << " present_mode_source=renderer_log complete=" << matchProfile_.finished << '\n';
 }
@@ -2252,6 +2412,10 @@ bool GameApp::isHeadless() const {
 // Own the authored handles only for this deployment. The renderer defers
 // retirement while submitted draws still reference the old world.
 void GameApp::releaseAurelia() {
+    preparedWorld_ = {};
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+    grassMotion_.reset();
+#endif
     pendingAurelia_.reset();
     std::erase_if(devMeshResources_, [this](const auto& entry) {
         if (!entry.first.starts_with(world::kAuthoredMeshPrefix)) return false;
@@ -2394,7 +2558,7 @@ bool GameApp::updatePlayableResourceLoading() {
                 }
                 if (readAurelia && !stop.stop_requested()) {
                     auto scene = std::make_unique<dev::GreyboxWorld>();
-                    if (auto error = world::loadAuthoredWorld("configs/maps/aurelia-study.world.json", assetCatalog_, *scene))
+                    if (auto error = world::loadAuthoredWorld(net::kAureliaMatchMapPath, assetCatalog_, *scene))
                         throw std::runtime_error("Aurelia: " + *error);
                     if (scene->id != "aurelia-study" || !scene->authored || scene->authoredMeshes.instances.empty())
                         throw std::runtime_error("Aurelia: invalid playable world");
@@ -2445,6 +2609,7 @@ bool GameApp::matchMeshFailed() const {
         if (failed(id == dev::kLocalPlayerBodyAssetId ? dev::kLocalPlayerBodyResourceId : id)) return true;
     if (options_.projectFPSPreview && (failed(dev::kProjectFPSBodyResourceId) || failed(dev::kProjectFPSArmsResourceId) ||
         (options_.projectRifleReady && (failed(dev::kProjectReadyWeaponAssetId) ||
+                                       failed(dev::kProjectReadyTriggerResourceId) ||
                                        failed(dev::kProjectReadyMagazineResourceId))))) return true;
     for (unsigned slot = 0; slot < 2 * facilityMatch_->authoritative().rules.teamSize; ++slot)
         if (slot != facilityMatch_->slot() && renderer_.meshUploadFailed(remoteMatchVisuals_[slot].mesh)) return true;
@@ -2564,7 +2729,9 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
         novacore::core::logWarning("game", "Dev asset binding failed: " + error);
     }
     novacore::core::logInfo("game", "Dev sandbox asset preload requests queued: " + std::to_string(assetStreamer_.pendingCount()));
-    if (matchRequested()) {
+    // Checked Nysa models already have CPU meshes. Register their GPU
+    // resources with this renderer even though they were absent from missing.
+    if (matchRequested() || !options_.prototypeLayout.empty()) {
         std::vector<std::string_view> unregistered;
         for (const auto id : requested) {
             if (needsPlayableMesh(id) && !devMeshResources_.contains(std::string(id))) unregistered.push_back(id);
@@ -2576,7 +2743,7 @@ void GameApp::loadPlayableResources(ui::GameScreen screen) {
         for (const auto id : unregistered) {
             if (options_.projectFPSPreview && !options_.fullGame && id == "chr_a1_fp_arms_01") continue;
             if (!devMeshResources_.contains(std::string(id)))
-                throw std::runtime_error("Match map mesh registration failed: " + std::string(id));
+                throw std::runtime_error("Map mesh registration failed: " + std::string(id));
         }
     } else {
         registerDevMeshResources(missing);
@@ -2602,8 +2769,9 @@ void GameApp::finishPlayableResources(ui::GameScreen screen) {
     rangeResourcesLoaded_ = !facilityOnly;
 }
 
-void GameApp::loadAssetCatalog() {
-    const auto result = assetCatalog_.loadFromJson("configs/assets/nemisis_assets.json");
+void GameApp::loadAssetCatalog(bool prepared) {
+    const auto result = prepared ? assets::GameAssetCatalogLoadResult{} :
+        assetCatalog_.loadFromJson("configs/assets/nemisis_assets.json");
     if (!result.ok()) {
         if (!options_.authoredMap.empty())
             throw std::runtime_error("Authored map catalog load failed: " + result.errors.front());
@@ -2727,7 +2895,8 @@ void GameApp::loadUserSettings() {
 
 void GameApp::persistUserSettingsIfChanged() {
     // Match and map previews can equip a temporary kit. Never save it over the lobby selection.
-    if (options_.runInteractionProbe || options_.profileMatch) return;
+    if (options_.runInteractionProbe || options_.qualityPreview || options_.matchVideo ||
+        options_.profileMatch || options_.matchCombatCheck) return;
     const bool transientKit = greyboxWorld_.authored || matchRequested() ||
         (options_.projectFPSPreview && !options_.fullGame);
     if (transientKit && !menu_.trainingPaused()) return;
@@ -2874,7 +3043,7 @@ void GameApp::ensureLocalPlayer() {
     firstPersonShotFeedback_.reset();
     hasCharacterAnimationFrame_ = false;
     player::resetCameraRig(cameraRig_);
-    confirmedCameraTravel_ = {};
+    cameraTravel_ = {};
     gameplayInputBuffer_.clear();
     novacore::core::logInfo("game", "Local player entity spawned");
 }
@@ -2893,12 +3062,23 @@ void GameApp::syncMatchMap(net::MatchMap map) {
     else menu_.showDevRange();
     enterPlayableMap(world);
     displayedMatchWorld_ = world;
+    // Let a local launcher start the second client once this seat is assigned.
+    // World and roster readiness are still negotiated by the normal handshake.
+    if (map == net::MatchMap::Aurelia && options_.localMatchPort && !options_.profileMatch)
+        std::cout << "MATCH_SLOT " << facilityMatch_->slot() << std::endl;
     lobbyMapConfirmed_ = false;
     matchDeployment_ = {};
     (void)matchDeployment_.selectRoster(facilityMatch_->slot(), 2 * facilityMatch_->authoritative().rules.teamSize);
 }
 
 void GameApp::enterPlayableMap(const dev::GreyboxWorld* matchWorld) {
+    preparedWorld_ = {};
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+    grassMotion_.reset();
+#endif
+#if defined(NOVACORE_RENDER_HAS_ADAPTIVE_HDR)
+    worldHdr_.reset(); // Also cover a direct reload of the same map.
+#endif
     if (pendingAurelia_ && !matchWorld && menu_.screen() == ui::GameScreen::OuterFacility && menu_.aureliaSelected()) {
         greyboxWorld_ = std::move(*pendingAurelia_);
         pendingAurelia_.reset();
@@ -2975,7 +3155,7 @@ void GameApp::resetDevRangeState() {
     firstPersonShotFeedback_.reset();
     hasCharacterAnimationFrame_ = false;
     player::resetCameraRig(cameraRig_);
-    confirmedCameraTravel_ = {};
+    cameraTravel_ = {};
     gameplayInputBuffer_.clear();
 }
 
@@ -3206,15 +3386,20 @@ void GameApp::registerDevMeshResources(std::span<const std::string_view> assetId
             if (!weapon) { throw std::runtime_error("Project Ready weapon missing"); }
             auto geometry = dev::splitEquipmentAttachment(*weapon, "Magazine");
             if (!geometry) { throw std::runtime_error("Project Ready weapon has no independent baked Magazine node"); }
+            auto firing = dev::splitEquipmentAttachment(geometry->receiver, "Trigger");
+            if (!firing) { throw std::runtime_error("Project Ready weapon has no independent baked Trigger node"); }
+            const auto trigger = renderer_.registerSharedStaticMesh(std::string(dev::kProjectReadyTriggerResourceId),
+                std::make_shared<const novacore::assets::GltfMeshData>(std::move(firing->attachment)));
             const auto receiver = renderer_.registerSharedStaticMesh(std::string(dev::kProjectReadyWeaponAssetId),
-                std::make_shared<const novacore::assets::GltfMeshData>(std::move(geometry->receiver)));
+                std::make_shared<const novacore::assets::GltfMeshData>(std::move(firing->receiver)));
             const auto magazine = renderer_.registerSharedStaticMesh(std::string(dev::kProjectReadyMagazineResourceId),
                 std::make_shared<const novacore::assets::GltfMeshData>(std::move(geometry->attachment)));
-            if (!receiver.isValid() || !magazine.isValid()) {
+            if (!receiver.isValid() || !magazine.isValid() || !trigger.isValid()) {
                 throw std::runtime_error("Project Ready weapon resource rejected");
             }
             devMeshResources_[std::string(dev::kProjectReadyWeaponAssetId)] = receiver;
             devMeshResources_[std::string(dev::kProjectReadyMagazineResourceId)] = magazine;
+            devMeshResources_[std::string(dev::kProjectReadyTriggerResourceId)] = trigger;
         }
     }
 
@@ -3238,6 +3423,10 @@ void GameApp::releaseDevMeshResources() {
     for (const auto& [_, handle] : devMeshResources_) {
         renderer_.releaseMeshResource(handle);
     }
+    preparedWorld_ = {};
+#if defined(NOVACORE_RENDER_HAS_GRASS_MOTION)
+    grassMotion_.reset();
+#endif
     devMeshResources_.clear();
 }
 

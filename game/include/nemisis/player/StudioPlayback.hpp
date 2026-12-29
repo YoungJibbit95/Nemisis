@@ -190,8 +190,17 @@ public:
         return true;
     }
 
+    [[nodiscard]] bool keyed(anim::JointIndex joint) const {
+        return std::ranges::any_of(clip_.tracks, [joint](const auto& t) { return t.joint == joint; });
+    }
+
     void apply(anim::LocalPose& pose) const {
+        applyWhere(pose, [](auto) { return true; });
+    }
+
+    void applyWhere(anim::LocalPose& pose, const auto& accept) const {
         for (const auto& track : clip_.tracks) {
+            if (!accept(track.joint)) continue;
             auto& joint = pose.joints[track.joint];
             joint.translation = anim::sampleVec3Track(track.translation, time_, joint.translation);
             joint.rotation = anim::sampleQuatTrack(track.rotation, time_, joint.rotation);

@@ -219,9 +219,58 @@ void testMatchHudUsesMatchState() {
     state.interrupted = true;
     render();
     expect(hasText("MATCH INTERRUPTED") && !hasText("REDEPLOY  3"), "interruption supersedes respawn");
-    state.waiting = true;
+    state.interrupted = false;
+    state.rematch = true;
+    state.participants = 2;
+    state.consents = 1;
     render();
-    expect(hasText("WAITING FOR OPERATORS") && !hasText("MATCH INTERRUPTED") && !hasText("45"),
+    expect(hasText("DEFEAT") && hasText("3  -  7") && hasText("1 / 2 READY") &&
+        hasText("R / X   PLAY AGAIN") && hasText("ESC   MENU / LEAVE"),
+        "result stays visible while waiting for the local decision");
+    state.rematchReady = true;
+    state.participants = 1;
+    state.bots = 1;
+    render();
+    expect(hasText("R / X   CANCEL READY") && hasText("1 / 1 READY    1 BOT") && hasText("3  -  7"),
+        "a replacement bot never needs to vote");
+    state.interrupted = true;
+    canvas.beginFrame();
+    drawMatchHud(canvas, state, 1.35F);
+    for (const auto& cmd : canvas.commands()) {
+        if (cmd.kind != UiCommandKind::Text || cmd.y0 < 222 || cmd.y0 >= 478) continue;
+        const auto text = UiCanvas::measureText(cmd.text, cmd.scale);
+        expect(cmd.x0 >= 408 && cmd.x0 + text.width * 1.35F <= 872 && cmd.y0 + text.height * 1.35F <= 478,
+               "magnified rematch fields stay inside the result panel");
+    }
+    state.seriesRound = "SERIES 1 / 2   AURELIA";
+    state.nextMatch = "NYSA-3   TDM 2V2   11 PTS   5 SEC";
+    state.participants = 2;
+    state.nextCapacity = 4;
+    state.nextVotes = state.replayVotes = 1;
+    render();
+    expect(hasText("NEXT   NYSA-3   TDM 2V2   11 PTS   5 SEC") && hasText("R / X   CANCEL REPLAY     1 / 2") &&
+           hasText("SPACE / A   NEXT MATCH     1 / 2") && hasText("3  -  7"), "split series votes and score");
+    state.rematchReady = false;
+    state.nextReady = true;
+    state.nextMatch = "OUTER FACILITY   TDM 6V6   10000 PTS   3600 SEC";
+    canvas.beginFrame();
+    drawMatchHud(canvas, state, 1.35F);
+    expect(hasText("SPACE / A   CANCEL NEXT     1 / 2") && hasText("R / X   REPLAY THIS MAP     1 / 2"),
+           "next round and same map have different actions");
+    for (const auto& cmd : canvas.commands()) {
+        if (cmd.kind != UiCommandKind::Text || cmd.y0 < 168 || cmd.y0 >= 548) continue;
+        const auto text = UiCanvas::measureText(cmd.text, cmd.scale);
+        expect(cmd.x0 >= 382 && cmd.x0 + text.width * 1.35F <= 898, "series result fits at maximum HUD scale");
+    }
+    state.nextReady = false;
+    state.participants = 5;
+    render();
+    expect(hasText("NEXT MATCH LIMITED TO 4 PLAYERS"), "do not offer to drop players on smaller maps");
+    state.waiting = true;
+    state.finished = false;
+    render();
+    expect(hasText(state.seriesRound) && hasText("WAITING FOR OPERATORS") && !hasText("MATCH INTERRUPTED") && !hasText("45") &&
+        !hasText("R / X   CANCEL READY") && !hasText("3  -  7"),
         "waiting state clears prior round indicators");
 }
 
@@ -305,6 +354,46 @@ void testConfirmedImpactTimeline() {
     state.eliminationRemaining = std::numeric_limits<float>::infinity();
     state.hitRemaining = std::numeric_limits<float>::quiet_NaN();
     expect(strokes().empty() && !hasLabel(), "nonfinite clocks cannot produce feedback");
+
+    state = MatchHudState{};
+    state.weaponId = "ar_01";
+    state.magazineSize = 30;
+    state.ammo = 30;
+    expect(strokes().empty(), "a fresh magazine has no impact");
+    state.ammo = 29;
+    expect(strokes().empty(), "a miss does not generate an impact");
+    state.ammo = 28;
+    state.physicalSightWeight = .5F;
+    expect(strokes().empty(), "a predicted shot during ADS waits for confirmation");
+    state.hitRemaining = 1.F;
+    const auto delayed = strokes();
+    expect(delayed.size() == 8 && delayed == strokes() && std::ranges::any_of(canvas.commands(), [](const auto& c) {
+        return c.kind == UiCommandKind::Crosshair && c.color[3] == .5F;
+    }), "one delayed hit coexists with the fading reticle on repeated frames");
+    state.physicalSightWeight = 1.F;
+    expect(strokes() == delayed && std::ranges::none_of(canvas.commands(), [](const auto& c) {
+        return c.kind == UiCommandKind::Crosshair;
+    }), "aligned iron sights replace the reticle and leave the confirmed hit intact");
+    state.eliminated = true;
+    expect(strokes().empty(), "death suppresses a pending hit");
+    state.eliminated = false;
+    state.hitRemaining = 0.F;
+    state.ammo = 30;
+    expect(strokes().empty(), "a reset clock after respawn has no residual hit");
+
+    state.hitRemaining = 15.F / 14.F;
+    expect(strokes().empty(), "a future hit cannot start a pulse");
+    state.eliminationRemaining = 1.F;
+    expect(strokes().size() == 24 && hasLabel(), "a future hit cannot mask a valid elimination");
+    state.hitRemaining = 1.F;
+    state.eliminationRemaining = 43.F / 42.F;
+    expect(strokes() == delayed && !hasLabel(), "a future elimination cannot promote a valid hit");
+
+    canvas.beginFrame();
+    drawCombatSight(canvas, "smg_01", std::numeric_limits<float>::quiet_NaN(), 4.F, 7.F);
+    expect(canvas.commandCount() == 2 && std::ranges::all_of(canvas.commands(), [](const auto& c) {
+        return c.kind == UiCommandKind::Crosshair && c.color[3] > .8F;
+    }), "invalid ADS falls back to the outlined reticle without a nonfinite reflex dot");
 }
 
 void testMagazineCuePriority() {
@@ -354,6 +443,10 @@ void testMagazineCuePriority() {
     }), "score owns the secondary slot without hiding weapon status");
     state.showHitMarkers = false;
     expect(center().size() == 4, "disabled score cues do not reserve invisible space");
+    state.showHitMarkers = true;
+    state.eliminationRemaining = 43.F / 42.F;
+    expect(center().size() == 4, "an invalid score clock cannot displace reload progress");
+    state.eliminationRemaining = 0.F;
     state.eliminated = true;
     expect(center().empty(), "no reload rail on respawn");
     state.eliminated = false;
@@ -364,6 +457,52 @@ void testMagazineCuePriority() {
     state.magazineSize = 60;
     state.ammo = 15;
     expect(center().empty(), "large capacities never display a truncated round count");
+}
+
+void testMagnifiedAmmunition() {
+    using namespace nemisis::ui;
+    UiCanvas canvas;
+    MatchHudState state{};
+    state.safeArea = 1.F;
+    state.weaponId = "ar_01";
+    constexpr float zoom = 1.35F;
+    float fullX = 0.F;
+    for (unsigned rounds : {30U, 9U, 4U, 0U, 100U}) {
+        state.magazineSize = std::max(30U, rounds);
+        state.ammo = rounds;
+        canvas.beginFrame();
+        drawMatchHud(canvas, state, zoom);
+        const auto text = [&](std::string_view value) {
+            return std::ranges::find_if(canvas.commands(), [&](const auto& c) {
+                return c.kind == UiCommandKind::Text && c.x0 > 1000 && c.text == value;
+            });
+        };
+        const auto count = text(std::to_string(rounds));
+        expect(count != canvas.commands().end(), "the live round count stays on the weapon plate");
+        if (count == canvas.commands().end()) continue;
+        // Space Grotesk Bold has proportional numerals. Allow 7 logical pixels
+        // per digit at unit scale, with a four-pixel inset from the right edge.
+        expect(count->x0 + count->text.size() * 7.F * count->scale * zoom <= 1258.F,
+               "three digits fit inside the magnified plate");
+        const auto capacity = text("/ " + std::to_string(state.magazineSize));
+        // InterfaceFont uses 36px Space Grotesk Bold. Numerals extend up to
+        // 27px from the cap line, the slash descender reaches 34px.
+        constexpr float glyphScale = 10.5F / 36.F * zoom;
+        constexpr float trimBottom = 654.F, plateBottom = 703.F;
+        expect(count->y0 >= trimBottom + 2.F, "the round count clears the upper trim");
+        expect(capacity != canvas.commands().end() &&
+               count->y0 + 27.F * glyphScale * count->scale + 2.F <= capacity->y0 &&
+               capacity->y0 + 34.F * glyphScale * capacity->scale <= plateBottom - 2.F,
+               "capacity clears the count and its slash stays above the bottom border");
+        if (rounds == 30) fullX = count->x0;
+        if (rounds == 9) expect(count->x0 > fullX + 16.F, "the last digit stays in the units column");
+        if (rounds > 4) continue;
+        const auto status = text(rounds ? "LOW AMMO" : "EMPTY");
+        expect(status != canvas.commands().end() && status->color[1] > .9F && count->color[1] > .9F,
+               "warning text and digits retain bright ink against sunlit scenery");
+        expect(status != canvas.commands().end() && status->y0 + 8.F * status->scale * zoom <= 688.F,
+               "warning caps leave three pixels before the tallest magazine notches");
+    }
 }
 
 void testCanvasBackbonePrimitives() {
@@ -437,6 +576,7 @@ int main() {
     testMatchHudUsesMatchState();
     testConfirmedImpactTimeline();
     testMagazineCuePriority();
+    testMagnifiedAmmunition();
     testCombatMapPositionAndYaw();
 
     if (failures > 0) {

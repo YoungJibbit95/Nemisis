@@ -3,7 +3,7 @@
 #include <span>
 #include <string_view>
 
-namespace novacore::render { struct RenderFrameInfo; }
+namespace novacore::render { struct RenderFrameInfo; struct DaylightSample; }
 namespace novacore::world { struct WorldObject; }
 
 namespace nemisis::render {
@@ -34,4 +34,9 @@ void applyNysaWalkthrough(novacore::render::RenderFrameInfo& frame,
 // Visual policy for local authored walkthroughs. No map format or tick state changes.
 void applyShowcaseAtmosphere(novacore::render::RenderFrameInfo& frame, std::string_view worldId,
     std::span<const novacore::world::WorldObject> objects, float seconds, bool effects);
+
+// After the local solar preview, before video/debug overrides. Null means
+// the authored afternoon. Never drive gameplay or persist a video setting.
+void applyAureliaTwilight(novacore::render::RenderFrameInfo&, std::string_view worldId,
+    std::span<const novacore::world::WorldObject>, const novacore::render::DaylightSample*);
 } // namespace nemisis::render

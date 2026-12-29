@@ -36,9 +36,9 @@ inline void composeCarry(CharacterAnimationFrame& frame, const CarryState& state
     const float drive = std::tanh((load.x * forward.x + load.z * forward.z) / 6.F);
     const float vertical = std::tanh(load.y / 8.F);
 
-    // Left/right markers stay at 0 and pi. The supporting shoulder takes
-    // weight first, the fore-end settles a little later on both contacts.
-    const float phase = frame.gaitPhase;
+    // Keep the existing angular sway in phase with camera bob. Foot
+    // contact adds translation at the rifle, never a second sight turn.
+    const float phase = frame.swayPhase();
     const float gait = state.footLoad * (1.F - .45F * frame.crouchAlpha) *
         (1.F - std::max(frame.airborneAlpha, frame.landAlpha));
     const float shift = std::cos(phase - .24F) * gait;

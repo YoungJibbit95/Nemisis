@@ -2,6 +2,7 @@
 #include "../game/src/net/FacilityMatchCodec.hpp"
 
 #include "novacore/assets/GltfDocument.hpp"
+#include "novacore/physics/CharacterController.hpp"
 
 #include <cmath>
 #include <algorithm>
@@ -822,7 +823,184 @@ void testStudioSaves() {
            "invalid takes cannot replace a good take");
 }
 
+// The game retains the bound animator across lives. Leave a sprint fade in
+// progress, reset only the fixed-step state and skip the first two draws.
+// The new idle must match a cold sample even at the same simulation tick.
+void checkProjectSpawnCut(nemisis::player::PlayerSkeletalAnimator& actor) {
+    using namespace nemisis::player;
+    constexpr float dt = 1.F / 60.F;
+    CharacterAnimationInput input{};
+    input.fixedDeltaSeconds = dt;
+    CharacterAnimationState state{};
+    const auto sample = [&](bool sprint) {
+        input.sprintHeld = sprint;
+        input.speed01 = sprint ? 1.F : 0.F;
+        input.velocity.z = sprint ? 8.F : 0.F;
+        auto frame = updateCharacterAnimation(state, input);
+        frame.upperBodyAlpha = 0.F;
+        return actor.samplePose(frame, dt, {}, PlayerGripPose::RifleSupport) &&
+               actor.skinPose(nullptr, SkinningOutput::JointPalettes);
+    };
+    const auto snapshot = [&] {
+        const auto bones = actor.jointPalette(PlayerMeshPart::Primary);
+        std::vector<float> result{actor.rifleIdleCarryWeight()};
+        for (const auto& bone : bones) result.insert(result.end(), bone.values.begin(), bone.values.end());
+        return result;
+    };
+    const auto idle = [&] {
+        input = {};
+        input.fixedDeltaSeconds = dt;
+        (void)updateCharacterAnimation(state, input);
+        (void)updateCharacterAnimation(state, input);
+        return sample(false);
+    };
+    expect(idle(), "initial Project pose");
+    const auto fresh = snapshot();
+    resetCharacterAnimation(state);
+    expect(fresh.size() > 1 && sample(true) && sample(true) && sample(true) && snapshot() != fresh,
+           "sprint changes the outgoing palette");
+    resetCharacterAnimation(state);
+    expect(idle() && snapshot() == fresh, "spawn cut drops the old fade, carry and pose history");
+}
+
 // Optional production-cook check. Only run with an isolated, empty project root.
+void testProjectSupport(const std::filesystem::path& cook, bool observer) {
+    using namespace novacore;
+    using namespace nemisis::player;
+    using Mode = nemisis::movement::MovementMode;
+    using Kind = physics::SurfaceKind;
+    assets::GltfMeshData character, body;
+    PlayerSkeletalAnimator actor;
+    if (!assets::loadGltfMeshData(cook / (observer ? "observer_ready.glb" : "arms_ready.glb"), character).ok() ||
+        (!observer && !assets::loadGltfMeshData(cook / "body_ready.glb", body).ok()) ||
+        !actor.initialize(character, observer ? nullptr : &body)) {
+        expect(false, "load grounded Project rig");
+        return;
+    }
+    checkProjectSpawnCut(actor);
+    const auto left = animation::findJoint(actor.skeleton(), "DEF-foot.L");
+    const auto right = animation::findJoint(actor.skeleton(), "DEF-foot.R");
+    if (!left || !right) {
+        expect(false, "Project ankle joints");
+        return;
+    }
+    physics::PhysicsWorld step, ramp, empty;
+    empty.setImplicitBoundaryCollision(false);
+    step.addStaticCollider({"step", Kind::Cover, {.5F,.1F,0}, {.5F,.1F,1}});
+    step.addStaticCollider({"trigger", Kind::Trigger, {0,.15F,0}, {1,.15F,1}});
+    step.addStaticCollider({"decoration", Kind::Floor, {0,.18F,0}, {1,.18F,1}, false});
+    ramp.addStaticCollider({"slope", Kind::Ramp, {0,.2F,0}, {1,.2F,1}, true, physics::RampDirection::PositiveZ});
+    for (int hz : {30, 60, 120}) {
+        CharacterAnimationFrame frame{};
+        frame.crouchAlpha = 1.F;
+        const auto solve = [&](const physics::PhysicsWorld& world, Mode mode, unsigned expected) {
+            if (!actor.samplePose(frame, 1.F / hz, {}, PlayerGripPose::RifleSupport)) return false;
+            animation::Mat4 before, after;
+            if (!actor.socketTransform("socket_rifle_ready", before)) return false;
+            expect(actor.fitGroundedFeet(frame, mode, world, {}, {}) == expected, "only supported feet contact");
+            if (!actor.skinPose(nullptr, SkinningOutput::JointPalettes) ||
+                !actor.socketTransform("socket_rifle_ready", after)) return false;
+            expect(before.values == after.values, "pelvis fit preserves rifle mount");
+            return true;
+        };
+        const auto ankle = [&](auto joint) { return animation::matrixTranslation(actor.globalPose()->joints[*joint]); };
+        if (!solve(step, Mode::Grounded, 3)) {
+            expect(false, "skin planted actor");
+            return;
+        }
+        expect(std::abs(ankle(left).y - ankle(right).y - .2F) < .006F, "split stance on a riser");
+        expect(solve(step, Mode::Airborne, 0), "takeoff releases both feet");
+        expect(solve(empty, Mode::Grounded, 0), "no ground inherited after relocation");
+        if (!solve(ramp, Mode::Grounded, 3)) {
+            expect(false, "skin actor on ramp");
+            return;
+        }
+        for (auto foot : {ankle(left), ankle(right)}) {
+            const float distance = (foot.y - .2F - .2F * foot.z) / std::sqrt(1.04F);
+            expect(std::abs(distance - .0803F) < .006F, "Project ankle follows ramp plane");
+        }
+
+        for (const float lead : {-1.F, 1.F}) {
+            frame = {};
+            frame.slideAlpha = 1.F;
+            frame.step.lead = lead;
+            frame.slideLoad.speed = 9.F;
+            frame.slideLoad.drift = .35F * lead;
+            frame.slideLoad.turn = -.5F * lead;
+            frame.slideLoad.settle = 1.F;
+            frame.locomotionClip = CharacterAnimationClip::Slide;
+            if (!solve(ramp, Mode::Sliding, 3)) {
+                expect(false, "solve weighted slide on grade");
+                return;
+            }
+            const auto toe = ankle(lead > 0.F ? left : right);
+            const auto brake = ankle(lead > 0.F ? right : left);
+            expect(toe.z - brake.z > .12F, "the lead tracks the slide and the rear leg stays folded");
+            for (auto foot : {toe, brake}) {
+                const float distance = (foot.y - .2F - .2F * foot.z) / std::sqrt(1.04F);
+                expect(distance > .078F && distance < .10F, "slide heel remains on the ramp");
+            }
+            expect(solve(ramp, Mode::Airborne, 0), "takeoff releases the slide even during its blend");
+            expect(solve(empty, Mode::Sliding, 0), "a slide over a missing surface cannot plant a boot");
+        }
+
+        // On a cut the current leg must absorb the actual displacement.
+        // Leave the locomotion phase in the first half of each stance to
+        // exercise braking without a second, accidental heel strike.
+        physics::PhysicsWorld flat;
+        flat.addStaticCollider({"floor", Kind::Floor, {0,-.1F,0}, {8,.1F,8}});
+        for (const bool startLeft : {true,false}) {
+            frame = {};
+            frame.step.drive = 1.F;
+            frame.step.speed = 3.F;
+            frame.step.heading = {0,0,1};
+            const auto leg = startLeft ? left : right;
+            const auto phase = startLeft ? 0.F : 3.14159265F;
+            const auto sample = [&](const physics::PhysicsWorld& world, Mode mode, math::Vec3 feet, bool loaded) {
+                ++frame.simulationTick;
+                animation::Mat4 placement = animation::matrixFromTransform({feet});
+                if (!actor.samplePose(frame, 1.F / hz, {}, PlayerGripPose::RifleSupport)) return false;
+                animation::Mat4 mount, result;
+                if (!actor.socketTransform("socket_rifle_ready", mount)) return false;
+                const auto mask = actor.fitGroundedFeet(frame, mode, world, feet, placement);
+                if (bool(mask & (startLeft ? 1U : 2U)) != loaded ||
+                    !actor.skinPose(nullptr, SkinningOutput::JointPalettes) ||
+                    !actor.socketTransform("socket_rifle_ready", result)) return false;
+                return mount.values == result.values;
+            };
+            frame.gaitPhase = phase;
+            if (!sample(flat, Mode::Grounded, {}, true)) {
+                expect(false, "load first boot");
+                return;
+            }
+            const auto planted = ankle(leg);
+            math::Vec3 feet{};
+            float drift = 0;
+            for (int tick = 1; tick <= hz / 10; ++tick) {
+                const float t = float(tick) / float(hz / 10);
+                frame.step.heading = {.35F * std::sin(t * 3.14159265F), 0, 1.F - 2.F * t};
+                frame.step.braking = .65F * t;
+                frame.gaitPhase = phase + .34F * t;
+                feet = {.026F * t, 0, .068F * t};
+                if (!sample(flat, Mode::Grounded, feet, true)) {
+                    expect(false, "keep support and rifle mount through direction change");
+                    return;
+                }
+                drift = std::max(drift, std::sqrt((ankle(leg) + feet - planted).lengthSquared()));
+            }
+            expect(drift < .001F, "final world ankle keeps its stance through braking and reversal");
+            expect(sample(empty, Mode::Grounded, feet, false) && sample(flat, Mode::Airborne, feet, false),
+                   "lost surface and jump release both boots");
+            frame.simulationTick = 0;
+            frame.gaitPhase = phase;
+            frame.step.heading = {0,0,1};
+            frame.step.braking = 0.F;
+            expect(sample(flat, Mode::Grounded, {.7F,0,0}, true) &&
+                   std::abs(ankle(leg).x - planted.x) < .001F, "spawn discards old world support");
+        }
+    }
+}
+
 void testStudioArmCook(const std::filesystem::path& cook, bool scaledChain = false) {
     using namespace novacore;
     using namespace nemisis::player;
@@ -864,7 +1042,7 @@ void testStudioArmCook(const std::filesystem::path& cook, bool scaledChain = fal
         emit(j.bindLocal);
     }
     file << "0 0 " << std::quoted(source.clips.front().name) << "\n30 0 "
-         << pose.joints.size() + (scaledChain ? 6 : 3) << '\n';
+         << pose.joints.size() + (scaledChain ? 6 : 4) << '\n';
     auto rotated = pose.joints[*hand];
     rotated.rotation = animation::multiply(rotated.rotation, {0.04997917F, 0, 0, 0.99875026F});
     if (scaledChain) rotated.scale.y *= 1.5F;
@@ -875,7 +1053,7 @@ void testStudioArmCook(const std::filesystem::path& cook, bool scaledChain = fal
         emit(pose.joints[i]);
         const auto& name = source.skeleton.joints[i].name;
         const bool right = scaledChain && (name=="DEF-upper_arm.R" || name=="DEF-forearm.R" || name=="DEF-forearm.R.001");
-        if (i==*hand || i==*elbow || i==*upper || right) {
+        if (i==*hand || i==*elbow || i==*upper || right || (!scaledChain && name=="ORG-shoulder.L")) {
             file << i << " 15 ";
             auto key = i==*hand ? rotated : i==*elbow ? bent : pose.joints[i];
             if (right && name=="DEF-upper_arm.R") key.scale.x *= 1.4F;
@@ -908,6 +1086,10 @@ void testStudioArmCook(const std::filesystem::path& cook, bool scaledChain = fal
             animator.socketTransform("socket_palm_r", targets.rightGripWorld) &&
             animator.socketTransform("socket_palm_l", targets.leftGripWorld)) {
             animator.previewStudioTake(0.F);
+            const auto clavicle = animation::findJoint(animator.skeleton(), "ORG-shoulder.L").value();
+            const auto authored = animator.globalPose()->joints[clavicle].values;
+            if (!scaledChain) animator.fitRifleShoulders(.85F);
+            const auto fitted = animator.globalPose()->joints[clavicle].values;
             animator.fitElbowPolesToHands(targets);
             const auto contacts = [&] {
                 const auto& result = animator.stats().handConstraints;
@@ -927,6 +1109,8 @@ void testStudioArmCook(const std::filesystem::path& cook, bool scaledChain = fal
             if (animator.skinPose(&targets, SkinningOutput::JointPalettes) && animator.globalPose() &&
                 animator.stats().handConstraints.applied()) {
                 const auto& joints = animator.globalPose()->joints;
+                if (!scaledChain) expect(fitted != authored && fitted == joints[clavicle].values,
+                    "Studio must not restore a keyed clavicle over the solved grip");
                 const auto parent = animator.skeleton().joints[*mapped].parent;
                 const auto expected = animation::multiply(joints[parent], animation::matrixFromTransform(rotated));
                 for (std::size_t i = 0; i < expected.values.size(); ++i)
@@ -942,6 +1126,7 @@ void testStudioArmCook(const std::filesystem::path& cook, bool scaledChain = fal
             targets.projectSupportRelease = 1.F;
             expect(animator.samplePose({}, .016F, {}, PlayerGripPose::RifleSupport), "sample open support fingers");
             animator.previewStudioTake(0.F);
+            if (!scaledChain) animator.fitRifleShoulders(.85F);
             expect(animator.skinPose(&targets, SkinningOutput::JointPalettes) &&
                    animator.stats().handConstraints.reached[1] && !freeElbow(),
                    "opening fingers for a magazine target does not release the palm");
@@ -981,6 +1166,8 @@ void testStudioArmCook(const std::filesystem::path& cook, bool scaledChain = fal
 int main(int argc, char** argv) {
     testStudioSaves();
     if (argc == 3 && std::string_view(argv[1]) == "--studio-cook") {
+        testProjectSupport(argv[2], false);
+        testProjectSupport(argv[2], true);
         testStudioArmCook(argv[2]);
 #if defined(NEMISIS_ENABLE_HAND_IK)
         testStudioArmCook(argv[2], true);

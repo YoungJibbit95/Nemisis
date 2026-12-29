@@ -12,6 +12,12 @@ from hosted_match import play_round, server_lines, stop_process, wait_for_line
 
 def main(server, game):
     root = Path(__file__).resolve().parents[1]
+    invalid = subprocess.run([game, "--match-test-server=0", "--aurelia-match-run"], cwd=root,
+                             capture_output=True, timeout=5)
+    assert invalid.returncode == 2 and b"MATCH_LISTEN" not in invalid.stdout, invalid
+    invalid = subprocess.run([game, "--join=127.0.0.1:27015", "--join-round=1", "--aurelia-match-run"],
+                             cwd=root, capture_output=True, timeout=5)
+    assert invalid.returncode == 2 and b"--join-round" in invalid.stderr, invalid
     deadline = time.monotonic() + 70
     with contextlib.ExitStack() as cleanup:
         host = subprocess.Popen(

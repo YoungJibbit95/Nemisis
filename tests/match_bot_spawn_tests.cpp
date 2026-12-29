@@ -2,6 +2,10 @@
 #include "../game/src/net/PrivateMatch.hpp"
 #include "nemisis/player/PlayerHealth.hpp"
 #include "nemisis/player/PlayerView.hpp"
+#include "BotCombatReplay.hpp"
+#include "BotElevationReplay.hpp"
+#include "BotTeamReplay.hpp"
+#include "BotTraversalReplay.hpp"
 
 #include <algorithm>
 #include <array>
@@ -236,6 +240,241 @@ void sight() {
     }
 }
 
+bool sameIntent(const player::PlayerInputCommand& a, const player::PlayerInputCommand& b) {
+    return a.look.x == b.look.x && a.look.y == b.look.y && a.move.x == b.move.x &&
+        a.move.y == b.move.y && a.adsHeld == b.adsHeld && a.fireHeld == b.fireHeld &&
+        a.jumpPressed == b.jumpPressed && a.slidePressed == b.slidePressed && a.sprintHeld == b.sprintHeld &&
+        a.slideHeld == b.slideHeld && a.jumpHeld == b.jumpHeld &&
+        a.reloadPressed == b.reloadPressed && a.reloadHeld == b.reloadHeld;
+}
+
+void perception() {
+    MatchArena arena(MatchMap::OuterFacility);
+    for (auto difficulty : {BotDifficulty::Easy, BotDifficulty::Normal, BotDifficulty::Hard}) {
+        auto glimpse = begin(arena, {});
+        auto blind = glimpse;
+        MatchBots a(arena, glimpse, difficulty), b(arena, blind, difficulty);
+        const auto reaction = difficulty == BotDifficulty::Easy ? 32U : difficulty == BotDifficulty::Normal ? 22U : 14U;
+        blind.players[1].movement.position = {0, 0, -29};
+        for (unsigned tick = 0; tick < 105; ++tick) {
+            glimpse.tick = blind.tick = tick;
+            glimpse.players[1].movement.position = tick < reaction - 1 ? Vec3{2, 0, -16} :
+                blind.players[1].movement.position;
+            require(sameIntent(a.botInput(0), b.botInput(0)), "brief glimpse changed aim, search or movement");
+        }
+    }
+
+    auto left = begin(arena, {}), right = left;
+    for (auto* f : {&left, &right}) {
+        f->players[0].movement.position = {-12, 0, 1};
+        f->players[0].view.yawDegrees = -159.F;
+        f->players[1].movement.position = {-17, 0, -12};
+    }
+    MatchBots a(arena, left), b(arena, right);
+    bool acquired = false;
+    for (unsigned tick = 0; tick < 180; ++tick) {
+        left.tick = right.tick = tick;
+        if (tick >= 48) {
+            left.players[1].movement.position = {-22, 0, -9};
+            right.players[1].movement.position = {-22, 0, -8};
+        }
+        const auto one = a.botInput(0), two = b.botInput(0);
+        require(sameIntent(one, two), "unseen movement changed search or aim through cover");
+        if (tick < 48) acquired |= one.adsHeld;
+        else require(!one.adsHeld && !one.fireHeld, "must stop firing when target enters cover");
+    }
+    require(acquired, "the doorway must allow acquisition before the target disappears");
+}
+
+void aureliaPerception() {
+    MatchArena arena(MatchMap::Aurelia);
+    for (auto level : {BotDifficulty::Easy, BotDifficulty::Normal, BotDifficulty::Hard}) {
+        auto left = begin(arena, {MatchMap::Aurelia});
+        left.players[0].movement.position = {0, 0, -13};
+        left.players[0].view.yawDegrees = 0;
+        left.players[1].movement.position = {0, 0, -5};
+        auto right = left;
+        MatchBots a(arena, left, level, 37), b(arena, right, level, 37);
+        bool acquired = false;
+        for (unsigned tick = 0; tick < 200; ++tick) {
+            left.tick = right.tick = tick;
+            if (tick >= 72) {
+                const float offset = .35F * std::sin((tick - 72) * .05F);
+                left.players[1].movement.position = {offset, 0, 5};
+                right.players[1].movement.position = {-offset, 0, 6};
+                for (auto* f : {&left, &right})
+                    require(!bot_replay::visible(arena, {0, 1.65F, -13},
+                                f->players[1].movement.position + Vec3{0, 1.27F, 0}), "Missing Aurelia occluder");
+            }
+            const auto one = a.botInput(0), two = b.botInput(0);
+            require(sameIntent(one, two), "Aurelia search followed hidden movement");
+            if (tick < 72) acquired |= one.adsHeld;
+            else require(!one.fireHeld, "Aurelia shot at hidden target");
+            player::applyLook(left.players[0].view, one.look);
+            player::applyLook(right.players[0].view, two.look);
+        }
+        require(acquired, "Aurelia target never acquired");
+    }
+}
+
+void searchAndPressure(MatchMap map) {
+    MatchArena arena(map);
+    const Vec3 feet{0, 0, map == MatchMap::Aurelia ? -17.F : -25.F};
+    const Vec3 screen{map == MatchMap::Aurelia ? 0.F : 14.F, 0, 5};
+    for (auto level : {BotDifficulty::Easy, BotDifficulty::Normal, BotDifficulty::Hard}) {
+        const unsigned memory = level == BotDifficulty::Easy ? 33 : level == BotDifficulty::Normal ? 54 : 78;
+        const unsigned scan = level == BotDifficulty::Easy ? 9 : level == BotDifficulty::Normal ? 6 : 4;
+        auto frame = begin(arena, {map});
+        frame.players[0].movement.position = feet;
+        frame.players[0].view.yawDegrees = 0;
+        auto other = frame, reverse = frame;
+        MatchBots a(arena, frame, level, 37), b(arena, other, level, 37), c(arena, reverse, level, 37);
+        // Hold the view level to measure the requested sweep. Only C sees a
+        // different trajectory before contact is lost. B respawns out of sight.
+        constexpr unsigned loss = 72;
+        bool acquired = false;
+        for (unsigned tick = 0; tick <= loss + memory + 40; ++tick) {
+            frame.tick = other.tick = reverse.tick = tick;
+            if (tick <= loss) {
+                const float offset = (float(tick) - loss) * .045F;
+                frame.players[1].movement.position = other.players[1].movement.position = feet + Vec3{offset, 0, 13};
+                reverse.players[1].movement.position = feet + Vec3{-offset, 0, 13};
+            } else {
+                const float offset = .35F * std::sin((tick - loss) * .46F);
+                frame.players[1].movement.position = reverse.players[1].movement.position = screen + Vec3{offset, 0, 0};
+                other.players[1].movement.position = screen - Vec3{offset, 0, 0};
+                other.players[1].spawnTick = loss + 1;
+                for (auto* f : {&frame, &other})
+                    require(!bot_replay::visible(arena, feet + Vec3{0, 1.65F, 0},
+                                f->players[1].movement.position + Vec3{0, 1.27F, 0}), "Missing screen for search");
+            }
+            const auto one = a.botInput(0), two = b.botInput(0), opposite = c.botInput(0);
+            require(sameIntent(one, two), "Hidden movement or a hidden change of life leaked into decisions");
+            if (tick <= loss) acquired |= one.adsHeld;
+            else require(!one.adsHeld && !one.fireHeld, "Kept engaging an unseen enemy");
+            if (tick == loss + memory / 3) require(one.look.x < opposite.look.x, "Search missed observed motion");
+            if (tick == loss + 3 * memory / 4) require(one.look.x > opposite.look.x, "Missing return sweep");
+            if (tick >= loss + memory) require(one.look.y == 0.F, "Search outlived its memory");
+            if (tick == loss + memory + 40) require(sameIntent(one, opposite), "Did not return to patrol");
+        }
+        require(acquired, "Missing initial contact");
+
+        frame.tick = 0;
+        frame.players[1].movement.position = feet + Vec3{0, 0, 13};
+        auto hurt = frame;
+        MatchBots calm(arena, frame, level, 37), pressured(arena, hurt, level, 37);
+        unsigned hit = 0, resumed = 0;
+        for (unsigned tick = 1; tick <= 240 && !resumed; ++tick) {
+            frame.tick = hurt.tick = tick;
+            const auto normal = calm.botInput(0);
+            if (!hit && normal.fireHeld) {
+                hit = tick;
+                hurt.players[0].health.health -= 12;
+            }
+            const auto reaction = pressured.botInput(0);
+            if (reaction.fireHeld) resumed = tick;
+            player::applyLook(frame.players[0].view, normal.look);
+            player::applyLook(hurt.players[0].view, reaction.look);
+        }
+        require(hit && resumed >= hit + scan, "Incoming damage must interrupt fire, then allow recovery");
+    }
+}
+
+void recentImpact(MatchMap map) {
+    MatchArena arena(map);
+    auto frame = begin(arena, {map});
+    const auto home = frame.players[0].movement.position;
+    frame.tick = 60;
+    frame.players[0].health.health = 1;
+    auto& enemy = frame.players[1];
+    enemy.movement.position = home + Vec3{2.5F, 0, 0};
+    weapons::ShotTraceResult shot{};
+    shot.origin = enemy.movement.position + Vec3{0, 1.65F, 0};
+    const auto delta = home + Vec3{0, 1.22F, 0} - shot.origin;
+    shot.direction = delta * (1.F / novacore::math::length(delta));
+    shot.rangeMeters = 80.F;
+    arena.record(frame);
+    arena.resolveShot(frame, 1, shot, frame.tick);
+    require(frame.players[0].health.eliminated, "Expected a confirmed hit at the home position");
+    // Remove every other reason to displace the seat. A fresh round on
+    // the same arena must be as safe as waiting for the impact to expire.
+    enemy.health.eliminated = true;
+    frame.tick += frame.players[0].respawn;
+    const auto displacement = [&](MatchFrame sample) {
+        require(arena.respawn(sample, 0), "Recent damage blocked respawn");
+        return novacore::math::length(sample.players[0].movement.position - home);
+    };
+    require(displacement(frame) >= 2.F, "Repeated a recent death location");
+    auto expired = frame;
+    expired.tick += 150;
+    require(displacement(expired) < .001F, "Expired impact still affected spawn");
+    arena.clearRewindHistory();
+    require(displacement(frame) < .001F, "Impact survived round reset");
+}
+
+void crossingSpawn() {
+    MatchArena arena(MatchMap::OuterFacility);
+    auto frame = begin(arena, {MatchMap::OuterFacility, MatchMode::TeamDeathmatch, 2});
+    const auto home = frame.players[0].movement.position;
+    frame.players[0].health.eliminated = true;
+    frame.players[1].health.eliminated = frame.players[3].health.eliminated = true;
+    frame.players[2].movement.position = home + Vec3{0, 0, -1.7F};
+    frame.players[2].movement.velocity = {0, 0, 9.5F};
+    require(arena.respawn(frame, 0), "there must be a reserve outside the crossing path");
+    require(novacore::math::length(home - frame.players[0].movement.position) > 1.F,
+            "do not respawn in front of a teammate in motion");
+}
+
+struct Tactics {
+    std::vector<unsigned> triggers;
+    std::vector<int> steps;
+    std::vector<std::uint8_t> respawn;
+    bool operator==(const Tactics&) const = default;
+};
+
+Tactics sampleTactics(MatchMap map, unsigned seed) {
+    MatchArena arena(map);
+    auto frame = begin(arena, {map});
+    frame.players[1].movement.position = frame.players[0].movement.position + Vec3{0, 0, 10};
+    MatchBots bots(arena, frame, BotDifficulty::Normal, seed);
+    Tactics result;
+    bool firing = false;
+    int side = 0;
+    // The test lane fixes both feet, so route turns or target motion cannot
+    // be mistaken for a strafe or an intentional break between bursts.
+    for (frame.tick = 0; frame.tick < 2400; ++frame.tick) {
+        const auto cmd = bots.botInput(0);
+        auto& view = frame.players[0].view;
+        player::applyLook(view, cmd.look);
+        if (cmd.fireHeld && !firing) result.triggers.push_back(frame.tick);
+        firing = cmd.fireHeld;
+        const auto x = player::commandRelativeToView(cmd, view).move.x;
+        const int sign = x < -.14F ? -1 : x > .14F ? 1 : 0;
+        if (sign && !side) result.steps.push_back(sign);
+        side = sign;
+    }
+    const auto& turns = result.steps;
+    require(std::ranges::find(turns, -1) != turns.end() && std::ranges::find(turns, 1) != turns.end() &&
+            std::adjacent_find(turns.begin(), turns.end()) != turns.end(),
+            "need both dodge directions and repeated same-side choices");
+    std::vector<unsigned> spacing;
+    for (std::size_t i = 1; i < result.triggers.size(); ++i)
+        spacing.push_back(result.triggers[i] - result.triggers[i - 1]);
+    require(spacing.size() > 5 && std::ranges::min(spacing) != std::ranges::max(spacing),
+            "expected variable fire intervals");
+    frame.players[0].health.eliminated = true;
+    frame.players[0].respawn = 1;
+    frame.players[1].movement.position = frame.players[0].movement.position + Vec3{0,0,2.5F};
+    require(advanceMatch(arena, frame, std::array<MatchInput,2>{}).respawned[0], "seeded respawn");
+    checkSeats(arena, frame);
+    result.respawn = encodeMatch(frame, 0, 41);
+    require(!bots.botInput(0).fireHeld, "no burst carried into a new life");
+    std::cout << matchMapName(map) << " seed=" << seed << " triggers=" << result.triggers.size()
+              << " strafe windows=" << turns.size() << '\n';
+    return result;
+}
+
+
 void traversal(bool wall) {
     MatchArena arena(MatchMap::OuterFacility);
     auto frame = begin(arena, {});
@@ -275,6 +514,7 @@ int main() {
         mapRoster(MatchMap::Nysa, 2);
         mapRoster(MatchMap::Helion, 6);
         mapRoster(MatchMap::Aurelia, 2);
+        mapRoster(MatchMap::Aurelia, 6);
         contestedSpawn();
         const auto easy = firingLane(BotDifficulty::Easy);
         const auto normal = firingLane(BotDifficulty::Normal);
@@ -285,8 +525,28 @@ int main() {
                 normal.hits * hard.shots < hard.hits * normal.shots &&
                 normal.hits * 4 < normal.shots * 3, "reaction and accuracy order");
         sight();
+        perception();
+        aureliaPerception();
+        searchAndPressure(MatchMap::Aurelia);
+        searchAndPressure(MatchMap::Helion);
+        bot_replay::friendlyLane();
+        bot_replay::teamTactics();
+        bot_replay::reloadBehindDoor();
+        bot_replay::crossingOrder(MatchMap::OuterFacility);
+        bot_replay::crossingOrder(MatchMap::Aurelia);
+        bot_replay::crossingOrder(MatchMap::Helion);
+        recentImpact(MatchMap::Aurelia);
+        recentImpact(MatchMap::Helion);
+        crossingSpawn();
+        for (const auto map : {MatchMap::OuterFacility, MatchMap::DevRange}) {
+            const auto first = sampleTactics(map, 37);
+            require(first == sampleTactics(map, 37), "same seed must replay fire, dodge and respawn");
+            require(first.triggers != sampleTactics(map, 53).triggers, "distinct seeds need distinct timing");
+        }
         traversal(false);
         traversal(true);
+        checkBotTraversalReplay();
+        bot_replay::elevationReplay();
     } catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
         return 1;

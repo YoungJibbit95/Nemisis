@@ -11,17 +11,15 @@ import json
 import math
 from pathlib import Path
 
-import numpy as np
-import prato
-from erba_meadow import meadow_finish
-from cook import KIT, load_cooker, write_json
-from prato_blades import curves, geometry
-from verify_erba import WORLD, box_masks, safe_cell
+from verify_erba import WORLD, planting_masks, safe_cell, verify_placements
 
 SCRIPT = "tools/assets/aurelia/erba.py"
 
 
 def square_mesh(size, clumps):
+    import numpy as np
+    from prato_blades import geometry
+
     vertices, streams = geometry("raduno", clumps)
     # Keep blade shape and distribute tuft roots over a square, with a margin
     # for tips. Bounds are clamped to the patch so exclusions remain reliable.
@@ -52,10 +50,17 @@ def square_mesh(size, clumps):
 
 
 def main():
+    import prato
+    from erba_meadow import meadow_finish
+    from cook import KIT, load_cooker, write_json
+    from prato_blades import curves
+
     p = argparse.ArgumentParser()
     p.add_argument("--source-root", type=Path, required=True)
     p.add_argument("--output-root", type=Path, required=True)
+    p.add_argument("--repack", action="store_true", help="Generate new rectangles and IDs from the planting plan")
     args = p.parse_args()
+    placements = placements_for(json.loads(WORLD.read_bytes())["objects"], repack=args.repack)
     out = args.output_root
     (out / KIT).mkdir(parents=True, exist_ok=True)
     source = json.loads((Path(__file__).with_name("prato.json")).read_bytes())
@@ -129,14 +134,20 @@ def main():
             }
         )
         print(name, levels, dims)
-    placements = placements_for(json.loads(WORLD.read_bytes())["objects"])
     write_json(out / "rows.json", rows)
     write_json(out / "objects.json", placements)
     print("placements", len(placements))
 
 
-def placements_for(objects):
-    boxes = box_masks(objects)
+def placements_for(objects, *, repack=False):
+    # Keep authored IDs, order and quarter-metre offsets only after checking
+    # the complete Studio layout against the independent planting plan.
+    if not repack:
+        authored = [o for o in objects if o["id"].startswith("aur-erba-")]
+        if authored:
+            verify_placements(authored, objects)
+            return authored
+    boxes = planting_masks(objects)
     cells = {(i, j) for i in range(96) for j in range(146) if safe_cell(i, j, boxes)}
     placements = []
     while cells:

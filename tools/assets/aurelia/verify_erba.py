@@ -8,13 +8,29 @@ import math
 import struct
 from pathlib import Path
 
+from scorcio import TRAIL
+from scorcio_geometry import masks
+from canneto import NAME as SHORE
+from canneto_geometry import ANCHOR, ANGLE, SCALE, spur_mask
 from verify_giardino import parse_glb
 from verify_rione import GARDEN
-from world_precision import same_scalar
+from world_precision import same_scalar, same_vector
 
 ROOT = Path(__file__).resolve().parents[3]
 WORLD = ROOT / "configs/maps/aurelia-study.world.json"
 ROUTES = tuple(GARDEN.values())
+
+# Retain the original planting clearances after removal of the paving and
+# hedge meshes. Source: aurelia-study.world.json at ffaea1d, metres in XZ
+# (centre X, centre Z, half width, half depth). These are independent of
+# the current grass placements and only apply to the full Erba layout.
+PLANTING_CLEARANCES = {
+    "rio-siepe-003-base": (-68, -36, 4.7, .45),
+    "sosta-ingresso-caffe": (-60.6, -35, 1.6, 1.44),
+    "sosta-ingresso-fioraio": (-60.6, -23.5, 1.6, 1.44),
+    "sosta-ingresso-osteria": (-60.6, 6, 1.6, 1.44),
+    "sosta-via-campana-belvedere": (-61.5, -43.75, 2.5, 1.75),
+}
 
 
 def grid_coordinate(value):
@@ -28,6 +44,21 @@ def grid_coordinate(value):
 def box_masks(objects):
     boxes = []
     for o in objects:
+        if o.get("assetId") == SHORE:
+            assert same_vector(o["position"], ANCHOR)
+            assert same_vector(o["scale"], SCALE)
+            assert same_vector(o["rotationDegrees"], (0, ANGLE, 0))
+            boxes.append(spur_mask())
+            continue
+        if o.get("assetId") == "env_aur_riparo_belvedere":
+            assert same_vector(o["position"], (-83, 0, 15))
+            assert same_vector(o["scale"], (1, 1, 1))
+            assert same_vector(o["rotationDegrees"], (0, 0, 0))
+            boxes.append((-83., 15.5, 2.5, 1.5, 1., 0.))
+            continue
+        if o.get("assetId") == TRAIL:
+            boxes.extend(masks())
+            continue
         # Mask the actual paving, not the movable furniture above it. Casa
         # footprints include open portals. The stone mats have a 4 m module.
         if o.get("assetId") in (
@@ -58,6 +89,12 @@ def box_masks(objects):
             continue
         a = math.radians(o.get("rotationDegrees", [0, 0, 0])[1])
         boxes.append((x, z, ex, ez, math.cos(a), math.sin(a)))
+    return boxes
+
+
+def planting_masks(objects):
+    boxes = box_masks(objects)
+    boxes.extend((*footprint, 1., 0.) for footprint in PLANTING_CLEARANCES.values())
     return boxes
 
 
@@ -159,16 +196,31 @@ def verify_erba(root):
                 )
     world_path = root / "configs/maps/aurelia-study.world.json"
     world = json.loads((world_path if world_path.exists() else WORLD).read_bytes())
-    boxes = box_masks(world["objects"])
+    cells = verify_placements(placements, world["objects"])
+    print(
+        f"Verified {len(rows)} GLBs and {len(placements)} placements covering all {len(cells)} eligible nominal 1 m cells. Blade density and mesh obstacle coverage are not measured."
+    )
+
+
+def verify_placements(placements, objects):
+    if not __debug__:
+        raise RuntimeError("Erba placement verification requires Python assertions")
+    boxes = planting_masks(objects)
     occupied = set()
+    ids = set()
     for o in placements:
+        assert o["id"].startswith("aur-erba-") and o["id"] not in ids, o["id"]
+        ids.add(o["id"])
+        assert o["kind"] == "mesh" and not o.get("blocksMovement"), o["id"]
+        assert o["assetId"] in ("env_aur_erba_1m", "env_aur_erba_2m", "env_aur_erba_4m"), o["id"]
         size = int(o["assetId"][-2])
         x, y, z = o["position"]
         sx, sy, sz = o["scale"]
         w = round(size * sx)
         d = round(size * sz)
         assert (
-            same_scalar(y, 0.022)
+            w > 0 and d > 0
+            and same_scalar(y, 0.022)
             and o["rotationDegrees"] == [0, 0, 0]
             and sy == 1
             and abs(w - size * sx) < 1e-8
@@ -187,15 +239,13 @@ def verify_erba(root):
             for dj in range(d):
                 cell = (i + di, j + dj)
                 assert cell not in occupied and 0 <= cell[0] < 96 and 0 <= cell[1] < 146
-                assert safe_cell(*cell, boxes)
+                assert safe_cell(*cell, boxes), f"{o['id']} enters excluded cell {cell}"
                 if offset_x or offset_z:
                     assert safe_cell(cell[0] + offset_x, cell[1] + offset_z, boxes)
                 occupied.add(cell)
     eligible = {(i, j) for i in range(96) for j in range(146) if safe_cell(i, j, boxes)}
-    assert occupied == eligible
-    print(
-        f"Verified {len(rows)} GLBs and {len(placements)} placements; {len(occupied)} nominal 1 m cells covered of {len(eligible)} eligible. Blade density and mesh obstacle coverage are not measured."
-    )
+    assert occupied == eligible, f"Missing {len(eligible - occupied)} eligible cells"
+    return occupied
 
 
 if __name__ == "__main__":

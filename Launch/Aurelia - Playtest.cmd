@@ -6,7 +6,7 @@ if /i "%~1"=="-Probe" set "probe=--vulkan-smoke"
 pushd "%~dp0.." || exit /b 2
 set "app=build/playtest-vulkan/nemisis_game.exe"
 if not exist "%app%" goto missing
-"%app%" --map configs/maps/aurelia-study.world.json %probe%
+"%app%" --map configs/maps/aurelia-reference.world.json %probe%
 set "result=%errorlevel%"
 goto finish
 :missing

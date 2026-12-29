@@ -6,6 +6,9 @@ import math
 import os
 from pathlib import Path
 import re
+import secrets
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -55,10 +58,10 @@ def map_catalog():
         if not file.is_file() or file.name.endswith(".match.map") or file.suffix not in {".json", ".map"}:
             continue
         slug = file.name.removesuffix(".world.json") if file.name.endswith(".world.json") else file.stem
-        title = {"aurelia-study": "Aurelia", "aurelia-relief-study": "Aurelia Relief Study"}.get(
+        title = {"aurelia-reference": "Aurelia", "aurelia-study": "Aurelia Study", "aurelia-relief-study": "Aurelia Relief Study"}.get(
             slug, slug.replace("-", " ").title())
         relative = file.relative_to(ROOT).as_posix()
-        if relative == "configs/maps/aurelia-study.world.json":
+        if relative == "configs/maps/aurelia-reference.world.json":
             built_in.append(MapEntry("aurelia", title, "Server + solo", ("--map", relative), file))
         else:
             authored.append(MapEntry(relative, title, "Local playtest", ("--map", relative), file))
@@ -68,7 +71,7 @@ def map_catalog():
 def team_sizes(map_id, mode):
     if mode == "duel":
         return (1,)
-    return {"helion": (2, 6), "nysa": (2,), "aurelia": (2,)}.get(map_id, (1, 2, 3, 4, 5, 6))
+    return {"helion": (2, 6), "nysa": (2,), "aurelia": (2, 6)}.get(map_id, (1, 2, 3, 4, 5, 6))
 
 
 @dataclass(frozen=True)
@@ -99,6 +102,10 @@ class Listing:
     players: int
     state: str
     remaining: int
+    ready: int = 0
+    blue: int = 0
+    red: int = 0
+    round_id: int = 0
 
     @property
     def human_slots(self):
@@ -106,6 +113,10 @@ class Listing:
 
     @property
     def joinable(self):
+        if self.state == "rematch":
+            return self.players < 2 * self.rules.team
+        if self.state == "playing":
+            return self.remaining > 0 and self.rules.bots > 0 and self.players == self.human_slots
         return self.state == "waiting" and self.players < self.human_slots
 
 
@@ -120,20 +131,66 @@ def read_listing(path):
             record = stream.read(257)
         if len(record) > 256:
             return None
-        tag, id_, port, map_id, mode, team, score, duration, bots, players, state, left = (
+        tag, id_, port, map_id, mode, team, score, duration, bots, players, state, left, *result = (
             record.decode("ascii").split()
         )
-        if tag != "NEM1" or id_ != path.stem or state not in {"waiting", "playing", "finished"}:
+        if tag not in {"NEM1", "NEM2"} or id_ != path.stem or state not in {"waiting", "playing", "finished", "rematch"}:
             return None
+        stamp = 0
+        if tag == "NEM2":
+            if not result or not result[-1].isdecimal():
+                return None
+            stamp = int(result.pop())
+            if not 0 < stamp < 2**64:
+                return None
         port, players, left = int(port), int(players), int(left)
         rules = Rules(map_id, mode, int(team), int(bots), int(score), int(duration))
-        row = Listing(id_, port, rules, players, state, left)
+        if len(result) != (3 if state == "rematch" else 0) or not all(v.isdecimal() for v in result):
+            return None
+        row = Listing(id_, port, rules, players, state, left, *map(int, result), round_id=stamp)
+        # All players' shots in the final tick are resolved before the score limit is checked.
+        if row.ready > players or max(row.blue, row.red) >= rules.score + rules.team:
+            return None
         if 1 <= port <= 65535 and 0 <= players <= row.human_slots and 0 <= left <= rules.seconds:
             return row
     except (OSError, ValueError):
         # A heartbeat can be replaced between enumeration and reading.
         return None
     return None
+
+
+def check_round(row):
+    """Validate a selected local heartbeat against the live game port."""
+    nonce = secrets.randbits(64) or 1
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+        udp.connect(("127.0.0.1", row.port))
+        for retry in (False, True):
+            udp.send(struct.pack("<IQ20x", 0x4C425909, nonce))
+            if retry:
+                udp.send(struct.pack("<IQQ", 0x4C425905, nonce, 0))
+            end = time.monotonic() + .55
+            while time.monotonic() < end:
+                udp.settimeout(max(.001, end - time.monotonic()))
+                try:
+                    reply = udp.recv(128)
+                except (TimeoutError, ConnectionError):
+                    break
+                if reply[:12] == struct.pack("<IQ", 0x4C425906, nonce):
+                    raise RuntimeError("Older server. Update the server and game before joining.")
+                if len(reply) != 32 or reply[:12] != struct.pack("<IQ", 0x4C42590A, nonce):
+                    continue
+                world, mode, size, phase, humans, bots, ready, free, wire, stamp = struct.unpack_from(
+                    "<8BIQ", reply, 12)
+                if not stamp or wire != (0x4D415408 if world >= 2 else 0x4D415407):
+                    raise RuntimeError("Server and game versions differ. Update both and retry.")
+                expected = (list(MAPS).index(row.rules.map_id), int(row.rules.mode == "tdm"), row.rules.team)
+                if (row.round_id and row.round_id != stamp) or (world, mode, size) != expected or phase > 3 or (
+                        humans + bots > 2 * size or ready > humans or (phase == 1 and humans + bots != 2 * size)):
+                    raise RuntimeError("The round changed. Refresh the list and confirm the map.")
+                if phase == 3 or not free or free != 2 * size - humans - (bots if phase == 0 else 0):
+                    raise RuntimeError("This server has no open player seat.")
+                return stamp
+    raise RuntimeError("Server stopped responding. Refresh the list and retry.")
 
 
 class LocalMatch:
@@ -257,7 +314,10 @@ class LocalMatch:
             current = self.require_listing(row.port, row.id)
             if not current.joinable:
                 raise RuntimeError("This server has no open player seat.")
-            arguments = [f"--join-local={current.port}"]
+            if (row.round_id, row.rules.map_id, row.rules.mode, row.rules.team) != (
+                    current.round_id, current.rules.map_id, current.rules.mode, current.rules.team):
+                raise RuntimeError("The round changed. Refresh the list and confirm the map.")
+            arguments = [f"--join-local={current.port}", f"--join-round={check_round(current)}"]
         if executable is None:
             executable, = self.binaries("nemisis_game")
         return self.spawn(executable, arguments)
@@ -349,6 +409,13 @@ def run_command(opts):
             if not rows:
                 print("No local servers online.")
             for row in rows:
+                if row.state == "rematch":
+                    free = 2 * row.rules.team - row.players
+                    availability = f"JOIN ({free} open)" if free else "FULL"
+                    print(f"{row.port:5}  {row.rules.map_id:14} {row.rules.mode:4} "
+                          f"REMATCH  final {row.blue}:{row.red}  {row.ready}/{row.players} ready  "
+                          f"{row.rules.bots} {'bot' if row.rules.bots == 1 else 'bots'}  {availability}")
+                    continue
                 state = "JOIN" if row.joinable else "FULL" if row.state == "waiting" else row.state.upper()
                 print(f"{row.port:5}  {row.rules.map_id:14} {row.rules.mode:4} "
                       f"{row.players}/{row.human_slots} humans  {row.rules.bots} bots  "

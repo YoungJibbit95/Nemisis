@@ -8,13 +8,13 @@
 
 ## Goal
 
-This document turns Nemisis asset work into small, agent-ready Blender tasks. It defines what must be made, how it must be exported, and how each asset is accepted before it enters runtime testing.
+This document describes the assets, export formats and runtime acceptance criteria for Nemisis.
 
 The visual references are modern movement shooters and readable military/sci-fi FPS games, but the assets must be original. Do not copy Apex, Call of Duty, Titanfall, Source, Unreal sample content, or marketplace assets with unclear licensing.
 
 ## Tooling Position
 
-Codex/GPT can help with Blender work when one of these exists in the workspace:
+Available Blender tooling options include the following.
 
 - Blender CLI installed and exposed through `blender` or `blender.exe`.
 - A Blender Python automation script that can run headless.
@@ -82,7 +82,7 @@ Export:
 ```text
 assets/
   briefs/
-    BLENDER_AGENT_BRIEFS.md
+    BLENDER_ASSET_SPECS.md
   source/
     blender/
       characters/
@@ -289,9 +289,9 @@ Acceptance:
 - Effects are short, clear, and tunable.
 - HUD/UI work can refer to stable asset ids.
 
-## Blender Agent Brief Format
+## Asset specifications
 
-Each Blender agent task should include:
+The specifications cover the following fields.
 
 - Asset id and category.
 - One-sentence gameplay purpose.
@@ -305,11 +305,10 @@ Each Blender agent task should include:
 - Preview render path.
 - Acceptance checklist.
 
-The reusable briefs live in `assets/briefs/BLENDER_AGENT_BRIEFS.md`.
+The reusable briefs live in `assets/briefs/BLENDER_ASSET_SPECS.md`.
 
-Codex/agent handoff files:
+Related tools
 
-- `tools/blender/CODEX_ASSET_AGENT.md`
 - `tools/blender/asset_job_template.json`
 - `tools/blender/run_make_dev_primitives.ps1`
 
@@ -339,4 +338,4 @@ After Blender or a Blender path is available:
 4. `tools/blender/export_gltf.py`: export selected source file to the expected glTF path.
 5. `tools/blender/render_preview.py`: render a stable turntable or front/side preview.
 
-These scripts should run headless so Codex can call them from the terminal and commit generated source/export files only after validation.
+These scripts target headless execution from a terminal.

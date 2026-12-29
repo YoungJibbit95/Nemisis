@@ -18,7 +18,7 @@ rem Older Studio versions reject unknown options.
 if errorlevel 1 goto launch
 "%studioPy%" -3 -I -B tools\studio_first_person.py && set "probe=--first-person-manifest build/studio-fpv46/assets.json"
 :launch
-"%app%" --studio-ui --workspace content --project-root . --map configs/maps/aurelia-study.world.json --asset-manifest configs/assets/nemisis_assets.json --game build/playtest-vulkan/nemisis_game.exe --studio-layout build/playtest-vulkan/NovaCore_Aurelia_Content_Browser.ini %probe%
+"%app%" --studio-ui --workspace content --project-root . --map configs/maps/aurelia-reference.world.json --asset-manifest configs/assets/nemisis_assets.json --game build/playtest-vulkan/nemisis_game.exe --studio-layout build/playtest-vulkan/NovaCore_Aurelia_Content_Browser.ini %probe%
 set "result=%errorlevel%"
 goto finish
 :missing

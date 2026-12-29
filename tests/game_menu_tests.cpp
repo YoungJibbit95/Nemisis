@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string_view>
+#include <thread>
 
 namespace {
 
@@ -213,6 +214,27 @@ void testDeveloperWeather() {
     key(keys::F2);
     pointer(1190, 217, true, false);
     expect(levels().rainFilm == .5F, "reopening cannot resume an abandoned drag");
+    pointer(988, 380); // Clear
+    levels();
+    frame = {};
+    console.applySky(frame);
+    expect(console.previewDaylight() && console.previewDaylight()->solarHour == 12., "clear daylight preview");
+    pointer(1184, 521); // Dusk
+    levels(2.);
+    frame = {};
+    console.applySky(frame);
+    expect(console.previewDaylight() && console.previewDaylight()->solarHour > 15. &&
+           console.previewDaylight()->solarHour < 16. && !frame.resetTemporalHistory,
+           "dusk progresses without discarding history");
+    levels(2.);
+    expect(console.previewDaylight() && console.previewDaylight()->elevationDegrees < -4.,
+           "dusk holds the sun below the horizon");
+    pointer(988, 380);
+    levels(4.);
+    expect(console.previewDaylight() && console.previewDaylight()->solarHour == 12., "return to daylight");
+    pointer(928, 427);
+    levels();
+    expect(!console.previewDaylight(), "restore exits the local light preview");
     pointer(1090, 522);
     pointer(1190, 180);
     levels();
@@ -556,7 +578,16 @@ void testTrainingPauseRoutesAndFocus() {
     step(middle);
     step({}, {130,375,true,true,true});
     expect(menu.tab() == ui::MenuTab::Settings, "a pointer can open training settings");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+    menu.setVulkanGraphicsAvailable(true);
+#endif
     step({}, {640,205,true,true,true});
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+    pad(input::gamepad_buttons::DPadUp);
+    pad(input::gamepad_buttons::DPadRight);
+    expect(menu.trainingPaused() && settings.video.localMistEnabled && settings.video.trainingFogEnabled,
+           "pause graphics can switch fog lighting without changing the training fog toggle");
+#endif
     pad(input::gamepad_buttons::B);
     expect(menu.trainingPaused() && menu.tab() == ui::MenuTab::Settings && menu.selectedIndex() == 7,
         "back from training Graphics preserves the preferences focus and pause state");
@@ -971,7 +1002,16 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     release(actions);
     click(430, 372);
 #if defined(NOVACORE_RENDER_HAS_FXAA)
-    expect(settings.video.fxaaEnabled && shows("FXAA"), "an FXAA-capable renderer exposes the working control");
+    expect(settings.video.fxaaEnabled && !settings.video.temporalEnabled && shows("FXAA"), "single-frame smoothing on Standard");
+    click(430, 372);
+    expect(!settings.video.fxaaEnabled && settings.video.temporalEnabled && shows("TAA") &&
+           settings.video.worldQuality == settings::WorldQuality::Balanced && shows("Restart to activate HDR and TAA"),
+           "temporal AA requests a history target and reports the pending restart");
+    click(430, 372);
+    expect(settings.video.fxaaEnabled && settings.video.temporalEnabled && shows("TAA + FXAA"), "combined smoothing");
+    click(430, 372);
+    expect(!settings.video.fxaaEnabled && !settings.video.temporalEnabled, "AA wraps to off");
+    settings.video.worldQuality = settings::WorldQuality::Standard;
 #else
     expect(!settings.video.fxaaEnabled && shows("Unavailable") &&
         shows("This renderer version has no antialiasing pass."), "the pinned renderer shows AA as read-only and unavailable");
@@ -987,6 +1027,14 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     expect(shows("Waiting for image budget status"), "missing renderer status is not shown as a zero cap");
     stats.materialImageBudgetBytes = 1024ULL * 1024 * 1024;
 #if defined(NOVACORE_RENDER_HAS_MATERIAL_IMAGE_BUDGET)
+    expect(settings.video.materialImageBudgetMiB == 256 && shows("256 MiB"), "low VRAM tier");
+    click(690, 414);
+    click(690, 414);
+    expect(settings.video.materialImageBudgetMiB == UINT32_MAX && shows("Maximum") && shows("Resident 512 / 1024 MiB active"),
+           "device maximum is distinct from active capacity");
+    click(430, 414);
+    click(430, 414);
+    click(430, 414);
     expect(settings.video.materialImageBudgetMiB == 512 && shows("512 MiB"),
         "a capable renderer explains the startup budget and reduced detail");
 #else
@@ -1046,24 +1094,37 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     click(430, 456);
     click(430, 498);
     click(430, 540);
-    expect(!settings.video.gtaoEnabled && !settings.video.temporalEnabled && !settings.video.ssrEnabled,
-           "contact, temporal and reflection switches each update their own preference");
+    expect(!settings.video.gtaoEnabled && settings.video.worldQuality == settings::WorldQuality::Balanced && !settings.video.ssrEnabled,
+           "contact, world quality and reflection switches each update their own preference");
+    click(430, 498);
+    expect(settings.video.worldQuality == settings::WorldQuality::Quality && shows("World rendering"), "native HDR");
+    click(430, 498);
+    expect(settings.video.worldQuality == settings::WorldQuality::Standard, "standard renderer");
     click(830, 590);
     click(430, 288);
     click(430, 330);
     expect(!settings.video.indirectLightEnabled && settings.video.reducedMotion,
-           "indirect lighting and motion reduction are reachable on the last page");
-    click(430, 372);
-    expect(settings.video.worldQuality == settings::WorldQuality::Balanced && shows("Balanced") &&
-        shows("World rendering"), "the last row offers upscaled HDR");
+           "indirect lighting and motion reduction are reachable on the third page");
     stats.linearHdrActive = true;
     stats.worldRenderWidth = 1536;
     stats.worldRenderHeight = 864;
+#if defined(NOVACORE_RENDER_HAS_PIPELINED_MATERIAL_UPLOADS)
     click(430, 372);
-    expect(settings.video.worldQuality == settings::WorldQuality::Quality && shows("Quality") &&
-        shows("Linear HDR   1536 x 864"), "native selection keeps the actual startup resolution visible");
+    expect(settings.video.pipelinedMaterialUploads && shows("Texture upload overlap") &&
+           shows("Active mode   Serial") && shows("Requires Balanced or Quality"),
+           "a pending texture preference must not claim to be active");
+    stats.materialUploads.enabled = true;
+    stats.materialUploads.pending = 2;
+    stats.materialUploads.peakPending = 6;
+    stats.materialUploads.peakStagingBytes = 2U * 1024 * 1024;
+    stats.materialUploads.submissions = 32;
+    stats.materialUploads.pressureWaits = 1;
     click(430, 372);
-    expect(settings.video.worldQuality == settings::WorldQuality::Standard, "the standard path remains selectable");
+    expect(!settings.video.pipelinedMaterialUploads && shows("Active   In flight 2   Peak 6") &&
+           shows("Peak staging 2048 KiB") && shows("Queued 32   Pressure waits 1"),
+           "show startup counters separately from a changed preference");
+#endif
+#if defined(NOVACORE_RENDER_HAS_PIPELINED_MATERIAL_UPLOADS)
     click(430, 414);
     expect(shows("Performance") && settings.video.hdrScalePercent == 60 &&
         settings.video.reducedMotion && settings.video.frustumCullingEnabled,
@@ -1077,6 +1138,78 @@ void testGraphicsMenuAppliesOnlyAvailableChoices() {
     click(430, 498);
     expect(shows("Custom") && settings.video.hdrScalePercent == 50 && settings.video.shadowDistanceMeters == 15,
         "manual overrides identify a custom configuration");
+#endif
+#if defined(NOVACORE_RENDER_HAS_LOCAL_MIST)
+    // The number of rows before fog lighting depends on renderer capabilities.
+    const auto adjust = [&](std::uint16_t key) {
+        press(actions, key);
+        menu.update(actions, settings, loadout, attachments);
+        release(actions);
+        menu.update(actions, settings, loadout, attachments);
+    };
+    click(640, 205);
+    adjust(input::key_codes::Up);
+    expect(shows("Fog lighting") && shows("Height fog"), "the default keeps the map's height fog");
+    stats.linearHdrActive = false;
+    adjust(input::key_codes::Right);
+    expect(settings.video.localMistEnabled && shows("Local mist") && shows("Requires Balanced or Quality") &&
+           !shows("Local mist active"), "the saved preference is distinct from active fog lighting");
+    stats.linearHdrActive = true;
+    settings.video.temporalEnabled = false;
+    expect(shows("Requires temporal antialiasing"), "the fog option explains the temporal AA requirement");
+    settings.video.temporalEnabled = true;
+    stats.localMistBudgetBlocked = true;
+    expect(shows("Height fog   GPU limit") && settings.video.localMistEnabled,
+           "the budget fallback leaves the saved preference intact");
+    stats.localMistBudgetBlocked = false;
+    stats.localMistActive = true;
+    expect(shows("Local mist active"), "the graphics menu reflects actual renderer activation");
+    adjust(input::key_codes::Left);
+    expect(!settings.video.localMistEnabled && shows("Height fog") && !settings.video.trainingFogEnabled,
+           "returning to height fog leaves training visibility alone");
+#if defined(NOVACORE_RENDER_HAS_DETAIL_RECOVERY)
+    adjust(input::key_codes::Up);
+    adjust(input::key_codes::Right);
+    expect(shows("Distance clarity") && settings.video.detailPercent == 60, "change HDR clarity in game");
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    settings.video.rayContactMode = 0;
+    settings.video.sunContactQuality = 2;
+    settings.video.shadowMethod = settings::ShadowMethod::SunAndContact;
+    adjust(input::key_codes::Up);
+    adjust(input::key_codes::Right);
+    expect(shows("Ray-traced contacts") && settings.video.rayContactMode == 1 &&
+           shows("Restart to request ray queries"), "request ray contacts without silently changing hardware");
+    stats.rayQueriesRequested = true;
+    expect(shows("No ray queries   Raster fallback"), "show unsupported hardware fallback");
+    stats.rayQueriesEnabled = true;
+    stats.rayContactMode = 1;
+    expect(shows("Ray queries active"), "show actual contact selection");
+    adjust(input::key_codes::Right);
+    expect(settings.video.rayContactMode == 2 && shows("RT mask"), "select raw ray visibility");
+    adjust(input::key_codes::Right);
+    expect(settings.video.rayContactMode == 0 && settings.video.sunContactQuality == 2,
+           "return to the same raster quality");
+#endif
+#if defined(NOVACORE_RENDER_HAS_SUN_CONTACTS)
+    settings.video.sunContactQuality = 0;
+    adjust(input::key_codes::Up);
+    adjust(input::key_codes::Right);
+    expect(shows("Sun contact shadows") && settings.video.sunContactQuality == 1, "select low sun contacts");
+#if defined(NOVACORE_RENDER_HAS_SHADOW_CASCADES)
+    settings.video.shadowCascades = 1;
+    adjust(input::key_codes::Up);
+    adjust(input::key_codes::Right);
+    expect(shows("Sun shadow cascades") && settings.video.shadowCascades == 2, "enable near shadow map");
+#if defined(NOVACORE_RENDER_HAS_LOCAL_IRRADIANCE)
+    settings.video.localIrradianceEnabled = false;
+    adjust(input::key_codes::Up);
+    adjust(input::key_codes::Right);
+    expect(shows("Local bounce light") && settings.video.localIrradianceEnabled, "enable local diffuse lighting");
+#endif
+#endif
+#endif
+#endif
+#endif
     click(1120, 205);
     expect(menu.selectedIndex() == 7 && shows("GAME PREFERENCES"), "video back returns to preferences");
 }
@@ -1591,25 +1724,111 @@ static void testManualServers() {
     fs::remove(root);
 }
 
+static void testAddressStatus() {
+    using namespace nemisis;
+    using namespace std::chrono_literals;
+    using Endpoint = novacore::net::DatagramEndpoint;
+    using Socket = novacore::net::DatagramSocket;
+    Socket host(Endpoint::loopback(0)), other(Endpoint::loopback(0));
+    const auto address = Endpoint::loopback(host.port()).toString();
+    const auto spare = Endpoint::loopback(other.port()).toString();
+    const auto receive = [](Socket& socket) {
+        for (int i = 0; i < 250; ++i) {
+            if (const auto packet = socket.receive()) return *packet;
+            std::this_thread::sleep_for(1ms);
+        }
+        throw std::runtime_error("Missing explicit server query");
+    };
+    const net::ServerStatus playing{net::MatchMap::Aurelia, net::MatchMode::TeamDeathmatch, 2,
+                                    net::ServerPhase::Playing, 2, 2, 2};
+    auto malformed = net::encodeStatusReply(1, playing);
+    auto query = net::encodeStatusQuery(1);
+    expect(malformed.size() == query.size() && !net::decodeStatusQuery(malformed) &&
+           !net::decodeStatusReply(query, 1) && !net::decodeStatusReply(malformed, 2),
+           "read-only equal-size status cannot be confused with a request or replayed");
+    malformed.back() = 7;
+    query.back() = 1;
+    expect(!net::decodeStatusReply(malformed, 1) && !net::decodeStatusQuery(query),
+           "reject invalid open-seat counts and reserved bits");
+
+    ui::ServerList list;
+    list.open = true;
+    list.paste(spare);
+    list.add();
+    list.paste(address);
+    list.add();
+    const auto start = ui::ServerList::Clock::now();
+    list.poll(false, start);
+    const auto first = receive(host);
+    const auto firstId = net::decodeStatusQuery(first.bytes).value();
+    const auto sparePacket = receive(other);
+    expect(!host.receive(), "favorite and matching input are polled only once");
+    list.remove(0);
+    expect(list.input.empty() && list.saved == std::vector<std::string>{spare} && !list.status(address),
+           "remove also invalidates the matching input and pending request");
+    host.send(first.source, net::encodeStatusReply(firstId, playing, 99));
+    list.poll(false, start + 5ms);
+    expect(!list.status(address) && list.saved.size() == 1, "late reply cannot recreate a removed row");
+    list.paste(address);
+    list.poll(false, start + 10ms);
+    const auto next = receive(host);
+    const auto secondId = net::decodeStatusQuery(next.bytes).value();
+    expect(secondId != firstId, "new request after re-adding the same endpoint");
+    host.send(next.source, net::encodeStatusReply(firstId, playing, 99));
+    other.send(next.source, net::encodeStatusReply(secondId, playing, 99));
+    const auto otherId = net::decodeStatusQuery(sparePacket.bytes).value();
+    const net::ServerStatus full{net::MatchMap::DevRange, net::MatchMode::Duel, 1,
+                                 net::ServerPhase::Waiting, 1, 1, 0};
+    other.send(sparePacket.source, net::encodeStatusReply(otherId, full, 100));
+    for (int i = 0; i < 100 && !list.status(spare)->status; ++i) {
+        std::this_thread::sleep_for(1ms);
+        list.poll(false, start + 15ms);
+    }
+    expect(!list.status(address)->status && list.status(spare)->status &&
+           !list.status(spare)->status->freeSeats(), "endpoint and query sequence must both match");
+    host.send(next.source, net::encodeStatusReply(secondId, playing, 101));
+    for (int i = 0; i < 100 && !list.status(address)->status; ++i) {
+        std::this_thread::sleep_for(1ms);
+        list.poll(false, start + 34ms);
+    }
+    const auto* row = list.status(address);
+    expect(row && row->status && row->status->freeSeats() == 2 && row->milliseconds == 24 &&
+           list.joinTarget() == Endpoint::loopback(host.port()) && list.joinRound == 101,
+           "fresh round identity and replaceable live bots");
+    list.paste(spare);
+    expect(!list.joinTarget(), "reserved human plus one fixed bot fills a waiting duel");
+    list.poll(false, start + 1100ms);
+    const auto expired = receive(other);
+    other.send(expired.source, net::encodeStatusReply(net::decodeStatusQuery(expired.bytes).value(), full, 102));
+    list.poll(false, start + 2300ms);
+    expect(list.status(spare)->timedOut && !list.status(spare)->status && list.joinTarget(),
+           "late response after timeout must not keep a stale full state");
+    list.close();
+    list.poll(true);
+    expect(!list.status(spare), "closing the address book stops polling");
+}
+
 static void testLocalBrowser() {
     using namespace nemisis;
     namespace fs = std::filesystem;
     const auto root = fs::temp_directory_path() /
         ("nemisis-browser-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     if (!fs::create_directory(root)) { expect(false, "isolated local directory"); return; }
-    const auto record = [&](char ch, const char* data) {
+    const auto record = [&](char ch, const char* data, bool stamped = false) {
         const std::string id(32, ch);
         const auto path = root / (id + ".live");
-        std::ofstream(path) << "NEM1 " << id << ' ' << data;
+        std::ofstream(path) << (stamped ? "NEM2 " : "NEM1 ") << id << ' ' << data;
         return path;
     };
     const auto open = record('a', "30201 helion tdm 2 20 180 3 0 waiting 180");
-    const auto full = record('b', "30200 dev-range duel 1 4 25 1 1 playing 10");
+    const auto full = record('b', "30200 dev-range duel 1 4 25 0 2 playing 10");
+    const auto live = record('e', "30203 dev-range duel 1 4 25 1 1 playing 10 18446744073709551614", true);
     const auto stale = record('c', "30202 nysa duel 1 5 25 1 0 waiting 25");
     fs::last_write_time(stale, fs::file_time_type::clock::now() - std::chrono::seconds(10));
     const auto invalid = record('d', "70000 helion duel 1 10 25 0 0 waiting 25");
     auto rows = net::local::discover(root);
-    expect(rows.size() == 2 && !rows[0].open() && rows[1].open(), "fresh valid loopback listings, sorted by port");
+    expect(rows.size() == 3 && !rows[0].open() && rows[1].open() && rows[2].open(),
+           "fresh valid loopback listings, sorted by port, including live bot seats");
     auto actions = input::createDefaultActionMap();
     settings::GameSettings settings;
     auto loadout = weapons::defaultPrototypeLoadout();
@@ -1618,15 +1837,24 @@ static void testLocalBrowser() {
     menu.showMainMenu(ui::MenuTab::Gamemodes);
     menu.refreshLocalServers(root);
     menu.update(actions, settings, loadout, attachments, {730,260,true,true,true,false});
-    expect(!menu.consumeLocalDuelRequest(), "a live round cannot be joined");
+    expect(!menu.consumeLocalDuelRequest(), "a full human round cannot be joined");
     menu.update(actions, settings, loadout, attachments, {730,318,true,true,true,false});
     expect(menu.consumeLocalDuelRequest() && menu.localServerPort() == 30201 && !menu.consumeLocalDuelRequest(),
            "one join request for the selected advertised port");
-    for (auto file : {open, full, stale, invalid, root}) fs::remove(file);
+    menu.showMainMenu(ui::MenuTab::Gamemodes);
+    menu.update(actions, settings, loadout, attachments, {730,376,true,true,true,false});
+    expect(menu.consumeLocalDuelRequest() && menu.localServerPort() == 30203 &&
+           menu.serverRound() == 18446744073709551614ULL, "join the selected live bot round");
+    menu.showServerFailure("127.0.0.1", 30203, "incompatible");
+    expect(menu.editingServer() && menu.tab() == ui::MenuTab::Gamemodes, "return to address selection");
+    menu.update(actions, settings, loadout, attachments, {376,375,true,true,true,false});
+    expect(menu.consumeLocalDuelRequest() && menu.localServerPort() == 30203, "retry uses the failed address");
+    for (auto file : {open, full, live, stale, invalid, root}) fs::remove(file);
 }
 
 int main() {
     testManualServers();
+    testAddressStatus();
     testLocalBrowser();
     testDeveloperRenderModes();
     testDeveloperWeather();

@@ -155,7 +155,7 @@ The [runtime pin](https://github.com/YoungJibbit95/Nemisis/pull/221) controls wh
 - Deterministic `ShotTraceResult` data now carries seed, direction, range, spread, and damage for future hitscan validation.
 - Client command packets and server acknowledgement packets have a first deterministic binary format.
 - The dev client now exercises a loopback command bridge that serializes pending commands, processes them through a server-side handoff, and acknowledges them back into the local command queue.
-- Asset production has an agent-ready Blender handoff plan and initial briefs for target, weapon, arena, arms, and player proxy assets.
+- Asset production has a Blender production plan and initial briefs for target, weapon, arena, arms, and player proxy assets.
 - Blender automation is prepared for first dev primitives through `tools/blender/make_dev_primitives.py`.
 - Runtime asset ids are declared in `configs/assets/nemisis_assets.json`.
 - `GameAssetCatalog` loads the game asset manifest through NovaCore's asset registry backbone and queues dev-sandbox preload requests.
@@ -308,7 +308,7 @@ The [runtime pin](https://github.com/YoungJibbit95/Nemisis/pull/221) controls wh
 
 ## Earlier UI/A1 Block
 
-- Added A1 asset production through the Blender/Codex asset-agent path: compact rifle, modern rifle, compact sidearm, stylized operator, and first-person arms.
+- Added A1 asset production through the Blender tools: compact rifle, modern rifle, compact sidearm, stylized operator, and first-person arms.
 - Registered the A1 assets as required Dev Sandbox renderables and verified 20/20 required renderables import, extract CPU mesh data, register with NovaCore, and become Vulkan resident in smoke runs.
 - Changed the default launch profile so plain `nemisis_game` starts in the Vulkan Main Menu, while `--dev-range` remains the explicit direct Firing Range path.
 - Expanded `GameMenu` into a deeper prototype shell with Play, Gamemodes, Loadout, Character, Settings, Account, and Loading screens.
@@ -343,10 +343,10 @@ The [runtime pin](https://github.com/YoungJibbit95/Nemisis/pull/221) controls wh
 - `GameApp::onFixedTick` now exercises the command send/server-process/client-ack path every fixed tick.
 - Dev sandbox telemetry now reports sent command packets, received acknowledgements, and last acknowledged tick.
 - Added `nemisis_command_messages_tests` and `nemisis_loopback_command_bridge_tests` CMake targets.
-- Added `docs/16_ASSET_PRODUCTION_PLAN.md` plus initial Blender-agent briefs under `assets/briefs`.
+- Added `docs/16_ASSET_PRODUCTION_PLAN.md` plus initial Blender asset specifications under `assets/briefs`.
 - Added a Blender-only dev primitive generator script for future target dummy, AR blockout, and movement arena kit exports.
 - Added game-side asset catalog loading, dev-sandbox streaming-zone construction, and `nemisis_asset_catalog_tests`.
-- Added Blender agent instructions, job template, and PowerShell helper script.
+- Added a Blender job template and PowerShell helper script.
 - Added `docs/17_IDE_TOOLCHAIN_AND_BLENDER_RUNBOOK.md` plus Visual Studio 2022 no-deps preset.
 - Added runtime data copy support and Visual Studio debugger working directory for `nemisis_game`.
 - Added `nemisis_game --smoke-test` and CTest registration for quick runtime launch checks.

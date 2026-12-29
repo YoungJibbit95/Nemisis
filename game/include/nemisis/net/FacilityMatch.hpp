@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string_view>
 
 namespace nemisis::net {
 enum class MatchPhase : std::uint8_t { Waiting, Playing, Finished };
@@ -36,6 +37,16 @@ struct MatchFrame {
     bool interrupted = false;
 };
 void printMatchResult(const MatchFrame& frame);
+struct MatchPopulation {
+    unsigned humans{}, ready{}, bots{};
+    bool operator==(const MatchPopulation&) const = default;
+};
+struct MatchSeries {
+    unsigned index{}, count{}; // One-based position in the host's cyclic schedule.
+    MatchRules next{};
+    unsigned nextBots{}, humans{}, replayVotes{}, nextVotes{};
+    [[nodiscard]] bool roomForAll() const { return humans <= 2 * next.teamSize; }
+};
 class PrivateMatch;
 class FacilityMatchClient final {
 public:
@@ -51,10 +62,23 @@ public:
     void tick(std::optional<player::PlayerInputCommand> command,
               std::optional<std::uint32_t> presentedTick = {}, dev::GreyboxCollisionResult* predictedSweep = nullptr);
     void confirmMapReady();
+    // Interactive joins verify the current wire version and round before
+    // acquiring a seat. A zero round requests the current host round.
+    void verifyServer(std::uint64_t expectedRound = 0);
+    // Opt in for interactive hosted matches. Single-round probes stay terminal.
+    void enableRematch();
+    [[nodiscard]] bool rematchAvailable() const;
+    [[nodiscard]] bool rematchReady() const;
+    void setRematchReady(bool ready);
+    [[nodiscard]] std::optional<MatchSeries> series() const;
+    [[nodiscard]] bool nextRoundReady() const;
+    void setNextRoundReady(bool ready);
     [[nodiscard]] bool isPrivateMatch() const { return static_cast<bool>(local_); }
     [[nodiscard]] unsigned slot() const;
-    // Bits identify admitted human slots during Waiting. Zero until a fresh roster is available.
+    // Bits identify occupied seats during Waiting. Zero until a fresh roster is available.
     [[nodiscard]] std::uint16_t lobbyMembers() const;
+    [[nodiscard]] std::optional<MatchPopulation> population() const;
+    [[nodiscard]] std::string_view connectionStatus() const;
     [[nodiscard]] const MatchFrame& authoritative() const;
     [[nodiscard]] const Duelist& predicted() const;
     [[nodiscard]] const dev::GreyboxWorld* negotiatedWorld() const;
@@ -65,8 +89,9 @@ private:
 };
 int runFacilityMatchServer(novacore::net::DatagramEndpoint bind,
     std::span<const MatchRules> rotation, bool singleRound, unsigned bots = 0,
-    BotDifficulty difficulty = BotDifficulty::Normal);
+    BotDifficulty difficulty = BotDifficulty::Normal, unsigned fillAfterSeconds = 0,
+    std::span<const unsigned> seriesBots = {});
 int runFacilityMatchProbe(novacore::net::DatagramEndpoint remote);
 std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated,
-    std::string& joinHost, std::uint16_t& joinPort);
+    std::string& joinHost, std::uint16_t& joinPort, std::uint64_t* joinRound = nullptr);
 }

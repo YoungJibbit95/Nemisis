@@ -216,7 +216,32 @@ def verify(root, style, width, depth, height):
     )
     dimensions = geometry(positions, normals, indices, width, depth, height)
     require(dimensions == meta["dimensions_m"], "dimensions")
-    print(name, meta["triangles"], "triangles", dimensions, meta["sha256"])
+    levels = primitive.get("extras", {}).get("novacoreIndexLods", [])
+    require(len(levels) == 2, "missing medium or far index stream")
+    require(meta["lods"] == [f"{name}_lod{i}" for i in range(3)], "tier names")
+    counts = [len(indices) // 3]
+    limits = {"sienna": 14014, "ochre": 8802, "vino": 8031}
+    require(counts[0] <= limits[style], "street house triangle budget")
+
+    def faces(ids):
+        return {tuple(ids[i:i + 3]) for i in range(0, len(ids), 3)}
+
+    def profile(facets):
+        # Roof, chimney caps and the outer edge of the balcony stay exact.
+        return {t for t in facets if any(positions[i][1] > height or
+                abs(positions[i][2]) > depth / 2 + 0.77 for i in t)}
+
+    previous = faces(indices)
+    for level in levels:
+        ids = [i for (i,) in values(level, "SCALAR", "H")]
+        current = faces(ids)
+        require(len(current) * 3 == len(ids) and current < previous, "non-nested faces")
+        require(profile(previous) == profile(current), "silhouette lost")
+        require(geometry(positions, normals, ids, width, depth, height) == dimensions, "wall or roof")
+        counts.append(len(current))
+        previous = current
+    require(meta["index_lod_triangles"] == counts, "tier counts")
+    print(name, counts, "triangles", dimensions, meta["sha256"])
 
 
 def verify_isolato(root):

@@ -4,9 +4,8 @@
 
 <sub>[Repository home](../README.md) · [Documentation](./)</sub>
 
-Both engine pins now target the actual integrated NovaCore main revision
-cac2d00b112a4585019ba2595d2dd692829d30fd (merged NovaCore #63). The integration PR is not yet merged; exact-head consumer CI,
-independent review and applicable physical-GPU acceptance remain required.
+The Phase A engine pins targeted NovaCore revision
+cac2d00b112a4585019ba2595d2dd692829d30fd (merged NovaCore #63).
 
 Supported: schema-1 and schema-2 documents, one spawn marker, up to 6144
 objects, axis-aligned solid boxes and nonblocking visible boxes. IDs are
@@ -26,8 +25,8 @@ graphical acceptance and visual parity still require validation.
     ctest --test-dir build/windows-vs2022-no-deps -C Debug -R nemisis_authored --output-on-failure
     .\build\windows-vs2022-no-deps\Debug\nemisis_game.exe --map .\configs\maps\editor-room.world.json --check-map
 
-Use isolated game and engine worktrees; configure with
--DNOVACORE_ENGINE_ROOT=<absolute-engine-worktree> as needed.
+An alternate engine checkout can be selected with
+`-DNOVACORE_ENGINE_ROOT=<absolute-engine-path>`.
 
 ## Graphical candidate (unverified here)
 
@@ -148,9 +147,7 @@ also asserts camera capture, movement, look, release, keyboard save,
 modal/numeric focus isolation, duplicate/delete/undo/redo and a custom
 camera=V keymap on the reopened document. The Windows launcher accepts
 -Keymap <path> and passes it to the editor without editing that file.
-No runtime gameplay keymap changed. Prior #66 passed 8/8 exact checks;
-this branch requires fresh consumer CI and the actual integrated engine pin
-before merging. Physical GPU and independent review are separate gates.
+No runtime gameplay keymap changed. Prior #66 passed 8/8 checks.
 
 ## Integrated Studio UI and asset preview
 
@@ -177,8 +174,7 @@ and one static renderer resource. The common WorldMeshDraw helper supplies
 exact position, pitch/yaw/roll and scale. Mesh instances are nonblocking;
 explicit authored box collision remains unchanged. Missing/skinned/invalid
 assets are errors, not fallback geometry. Existing schema-1 maps and game
-modes remain supported. Current-head CI and native placement validation required;
-validate the exact integrated engine pin before merging this branch.
+modes remain supported.
 
 The additional native placement test exercises real catalog selection, grid
 click, numeric yaw/scale, duplicate, undo/redo, exact saved/reopened map,

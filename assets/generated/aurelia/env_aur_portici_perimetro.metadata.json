@@ -1,0 +1,36 @@
+{
+  "id": "env_aur_portici_perimetro",
+  "source": "tools/assets/aurelia/portici.py",
+  "export": "assets/generated/aurelia/env_aur_portici_perimetro.glb",
+  "category": "environment",
+  "scale_meters": true,
+  "runtime_up_axis": "Y",
+  "gameplay_forward_axis": "+Z",
+  "origin": "street level on wall",
+  "dimensions_m": [
+    2.848,
+    8.824,
+    0.22
+  ],
+  "collision": "visual_only",
+  "sockets": [],
+  "lods": [
+    "env_aur_portici_perimetro_lod0",
+    "env_aur_portici_perimetro_lod1",
+    "env_aur_portici_perimetro_lod2"
+  ],
+  "triangles": 90,
+  "index_lod_triangles": [
+    90,
+    60,
+    18
+  ],
+  "texture_sizes": [
+    [
+      512,
+      512
+    ]
+  ],
+  "license": "Original Nemisis artwork",
+  "sha256": "3a93fe0253401cbb2dcca3610cd58d24b44b6c651553b1c94a2adb1474c9ca2b"
+}

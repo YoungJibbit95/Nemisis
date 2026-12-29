@@ -365,9 +365,9 @@ class Mesh:
         return np.array(self.vertices, dtype="<f4"), np.array(self.faces, dtype="<u2")
 
 
-def ellipsoid(mesh, center, radius, tile, *, axis=UP, slender=1.0, sides=16, seed=0.0):
+def ellipsoid(mesh, center, radius, tile, *, axis=UP, slender=1.0, sides=16, seed=0.0, rings=11):
     """Round, slightly lopsided fruit rather than a scaled primitive sphere."""
-    angle = np.linspace(-math.pi * 0.48, math.pi * 0.48, 11)
+    angle = np.linspace(-math.pi * 0.48, math.pi * 0.48, rings)
     profile = [(radius * slender * np.sin(t), radius * np.cos(t)) for t in angle]
 
     def shape(ring, height, t, radial):
@@ -440,7 +440,8 @@ def market(mesh):
             axis=axis,
             slender=1.24,
             seed=rng.uniform(0, math.tau),
-            sides=12,
+            rings=7,
+            sides=9,
         )
         top = pos + axis * radius * 1.17
         mesh.loft(
@@ -448,7 +449,7 @@ def market(mesh):
             [(0, 0.010), (0.006, 0.007), (0.019, 0.004)],
             "green",
             axis=axis,
-            sides=7,
+            sides=5,
         )
         if rng.random() < 0.28:
             mesh.blade(
@@ -494,7 +495,7 @@ def market(mesh):
             outline,
             "plum" if i % 2 else "violet",
             axis=axis,
-            sides=16,
+            sides=10,
             deform=bend,
         )
         crown = center + 0.101 * axis + 0.005 * across
@@ -509,7 +510,7 @@ def market(mesh):
             ],
             "green",
             axis=axis,
-            sides=12,
+            sides=9,
         )
         for t in np.linspace(0, math.tau, 6, endpoint=False):
             radial = math.cos(t) * across + math.sin(t) * np.cross(axis, across)
@@ -571,7 +572,7 @@ def market(mesh):
                 (h + 0.006, r * 0.39),
             ],
             "iron",
-            sides=16,
+            sides=10,
         )
         mesh.loft(
             (wx, 0.102 + h + 0.005, wz),
