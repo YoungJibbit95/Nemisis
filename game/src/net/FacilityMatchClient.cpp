@@ -1,4 +1,5 @@
 #include "FacilityMatchCodec.hpp"
+#include "MatchAudit.hpp"
 #include "MatchCommandQueue.hpp"
 #include "MatchLobby.hpp"
 #include "MatchRematch.hpp"
@@ -431,6 +432,14 @@ void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std
         }
         if ((!resumed && snapshot->token != c.token) || (snapshot->frame.layoutFingerprint != 0) != c.lore ||
             (c.received && snapshot->slot != c.slot)) continue;
+        // A playing tick is immutable for this seat. Copies cannot renew
+        // liveness or replay inputs. Recovery and phase changes may reuse T.
+        if (c.received && !resumed && wasPlaying && snapshot->frame.phase == MatchPhase::Playing &&
+            snapshot->frame.tick <= c.frame.tick) {
+            if (auto* trace = audit::CrossingTrace::sink)
+                *trace << "MATCH_LATE " << snapshot->frame.tick << ' ' << c.frame.tick << '\n';
+            continue;
+        }
         if (c.received &&
             (snapshot->frame.tick < c.frame.tick ||
              (snapshot->frame.tick == c.frame.tick &&
@@ -479,7 +488,13 @@ void FacilityMatchClient::tick(std::optional<Command> command, std::optional<std
         c.received = true;
         c.slot = newest->slot;
         c.frame = std::move(newest->frame);
+        const auto before = c.history.predicted().movement.position;
         c.history.reconcile(*c.arena, c.frame.players[c.slot], c.frame.phase);
+        if (auto* trace = audit::CrossingTrace::sink; trace && c.frame.phase != MatchPhase::Waiting) {
+            const auto delta = c.history.predicted().movement.position - before;
+            *trace << "MATCH_APPLY " << c.frame.tick << ' ' << c.history.size() << ' '
+                   << novacore::math::length(delta) << '\n';
+        }
         if (c.frame.phase == MatchPhase::Finished) {
             if (!wasPlaying && !c.rematches) {
                 c.report("expired");

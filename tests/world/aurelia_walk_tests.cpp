@@ -1,4 +1,6 @@
+#include "nemisis/dev/DevTargetRange.hpp"
 #include "nemisis/dev/GreyboxCollision.hpp"
+#include "nemisis/net/MatchRules.hpp"
 #include "nemisis/world/AuthoredWorld.hpp"
 #include "novacore/assets/GltfDocument.hpp"
 
@@ -64,10 +66,13 @@ struct Lane {
     Vec3 tangent;
     Vec3 half;
     Vec3 bounds;
+    std::string_view expectedMesh{};
 
     Vec3 local(Vec3 p) const {
         p = p - center;
-        return {p.x*tangent.x + p.z*tangent.z, p.y, p.z*tangent.x - p.x*tangent.z};
+        const float along = p.x*tangent.x + p.z*tangent.z;
+        // Flatten a sloped sightline. Walking lanes are always level.
+        return {along, p.y - along*tangent.y, p.z*tangent.x - p.x*tangent.z};
     }
 };
 
@@ -185,6 +190,7 @@ void checkVisualClearance(const GreyboxWorld& world, const WalkSurvey& survey) {
     for (const auto& p : world.primitives) boxes.insert(p.id);
     std::map<const novacore::assets::GltfPrimitiveData*, MeshBounds> cache;
     std::vector<const Lane*> nearby;
+    std::set<const Lane*> confirmed;
     std::size_t tested = 0;
     for (const auto& object : world.authoredMeshes.instances) {
         if (boxes.contains(object.id)) continue;
@@ -208,15 +214,22 @@ void checkVisualClearance(const GreyboxWorld& world, const WalkSurvey& survey) {
                     };
                     for (auto i = first; i < end; i += 3) {
                         ++tested;
-                        if (intersectsLane(vertex(i),vertex(i+1),vertex(i+2),lane->half))
-                            throw std::runtime_error(object.id + " obstructs " + lane->name +
-                                " near " + location(lane->center) + ", triangle " + std::to_string(i/3));
+                        if (!intersectsLane(vertex(i),vertex(i+1),vertex(i+2),lane->half)) continue;
+                        if (lane->expectedMesh == object.id) {
+                            confirmed.insert(lane);
+                            continue;
+                        }
+                        throw std::runtime_error(object.id + " obstructs " + lane->name +
+                            " near " + location(lane->center) + ", triangle " + std::to_string(i/3));
                     }
                 }
             }
         }
     }
     check(tested > 0, "no visual geometry checked");
+    for (const auto& lane : survey.lanes)
+        if (!lane.expectedMesh.empty())
+            check(confirmed.contains(&lane), lane.name + " missing visible " + std::string(lane.expectedMesh));
     std::cout << survey.lanes.size() << " level segments, " << tested << " GLB triangle tests\n";
 }
 
@@ -615,6 +628,49 @@ void checkScorcio(const GreyboxWorld& world, WalkSurvey& survey) {
 }
 
 
+void checkPonteNord(const GreyboxWorld& world, WalkSurvey& survey) {
+    // Both duel starts join Fiera at Mercato. The northern branch connects
+    // Scorcio to the firing position and the opponent's lateral movement.
+    roundTrip(world, survey, "Mercato A", {
+        {0,0,-13}, {-3,0,-4}, {-10,0,4}, {-12,0,11}, {-20,0,11}});
+    roundTrip(world, survey, "Mercato B", {
+        {14,0,-6}, {9,0,-6.2F}, {-3,0,-4}, {-10,0,4}, {-12,0,11}, {-20,0,11}});
+    constexpr Vec3 stop{-94.1F,0,-38.8F}, target{-93,0,-48};
+    roundTrip(world, survey, "PonteNord", {
+        {-97,.08F,-36.3F}, {-97,0,-38.8F}, stop, {-97,0,-38.8F},
+        {-97,0,-43}, {-93,0,-43}, target, {-94,0,-48}, {-92,0,-48}});
+
+    GreyboxCollisionQuery query{};
+    query.previousPosition = stop;
+    query.position = {-94.1F,0,-41};
+    query.useSweep = true;
+    const auto hit = resolveGreyboxPlayerCollision(world, survey.physics, query);
+    check(hit.sweepHit && hit.sweepPrimitiveId == "ref-riparo-ponte.collider.1" &&
+          hit.grounded && hit.sweepFraction < 1.F, "PonteNord expected trough, hit " + hit.sweepPrimitiveId);
+
+    // Compare the box trace and actual imported GLBs along the same line.
+    const auto sight = [&](float height, std::string_view expectedMesh) {
+        const auto from = stop + Vec3{0,height,0};
+        const auto to = target + Vec3{0,1.2F,0};
+        const auto d = to-from;
+        const float distance = novacore::math::length(d);
+        const nemisis::weapons::ShotTraceResult shot{from, d*(1.F/distance), distance};
+        const auto contact = traceDevRangeShot({}, shot, world.primitives);
+        const float length = std::hypot(d.x,d.z);
+        if (expectedMesh.empty())
+            check(contact.distanceMeters >= distance-.001F, "PonteNord chest shot blocked");
+        else
+            check(std::abs(contact.distanceMeters - .856F*distance / -d.z) < .01F,
+                  "PonteNord low shot missed stone face");
+        constexpr float radius = .035F;
+        const Vec3 bounds{.5F*std::abs(d.x)+radius, .5F*std::abs(d.y)+radius, .5F*std::abs(d.z)+radius};
+        survey.lanes.push_back({"PonteNord sight", (from+to)*.5F, d*(1.F/length),
+                                {.5F*length,radius,radius}, bounds, expectedMesh});
+    };
+    sight(1.66F, {});
+    sight(.8F, "ref-riparo-ponte");
+}
+
 void checkCanneto(const GreyboxWorld& world, WalkSurvey& survey) {
     // Continue from the existing Scorcio route to the low gap between the willow and the azalea.
     roundTrip(world, survey, "Canneto", {
@@ -787,7 +843,7 @@ int checkAurelia(const char* root) {
         check(catalog.loadFromJson(project/"configs/assets/nemisis_assets.json").ok(), "catalog");
         GreyboxWorld world;
         if (auto error = nemisis::world::loadAuthoredWorld(
-                project/"configs/maps/aurelia-study.world.json",catalog,world,project))
+                project/nemisis::net::kAureliaMatchMapPath,catalog,world,project))
             throw std::runtime_error(*error);
         const auto physics = buildGreyboxPhysicsWorld(world);
         checkArcadeWall(world, physics);
@@ -801,6 +857,7 @@ int checkAurelia(const char* root) {
         checkRiva(world, survey);
         checkApprodo(world, survey);
         checkScorcio(world, survey);
+        checkPonteNord(world, survey);
         checkCanneto(world, survey);
         checkBelvedere(world, survey);
         checkFornace(world, survey);

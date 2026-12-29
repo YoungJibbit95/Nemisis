@@ -220,6 +220,9 @@ int main(int argc, char** argv) {
             }
             gameOptions.uiPreviewWidth = preset->width;
             gameOptions.uiPreviewHeight = preset->height;
+        } else if (argument == "--aurelia-match-run") {
+            gameOptions.aureliaDuelCheck = true;
+            gameOptions.matchCombatCheck = true;
         } else if (argument == "--match-combat-check") {
             gameOptions.matchCombatCheck = true;
         } else if (argument == "--match-respawn-check") {
@@ -411,6 +414,11 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (gameOptions.aureliaDuelCheck &&
+        (gameOptions.matchRespawnCheck || gameOptions.joinRound || gameOptions.a1MatchPresentation)) {
+        std::cerr << "The M4 duel cannot use a respawn check, --join-round or an A1 presentation\n";
+        return 2;
+    }
     if (gameOptions.matchCombatCheck) {
         if (!gameOptions.localMatchPort || !gameOptions.preferVulkanRenderer || gameOptions.profileMatch ||
             gameOptions.profileRange || gameOptions.facilityProfileTicks || gameOptions.prototypeReferenceRun ||

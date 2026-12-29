@@ -43,6 +43,9 @@ def package_files(root, build, tracked=None):
     if not any(name.endswith(".dll") for name in files):
         raise ValueError("Missing MinGW runtime DLLs")
     add(root / "LICENSE.md", "LICENSE.md")
+    # Keep the relative link in LICENSE.md valid in both the checkout and the ZIP.
+    gait_notice = "tools/animation/r55_gait/NOTICE.txt"
+    add(root / gait_notice, gait_notice)
     for folder in ("configs", "assets"):
         for path in sorted((root / folder).rglob("*")):
             rel = path.relative_to(root)
@@ -51,6 +54,9 @@ def package_files(root, build, tracked=None):
             if not path.is_file() or "user" in rel.parts or "briefs" in rel.parts:
                 continue
             if any(part.startswith(".") for part in rel.parts):
+                continue
+            # The development scan records the local checkout path.
+            if rel.as_posix() == "assets/processed/readiness/asset_readiness_scan.json":
                 continue
             if "source" in rel.parts and not (
                 rel.parts[:3] == ("assets", "source", "textures") and

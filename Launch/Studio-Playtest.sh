@@ -7,4 +7,4 @@ if [ ! -x "$game" ]; then
     echo "Build nemisis_game first, or set NEMISIS_GAME to its executable." >&2
     exit 1
 fi
-exec "$game" --map "${1:-configs/maps/aurelia-study.world.json}"
+exec "$game" --map "${1:-configs/maps/aurelia-reference.world.json}"

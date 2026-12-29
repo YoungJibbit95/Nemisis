@@ -2,6 +2,7 @@
 #include "CombatCarryReplay.hpp"
 #include "nemisis/net/RemotePoseCadence.hpp"
 #include "nemisis/net/RemoteMatchPlayback.hpp"
+#include "../game/src/player/locomotion/ObservedLedge.hpp"
 #include "../game/src/player/locomotion/TraversalContacts.hpp"
 #include "../game/src/player/locomotion/TraversalMotion.hpp"
 
@@ -173,6 +174,92 @@ void testAdsDampsFreeWeaponPose() {
     expect(adsFrame.adsAlpha > 0.95F, "ADS alpha follows weapon state");
     expect(adsFrame.firstPersonWeaponOffset.z > hipFrame.firstPersonWeaponOffset.z, "ADS reduces sprint weapon pullback");
     expect(adsFrame.firstPersonWeaponRollAddDegrees < hipFrame.firstPersonWeaponRollAddDegrees, "ADS damps sprint roll");
+}
+
+void testObservedRifleAdsAfterSprint() {
+    using namespace nemisis::player;
+    for (int step : {1, 2, 4}) {
+        CharacterAnimationState state{};
+        auto input = baseInput();
+        input.fixedDeltaSeconds = step / 60.F;
+        input.useObservedShotAge = true;
+        for (int cycle = 0; cycle < 10; ++cycle) {
+            float previousAds = 0.F;
+            ProjectWeaponMotion lastMotion{};
+            for (int tick = -60; tick <= 84; tick += step) {
+                input.sprintHeld = tick > -48 && tick <= 0;
+                input.speed01 = input.sprintHeld ? 1.F : 0.F;
+                input.velocity = {0, 0, 8.F * input.speed01};
+                // The M4 crosses the codec's half-ADS threshold on the sixth 60 Hz tick.
+                input.adsHeld = tick >= 6 && tick < 32;
+                input.weapon.adsAlpha = input.adsHeld ? 1.F : 0.F;
+                input.weaponFired = tick == 20;
+                input.weapon.timeSinceLastShotSeconds = tick < 20 ? 1.F : (tick - 20) / 60.F;
+                if (input.weaponFired) {
+                    ++input.weapon.shotIndex;
+                    recordObservedRifleShot(state, 1.F);
+                }
+                prepareObservedRifleAds(state, input);
+                const auto pose = updateCharacterAnimation(state, input);
+                const auto motion = evaluateProjectWeaponMotion(pose, input.weapon,
+                    nemisis::weapons::WeaponClass::AssaultRifle, pose.adsAlpha, 0.F);
+                expect(std::isfinite(motion.position.lengthSquared()) && std::isfinite(motion.pitchDegrees) &&
+                       std::isfinite(motion.yawDegrees) && std::isfinite(motion.rollDegrees),
+                       "the observed weapon transform stays finite");
+                const bool entering = tick >= 6 && tick - step < 6;
+                if (entering && cycle == 0) {
+                    std::cout << 60 / step << " Hz ads=" << pose.adsAlpha << " carry=" << pose.sprintCarryAlpha
+                              << " mm=" << 1000.F * std::sqrt((motion.position - lastMotion.position).lengthSquared())
+                              << " pitch=" << std::abs(motion.pitchDegrees - lastMotion.pitchDegrees) << '\n';
+                }
+                if (tick == 0) expect(pose.sprintCarryAlpha == 1.F, "the observed rifle reaches full sprint");
+                if (entering) expect(pose.adsAlpha > 0.F && pose.sprintCarryAlpha > 0.F,
+                                     "the observed rifle raises without cutting the remaining sprint carry");
+                expect(std::abs(pose.adsAlpha - previousAds) <= 10.F * input.fixedDeltaSeconds,
+                       "an observed ADS bit cannot snap the rifle into or out of aim");
+                expect(hasCharacterAnimationEvent(pose, CharacterAnimationEvent::AdsEnter) == entering &&
+                       hasCharacterAnimationEvent(pose, CharacterAnimationEvent::AdsExit) == (tick == 32) &&
+                       hasCharacterAnimationEvent(pose, CharacterAnimationEvent::Fire) == input.weaponFired,
+                       "ADS and shot markers fire once at the received edge");
+                if (input.weaponFired) expect(pose.adsAlpha == 1.F && pose.rifleShot.trigger > 0.F,
+                                              "the held rifle fires immediately in full aim");
+                if (tick == 84) expect(pose.locomotionClip == CharacterAnimationClip::Idle &&
+                    pose.adsAlpha == 0.F && pose.sprintCarryAlpha == 0.F && pose.rifleShot.trigger == 0.F,
+                    "the observer returns to idle after each shot");
+                previousAds = pose.adsAlpha;
+                lastMotion = motion;
+            }
+        }
+    }
+}
+
+void testObservedRifleAdsEdges() {
+    using namespace nemisis::player;
+    CharacterAnimationState state{};
+    auto input = baseInput();
+    input.useObservedShotAge = true;
+    const auto observe = [&](bool held) {
+        input.adsHeld = held;
+        input.weapon.adsAlpha = held ? 1.F : 0.F;
+        prepareObservedRifleAds(state, input);
+        return updateCharacterAnimation(state, input);
+    };
+    (void)observe(false);
+    const auto tap = observe(true);
+    expect(tap.adsAlpha > 0.F && tap.adsAlpha < .2F && observe(false).adsAlpha == 0.F,
+           "a one-sample aim tap releases immediately without a full sight pose");
+    resetCharacterAnimation(state);
+    expect(observe(true).adsAlpha == 1.F && observe(false).adsAlpha > .8F,
+           "a newly visible aiming rifle starts shouldered and releases smoothly");
+    resetCharacterAnimation(state);
+    input.weapon.weaponId = "sidearm_01";
+    (void)observe(false);
+    expect(observe(true).adsAlpha == 1.F, "the observed sidearm retains its own ADS pose");
+    resetCharacterAnimation(state);
+    input = baseInput();
+    input.weapon.adsAlpha = .72F;
+    input.adsHeld = true;
+    expect(updateCharacterAnimation(state, input).adsAlpha == .72F, "local ADS still follows the weapon");
 }
 
 void testSlideWallRunAndMantleProduceDistinctPoses() {
@@ -1380,6 +1467,8 @@ int main() {
     testIdleProducesBreathingViewmodelPose();
     testWalkAndSprintAdvanceGaitAndLowerWeapon();
     testAdsDampsFreeWeaponPose();
+    testObservedRifleAdsAfterSprint();
+    testObservedRifleAdsEdges();
     testSlideWallRunAndMantleProduceDistinctPoses();
     testReloadFireAndEnergyPlatformDriveUpperBody();
     testResetClearsTransientAnimationState();

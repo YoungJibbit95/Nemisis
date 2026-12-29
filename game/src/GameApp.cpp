@@ -399,7 +399,10 @@ void GameApp::onShutdown() {
     renderWorkCapture_.write(std::cout);
     if (options_.profileMatch) writeMatchProfile();
     if (options_.matchCombatCheck) {
-        matchCombat_.ended = matchCombat_.ended && matchCombat_.map == "helion" &&
+        const bool routeComplete = options_.aureliaDuelCheck
+            ? matchCombat_.map == "aurelia" && aureliaDuel_.finished() && matchCombat_.confirmedHits == 1
+            : matchCombat_.map == "helion";
+        matchCombat_.ended = matchCombat_.ended && routeComplete &&
             matchCombat_.fpFlashFrames && matchCombat_.fpWeaponFrames && matchCombat_.remoteFireFrames &&
             matchCombat_.remoteBodyWeaponFrames && matchCombat_.confirmedHits && matchCombat_.inputAck;
         std::cout << "MATCH_COMBAT_VIEW map=" << matchCombat_.map << " slot=" << matchCombat_.slot
@@ -546,7 +549,9 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             (options_.matchCombatCheck || options_.profileMatch)) {
             const auto& match = facilityMatch_->authoritative();
             const auto slot = facilityMatch_->slot();
-            if (options_.matchCombatCheck || options_.profileMatchCombat || match.rules.teamSize == 6) {
+            if (options_.aureliaDuelCheck) {
+                command = aureliaDuel_.next(match, slot, facilityMatch_->predicted());
+            } else if (options_.matchCombatCheck || options_.profileMatchCombat || match.rules.teamSize == 6) {
                 const auto target = slot ^ 1U;
                 const auto position = remotePlayback_.observedTick() ? remotePlayback_.sample(target).position
                     : match.players[target].movement.position;
@@ -555,12 +560,17 @@ void GameApp::onFixedTick(const novacore::core::FrameContext& frame) {
             } else {
                 command = net::loreProfileInput(match, slot);
             }
-        } else if (!menu_.trainingPaused() && !uiConfirmReleasePending_ && !devConsole_.isOpen()) {
+        } else if (!options_.aureliaDuelCheck && !menu_.trainingPaused() && !uiConfirmReleasePending_ && !devConsole_.isOpen()) {
             command = gameplayInputBuffer_.consumeTick(actions_, context.tickIndex);
         }
         try {
             command.tick = context.tickIndex;
             tickFacilityMatch(command);
+            if (options_.aureliaDuelCheck && facilityMatch_ && facilityMatch_->negotiatedWorld()) {
+                const auto& rules = facilityMatch_->authoritative().rules;
+                if (rules.map != net::MatchMap::Aurelia || rules.mode != net::MatchMode::Duel || rules.teamSize != 1)
+                    throw std::runtime_error("--aurelia-match-run requires an Aurelia duel");
+            }
             // Reject an incompatible profile before the render path can
             // acknowledge the world. The client destructor releases its seat.
             if (options_.profileMatch && facilityMatch_ && facilityMatch_->negotiatedWorld()) {
@@ -1465,8 +1475,9 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     frameInfo.worldMeshFrustumCulling = !options_.profileNoFrustum;
     frameInfo.worldBoxFrustumCulling = !options_.profileNoFrustum;
     frameInfo.worldMeshRangeCulling = !options_.profileNoRanges;
-    frameInfo.gpuTimingEnabled = options_.aureliaRoute || fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
-    frameInfo.cpuTimingEnabled = options_.aureliaRoute || options_.profileMatch;
+    const bool captureRoute = options_.aureliaRoute || options_.aureliaDuelCheck;
+    frameInfo.gpuTimingEnabled = captureRoute || fixedFacilityProfile || options_.prototypeReferenceRun || options_.profileMatch;
+    frameInfo.cpuTimingEnabled = captureRoute || options_.profileMatch;
     frameInfo.waitForSkyEnvironment = options_.cameraSurvey() || options_.a1HandlingCheck ||
         options_.authoredVulkanSmoke || options_.prototypeLayoutSmoke;
     frameInfo.bloomStrength = renderTuning_.bloomStrength;
@@ -1897,11 +1908,11 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
     }
     renderTimer.finish();
     const auto renderedAt = options_.profileMatch ? Clock::now() : Clock::time_point{};
+#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
+    if (captureRoute) renderWorkCapture_.appendRoute(renderer_.backendFrameStats(), frameInfo.camera3D);
+#endif
     if (options_.cameraSurvey() || options_.a1ArmsCheck()) {
         const auto actual = renderer_.backendFrameStats();
-#if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
-        if (options_.aureliaRoute) renderWorkCapture_.appendRoute(actual, frameInfo.camera3D);
-#endif
         if (actual.submittedFrames != context.frameIndex + 1 || actual.skippedFrames != 0 || actual.swapchainRecreateCount != 0 ||
             actual.swapchainWidth != static_cast<std::uint32_t>(options_.profileWidth) ||
             actual.swapchainHeight != static_cast<std::uint32_t>(options_.profileHeight)) {
@@ -1979,6 +1990,17 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
             renderer_.backendFrameStats().submittedFrames > backendStats.submittedFrames) {
             ++matchCombat_.submittedFrames;
             matchCombat_.lastPlayingSubmission = renderer_.backendFrameStats().submittedFrames;
+            if (options_.aureliaDuelCheck) {
+                const auto& actor = match.players[matchCombat_.slot];
+                const auto feet = actor.movement.position;
+                renderWorkCapture_.matchTrace() << "AURELIA_VIEW submitted=" << matchCombat_.lastPlayingSubmission
+                          << " tick=" << match.tick << " slot=" << matchCombat_.slot
+                          << " x=" << feet.x << " y=" << feet.y << " z=" << feet.z
+                          << " yaw=" << actor.view.yawDegrees << " pitch=" << actor.view.pitchDegrees
+                          << " ads=" << actor.weapon.adsAlpha << " shots=" << actor.weapon.shotIndex
+                          << " hits=" << actor.hits << " cue=" << (match.tick < confirmedHitUntil_)
+                          << " remote_shots=" << match.players[matchCombat_.slot ^ 1U].weapon.shotIndex << '\n';
+            }
             if (options_.matchRespawnCheck && match.tick != matchCombat_.lastLifeSampleTick &&
                 match.rules.mode == net::MatchMode::Duel && match.rules.teamSize == 1) {
                 matchCombat_.lastLifeSampleTick = match.tick;
@@ -2003,6 +2025,14 @@ void GameApp::onFrame(const novacore::core::FrameContext& context) {
         }
         if (match.phase == net::MatchPhase::Finished) {
             if (!matchCombat_.ended) net::printMatchResult(match);
+            if (options_.aureliaDuelCheck && !matchCombat_.ended) {
+                const auto& actor = match.players[matchCombat_.slot];
+                const auto feet = actor.movement.position;
+                std::cout << "AURELIA_DUEL slot=" << matchCombat_.slot << " tick=" << match.tick
+                          << " layout=" << match.layoutFingerprint << " shots=" << actor.weapon.shotIndex
+                          << " hits=" << actor.hits << " health=" << actor.health.health
+                          << " x=" << feet.x << " z=" << feet.z << " done=" << aureliaDuel_.finished() << '\n';
+            }
             matchCombat_.ended = !match.interrupted;
             uiQuitRequested_ = true;
         }
@@ -2528,7 +2558,7 @@ bool GameApp::updatePlayableResourceLoading() {
                 }
                 if (readAurelia && !stop.stop_requested()) {
                     auto scene = std::make_unique<dev::GreyboxWorld>();
-                    if (auto error = world::loadAuthoredWorld("configs/maps/aurelia-study.world.json", assetCatalog_, *scene))
+                    if (auto error = world::loadAuthoredWorld(net::kAureliaMatchMapPath, assetCatalog_, *scene))
                         throw std::runtime_error("Aurelia: " + *error);
                     if (scene->id != "aurelia-study" || !scene->authored || scene->authoredMeshes.instances.empty())
                         throw std::runtime_error("Aurelia: invalid playable world");
@@ -2865,7 +2895,8 @@ void GameApp::loadUserSettings() {
 
 void GameApp::persistUserSettingsIfChanged() {
     // Match and map previews can equip a temporary kit. Never save it over the lobby selection.
-    if (options_.runInteractionProbe || options_.qualityPreview || options_.matchVideo || options_.profileMatch) return;
+    if (options_.runInteractionProbe || options_.qualityPreview || options_.matchVideo ||
+        options_.profileMatch || options_.matchCombatCheck) return;
     const bool transientKit = greyboxWorld_.authored || matchRequested() ||
         (options_.projectFPSPreview && !options_.fullGame);
     if (transientKit && !menu_.trainingPaused()) return;
@@ -3031,6 +3062,10 @@ void GameApp::syncMatchMap(net::MatchMap map) {
     else menu_.showDevRange();
     enterPlayableMap(world);
     displayedMatchWorld_ = world;
+    // Let a local launcher start the second client once this seat is assigned.
+    // World and roster readiness are still negotiated by the normal handshake.
+    if (map == net::MatchMap::Aurelia && options_.localMatchPort && !options_.profileMatch)
+        std::cout << "MATCH_SLOT " << facilityMatch_->slot() << std::endl;
     lobbyMapConfirmed_ = false;
     matchDeployment_ = {};
     (void)matchDeployment_.selectRoster(facilityMatch_->slot(), 2 * facilityMatch_->authoritative().rules.teamSize);

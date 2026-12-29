@@ -91,6 +91,11 @@ def additions(base):
         (-107.66,-35.29,117,1.08), (-111.55,-36.91,83,.93),
         (-124.49,-34.06,108,.96), (-123.72,-33.39,-72,.73)]):
         mesh(f"ninfea-{i+1:02}", "passeggio_ninfee", x,.048,z,yaw,size)
+    # PonteNord: pale stone and sage below the standing sightline. The
+    # Belvedere core (riparo.py) is centred at local z=-.08, behind the pivot.
+    mesh("riparo-ponte", "riparo_belvedere", -94.1, 0, -39.936,
+         size=(.74,.8,.8), blocksMovement=False)
+    solid("riparo-ponte.collider.1", [-94.1,.5656,-40], [.9028,.5656,.344])
     return result
 
 
@@ -120,6 +125,12 @@ def meadow_edges(base):
         if not plant["assetId"].endswith(("urtica","celandine_01_e","vinca","heliophila","fern_02_d")):
             raise ValueError("Unexpected plant identity " + plant["id"])
         plant["position"][2] = z
+
+    # Keep the mat's roots and footprint under the paved stop by the bridge.
+    mat = base["aur-erba-sen-52-32"]
+    if mat["assetId"] != "env_aur_erba_4m":
+        raise ValueError("Unexpected plant identity " + mat["id"])
+    mat["scale"][1] = .025
 
 
 def cook(root):

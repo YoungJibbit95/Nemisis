@@ -1,6 +1,6 @@
 # Aurelia reference route
 
-The extra map is a study variant for the same Aurelia game mode. Choose it by path. Both documents retain the ID `aurelia-study` for the match, sky, grass, lamps and survey consumers. The layout fingerprints differ. For a match, every participant including the server must load the same layout. The default Aurelia match still loads the study file.
+The Aurelia match loads `configs/maps/aurelia-reference.world.json` through `kAureliaMatchMapPath`. The original `aurelia-study.world.json` remains the control. Both documents retain the ID `aurelia-study` for the match, sky, grass, lamps and survey consumers. The layout fingerprints differ. Every participant including the server must load the same layout.
 
 From the Nemisis root, check the installed reference variant without writing any files.
 
@@ -8,10 +8,17 @@ From the Nemisis root, check the installed reference variant without writing any
 $kit = "tools/assets/aurelia/reference"
 python -B -S "$kit/scene.py"
 python -B -S "$kit/test_reference.py"
+ctest --test-dir build/playtest-vulkan --no-tests=error --output-on-failure -R "nemisis_aurelia_walk|nemisis_aurelia_match_tests"
 & ./build/playtest-vulkan/nemisis_game.exe --map configs/maps/aurelia-reference.world.json --check-map
 ```
 
 Open `configs/maps/aurelia-reference.world.json` in Studio or pass that file to the game's `--map` option. The study file remains the control. Use `route.json` for both passes. Coordinates are eye positions in metres, 1.66 m above each walkable surface. Angles are degrees, zero yaw looks along positive Z and positive pitch looks up. Keep yaw continuous through the bridge turn. The game route sampler interpolates positions linearly and eases the angles between stations.
+
+## PonteNord cover
+
+Follow the 47 stations from Mercato toward Lago. Compare Mercato, Viale and Ponte at the same camera settings in both worlds. For the playable detour after PonteNord, use foot positions in metres. Leave the bridge at `(-97, 0, -38.8)` and stop at `(-94.1, 0, -38.8)`. The pale stone trough and its sage sit below the standing sightline to the opponent at `(-93, 0, -48)`. Aim from 1.66 m at chest height (1.20 m), then turn to yaw +27.3° and pitch −3° toward the azaleas and cork oak. Return to `(-97, 0, -38.8)` and continue to Lungolago. The camera comparison uses the unchanged route without the detour.
+
+The walk checks both duel starts, the detour and the opponent's approach in both directions. It tests capsule contact, low and standing shots, and imported mesh triangles. The study retains the tall grass at Osteria where the original walk detected `box-240` at lateral offset −0.9 m.
 
 ## Editing and regeneration
 
@@ -20,7 +27,7 @@ Keep a separate copy of hand edits before recooking. Only `python -B -S tools/as
 * Each of the two new stalls follows its original timber dimensions. The plinth and posts are solid, with the canopy, apron, oil bottles and loose stock fitted around them.
 * Balcony, wall clock, geraniums, sign and fabric use the exterior faces of Serra and Rosa. The iron park barriers and tree trunks use schema 4 mesh collision overrides with individually linked Studio boxes. Move each mesh together with its `.collider.1` body.
 * The shorter grass at crossings keeps its authored footprint. Seven individual plants move to the adjoining verges. All original object IDs are retained.
-* The 47 route positions include the pavilion, bridge and both steps of the lakeside landing. Run the existing full Aurelia walk in a separate fixture with the candidate staged at the match's expected relative study path. Never replace the original map in the checkout to run that test.
+* Keep `ref-riparo-ponte` and `ref-riparo-ponte.collider.1` together. The mesh origin lies 6.4 cm toward positive Z from its scaled stone core. The cropped mat `aur-erba-sen-52-32` stays under the paving. The reference uses 8,191 of 8,192 object slots.
 
 ## Standalone visibility data
 

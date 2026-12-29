@@ -18,7 +18,7 @@ enum class MatchMap : std::uint8_t { OuterFacility = 0, DevRange = 1, Helion = 2
 enum class MatchMode : std::uint8_t { Duel, TeamDeathmatch };
 inline constexpr unsigned maxMatchPlayers = 12;
 inline constexpr std::uint32_t maxRewindTicks = 12;
-inline constexpr char kAureliaMatchMapPath[] = "configs/maps/aurelia-study.world.json";
+inline constexpr char kAureliaMatchMapPath[] = "configs/maps/aurelia-reference.world.json";
 
 struct MatchRules {
     MatchMap map = MatchMap::OuterFacility;

@@ -6,14 +6,14 @@ import json
 import tempfile
 from pathlib import Path
 
-from parco_lods import bake
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--near-root", type=Path, required=True)
     parser.add_argument("--project-root", type=Path, required=True)
     args = parser.parse_args()
+    from parco_lods import bake
+
     directory = Path("assets/generated/aurelia")
     catalog = json.loads(
         (args.project_root / "configs/assets/nemisis_assets.json").read_bytes()

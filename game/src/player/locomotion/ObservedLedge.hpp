@@ -5,6 +5,15 @@
 
 namespace nemisis::player {
 
+// Match snapshots encode ADS as a bit. Keep that edge in adsHeld for
+// events, but let adsBlend raise the rifle without a full-weight override
+// on sprint carry or the final pose. Seed a player first seen aiming.
+inline void prepareObservedRifleAds(CharacterAnimationState& state, CharacterAnimationInput& input) {
+    if (input.weapon.weaponId != "ar_01") return;
+    if (!state.simulationTick) state.adsBlend = input.adsHeld ? 1.F : 0.F;
+    input.weapon.adsAlpha = 0.F;
+}
+
 // Remote snapshots carry mode, feet and velocity, but the full traversal
 // record only travels to its owner. Resolve the matching static lip once
 // at entry. Neither the collision world nor the received state is modified.

@@ -42,7 +42,7 @@ public:
             std::abs(position.y - 0.022F) > 0.002F ||
             mesh.rotationDegrees.lengthSquared() != 0.0F ||
             !(scale.x >= 0.5F && scale.x <= 2.0F && scale.z >= 0.5F && scale.z <= 2.0F &&
-              scale.y >= 0.75F && scale.y <= 1.35F)) {
+              scale.y >= 0.025F && scale.y <= 1.35F)) {
             return {};
         }
 
@@ -53,7 +53,10 @@ public:
         const float x = std::max(0.0F, std::abs(delta.x) - side * 0.5F * scale.x);
         const float z = std::max(0.0F, std::abs(delta.z) - side * 0.5F * scale.z);
         const float heightAllowance = std::max(0.0F, std::abs(delta.y) - 2.0F) * 3.0F;
-        const float distance = (std::sqrt(x * x + z * z) - heightAllowance) * projectionScale_ / scale.y;
+        // A trimmed mat keeps its footprint. Keep the shortest supported
+        // viewing range even when the blades are flattened under the paving.
+        const float distance = (std::sqrt(x * x + z * z) - heightAllowance) * projectionScale_ /
+                               std::max(scale.y, 0.75F);
 
         // Erba's tallest blade spans at most 35 cm. At 1080p and a
         // 70-degree FOV that height projects to about 9 pixels at 31 m.
@@ -65,7 +68,8 @@ public:
         const float t = std::clamp((fadeEnd - distance) / (fadeEnd - fadeStart), 0.0F, 1.0F);
         const float heightScale = t * t * (3.0F - 2.0F * t);
         // Omit subpixel residuals before sending a nearly singular transform.
-        return {heightScale >= 0.025F ? heightScale : 0.0F, false};
+        const float cutoff = scale.y < 0.75F ? 0.025F / scale.y : 0.025F;
+        return {heightScale >= cutoff ? heightScale : 0.0F, false};
     }
 
 private:

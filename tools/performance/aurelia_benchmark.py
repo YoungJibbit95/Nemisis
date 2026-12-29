@@ -69,7 +69,7 @@ def failed_client(log):
 def series_inputs(build):
     shaders = build / "Novacore-Engine/generated/novacore/shaders"
     files = [build / "nemisis_game.exe", build / "nemisis_match_server.exe",
-             ROOT / "configs/maps/aurelia-study.world.json", ROOT / "configs/assets/nemisis_assets.json"]
+             ROOT / "configs/maps/aurelia-reference.world.json", ROOT / "configs/assets/nemisis_assets.json"]
     files.extend(sorted(shaders.rglob("*.spv")))
     if len(files) == 4:
         raise RuntimeError("No CLion Vulkan shader set to compare")
@@ -124,7 +124,7 @@ def capture(check):
         if result["match"].get(field) != value:
             raise RuntimeError(f"Unexpected {field}. See client.log.")
     result["hashes"] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in
-                        (server, client, ROOT / "configs/maps/aurelia-study.world.json",
+                        (server, client, ROOT / "configs/maps/aurelia-reference.world.json",
                          ROOT / "configs/assets/nemisis_assets.json")}
     path = folder / "results.json"
     path.write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")

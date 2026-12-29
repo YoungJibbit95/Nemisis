@@ -37,6 +37,10 @@ class Reference(unittest.TestCase):
             if old == row:
                 continue
             self.assertEqual(old["kind"], "mesh")
+            if key == "aur-erba-sen-52-32":
+                self.assertEqual(old["assetId"], "env_aur_erba_4m")
+                self.assertEqual(dict(old, scale=[1,.025,1]), row)
+                continue
             self.assertTrue(key.startswith("box-"))
             self.assertTrue(-67 < old["position"][0] < -58)
             if old["scale"] != row["scale"]:
@@ -71,14 +75,30 @@ class Reference(unittest.TestCase):
 
     def test_linked_bodies(self):
         owners = [k for k in self.new if k.startswith("ref-") and k.endswith(".collider.1")]
-        self.assertEqual(len(owners),5)
+        self.assertEqual(len(owners),6)
         for k in owners:
             body, visual = self.new[k], self.new[k.removesuffix(".collider.1")]
             self.assertTrue(body["blocksMovement"])
             self.assertFalse(visual["blocksMovement"])
-            self.assertEqual(body["position"][::2],visual["position"][::2])
+            if k == "ref-riparo-ponte.collider.1":
+                self.assertEqual(visual["assetId"], "env_aur_riparo_belvedere")
+                self.assertEqual(visual["rotationDegrees"], [0,0,0])
+                self.assertEqual(visual["scale"], [.74,.8,.8])
+                self.assertEqual(body["position"], [-94.1,.5656,-40])
+                # The stone core in riparo.py sits 8 cm behind the mesh origin.
+                self.assertEqual(body["position"][0], visual["position"][0])
+                self.assertAlmostEqual(body["position"][2], visual["position"][2]-.08*visual["scale"][2])
+                for half, scale, unit in zip(body["halfExtents"], visual["scale"], (1.22,.707,.43)):
+                    self.assertAlmostEqual(half, scale*unit)
+            else:
+                self.assertEqual(body["position"][::2],visual["position"][::2])
             self.assertLess(abs(body["position"][1]-body["halfExtents"][1]-visual["position"][1]),.008)
             self.assertNotIn("textureAssetId",body)
+
+    def test_ponte_verge(self):
+        mat = self.new["aur-erba-sen-52-32"]
+        self.assertGreater(mat["scale"][1], 0)
+        self.assertLess(mat["position"][1]+.349*mat["scale"][1], .0312)
 
     def test_continuous_route(self):
         points = self.route

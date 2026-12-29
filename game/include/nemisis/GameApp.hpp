@@ -1,6 +1,7 @@
 #pragma once
 #include "nemisis/dev/DevConsole.hpp"
 #include "nemisis/net/MatchDeployment.hpp"
+#include "nemisis/net/AureliaDuel.hpp"
 
 #include "nemisis/assets/DevAssetBindings.hpp"
 #include "nemisis/assets/GameAssetCatalog.hpp"
@@ -90,6 +91,7 @@ struct GameAppOptions final {
     bool forceCpuSkinning = false;
     bool profileMatchCombat = false;
     bool matchCombatCheck = false;
+    bool aureliaDuelCheck = false;
     bool matchRespawnCheck = false;
     bool profileNoFrustum = false;
     bool profileNoRanges = false;
@@ -243,6 +245,7 @@ private:
         std::string map;
         bool ended = false;
     } matchCombat_;
+    net::AureliaDuel aureliaDuel_;
     std::optional<weapons::WeaponLoadout> preDuelLoadout_;
     std::chrono::steady_clock::time_point lastProfileFrameEnd_{};
     std::uint64_t lastProfileTick_ = 0;

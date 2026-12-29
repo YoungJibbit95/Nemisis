@@ -19,5 +19,6 @@ void requireLoreProfile(const MatchRules& rules, bool combat);
     const Duelist& observer, novacore::math::Vec3 targetPosition, bool exerciseRespawn = false);
 int runLoreProfileBot(novacore::net::DatagramEndpoint remote);
 int runLoreCombatBot(novacore::net::DatagramEndpoint remote);
+int runAureliaDuelPeer(novacore::net::DatagramEndpoint remote);
 
 } // namespace nemisis::net

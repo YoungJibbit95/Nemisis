@@ -34,7 +34,9 @@ def verify_loggiato_scene(world):
             z=actual['position'][2]
             extent=actual['halfExtents'][2]
             require(z+extent<10.61 or z-extent>13.39,key+' capsule lane')
-            require(same_scalar(actual['position'][1]-actual['halfExtents'][1],.0502),key+' footing')
+            # Studio rounds centre and extent separately to float32. Their
+            # stored bits are checked above. Check the design height before rounding.
+            require(same_scalar(ref['position'][1]-ref['halfExtents'][1],.0502),key+' footing')
     additional={o['id'] for o in world if o['id'].startswith('loggiato-belvedere')}
     require(additional=={o['id'] for o in expected},'unexpected extra assembly')
     return {o['id'] for o in expected if o['kind']=='box'}

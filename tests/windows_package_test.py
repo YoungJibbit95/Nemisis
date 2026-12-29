@@ -32,8 +32,11 @@ class PackageTests(unittest.TestCase):
         for name in (*BINARIES, "libwinpthread-1.dll"):
             create(self.build / name)
         for name in ("configs/user/nemisis_user.json", "assets/project_assets/skybox1.metadata.json",
-                     "assets/source/private.png", "assets/world.blend", "LICENSE.md"):
+                     "assets/source/private.png", "assets/world.blend", "tools/animation/r55_gait/bake.py",
+                     "assets/processed/readiness/asset_readiness_scan.json"):
             create(name)
+        for name in ("LICENSE.md", "tools/animation/r55_gait/NOTICE.txt"):
+            create(name, (ROOT / name).read_bytes())
         create("configs/assets/nemisis_assets.json", b'{"assets":[]}')
         create(self.data / "ready_assets.json", b'{"assets":[{"cooked":"project-fps-candidate/arms.glb"}]}')
         create(self.data / "preview_assets.json", b'{"assets":[]}')
@@ -73,6 +76,16 @@ class PackageTests(unittest.TestCase):
             self.assertNotIn("configs/user/nemisis_user.json", release.namelist())
             self.assertNotIn("assets/world.blend", release.namelist())
             self.assertNotIn("assets/source/private.png", release.namelist())
+            self.assertNotIn("assets/processed/readiness/asset_readiness_scan.json", release.namelist())
+
+    def test_motion_attribution(self):
+        notice = "tools/animation/r55_gait/NOTICE.txt"
+        files = package_files(self.root, self.build)
+        write_package(files, self.root / NAME, {"development": True})
+        with ZipFile(self.root / NAME) as release:
+            self.assertEqual([name for name in release.namelist() if name.startswith("tools/")], [notice])
+            self.assertEqual(release.read(notice), (ROOT / notice).read_bytes())
+            self.assertIn(f"({notice})", release.read("LICENSE.md").decode("utf-8"))
 
     def test_hdr_shaders_must_be_declared_outputs(self):
         plan = self.build / "build.ninja"
@@ -88,7 +101,7 @@ class PackageTests(unittest.TestCase):
     def test_required_files(self):
         for file in (self.data / "arms.metadata.json", self.data / "textures/00.jpg",
                      self.shaders / "extra.frag.spv", self.root / "assets/project_assets/skybox1.metadata.json",
-                     self.build / "libwinpthread-1.dll"):
+                     self.root / "tools/animation/r55_gait/NOTICE.txt", self.build / "libwinpthread-1.dll"):
             with self.subTest(file=file):
                 data = file.read_bytes()
                 file.unlink()
@@ -119,8 +132,9 @@ def exercise(archive):
         first = operation("install")
         runtime = Path(first["directory"])
         env = dict(os.environ, PATH=str(Path(os.environ["SystemRoot"]) / "System32"), LOCALAPPDATA=tmp)
-        subprocess.run([runtime / BINARIES[0], "--map", "configs/maps/aurelia-study.world.json", "--check-map"],
-                       cwd=runtime, env=env, check=True, timeout=90)
+        for scene in ("study", "reference"):
+            subprocess.run([runtime / BINARIES[0], "--map", f"configs/maps/aurelia-{scene}.world.json", "--check-map"],
+                           cwd=runtime, env=env, check=True, timeout=90)
         settings = runtime / "configs/user/nemisis_user.json"
         settings.parent.mkdir(exist_ok=True)
         settings.write_bytes(b'{"fixture":true}')

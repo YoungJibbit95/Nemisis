@@ -1,9 +1,14 @@
 """Regression tests for the map values written by NovaCore WorldJson."""
 
+import json
+from pathlib import Path
 import unittest
 from struct import pack, unpack
+from unittest.mock import patch
 
+import loggiato
 from verify_erba import box_masks, grid_coordinate, safe_cell
+from verify_loggiato import verify_loggiato_scene
 from world_precision import same_scalar, same_vector
 
 
@@ -36,6 +41,22 @@ class StudioPrecisionTests(unittest.TestCase):
         wall["position"][2] = adjacent(18.7)
         self.assertFalse(safe_cell(32, 96, box_masks([wall])))
         self.assertEqual(grid_coordinate(adjacent(18.7)), adjacent(18.7))
+
+    def test_loggiato_studio_piers(self):
+        root = Path(__file__).resolve().parents[3]
+        scene = json.loads((root / "configs/maps/aurelia-study.world.json").read_bytes())["objects"]
+        self.assertEqual(len(verify_loggiato_scene(scene)), 6)
+        pier = next(o for o in scene if o["id"] == "loggiato-belvedere-pier-0-0")
+        for field in ("position", "halfExtents"):
+            with self.subTest(field=field), patch.dict(pier, {field: list(pier[field])}):
+                pier[field][1] = adjacent(pier[field][1])
+                with self.assertRaisesRegex(ValueError, pier["id"] + " " + field):
+                    verify_loggiato_scene(scene)
+
+    def test_loggiato_wrong_footing_even_when_map_matches_recipe(self):
+        with patch.object(loggiato, "FLOOR", .0603):
+            with self.assertRaisesRegex(ValueError, "footing"):
+                verify_loggiato_scene(loggiato.objects())
 
 
 if __name__ == "__main__":

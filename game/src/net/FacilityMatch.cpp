@@ -204,8 +204,9 @@ class HostedRound {
 public:
     HostedRound(Socket& socket, MatchArena& arena, const MatchRules& rules, bool diagnostic,
                 unsigned bots, BotDifficulty difficulty, unsigned fillAfter, unsigned roundSeed,
-                HostListing& listing, const std::string& id, MatchSeries schedule)
+                HostListing& listing, const std::string& id, MatchSeries schedule, bool crossing)
         : socket_(socket), arena_(arena), peers_(rules.teamSize * 2), diagnostic_(diagnostic),
+          crossing_(crossing),
           humanSeats_(rules.teamSize * 2 - bots), difficulty_(difficulty), fillAfter_(fillAfter),
           listing_(listing), id_(id), series_(schedule), run_(roundSeed + 1) {
         arena_.clearRewindHistory();
@@ -213,6 +214,7 @@ public:
         frame_.layoutFingerprint = arena_.layoutFingerprint();
         frame_.remaining = rules.durationTicks;
         arena_.startRoster(frame_);
+        if (crossing_) audit::startCrossing(frame_);
         if (bots || fillAfter_ || series_.count)
             bots_ = std::make_unique<MatchBots>(arena_, frame_, difficulty, roundSeed);
     }
@@ -361,7 +363,7 @@ public:
             if (pulses % interval == 0 || (simulated && frame_.tick <= 4) ||
                 (frame_.phase == MatchPhase::Finished && terminalTicks == 0)) broadcast(simulated);
             if (simulated) stats_.record(Clock::now() - start);
-            if (simulated && diagnostic_ && audit::enabled()) audit::state(trace, frame_);
+            if (simulated && diagnostic_ && (audit::enabled() || crossing_)) audit::state(trace, frame_);
             if (frame_.phase == MatchPhase::Finished) {
                 if (++terminalTicks == 1) reportResult();
                 if (rematch && humans && (humans == replayVotes ||
@@ -390,6 +392,7 @@ public:
 private:
     void reportResult() const {
         printMatchResult(frame_);
+        if (crossing_) std::cout << "MATCH_STALE_BATCHES " << staleBatches_ << '\n';
         if (series_.count && feedback_)
             std::osyncstream(std::cout) << "MATCH_SERIES_RESULT 1 " << socket_.port() << ' ' << run_ << ' '
                 << series_.index << ' ' << frame_.teamScores[0] << ' ' << frame_.teamScores[1] << ' '
@@ -521,6 +524,8 @@ private:
         if (!packet || packet->slot != slot || packet->token != peer->token) return;
         acknowledge(*peer, now);
         const auto ack = frame_.players[slot].acknowledged;
+        if (crossing_ && frame_.phase == MatchPhase::Playing && packet->inputs.back().command.tick < ack)
+            ++staleBatches_;
         peer->inputs.receive(ack, packet->inputs);
     }
 
@@ -580,6 +585,7 @@ private:
             }
         }
         if (bots_) bots_->fillInputs(std::span(inputs).first(peers_.size()), humanSeats);
+        if (crossing_ && humanSeats == 1) audit::steerAcross(frame_, inputs[1].command);
         const auto events = advanceMatch(arena_, frame_, std::span(inputs).first(peers_.size()));
         if (!diagnostic_) return;
         for (unsigned i = 0; i < peers_.size(); ++i) {
@@ -593,6 +599,8 @@ private:
                 std::cout << "MATCH_AUTH slot=" << i << " ack=1 z=" << actor.movement.position.z << " server=" << frame_.tick << std::endl;
             }
             if (!events.fired[i]) continue;
+            if (crossing_) std::cout << "MATCH_SHOT " << i << ' ' << inputs[i].command.tick << ' '
+                                     << inputs[i].observedTick << ' ' << frame_.tick << '\n';
             ++peers_[i].shotsFired;
             if (frame_.tick >= 120 && frame_.tick < 480) {
                 ++peers_[i].profileShots;
@@ -646,6 +654,8 @@ private:
     bool lastRematch_ = false;
     RoundStats stats_;
     bool diagnostic_;
+    const bool crossing_;
+    unsigned staleBatches_ = 0;
     const unsigned humanSeats_;
     const BotDifficulty difficulty_;
     const unsigned fillAfter_;
@@ -703,8 +713,10 @@ int runFacilityMatchServer(Endpoint bind, std::span<const MatchRules> rotation, 
         if (series)
             schedule = {static_cast<unsigned>(index + 1), static_cast<unsigned>(rotation.size()),
                         rotation[next], botCount(next)};
+        const bool crossing = singleRound && loopback && bots == 1 && audit::mode() == audit::Mode::Crossing &&
+                              audit::crossingRules(rules);
         HostedRound round(socket, arenas.at(rules.map), rules, singleRound, botCount(index), difficulty,
-                          fillAfterSeconds, roundSeed++, listing, id, schedule);
+                          fillAfterSeconds, roundSeed++, listing, id, schedule, crossing);
         seats = round.run(seats, queries);
         if (singleRound || listing.stopped()) return 0;
         if (seats.empty() || round.advanceRequested()) {
@@ -723,11 +735,16 @@ int runFacilityMatchProbe(Endpoint remote) {
     std::uint32_t tracedTick = 0;
     std::ostringstream trace;
     bool coldStart = remote == Endpoint::loopback(remote.port) && audit::mode() == audit::Mode::ColdStart;
+    const bool crossing = remote == Endpoint::loopback(remote.port) && audit::mode() == audit::Mode::Crossing;
+    audit::CrossingTrace crossingTrace(crossing ? &trace : nullptr);
     while (Clock::now() < deadline) {
         player::PlayerInputCommand command{};
         if (!tracedPrediction) command.move.y = 1;
         const auto& previous = client.authoritative();
-        if (audit::enabled() && previous.phase == MatchPhase::Playing &&
+        if (crossing && audit::crossingRules(previous.rules)) {
+            command = previous.phase == MatchPhase::Playing ? audit::crossingInput(client, trace)
+                                                            : player::PlayerInputCommand{};
+        } else if (audit::enabled() && previous.phase == MatchPhase::Playing &&
             previous.rules.map == MatchMap::Aurelia && previous.rules.teamSize <= 2) {
             command = audit::marketInput(client);
         } else if (previous.phase == MatchPhase::Playing && previous.rules.mode == MatchMode::TeamDeathmatch) {
@@ -750,7 +767,7 @@ int runFacilityMatchProbe(Endpoint remote) {
         // Hold additional inputs until the first acknowledgement is applied.
         client.tick(tracedPrediction && !tracedAck ? std::nullopt : std::optional{command});
         const auto& frame = client.authoritative();
-        if (audit::enabled() && frame.tick > tracedTick) {
+        if ((audit::enabled() || crossing) && frame.tick > tracedTick) {
             audit::state(trace, frame, &client);
             tracedTick = frame.tick;
         }

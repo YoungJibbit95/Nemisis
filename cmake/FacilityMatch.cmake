@@ -23,6 +23,7 @@ add_library(nemisis_match STATIC
     game/src/net/PrivateMatch.cpp
     game/src/net/LoreMatchLayout.cpp
     game/src/net/LoreProfile.cpp
+    game/src/net/AureliaDuel.cpp
     game/src/net/MatchCommandLine.cpp
     game/src/net/CommandMessages.cpp
     game/src/net/PredictionHistory.cpp
@@ -54,14 +55,16 @@ foreach(map IN ITEMS helion nysa)
     endforeach()
 endforeach()
 
-foreach(suite IN ITEMS aurelia_match match_bot_spawn match_rules match_codec match_lobby_timeout private_match slide_slope)
+foreach(suite IN ITEMS aurelia_match aurelia_duel match_bot_spawn match_rules match_codec match_lobby_timeout private_match slide_slope)
     add_executable(nemisis_${suite}_tests tests/${suite}_tests.cpp)
     target_link_libraries(nemisis_${suite}_tests PRIVATE nemisis_match)
     nemisis_copy_mingw_runtime(nemisis_${suite}_tests)
     add_test(NAME nemisis_${suite}_tests COMMAND nemisis_${suite}_tests)
 endforeach()
 
-set_tests_properties(nemisis_aurelia_match_tests nemisis_match_bot_spawn_tests PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+set_tests_properties(nemisis_aurelia_match_tests nemisis_aurelia_duel_tests nemisis_match_bot_spawn_tests nemisis_slide_slope_tests
+    nemisis_match_rules_tests nemisis_private_match_tests
+    PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
 
 find_package(Python3 3.10 QUIET COMPONENTS Interpreter)
 if(WIN32 AND NEMISIS_LATEST_DEV_PROFILE AND Python3_Interpreter_FOUND)
@@ -95,6 +98,8 @@ if(Python3_Interpreter_FOUND)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_local_match.py"
             "$<TARGET_FILE:nemisis_match_server>")
     set_tests_properties(nemisis_aurelia_local_match PROPERTIES TIMEOUT 240)
+    add_test(NAME nemisis_aurelia_duel_audit
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/aurelia_audit_test.py")
     if(WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME nemisis_direct_join
             COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/direct_join.py"
@@ -149,6 +154,6 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(nemisis_aurelia_profile PROPERTIES TIMEOUT 240)
     add_test(NAME nemisis_hosted_match
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/hosted_match.py"
-            "$<TARGET_FILE:nemisis_match_server>" "$<TARGET_FILE_DIR:nemisis_match_server>")
+            "$<TARGET_FILE:nemisis_match_server>" "$<IF:$<BOOL:${NEMISIS_COPY_RUNTIME_DATA}>,$<TARGET_FILE_DIR:nemisis_match_server>,${CMAKE_CURRENT_SOURCE_DIR}>")
     set_tests_properties(nemisis_hosted_match PROPERTIES TIMEOUT 65)
 endif()

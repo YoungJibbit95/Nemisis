@@ -658,6 +658,59 @@ inline bool oppositeWall(float side) {
         m.mode == Mode::WallRunning && m.hasDoubleJump && close(m.velocity.z, motor.tuning().wallRunSpeed);
 }
 
+// Tick 20 crosses the lip at +0.0167 m/s. The lower decks bracket the
+// 6 mm landing clearance and the controller's 1 mm contact tolerance.
+inline bool rampJumpApex(float rise, bool clearsLip) {
+    dev::GreyboxWorld world{};
+    world.authored = true;
+    const float launch = .24F - rise;
+    world.primitives.push_back({"approach", Kind::Ramp, {0, launch - .25F, -2}, {2, .25F, 2},
+        {}, true, dev::GreyboxRampDirection::PositiveZ});
+    world.primitives.push_back({"deck", Kind::Cover, {0, .12F, 4.84F}, {2, .12F, 2}, {}, true});
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    movement::MovementSystem motor;
+    State state{};
+    state.position.y = launch;
+    state.velocity.z = motor.tuning().sprintSpeed;
+    for (unsigned tick = 1; tick <= 26; ++tick) {
+        player::PlayerInputCommand cmd{};
+        cmd.tick = tick;
+        cmd.move.y = 1.F;
+        cmd.sprintHeld = true;
+        cmd.jumpPressed = tick == 1;
+        const auto hit = movement::stepFacilityMotor(state, motor, world, physics, cmd, {0,0,1}, step);
+        const bool landed = clearsLip && tick > 20;
+        if (hit.stepped || state.landedThisTick != (clearsLip && tick == 21) ||
+            state.mode != (landed ? Mode::Grounded : Mode::Airborne) || state.groundJumpAvailable != landed)
+            return false;
+        if (tick == 20) {
+            if (state.velocity.y <= 0.F || hit.sweepHit == clearsLip) return false;
+            if (!clearsLip && (hit.sweepNormal.z > -.99F || state.velocity.z != 0.F)) return false;
+            if (clearsLip && (hit.grounded || !close(state.position.y, launch + 1.166667F))) return false;
+        }
+        if (landed && (!hit.grounded || !close(state.position.y, .24F) || state.velocity.y != 0.F)) return false;
+    }
+    return true;
+}
+
+inline bool stationaryApex() {
+    const auto world = deck(0.F);
+    const auto physics = dev::buildGreyboxPhysicsWorld(world);
+    movement::MovementSystem motor;
+    State state{};
+    state.mode = Mode::Airborne;
+    state.groundJumpAvailable = state.hasDoubleJump = false;
+    state.position.y = 0.F;
+    state.velocity.y = -motor.tuning().gravity * step;
+    const auto advance = [&] { return movement::stepFacilityMotor(state, motor, world, physics, {}, {0,0,1}, step); };
+    advance();
+    if (state.velocity.y != 0.F || state.mode != Mode::Airborne || state.landedThisTick ||
+        state.groundJumpAvailable || state.hasDoubleJump) return false;
+    if (!advance().grounded || !state.landedThisTick || state.mode != Mode::Grounded ||
+        !state.groundJumpAvailable || !state.hasDoubleJump || state.lastLandingSpeed <= 0.F) return false;
+    return advance().grounded && state.mode == Mode::Grounded && !state.landedThisTick && state.velocity.y == 0.F;
+}
+
 inline bool airOnlyOnDeck(float y) {
     const movement::MovementSystem motor;
     const auto world = deck(y);
@@ -1528,6 +1581,11 @@ inline bool run() {
     check(cameraTravelReplay(165), "165 Hz first-person camera on solved movement");
     check(cameraTravelReplay(240), "240 Hz first-person camera on solved movement");
     check(predictedCameraCorrection(), "visual correction leaves authoritative movement and shot untouched");
+    check(rampJumpApex(1.159F, true), "descent within landing clearance");
+    check(rampJumpApex(1.162F, true), "no ground snap on ascent");
+    check(rampJumpApex(1.166F, true), "no jump refill inside the controller contact tolerance");
+    check(rampJumpApex(1.170F, false), "high front face blocks the jump");
+    check(stationaryApex(), "zero vertical speed in flight, touchdown, then standing support");
     for (float y : {0.F, 12.F, -8.F}) {
         check(mantleClearance(y, true), "vault intent, blocked descent, missing support and ceiling");
         check(mantleClearance(y, false), "climb intent, blocked target, missing support and ceiling");

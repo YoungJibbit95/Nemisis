@@ -47,6 +47,9 @@ bool PlayerPredictionHistory::record(PredictionSnapshot snapshot) {
     if (snapshot.tick == 0U) {
         snapshot.tick = snapshot.command.tick;
     }
+    if (hasAcknowledgedTick_ && snapshot.tick <= lastAcknowledgedTick_) {
+        return false;
+    }
     if (!snapshots_.store(snapshot.tick, snapshot)) {
         return false;
     }
@@ -72,18 +75,19 @@ PredictionReconciliationResult PlayerPredictionHistory::reconcile(
     PredictionReconciliationResult result{};
     if (const auto* predicted = snapshots_.find(authoritativeState.tick); predicted != nullptr) {
         result.error = compare(*predicted, authoritativeState);
-        latestError_ = result.error;
-        hasLatestError_ = true;
     } else {
         result.error.tick = authoritativeState.tick;
         result.error.hasAuthoritativeState =
             authoritativeState.hasMovement ||
             authoritativeState.hasView ||
             authoritativeState.hasWeapon;
-        latestError_ = result.error;
-        hasLatestError_ = true;
     }
 
+    if (hasAcknowledgedTick_ && authoritativeState.tick <= lastAcknowledgedTick_) {
+        return result;
+    }
+    latestError_ = result.error;
+    hasLatestError_ = true;
     result.prunedSamples = acknowledgeThrough(authoritativeState.tick).prunedSamples;
     return result;
 }

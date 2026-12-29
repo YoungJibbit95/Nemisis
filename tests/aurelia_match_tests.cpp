@@ -5,6 +5,7 @@
 #include "nemisis/player/PlayerCameraRig.hpp"
 #include "nemisis/player/PlayerView.hpp"
 
+#include <algorithm>
 #include <array>
 #include <iostream>
 
@@ -83,6 +84,14 @@ bool checkAurelia() {
         arena.world().id != "aurelia-study" || !arena.world().authored || !arena.layoutFingerprint())
         return false;
 
+    // The control study shares the same world ID. Check actual reference content.
+    if (!std::ranges::any_of(arena.world().authoredMeshes.instances,
+            [](const auto& mesh) { return mesh.id == "ref-viale-chioma"; })) {
+        std::cerr << "Aurelia match loaded the control study instead of the reference world\n";
+        return false;
+    }
+    std::cout << "Aurelia match layout=" << arena.layoutFingerprint()
+              << " meshes=" << arena.world().authoredMeshes.instances.size() << '\n';
     const auto collision = dev::buildGreyboxPhysicsWorld(arena.world());
     if (collision.implicitBoundaryCollision() || collision.colliderCount() < 100)
         return false;

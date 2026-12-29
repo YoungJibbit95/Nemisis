@@ -5402,7 +5402,7 @@
 {"id":"aur-erba-sen-49-18","name":"Parco | Erba","position":[-96.5,0.0219999999,-52],"kind":"mesh","assetId":"env_aur_erba_4m","rotationDegrees":[0,0,0],"scale":[0.75,1,1.5]},
 {"id":"aur-erba-sen-49-24","name":"Parco | Erba","position":[-96.5,0.0219999999,-47],"kind":"mesh","assetId":"env_aur_erba_4m","rotationDegrees":[0,0,0],"scale":[0.75,1,1]},
 {"id":"aur-erba-sen-52-18","name":"Parco | Erba","position":[-92,0.0219999999,-54],"kind":"mesh","assetId":"env_aur_erba_4m","rotationDegrees":[0,0,0],"scale":[1.5,1,0.5]},
-{"id":"aur-erba-sen-52-32","name":"Parco | Erba","position":[-93,0.0219999999,-39],"kind":"mesh","assetId":"env_aur_erba_4m","rotationDegrees":[0,0,0],"scale":[1,1,1]},
+{"id":"aur-erba-sen-52-32","name":"Parco | Erba","position":[-93,0.0219999999,-39],"kind":"mesh","assetId":"env_aur_erba_4m","rotationDegrees":[0,0,0],"scale":[1,0.025,1]},
 {"id":"aur-erba-sen-52-36","name":"Parco | Erba","position":[-94.5,0.0219999999,-36.5],"kind":"mesh","assetId":"env_aur_erba_1m","rotationDegrees":[0,0,0],"scale":[1,1,1]},
 {"id":"aur-erba-sen-53-67","name":"Parco | Erba","position":[-92.5,0.0219999999,-5],"kind":"mesh","assetId":"env_aur_erba_2m","rotationDegrees":[0,0,0],"scale":[1.5,1,1]},
 {"id":"aur-erba-sen-56-25","name":"Parco | Erba","position":[-88.5,0.0219999999,-46.5],"kind":"mesh","assetId":"env_aur_erba_4m","rotationDegrees":[0,0,0],"scale":[1.25,1,0.75]},
@@ -8187,5 +8187,7 @@
 {"id":"ref-ninfea-04","name":"Riviera | ninfea 04","position":[-107.66,0.048,-35.29],"kind":"mesh","assetId":"env_aur_passeggio_ninfee","rotationDegrees":[0,117,0],"scale":[1.08,1.08,1.08]},
 {"id":"ref-ninfea-05","name":"Riviera | ninfea 05","position":[-111.55,0.048,-36.91],"kind":"mesh","assetId":"env_aur_passeggio_ninfee","rotationDegrees":[0,83,0],"scale":[0.93,0.93,0.93]},
 {"id":"ref-ninfea-06","name":"Riviera | ninfea 06","position":[-124.49,0.048,-34.06],"kind":"mesh","assetId":"env_aur_passeggio_ninfee","rotationDegrees":[0,108,0],"scale":[0.96,0.96,0.96]},
-{"id":"ref-ninfea-07","name":"Riviera | ninfea 07","position":[-123.72,0.048,-33.39],"kind":"mesh","assetId":"env_aur_passeggio_ninfee","rotationDegrees":[0,-72,0],"scale":[0.73,0.73,0.73]}
+{"id":"ref-ninfea-07","name":"Riviera | ninfea 07","position":[-123.72,0.048,-33.39],"kind":"mesh","assetId":"env_aur_passeggio_ninfee","rotationDegrees":[0,-72,0],"scale":[0.73,0.73,0.73]},
+{"id":"ref-riparo-ponte","name":"Riviera | riparo ponte","position":[-94.1,0,-39.936],"kind":"mesh","assetId":"env_aur_riparo_belvedere","rotationDegrees":[0,0,0],"scale":[0.74,0.8,0.8],"blocksMovement":false},
+{"id":"ref-riparo-ponte.collider.1","name":"Riviera | riparo ponte.collider.1","position":[-94.1,0.5656,-40],"kind":"box","halfExtents":[0.9028,0.5656,0.344],"blocksMovement":true}
 ]}

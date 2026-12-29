@@ -138,7 +138,8 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
                 return 2;
             }
             *joinRound = value;
-        } else if (argument.starts_with("--match-probe=") || argument.starts_with("--match-profile-bot=") ||
+        } else if (argument.starts_with("--match-aurelia-peer=") || argument.starts_with("--match-probe=") ||
+                   argument.starts_with("--match-profile-bot=") ||
                    argument.starts_with("--match-combat-bot=") || argument.starts_with("--join-local=") || argument.starts_with("--join=")) {
             const auto value = argument.substr(argument.find('=') + 1);
             const auto endpoint = parseRemote(value, joinHost);
@@ -147,7 +148,11 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
                 std::cerr << "Expected one match destination, e.g. --join=192.168.1.20:27015\n";
                 return 2;
             }
-            if (argument.starts_with("--match-profile-bot=") || argument.starts_with("--match-combat-bot=")) {
+            if (argument.starts_with("--match-aurelia-peer=")) {
+                if (!dedicated) return 2;
+                runProbe = runAureliaDuelPeer;
+                probe = *endpoint;
+            } else if (argument.starts_with("--match-profile-bot=") || argument.starts_with("--match-combat-bot=")) {
                 if (!dedicated) return 2;
                 runProbe = argument.starts_with("--match-combat-bot=") ? runLoreCombatBot : runLoreProfileBot;
                 probe = *endpoint;
@@ -156,7 +161,8 @@ std::optional<int> runMatchCommandLine(int argc, char** argv, bool dedicated, st
             else {
                 joinPort = endpoint->port;
             }
-        } else if (!dedicated && (argument == "--match-combat-check" || argument == "--match-respawn-check")) {
+        } else if (!dedicated && (argument == "--match-combat-check" || argument == "--match-respawn-check" ||
+                                  argument == "--aurelia-match-run")) {
             combatClient = true;
         } else if (dedicated || argument.starts_with("--match-") || argument.starts_with("--round") ||
                    argument.starts_with("--series-round") ||

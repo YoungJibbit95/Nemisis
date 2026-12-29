@@ -2,6 +2,7 @@
 #include "nemisis/dev/GreyboxCollision.hpp"
 #include "nemisis/dev/DevRangeRenderScene.hpp"
 #include "nemisis/movement/MovementSystem.hpp"
+#include "nemisis/net/MatchRules.hpp"
 #include "novacore/world/WorldJson.hpp"
 #include "novacore/assets/WorldSurface.hpp"
 #include <algorithm>
@@ -30,7 +31,7 @@ void checkAureliaHeadroom(const std::filesystem::path& project) {
     using nemisis::world::kAuthoredPlaytestObjectLimit;
     static_assert(kAuthoredPlaytestObjectLimit == 8192, "Studio playtest capacity contract");
     // Measure authored objects directly. Textured boxes also appear in the mesh list.
-    std::ifstream file(project / "configs/maps/aurelia-study.world.json", std::ios::binary);
+    std::ifstream file(project / nemisis::net::kAureliaMatchMapPath, std::ios::binary);
     require(file.is_open(), "open Aurelia for the playtest capacity check");
     const std::string bytes{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
     WorldDocument study;
@@ -284,7 +285,9 @@ int main(int argc, char** argv) {
         {"aur-erba-00008","Coincident",{0,0.022F,61},WorldMeshInstance{"env_aur_erba_1m",{}, {1,1,1}}},
         {"aur-erba-00005","Tilted",{0,0.022F,62},WorldMeshInstance{"env_aur_erba_1m",{6,0,0}, {1,1,1}}},
         {"aur-erba-00006","Other asset",{0,0.022F,63},WorldMeshInstance{"map_cover_crate_01",{}, {1,1,1}}},
-        {"aur-erba-00007","Wide",{0,0.022F,34},WorldMeshInstance{"env_aur_erba_4m",{}, {1,1,2}}}
+        {"aur-erba-00007","Wide",{0,0.022F,34},WorldMeshInstance{"env_aur_erba_4m",{}, {1,1,2}}},
+        {"aur-erba-00009","Trimmed near",{0,0.022F,8},WorldMeshInstance{"env_aur_erba_4m",{}, {1,0.025F,1}}},
+        {"aur-erba-00010","Trimmed far",{0,0.022F,65},WorldMeshInstance{"env_aur_erba_4m",{}, {1,0.025F,1}}}
     });
     GreyboxWorld grassWorld;
     require(!nemisis::world::buildAuthoredWorld(grassMap,catalog,grassWorld,projectRoot),"load real Erba mats");
@@ -315,8 +318,10 @@ int main(int argc, char** argv) {
         fading->geometryLodFromBounds,"Erba smooth fade preserves regular index LOD path");
     require(!atDistance(60)&&full(61,true)&&full(62,true)&&full(63,true),
         "only eligible distant Erba omits its draw");
-    require(grassStats.meshInstanceCount==7 && grassStats.skippedMeshInstanceCount==0 &&
-        grassWorld.authoredMeshes.instances.size()==9 && buildGreyboxPhysicsWorld(grassWorld).staticColliders().size()==1,
+    require(atDistance(8) && atDistance(8)->scale.y==0.025F && !atDistance(65),
+        "trimmed bridge grass retains authored height up close and omits the distant draw");
+    require(grassStats.meshInstanceCount==8 && grassStats.skippedMeshInstanceCount==0 &&
+        grassWorld.authoredMeshes.instances.size()==11 && buildGreyboxPhysicsWorld(grassWorld).staticColliders().size()==1,
         "distance omission preserves instances, resource diagnostics and collision");
     grassFrame={};
     grassDesc.verticalFovDegrees=40;
@@ -326,6 +331,7 @@ int main(int argc, char** argv) {
     grassDesc.verticalFovDegrees=0;
     (void)DevRangeRenderSceneBuilder{}.append(grassFrame,grassDesc);
     require(full(60,true),"invalid projection keeps authored grass draw");
+    require(atDistance(65) && atDistance(65)->scale.y==0.025F,"invalid projection keeps trimmed grass draw");
 
     constexpr auto textureId = "tex_frontier_service_deck_basecolor";
     auto surfaces = meshMap;

@@ -55,16 +55,16 @@ constexpr float landingClearance = 2.F * novacore::physics::CharacterSweepQuery{
     query.mantleMaxHeight = tuning.mantleMaxHeight;
     query.wallProbeDistance = tuning.wallRunProbeDistance;
     query.useSweep = true;
-    // An air-only or buffered input is not a launch. Only the vertical
-    // motion can suppress a touchdown.
-    query.enableGroundSnap = desired.mode != MovementMode::Mantling && desired.velocity.y <= .05F;
     const bool flying = inFlight(start.mode, desired.mode);
     query.enableStepUp = desired.mode == MovementMode::Grounded || desired.mode == MovementMode::Sliding ||
         (desired.mode == MovementMode::Dashing && !flying);
     if (flying) {
-        // Close only the small sweep clearance on descent. Step-sized
-        // ground following belongs to supported movement.
-        query.snapDownDistance = landingClearance;
+        // Disabling snap still allows 1 mm of downward correction. Request
+        // zero reach until descent, even on the last tick of ascent.
+        query.enableGroundSnap = true;
+        query.snapDownDistance = desired.velocity.y < 0.F ? landingClearance : 0.F;
+    } else {
+        query.enableGroundSnap = desired.mode != MovementMode::Mantling && desired.velocity.y <= .05F;
     }
     return query;
 }
@@ -196,8 +196,9 @@ dev::GreyboxCollisionResult stepFacilityMotor(PlayerMovementState& state, const 
     const bool activeMantleInterpolation =
         state.mode == movement::MovementMode::Mantling &&
         state.mantleTimeRemaining > 0.0F;
-    const bool stableGroundContact = collisionSample.grounded &&
-        state.mode != MovementMode::Mantling && state.velocity.y <= .08F;
+    // A flush contact at the apex is not yet a landing.
+    const bool stableGroundContact = collisionSample.grounded && state.mode != MovementMode::Mantling &&
+        (sweepingInFlight ? state.velocity.y < 0.F : state.velocity.y <= .08F);
     // Preserve impact before clipping. Resolve the jump only after any
     // simultaneous wall contact has removed blocked horizontal velocity.
     // A fast descent can reach the ground before the wall probe detaches.

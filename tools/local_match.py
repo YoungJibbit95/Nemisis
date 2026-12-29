@@ -58,10 +58,10 @@ def map_catalog():
         if not file.is_file() or file.name.endswith(".match.map") or file.suffix not in {".json", ".map"}:
             continue
         slug = file.name.removesuffix(".world.json") if file.name.endswith(".world.json") else file.stem
-        title = {"aurelia-study": "Aurelia", "aurelia-relief-study": "Aurelia Relief Study"}.get(
+        title = {"aurelia-reference": "Aurelia", "aurelia-study": "Aurelia Study", "aurelia-relief-study": "Aurelia Relief Study"}.get(
             slug, slug.replace("-", " ").title())
         relative = file.relative_to(ROOT).as_posix()
-        if relative == "configs/maps/aurelia-study.world.json":
+        if relative == "configs/maps/aurelia-reference.world.json":
             built_in.append(MapEntry("aurelia", title, "Server + solo", ("--map", relative), file))
         else:
             authored.append(MapEntry(relative, title, "Local playtest", ("--map", relative), file))

@@ -29,7 +29,7 @@ def main(executable, project):
         runtime = work / "configs/assets/nemisis_assets.json"
         runtime.parent.mkdir(parents=True)
         shutil.copyfile(root / "configs/assets/nemisis_assets.json", runtime)
-        for relative in ("configs/maps/aurelia-study.world.json", "assets/maps/prototypes/nysa.map"):
+        for relative in ("configs/maps/aurelia-study.world.json", "configs/maps/aurelia-reference.world.json", "assets/maps/prototypes/nysa.map"):
             copy = work / Path(relative).name
             shutil.copyfile(root / relative, copy)
             probe(copy, root, "Studio cancelled", True)

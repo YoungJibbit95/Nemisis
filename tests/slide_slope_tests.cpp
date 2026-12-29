@@ -342,6 +342,111 @@ bool dashOverRamp(int sign) {
         motion.dashCooldownRemaining > 0 && !motion.groundJumpAvailable;
 }
 
+// Same southern approach, then either strafe into the rail or jump off
+// the north edge and fire as the boots touch down and ADS starts.
+bool ponteReplay(net::MatchArena& arena, bool rail) {
+    using namespace net;
+    using locomotion_replay::close;
+    using locomotion_replay::Mode;
+    using locomotion_replay::Vec;
+    struct PonteSample {
+        Vec position, velocity;
+        bool sweepHit;
+        float ads;
+    };
+    const auto nearVector = [](Vec a, Vec b) {
+        return close(a.x, b.x) && close(a.y, b.y) && close(a.z, b.z);
+    };
+    constexpr unsigned landing = 145;
+    const unsigned ticks = rail ? 71 : 180;
+    std::vector<PonteSample> reference;
+    weapons::ShotTraceResult ray{};
+    for (int hz : {30, 165}) {
+        arena.clearRewindHistory();
+        MatchFrame frame{};
+        frame.phase = MatchPhase::Playing;
+        frame.rules.map = MatchMap::Aurelia;
+        auto& actor = frame.players[0];
+        auto& target = frame.players[1];
+        arena.spawn(actor, 0);
+        arena.spawn(target, 1);
+        actor.movement.position = {-97, 0, -20};
+        actor.view = {-180, -4};
+        target.movement.position = {-97, 0, -43};
+        target.view = {};
+        auto predicted = actor;
+        float supportHeight = 0.F;
+        const auto& m = actor.movement;
+        const auto fail = [&](const char* reason) {
+            std::cerr << "Ponte " << reason << " rail=" << rail << " hz=" << hz << " tick=" << frame.tick
+                      << " feet=" << m.position.x << ',' << m.position.y << ',' << m.position.z << '\n';
+            return false;
+        };
+        novacore::core::FixedStepAccumulator clock({60.0, .25});
+        for (int render = 0; frame.tick < ticks && render < 4 * hz; ++render) {
+            clock.advance(1.0 / hz);
+            while (clock.shouldStep() && frame.tick < ticks) {
+                clock.consumeStep();
+                const auto tick = frame.tick + 1U;
+                std::array<MatchInput, 2> inputs{};
+                inputs[0].observedTick = frame.tick;
+                auto& cmd = inputs[0].command;
+                cmd.tick = tick;
+                cmd.sprintHeld = tick <= 122;
+                cmd.move.y = cmd.sprintHeld ? 1.F : 0.F;
+                cmd.move.x = rail && tick > 35 ? 1.F : 0.F;
+                cmd.jumpPressed = tick == 105;
+                cmd.adsHeld = tick >= landing;
+                cmd.fireHeld = tick == landing;
+                const auto shot = arena.simulate(predicted, cmd);
+                dev::GreyboxCollisionResult hit{};
+                const auto events = advanceMatch(arena, frame, inputs, &hit);
+                if (!sameMovementAndWeapon(predicted, actor) || actor.acknowledged != tick)
+                    return fail("prediction");
+                const bool flying = tick >= 105 && tick < landing;
+                if (hit.grounded == flying || m.mode != (flying ? Mode::Airborne : Mode::Grounded) ||
+                    m.landedThisTick != (tick == landing) || (cmd.jumpPressed && m.velocity.y <= 0.F))
+                    return fail("support");
+                const bool stair = tick == 16 || tick == 21 || tick == 26;
+                const bool curb = rail && tick == 55;
+                if (stair) supportHeight += .08F;
+                if (curb) supportHeight = .30F;
+                if (tick == landing) supportHeight = 0.F;
+                if (hit.stepped != (stair || curb) || (!flying && !close(m.position.y, supportHeight)))
+                    return fail("steps");
+                if (rail && tick >= 60 && (!hit.sweepHit || hit.sweepNormal.x > -.99F ||
+                    !close(m.velocity.x, 0.F) || m.velocity.z > -5.F)) return fail("rail slide");
+                if (hz == 30) {
+                    reference.push_back({m.position, m.velocity, hit.sweepHit, actor.weapon.adsAlpha});
+                } else {
+                    const auto& sample = reference[tick - 1];
+                    if (!nearVector(m.position, sample.position) || !nearVector(m.velocity, sample.velocity) ||
+                        hit.sweepHit != sample.sweepHit || actor.weapon.adsAlpha != sample.ads) return fail("clock drift");
+                }
+                const unsigned shots = tick >= landing ? 1U : 0U;
+                if (shot.has_value() != cmd.fireHeld || events.fired[0] != cmd.fireHeld ||
+                    events.hits[0] != unsigned(cmd.fireHeld) || actor.hits != shots || actor.score != 0 ||
+                    actor.weapon.weaponId != "ar_01" || actor.weapon.shotIndex != shots ||
+                    actor.weapon.ammoInMagazine != 30U - shots || target.health.health != target.health.maxHealth - 28.F * shots)
+                    return fail("M4 shot, ammo or damage");
+                if (shot) {
+                    if (hz == 30) ray = *shot;
+                    if (!sameRay(*shot, ray) || shot->seed != tick || actor.weapon.fireCooldownRemaining <= 0.F ||
+                        actor.weapon.adsAlpha <= 0.F || actor.weapon.adsAlpha >= 1.F) return fail("landing shot");
+                    std::cout << "PONTE_M4 hz=" << hz << " tick=" << tick << " z=" << m.position.z
+                              << " vz=" << m.velocity.z << " ads=" << actor.weapon.adsAlpha
+                              << " ammo=" << actor.weapon.ammoInMagazine << " hp=" << target.health.health << '\n';
+                }
+            }
+        }
+        if (frame.tick != ticks) return fail("tick count");
+        if (!rail && (!nearVector(m.velocity, {}) || !close(m.position.z, -37.8767F) ||
+            actor.weapon.adsAlpha != 1.F || actor.weapon.fireCooldownRemaining != 0.F))
+            return fail("stop");
+    }
+    return true;
+}
+
 // Fire on the very tick a hard fall reaches support. The same crouched ray
 // must intersect the body without geometry and stop at either mid cover.
 bool landingShot(int sign, bool covered, bool rebound) {
@@ -434,6 +539,8 @@ bool landingShot(int sign, bool covered, bool rebound) {
 
 int main() {
     if (!locomotion_replay::run()) return 1;
+    net::MatchArena ponte(net::MatchMap::Aurelia);
+    if (!ponteReplay(ponte, true) || !ponteReplay(ponte, false)) return 1;
     if (!locomotion_replay::slideContact() || !locomotion_replay::slideSteering() ||
         !locomotion_replay::slideTiming()) {
         std::cerr << "Slide touchdown, steering or launch timing failed\n";

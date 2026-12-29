@@ -8,6 +8,7 @@ import tempfile
 import time
 
 from match_consensus import play, validate
+from aurelia_crossing import check_crossing
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,6 +60,7 @@ def main():
         for mode, team in (("duel", 1), ("tdm", 2)):
             rules = ("aurelia", mode, team, 100, 10)
             validate(play(server, server, rules, cwd=ROOT, timeout=60, env=env, cold_start=team == 1), rules)
+        check_crossing(server, env)
 
 
 if __name__ == "__main__":

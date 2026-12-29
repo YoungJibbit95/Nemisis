@@ -15,17 +15,64 @@ namespace nemisis::net::audit {
 
 // Local opt-in for --match-test-server and --match-probe only. No wire
 // changes, player identifiers, tokens or endpoints in the state trace.
-enum class Mode { Off, Trace, ColdStart };
+enum class Mode { Off, Trace, ColdStart, Crossing };
 inline Mode mode() {
     static const auto trace = [] {
         const auto* value = std::getenv("NEMISIS_MATCH_AUDIT");
         if (value && std::string_view(value) == "cold") return Mode::ColdStart;
+        if (value && std::string_view(value) == "crossing") return Mode::Crossing;
         return value && std::string_view(value) == "1" ? Mode::Trace : Mode::Off;
     }();
     return trace;
 }
 
-inline bool enabled() { return mode() != Mode::Off; }
+inline bool enabled() { return mode() == Mode::Trace || mode() == Mode::ColdStart; }
+
+inline bool crossingRules(const MatchRules& rules) {
+    return rules.map == MatchMap::Aurelia && rules.mode == MatchMode::Duel && rules.teamSize == 1 &&
+           rules.scoreLimit == 100 && rules.durationTicks == 240;
+}
+
+// Only the loopback probe installs a sink. Observe every reconcile, including
+// consecutive copies that the usual once-per-tick state trace cannot see.
+struct CrossingTrace {
+    inline static thread_local std::ostringstream* sink = nullptr;
+    explicit CrossingTrace(std::ostringstream* out) { sink = out; }
+    ~CrossingTrace() { sink = nullptr; }
+};
+
+inline void startCrossing(MatchFrame& frame) {
+    frame.players[0].movement.position = {-94.1F, 0.F, -38.8F};
+    frame.players[0].view = {173.F, 0.F};
+    frame.players[1].movement.position = {-93.F, 0.F, -48.F};
+    frame.players[1].view = {0.F, 0.F};
+}
+
+inline void steerAcross(const MatchFrame& frame, player::PlayerInputCommand& command) {
+    const float goal = (frame.tick / 50) % 2 ? -94.F : -92.F;
+    // At yaw zero the bot's right is world -X. Keep the bot's command clock.
+    const auto tick = command.tick;
+    command = {};
+    command.tick = tick;
+    command.move.x = std::clamp(frame.players[1].movement.position.x - goal, -.65F, .65F);
+}
+
+inline player::PlayerInputCommand crossingInput(const FacilityMatchClient& client, std::ostringstream& trace) {
+    const auto& frame = client.authoritative();
+    const auto& self = client.predicted();
+    const auto next = frame.players[0].acknowledged + client.pendingInputs() + 1;
+    const auto d = frame.players[1].movement.position - self.movement.position;
+    constexpr float deg = 180.F / std::numbers::pi_v<float>;
+    player::PlayerInputCommand input{};
+    input.adsHeld = true;
+    input.look.x = std::remainder(self.view.yawDegrees - std::atan2(d.x, d.z) * deg, 360.F);
+    // Aim above the silhouette for the first shot, then at the observed chest.
+    const float pitch = next <= 60 ? 12.F : std::atan2(d.y - .46F, std::hypot(d.x, d.z)) * deg;
+    input.look.y = pitch - self.view.pitchDegrees;
+    input.fireHeld = next == 60 || next == 150;
+    if (input.fireHeld) trace << "MATCH_AIM " << next << ' ' << frame.tick << '\n';
+    return input;
+}
 
 // Keep short audits in memory until results have been delivered. Cap the
 // buffer for long diagnostic rounds so a slow log reader cannot grow it.

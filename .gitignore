@@ -9,6 +9,7 @@ cmake-build-*/
 .idea/runConfigurations/*
 !.idea/runConfigurations/Nemisis_Aurelia_Quality_Preview.xml
 !.idea/runConfigurations/Nemisis_Aurelia_Practice.xml
+!.idea/runConfigurations/Nemisis_Aurelia_Squads.xml
 !.idea/runConfigurations/Nemisis_Aurelia_Benchmark.xml
 *.swp
 *.swo

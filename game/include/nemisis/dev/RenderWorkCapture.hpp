@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdint>
 #include <ostream>
+#include <sstream>
 #include <vector>
 
 namespace nemisis::dev {
@@ -13,6 +14,10 @@ namespace nemisis::dev {
 // completed submission ID, while the draw counters describe the current ID.
 class RenderWorkCapture final {
 public:
+    // Keep diagnostics from external Vulkan capture layers out of the middle
+    // of a match record, and avoid console I/O during the timed camera turn.
+    std::ostream& matchTrace() { return matchTrace_; }
+
     void append(const novacore::render::RenderBackendFrameStats& stats, const novacore::render::RenderFrameInfo& frame) {
         samples_.push_back({stats.submittedFrames, stats.gpuTimings, stats.worldMeshVisibility,
             stats.lastDirectionalShadowCasterDrawCount, stats.lastDirectionalShadowDynamicCasterDrawCount,
@@ -35,6 +40,7 @@ public:
 #endif
 
     void write(std::ostream& output) const {
+        output << matchTrace_.view();
 #if defined(NOVACORE_RENDER_HAS_RAY_CONTACTS)
         // CPU counters are current. GPU queries retire later, keyed by their own submission.
         for (const auto& entry : route_) {
@@ -84,6 +90,7 @@ public:
     }
 
 private:
+    std::ostringstream matchTrace_;
     struct Sample {
         std::uint64_t submitted;
         novacore::render::RenderGpuTimings gpu;

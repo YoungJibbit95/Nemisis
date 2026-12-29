@@ -79,8 +79,13 @@ MagazineCue magazineCue(const MatchHudState& state) {
     return state.ammo ? MagazineCue::Low : MagazineCue::Empty;
 }
 
+bool activeCue(float remaining) {
+    // Both match clocks are normalized. A future timestamp is not a new confirmation.
+    return remaining > 0.F && remaining <= 1.F;
+}
+
 bool showElimination(const MatchHudState& state) {
-    return state.showHitMarkers && std::isfinite(state.eliminationRemaining) && state.eliminationRemaining > 0.F;
+    return state.showHitMarkers && activeCue(state.eliminationRemaining);
 }
 
 // One quiet status slot between the lower sight post and movement text.
@@ -215,23 +220,29 @@ void drawCombatVitals(UiCanvas& canvas, const MatchHudState& state) {
     drawWeaponGlyph(canvas, left + 6.0F, ammoTop + 7.0F, state.weaponId);
     const auto weapon = state.weaponName.empty() ? std::string_view("WEAPON") : std::string_view(state.weaponName);
     // Reserve room for the largest selectable text scale.
-    canvas.text(left + 42.0F, ammoTop + 7.0F, UiCanvas::fitTextScale(weapon, 78.0F, 1.15F), hudInk, std::string(weapon));
+    canvas.text(left + 42.0F, ammoTop + 6.0F, UiCanvas::fitTextScale(weapon, 78.0F, 1.15F), hudInk, std::string(weapon));
     if (reloading || low) {
-        canvas.text(left + 8.0F, ammoTop + 22.0F, 1.0F, reloading ? hudIris : roundsInk,
+        canvas.text(left + 8.0F, ammoTop + 21.0F, 1.0F, reloading ? hudIris : hudInk,
                     reloading ? "RELOADING" : (cue == MagazineCue::Empty ? "EMPTY" : "LOW AMMO"));
     }
     if (reloading) {
         canvas.progressBar({left + 94.0F, ammoTop + 24.0F, 48.0F, 3.0F}, progress, hudTrack, hudIris);
     }
     drawMagazine(canvas, left + 8.0F, bottom - 4.0F, state, roundsInk);
-    canvas.text(left + 160.0F, ammoTop - 3.0F, 3.15F, roundsInk, std::to_string(state.ammo));
+    // Keep the units digit in its column. Reserve space for proportional
+    // numerals at 1.35x, with warning color on the trim and magazine notches.
+    const auto rounds = std::to_string(state.ammo);
+    const float countScale = std::min(2.75F, 7.2F / static_cast<float>(rounds.size()));
+    const float countX = left + (rounds.size() == 1 ? 184.F : 160.F);
+    canvas.text(countX, ammoTop, countScale, hudInk, rounds);
     if (state.magazineSize > 0) {
-        canvas.text(left + 161.0F, ammoTop + 34.0F, 1.12F, hudCaption, "/ " + std::to_string(state.magazineSize));
+        canvas.text(left + 161.0F, ammoTop + 31.5F, 1.F, hudCaption, "/ " + std::to_string(state.magazineSize));
     }
 }
 
 void drawCombatSight(UiCanvas& canvas, std::string_view weaponId, float sightWeight, float gap, float length) {
-    const float alpha = 1.0F - std::clamp(sightWeight, 0.0F, 1.0F);
+    sightWeight = std::isfinite(sightWeight) ? std::clamp(sightWeight, 0.0F, 1.0F) : 0.F;
+    const float alpha = 1.0F - sightWeight;
     if (alpha > 0.005F) {
         canvas.crosshair(641.0F, 361.0F, gap, length, {0.01F, 0.02F, 0.02F, 0.86F * alpha});
         canvas.crosshair(640.0F, 360.0F, gap, length, {hudInk[0], hudInk[1], hudInk[2], alpha});
@@ -244,7 +255,7 @@ void drawCombatSight(UiCanvas& canvas, std::string_view weaponId, float sightWei
 }
 
 void drawConfirmedImpact(UiCanvas& canvas, ConfirmedImpact kind, float remaining, bool reducedMotion) {
-    if (!(remaining > 0.F) || !std::isfinite(remaining)) return;
+    if (!activeCue(remaining)) return;
     // Sample the supplied clock directly. Re-rendering a snapshot cannot advance
     // or restart the cue. Ease inward over the first third, fade over the last.
     const float settle = std::clamp(3.F * remaining - 2.F, 0.F, 1.F);
@@ -402,7 +413,7 @@ void drawMatchHud(UiCanvas& canvas, const MatchHudState& state, float textMagnif
         constexpr float impactTicks = 14.F, labelTicks = 42.F;
         const float kill = showElimination(state)
             ? (state.eliminationRemaining * labelTicks - (labelTicks - impactTicks)) / impactTicks : 0.F;
-        const float hit = std::isfinite(state.hitRemaining) ? state.hitRemaining : 0.F;
+        const float hit = activeCue(state.hitRemaining) ? state.hitRemaining : 0.F;
         const bool decisive = kill > 0.F && kill + .0001F >= hit;
         drawConfirmedImpact(canvas, decisive ? ConfirmedImpact::Elimination : ConfirmedImpact::Hit,
                             decisive ? kill : hit, state.reducedMotion);
